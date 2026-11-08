@@ -111,7 +111,7 @@ storage systems built on jerasure.
 
 | Switch | Effect |
 |---|---|
-| `GF_COMPLETE_DISABLE_RVV=1` (environment) | scalar paths, same binary (A/B on hardware; workaround if a core misbehaves) |
+| `GF_COMPLETE_DISABLE_RVV` (environment; **any value, even `0`, disables**: unset it to enable) | scalar paths, same binary (A/B on hardware; workaround if a core misbehaves) |
 | `--disable-rvv` (gf-complete configure) | build without the RVV objects |
 | `-DDEBUG_CPU_DETECTION` | `gf_cpu_identify()` prints `#gf_cpu_supports_riscv_rvv (VLEN=…)` |
 | `-DGF_RVV_LMUL=1/2/4`, `-DGF_RVV_UNROLL=1/2` (only for `src/rvv/*.c`) | kernel shape (default LMUL 1, unroll 2) |
