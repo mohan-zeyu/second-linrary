@@ -1,0 +1,55 @@
+From: gf-complete-rvv <noreply@example.invalid>
+Subject: [PATCH] erasure-code/jerasure: build the gf-complete RVV backend on riscv64
+
+Against ceph/ceph main @ 08f4d0f633c92f444d042682dd7e3e9241dea473.
+Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/rvv/.
+
+---
+--- a/src/erasure-code/jerasure/CMakeLists.txt
++++ b/src/erasure-code/jerasure/CMakeLists.txt
+@@ -41,6 +41,12 @@
+ if(HAVE_INTEL_SSE4_2)
+   list(APPEND GF_COMPILE_FLAGS INTEL_SSE4)
+ endif()
++if(HAVE_RISCV_RVV)
++  # RISC-V Vector backend of gf-complete (src/rvv/): selected at run time by
++  # gf_cpu_identify() (riscv_hwprobe / AT_HWCAP), GF_COMPLETE_DISABLE_RVV=1
++  # forces the scalar paths.
++  list(APPEND GF_COMPILE_FLAGS RISCV_RVV)
++endif()
+ 
+ # set this to TRUE to enable debugging of SIMD detection
+ # inside gf-complete. gf-complete will printf the SIMD
+@@ -71,8 +77,31 @@
+     gf-complete/src/neon/gf_w64_neon.c)
+ endif()
+ 
++if(HAVE_RISCV_RVV)
++  # Requires a gf-complete submodule commit that contains src/rvv/.
++  set(gf-complete_rvv_srcs
++    gf-complete/src/rvv/gf_rvv.c
++    gf-complete/src/rvv/gf_w4_rvv.c
++    gf-complete/src/rvv/gf_w8_rvv.c
++    gf-complete/src/rvv/gf_w16_rvv.c
++    gf-complete/src/rvv/gf_w32_rvv.c)
++  list(APPEND gf-complete_srcs ${gf-complete_rvv_srcs})
++  # Only these files may contain vector instructions: the plugin must stay
++  # loadable on riscv64 cores without V, where gf-complete falls back to its
++  # scalar code at run time.
++  set_source_files_properties(${gf-complete_rvv_srcs} PROPERTIES
++    COMPILE_OPTIONS "-march=rv64gcv")
++endif()
++
+ add_library(gf-complete_objs OBJECT ${gf-complete_srcs})
+-target_compile_options(gf-complete_objs PRIVATE ${SIMD_COMPILE_FLAGS})
++if(HAVE_RISCV)
++  # On riscv64 SIMD_COMPILE_FLAGS is -march=rv64gcv[_zbc_zvbc] (SIMDExt.cmake).
++  # Applied to all of gf-complete it lets the compiler auto-vectorize the
++  # scalar fallback paths, which then fault on cores without V; the RVV
++  # kernels get their -march per file above instead.
++else()
++  target_compile_options(gf-complete_objs PRIVATE ${SIMD_COMPILE_FLAGS})
++endif()
+ set_target_properties(gf-complete_objs PROPERTIES
+   COMPILE_DEFINITIONS "${GF_COMPILE_FLAGS}")
+ 

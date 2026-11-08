@@ -1,0 +1,1010 @@
+From b18f60cc810a84efd39eaf9bd51c624d7a8b281a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 8 Nov 2026 14:19:11 +0000
+Subject: [PATCH 2/4] gf-complete: RISC-V Vector (RVV 1.0) backend for region
+ multiply and XOR
+
+Adds src/rvv/ with vrgather.vv split-table kernels, the RVV twins of the
+existing SSSE3 (pshufb) and NEON (tbl) paths, for:
+  w=4  single table          (GF_MULT_DEFAULT, TABLE)
+  w=8  split 8,4             (GF_MULT_DEFAULT hybrid, SPLIT 8 4) - jerasure/Ceph/Swift default
+  w=16 split 4,16 lazy       (GF_MULT_DEFAULT, SPLIT 16 4), segment loads
+  w=32 split 4,32 lazy       (GF_MULT_DEFAULT, SPLIT 32 4), segment loads
+  gf_multby_one region XOR   (all schedule-based jerasure techniques)
+
+Runtime dispatch: gf_cpu_identify() sets gf_cpu_supports_riscv_rvv from
+riscv_hwprobe (IMA_V; AT_HWCAP fallback) and VLEN >= 128;
+GF_COMPLETE_DISABLE_RVV=1 forces the scalar paths. Every method-init site
+that consults the SSSE3/NEON flags now also consults the RVV flag, including
+the scratch-size functions. Only src/rvv/*.c are built with a V-enabled
+-march, so the library stays loadable on cores without V.
+
+The kernels are vector-length agnostic and keep the scalar paths'
+argument contract (word alignment only, no 16-byte congruence requirement).
+ALTMAP layouts and w=64/128 stay scalar on RISC-V.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc64LVjVk8SvJ9bVyMT
+---
+ include/gf_cpu.h        |   1 +
+ include/gf_w16.h        |   3 +
+ include/gf_w32.h        |   3 +
+ include/gf_w4.h         |   3 +
+ include/gf_w8.h         |   3 +
+ src/gf.c                |  20 ++++++
+ src/gf_cpu.c            |  70 ++++++++++++++++++++-
+ src/gf_w16.c            |  16 +++--
+ src/gf_w32.c            |  11 +++-
+ src/gf_w4.c             |  10 ++-
+ src/gf_w8.c             |  20 ++++--
+ src/rvv/gf_rvv.c        |  36 +++++++++++
+ src/rvv/gf_rvv_common.h |  70 +++++++++++++++++++++
+ src/rvv/gf_w16_rvv.c    | 113 ++++++++++++++++++++++++++++++++++
+ src/rvv/gf_w32_rvv.c    | 132 ++++++++++++++++++++++++++++++++++++++++
+ src/rvv/gf_w4_rvv.c     |  87 ++++++++++++++++++++++++++
+ src/rvv/gf_w8_rvv.c     |  95 +++++++++++++++++++++++++++++
+ 17 files changed, 676 insertions(+), 17 deletions(-)
+ create mode 100644 gf-complete/src/rvv/gf_rvv.c
+ create mode 100644 gf-complete/src/rvv/gf_rvv_common.h
+ create mode 100644 gf-complete/src/rvv/gf_w16_rvv.c
+ create mode 100644 gf-complete/src/rvv/gf_w32_rvv.c
+ create mode 100644 gf-complete/src/rvv/gf_w4_rvv.c
+ create mode 100644 gf-complete/src/rvv/gf_w8_rvv.c
+
+diff --git a/include/gf_cpu.h b/include/gf_cpu.h
+index 71c7227..a71b2c6 100644
+--- a/include/gf_cpu.h
++++ b/include/gf_cpu.h
+@@ -16,5 +16,6 @@ extern int gf_cpu_supports_intel_ssse3;
+ extern int gf_cpu_supports_intel_sse3;
+ extern int gf_cpu_supports_intel_sse2;
+ extern int gf_cpu_supports_arm_neon;
++extern int gf_cpu_supports_riscv_rvv;
+ 
+ void gf_cpu_identify(void);
+diff --git a/include/gf_w16.h b/include/gf_w16.h
+index fb4c0e9..7e03d38 100644
+--- a/include/gf_w16.h
++++ b/include/gf_w16.h
+@@ -63,4 +63,7 @@ struct gf_w16_composite_data {
+ 
+ void gf_w16_neon_split_init(gf_t *gf);
+ 
++/* RISC-V Vector (src/rvv/gf_w16_rvv.c) */
++void gf_w16_rvv_split_init(gf_t *gf);
++
+ #endif /* GF_COMPLETE_GF_W16_H */
+diff --git a/include/gf_w32.h b/include/gf_w32.h
+index 7734f30..3857192 100644
+--- a/include/gf_w32.h
++++ b/include/gf_w32.h
+@@ -68,4 +68,7 @@ struct gf_w32_composite_data {
+ 
+ void gf_w32_neon_split_init(gf_t *gf);
+ 
++/* RISC-V Vector (src/rvv/gf_w32_rvv.c) */
++void gf_w32_rvv_split_init(gf_t *gf);
++
+ #endif /* GF_COMPLETE_GF_W32_H */
+diff --git a/include/gf_w4.h b/include/gf_w4.h
+index 8ee94a3..d324600 100644
+--- a/include/gf_w4.h
++++ b/include/gf_w4.h
+@@ -60,4 +60,7 @@ struct gf_bytwo_data {
+ int gf_w4_neon_cfm_init(gf_t *gf);
+ void gf_w4_neon_single_table_init(gf_t *gf);
+ 
++// RISC-V Vector init functions (src/rvv/gf_w4_rvv.c)
++void gf_w4_rvv_single_table_init(gf_t *gf);
++
+ #endif /* GF_COMPLETE_GF_W4_H */
+diff --git a/include/gf_w8.h b/include/gf_w8.h
+index 938fcfd..ebd21ab 100644
+--- a/include/gf_w8.h
++++ b/include/gf_w8.h
+@@ -96,4 +96,7 @@ struct gf_w8_bytwo_data {
+ int gf_w8_neon_cfm_init(gf_t *gf);
+ void gf_w8_neon_split_init(gf_t *gf);
+ 
++/* RISC-V Vector (src/rvv/gf_w8_rvv.c) */
++void gf_w8_rvv_split_init(gf_t *gf);
++
+ #endif /* GF_COMPLETE_GF_W8_H */
+diff --git a/src/gf.c b/src/gf.c
+index 24bef3d..5c54101 100644
+--- a/src/gf.c
++++ b/src/gf.c
+@@ -9,6 +9,11 @@
+  */
+ 
+ #include "gf_int.h"
++#if defined(RISCV_RVV)
++#include <stddef.h>
++/* src/rvv/gf_rvv.c */
++void gf_rvv_region_xor(const uint8_t *src, uint8_t *dest, size_t bytes);
++#endif
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <assert.h>
+@@ -232,6 +237,15 @@ int gf_error_check(int w, int mult_type, int region_type, int divide_type,
+   }
+ #endif
+ 
++#ifdef RISCV_RVV
++  if (gf_cpu_supports_riscv_rvv) {
++    /* RVV provides the split-table (vrgather) kernels that "sse3" stands for
++       here.  The ALTMAP layouts are not implemented for RVV, so for ALTMAP the
++       scalar-platform rules apply.  No carry-less multiply (pclmul) path. */
++    sse3 = !raltmap;
++  }
++#endif
++
+ 
+   if (w < 1 || (w > 32 && w != 64 && w != 128)) { _gf_errno = GF_E_BAD___W; return 0; }
+     
+@@ -978,6 +992,12 @@ void gf_multby_one(void *src, void *dest, int bytes, int xor)
+     return;
+   }
+ #endif
++#if defined(RISCV_RVV)
++  if (gf_cpu_supports_riscv_rvv) {
++    gf_rvv_region_xor((const uint8_t *) src, (uint8_t *) dest, (size_t) bytes);
++    return;
++  }
++#endif
+ #if defined(ARM_NEON)
+   if (gf_cpu_supports_arm_neon) {
+     s8 = (uint8_t *) src;
+diff --git a/src/gf_cpu.c b/src/gf_cpu.c
+index f65131f..6a6f038 100644
+--- a/src/gf_cpu.c
++++ b/src/gf_cpu.c
+@@ -19,6 +19,7 @@ int gf_cpu_supports_intel_ssse3 = 0;
+ int gf_cpu_supports_intel_sse3 = 0;
+ int gf_cpu_supports_intel_sse2 = 0;
+ int gf_cpu_supports_arm_neon = 0;
++int gf_cpu_supports_riscv_rvv = 0;
+ 
+ #if defined(__x86_64__)
+ 
+@@ -169,7 +170,74 @@ void gf_cpu_identify(void)
+   gf_cpu_identified = 1;
+ }
+ 
+-#else // defined(__arm__) || defined(__aarch64__)
++#elif defined(__riscv) && (__riscv_xlen == 64)
++
++#if defined(RISCV_RVV)
++
++#include <string.h>
++#if defined(__linux__)
++#include <sys/auxv.h>
++#include <sys/syscall.h>
++#include <unistd.h>
++#if defined(__has_include)
++#if __has_include(<asm/hwprobe.h>)
++#include <asm/hwprobe.h>
++#endif
++#endif
++#endif
++
++/* Defined in src/rvv/gf_rvv.c (the only object built with V enabled). */
++unsigned long gf_rvv_vlenb(void);
++
++/* Does the kernel let user space use the ratified V extension (RVV 1.0)?
++   Prefer riscv_hwprobe (Linux >= 6.4): it reports only ratified V, never the
++   pre-ratification "V 0.7.1" of some older vendor kernels.  Fall back to the
++   AT_HWCAP 'V' bit (what ISA-L uses) when hwprobe is unavailable. */
++static int gf_cpu_riscv_kernel_has_v(void)
++{
++#if defined(__linux__)
++#if defined(__NR_riscv_hwprobe) && defined(RISCV_HWPROBE_KEY_IMA_EXT_0) && defined(RISCV_HWPROBE_IMA_V)
++  struct riscv_hwprobe pair;
++  memset(&pair, 0, sizeof(pair));
++  pair.key = RISCV_HWPROBE_KEY_IMA_EXT_0;
++  if (syscall(__NR_riscv_hwprobe, &pair, 1, 0, NULL, 0) == 0 &&
++      pair.key == RISCV_HWPROBE_KEY_IMA_EXT_0) {
++    return (pair.value & RISCV_HWPROBE_IMA_V) != 0;
++  }
++#endif
++#if defined(AT_HWCAP)
++  return (getauxval(AT_HWCAP) & (1UL << ('V' - 'A'))) != 0;
++#endif
++#endif
++  return 0;
++}
++
++#endif // defined(RISCV_RVV)
++
++void gf_cpu_identify(void)
++{
++  if (gf_cpu_identified) {
++      return;
++  }
++
++#if defined(RISCV_RVV)
++  if (!getenv("GF_COMPLETE_DISABLE_RVV") && gf_cpu_riscv_kernel_has_v()) {
++    /* The kernels index 16-entry tables held in one vector register: they
++       need VLEN >= 128, which the V extension mandates (Zvl128b); checked
++       anyway so that Zve*-only parts reported as V never get mis-used. */
++    gf_cpu_supports_riscv_rvv = gf_rvv_vlenb() >= 16;
++  }
++#ifdef DEBUG_CPU_DETECTION
++  if (gf_cpu_supports_riscv_rvv) {
++    printf("#gf_cpu_supports_riscv_rvv (VLEN=%lu)\n", gf_rvv_vlenb() * 8);
++  }
++#endif
++#endif // defined(RISCV_RVV)
++
++  gf_cpu_identified = 1;
++}
++
++#else // defined(__arm__) || defined(__aarch64__) || defined(__riscv)
+ 
+ int gf_cpu_identify(void)
+ {
+diff --git a/src/gf_w16.c b/src/gf_w16.c
+index 8316892..2135800 100644
+--- a/src/gf_w16.c
++++ b/src/gf_w16.c
+@@ -1267,9 +1267,13 @@ int gf_w16_split_init(gf_t *gf)
+   if (gf_cpu_supports_arm_neon) {
+     gf_w16_neon_split_init(gf);
+   } else {
++#elif defined(RISCV_RVV)
++  if (gf_cpu_supports_riscv_rvv && !(h->region_type & (GF_REGION_NOSIMD | GF_REGION_ALTMAP))) {
++    gf_w16_rvv_split_init(gf);
++  } else {
+ #endif
+     SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_8_16_lazy_multiply_region)
+-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
++#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
+   }
+ #endif
+ 
+@@ -1277,8 +1281,8 @@ int gf_w16_split_init(gf_t *gf)
+     SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_8_16_lazy_multiply_region)
+ 
+   } else if ((h->arg1 == 4 && h->arg2 == 16) || (h->arg2 == 4 && h->arg1 == 16)) {
+-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
+-    if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon) {
++#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
++    if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv) {
+       if(h->region_type & GF_REGION_ALTMAP && h->region_type & GF_REGION_NOSIMD)
+         SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_nosse_altmap_multiply_region)
+       else if(h->region_type & GF_REGION_NOSIMD)
+@@ -1286,6 +1290,10 @@ int gf_w16_split_init(gf_t *gf)
+ #if defined(INTEL_SSSE3)
+       else if(h->region_type & GF_REGION_ALTMAP && gf_cpu_supports_intel_ssse3)
+         SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_sse_altmap_multiply_region)
++#elif defined(RISCV_RVV)
++      /* No RVV ALTMAP kernel: the alternate layout keeps its scalar implementation. */
++      else if(h->region_type & GF_REGION_ALTMAP)
++        SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_nosse_altmap_multiply_region)
+ #endif        
+     } else {
+ #endif
+@@ -1295,7 +1303,7 @@ int gf_w16_split_init(gf_t *gf)
+         SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_nosse_altmap_multiply_region)
+       else
+         SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_multiply_region)
+-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
++#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
+     }
+ #endif
+   }
+diff --git a/src/gf_w32.c b/src/gf_w32.c
+index 976b68b..ee84240 100644
+--- a/src/gf_w32.c
++++ b/src/gf_w32.c
+@@ -2294,14 +2294,19 @@ int gf_w32_split_init(gf_t *gf)
+ 
+ 
+   if ((h->arg1 == 4 && h->arg2 == 32) || (h->arg1 == 32 && h->arg2 == 4) ||
+-      ((gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon) && h->mult_type == GF_REGION_DEFAULT)) {
++      ((gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv) && h->mult_type == GF_REGION_DEFAULT)) {
+     ld4 = (struct gf_split_4_32_lazy_data *) h->private;
+     ld4->last_value = 0;
+-    if ((h->region_type & GF_REGION_NOSIMD) || !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon)) {
++    if ((h->region_type & GF_REGION_NOSIMD) || !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv)) {
+       SET_FUNCTION(gf,multiply_region,w32,gf_w32_split_4_32_lazy_multiply_region)
+     } else if (gf_cpu_supports_arm_neon) {
+ #ifdef ARM_NEON
+       gf_w32_neon_split_init(gf);
++#endif
++    } else if (gf_cpu_supports_riscv_rvv) {
++#ifdef RISCV_RVV
++      /* ALTMAP is rejected for RVV by gf_error_check(), so this is the standard layout. */
++      gf_w32_rvv_split_init(gf);
+ #endif
+     } else if (h->region_type & GF_REGION_ALTMAP) {
+ #ifdef INTEL_SSSE3
+@@ -2707,7 +2712,7 @@ int gf_w32_scratch_size(int mult_type, int region_type, int divide_type, int arg
+           return sizeof(gf_internal_t) + sizeof(struct gf_split_2_32_lazy_data) + 64;
+         }
+         if ((arg1 == 8 && arg2 == 32) || (arg2 == 8 && arg1 == 32) || 
+-             (mult_type == GF_MULT_DEFAULT && !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon))) {
++             (mult_type == GF_MULT_DEFAULT && !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv))) {
+           return sizeof(gf_internal_t) + sizeof(struct gf_split_8_32_lazy_data) + 64;
+         }
+         if ((arg1 == 4 && arg2 == 32) || 
+diff --git a/src/gf_w4.c b/src/gf_w4.c
+index 3a7b953..5f5cd60 100644
+--- a/src/gf_w4.c
++++ b/src/gf_w4.c
+@@ -455,10 +455,14 @@ int gf_w4_single_table_init(gf_t *gf)
+     if (gf_cpu_supports_arm_neon && !(h->region_type & (GF_REGION_NOSIMD | GF_REGION_CAUCHY))) {
+       gf_w4_neon_single_table_init(gf);
+     } else {
++  #elif defined(RISCV_RVV)
++    if (gf_cpu_supports_riscv_rvv && !(h->region_type & (GF_REGION_NOSIMD | GF_REGION_CAUCHY))) {
++      gf_w4_rvv_single_table_init(gf);
++    } else {
+   #endif
+       SET_FUNCTION(gf,multiply_region,w32,gf_w4_single_table_multiply_region)
+       if (h->region_type & GF_REGION_SIMD) return 0;
+-  #if defined(INTEL_SSSE3) || defined(ARM_NEON)
++  #if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
+     }
+   #endif
+ 
+@@ -742,7 +746,7 @@ int gf_w4_table_init(gf_t *gf)
+   rt = (h->region_type);
+ 
+   if (h->mult_type == GF_MULT_DEFAULT && 
+-    !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon)) 
++    !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv)) 
+       rt |= GF_REGION_DOUBLE_TABLE;
+ 
+   if (rt & GF_REGION_DOUBLE_TABLE) {
+@@ -1934,7 +1938,7 @@ int gf_w4_scratch_size(int mult_type, int region_type, int divide_type, int arg1
+       }
+ 
+       if (mult_type == GF_MULT_DEFAULT && 
+-          !(gf_cpu_supports_arm_neon || gf_cpu_supports_intel_ssse3))
++          !(gf_cpu_supports_arm_neon || gf_cpu_supports_intel_ssse3 || gf_cpu_supports_riscv_rvv))
+           region_type = GF_REGION_DOUBLE_TABLE;
+ 
+       if (region_type & GF_REGION_DOUBLE_TABLE) {
+diff --git a/src/gf_w8.c b/src/gf_w8.c
+index f647a31..96dc077 100644
+--- a/src/gf_w8.c
++++ b/src/gf_w8.c
+@@ -865,7 +865,7 @@ gf_w8_default_multiply(gf_t *gf, gf_val_32_t a, gf_val_32_t b)
+   return (ftd->multtable[a][b]);
+ }
+ 
+-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
++#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
+ static
+   gf_val_32_t
+ gf_w8_default_divide(gf_t *gf, gf_val_32_t a, gf_val_32_t b)
+@@ -1114,11 +1114,15 @@ int gf_w8_split_init(gf_t *gf)
+     if (gf_cpu_supports_arm_neon && !(h->region_type & GF_REGION_NOSIMD)) {
+       gf_w8_neon_split_init(gf);
+     } else {
++  #elif defined(RISCV_RVV)
++    if (gf_cpu_supports_riscv_rvv && !(h->region_type & GF_REGION_NOSIMD)) {
++      gf_w8_rvv_split_init(gf);
++    } else {
+   #endif
+     SET_FUNCTION(gf,multiply_region,w32,gf_w8_split_multiply_region)
+     if(h->region_type & GF_REGION_SIMD)
+       return 0;
+-  #if defined(INTEL_SSSE3) || defined(ARM_NEON)
++  #if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
+     }
+   #endif
+ 
+@@ -1142,7 +1146,7 @@ int gf_w8_table_init(gf_t *gf)
+   h = (gf_internal_t *) gf->scratch;
+ 
+   if (h->mult_type == GF_MULT_DEFAULT &&
+-      (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon)) {
++      (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv)) {
+     dd = (struct gf_w8_default_data *)h->private;
+     scase = 3;
+     bzero(dd->high, sizeof(uint8_t) * GF_FIELD_SIZE * GF_HALF_SIZE);
+@@ -1217,8 +1221,8 @@ int gf_w8_table_init(gf_t *gf)
+       SET_FUNCTION(gf,multiply_region,w32,gf_w8_double_table_multiply_region)
+       break;
+     case 3:
+-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
+-      if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon) {
++#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
++      if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv) {
+         SET_FUNCTION(gf,divide,w32,gf_w8_default_divide)
+         SET_FUNCTION(gf,multiply,w32,gf_w8_default_multiply)
+ #if defined(INTEL_SSSE3)
+@@ -1229,6 +1233,10 @@ int gf_w8_table_init(gf_t *gf)
+         if (gf_cpu_supports_arm_neon) {
+           gf_w8_neon_split_init(gf);
+         }
++#elif defined(RISCV_RVV)
++        if (gf_cpu_supports_riscv_rvv) {
++          gf_w8_rvv_split_init(gf);
++        }
+ #endif
+       }
+ #endif
+@@ -2235,7 +2243,7 @@ int gf_w8_scratch_size(int mult_type, int region_type, int divide_type, int arg1
+   switch(mult_type)
+   {
+     case GF_MULT_DEFAULT:
+-      if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon) {
++      if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv) {
+         return sizeof(gf_internal_t) + sizeof(struct gf_w8_default_data) + 64;
+       }
+       return sizeof(gf_internal_t) + sizeof(struct gf_w8_single_table_data) + 64;
+diff --git a/src/rvv/gf_rvv.c b/src/rvv/gf_rvv.c
+new file mode 100644
+index 0000000..ba23cf8
+--- /dev/null
++++ b/src/rvv/gf_rvv.c
+@@ -0,0 +1,36 @@
++/*
++ * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
++ *
++ * gf_rvv.c
++ *
++ * RISC-V Vector helpers shared by the whole library:
++ *   gf_rvv_vlenb()       - VLEN in bytes; called by gf_cpu_identify() only after
++ *                          the kernel reported V, so it never traps.
++ *   gf_rvv_region_xor()  - dest ^= src over any length/alignment; backs
++ *                          gf_multby_one() (region XOR), which every
++ *                          schedule-based jerasure technique (cauchy, liberation,
++ *                          blaum_roth, liber8tion, reed_sol_r6_op) and Ceph's
++ *                          parity-delta path reduce to.
++ */
++
++#include "gf_rvv_common.h"
++
++unsigned long gf_rvv_vlenb(void)
++{
++  return __riscv_vlenb();
++}
++
++void gf_rvv_region_xor(const uint8_t *src, uint8_t *dest, size_t bytes)
++{
++  /* e8 accesses are always element-aligned, so one loop serves congruent and
++     non-congruent src/dest alike (the SSE2/NEON versions need two). */
++  while (bytes > 0) {
++    size_t vl = gf_rvv_setvl_x(bytes);
++    gf_rvv_u8x_t s = __riscv_vle8_v_u8m8(src, vl);
++    gf_rvv_u8x_t d = __riscv_vle8_v_u8m8(dest, vl);
++    __riscv_vse8_v_u8m8(dest, __riscv_vxor_vv_u8m8(d, s, vl), vl);
++    src += vl;
++    dest += vl;
++    bytes -= vl;
++  }
++}
+diff --git a/src/rvv/gf_rvv_common.h b/src/rvv/gf_rvv_common.h
+new file mode 100644
+index 0000000..74b3530
+--- /dev/null
++++ b/src/rvv/gf_rvv_common.h
+@@ -0,0 +1,70 @@
++/*
++ * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
++ *
++ * gf_rvv_common.h
++ *
++ * Shared helpers for the RISC-V Vector (RVV 1.0) region kernels in src/rvv/.
++ * Only the files in src/rvv/ include this header and only they are compiled
++ * with a V-enabled -march, so the rest of the library never contains vector
++ * instructions and stays loadable on cores without V.
++ *
++ * Design rules (see docs/design.md):
++ *  - Vector-length agnostic: every data loop strip-mines with vsetvl(remaining);
++ *    nothing assumes a particular VLEN.  The only fixed-length operations are the
++ *    16-byte nibble-table loads (vl = 16), which are legal because the library
++ *    only enables RVV when VLEN >= 128 (gf_cpu.c), so VLMAX(e8, m1) >= 16.
++ *  - vrgather.vv indices are always 0..15 (x & 0x0f or x >> 4 on unsigned bytes),
++ *    hence always < VLMAX; table lanes >= 16 are never read.
++ *  - Kernels only replace multiply_region; single multiplies stay scalar.
++ *
++ * Compile-time knobs (defaults chosen for real cores, where vrgather.vv cost
++ * grows with LMUL; QEMU instruction counts for all variants are in results/):
++ *   GF_RVV_LMUL    1, 2 or 4   register group size of the w=4/8 kernels and XOR
++ *   GF_RVV_UNROLL  1 or 2      independent vector groups per loop iteration
++ */
++
++#ifndef GF_COMPLETE_GF_RVV_COMMON_H
++#define GF_COMPLETE_GF_RVV_COMMON_H
++
++#include <riscv_vector.h>
++#include <stdint.h>
++#include <stddef.h>
++
++#ifndef GF_RVV_LMUL
++#define GF_RVV_LMUL 1
++#endif
++#ifndef GF_RVV_UNROLL
++#define GF_RVV_UNROLL 2
++#endif
++
++#if GF_RVV_LMUL != 1 && GF_RVV_LMUL != 2 && GF_RVV_LMUL != 4
++#error "GF_RVV_LMUL must be 1, 2 or 4"
++#endif
++
++#define GF_RVV_INLINE static inline __attribute__((always_inline))
++
++#define GF_RVV_CAT_(a, b) a##b
++#define GF_RVV_CAT(a, b) GF_RVV_CAT_(a, b)
++#define GF_RVV_CAT3(a, b, c) GF_RVV_CAT(GF_RVV_CAT(a, b), c)
++
++/* Byte vectors at the configured LMUL ("N" for natural) */
++#define gf_rvv_u8n_t            GF_RVV_CAT3(vuint8m, GF_RVV_LMUL, _t)
++#define gf_rvv_setvl_n(n)       GF_RVV_CAT(__riscv_vsetvl_e8m, GF_RVV_LMUL)(n)
++#define gf_rvv_setvlmax_n()     GF_RVV_CAT(__riscv_vsetvlmax_e8m, GF_RVV_LMUL)()
++#define gf_rvv_le_n(p, vl)      GF_RVV_CAT(__riscv_vle8_v_u8m, GF_RVV_LMUL)((p), (vl))
++#define gf_rvv_se_n(p, v, vl)   GF_RVV_CAT(__riscv_vse8_v_u8m, GF_RVV_LMUL)((p), (v), (vl))
++#define gf_rvv_and_n(v, x, vl)  GF_RVV_CAT(__riscv_vand_vx_u8m, GF_RVV_LMUL)((v), (x), (vl))
++#define gf_rvv_srl_n(v, x, vl)  GF_RVV_CAT(__riscv_vsrl_vx_u8m, GF_RVV_LMUL)((v), (x), (vl))
++#define gf_rvv_sll_n(v, x, vl)  GF_RVV_CAT(__riscv_vsll_vx_u8m, GF_RVV_LMUL)((v), (x), (vl))
++#define gf_rvv_xor_n(a, b, vl)  GF_RVV_CAT(__riscv_vxor_vv_u8m, GF_RVV_LMUL)((a), (b), (vl))
++#define gf_rvv_gather_n(t, i, vl) GF_RVV_CAT(__riscv_vrgather_vv_u8m, GF_RVV_LMUL)((t), (i), (vl))
++
++/* XOR kernel always uses the largest register group: it has no gathers. */
++#define gf_rvv_u8x_t            vuint8m8_t
++#define gf_rvv_setvl_x(n)       __riscv_vsetvl_e8m8(n)
++
++/* Implemented in gf_rvv.c */
++void gf_rvv_region_xor(const uint8_t *src, uint8_t *dest, size_t bytes);
++unsigned long gf_rvv_vlenb(void);
++
++#endif /* GF_COMPLETE_GF_RVV_COMMON_H */
+diff --git a/src/rvv/gf_w16_rvv.c b/src/rvv/gf_w16_rvv.c
+new file mode 100644
+index 0000000..5edcbb5
+--- /dev/null
++++ b/src/rvv/gf_w16_rvv.c
+@@ -0,0 +1,113 @@
++/*
++ * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
++ *
++ * gf_w16_rvv.c
++ *
++ * RISC-V Vector (RVV 1.0) region multiply for GF(2^16), split 4,16 lazy
++ * method: the RVV twin of gf_w16_split_4_16_lazy_sse_multiply_region() and
++ * neon_w16_split_4_multiply_region().  Used for GF_MULT_DEFAULT and SPLIT 16 4
++ * (standard memory layout; ALTMAP stays on the scalar path, see gf_w16.c).
++ *
++ * Per call, eight 16-byte tables are built (as NEON does):
++ *   tl[i][j] = low  byte of (j << 4i) * val,   th[i][j] = high byte,  i = 0..3
++ * A 2-field segment load splits the 16-bit words into a low-byte vector and a
++ * high-byte vector (little-endian), so every lane holds one word:
++ *   lo' = tl0[lo&15] ^ tl1[lo>>4] ^ tl2[hi&15] ^ tl3[hi>>4]
++ *   hi' = th0[lo&15] ^ th1[lo>>4] ^ th2[hi&15] ^ th3[hi>>4]
++ * 8 gathers per word vector; the segment store re-interleaves the result.
++ */
++
++#include "gf_int.h"
++#include "gf_w16.h"
++#include "gf_rvv_common.h"
++
++/* Eight resident tables: LMUL 2 at most keeps them out of memory. */
++#if GF_RVV_LMUL >= 2
++#define W16_LMUL 2
++#else
++#define W16_LMUL 1
++#endif
++
++#define vu8w_t        GF_RVV_CAT3(vuint8m, W16_LMUL, _t)
++#define vu8wx2_t      GF_RVV_CAT3(vuint8m, W16_LMUL, x2_t)
++#define w_setvl(n)    GF_RVV_CAT(__riscv_vsetvl_e8m, W16_LMUL)(n)
++#define w_le(p, vl)   GF_RVV_CAT(__riscv_vle8_v_u8m, W16_LMUL)((p), (vl))
++#define w_and(v, vl)  GF_RVV_CAT(__riscv_vand_vx_u8m, W16_LMUL)((v), 0x0f, (vl))
++#define w_srl(v, vl)  GF_RVV_CAT(__riscv_vsrl_vx_u8m, W16_LMUL)((v), 4, (vl))
++#define w_xor(a, b, vl) GF_RVV_CAT(__riscv_vxor_vv_u8m, W16_LMUL)((a), (b), (vl))
++#define w_g(t, i, vl) GF_RVV_CAT(__riscv_vrgather_vv_u8m, W16_LMUL)((t), (i), (vl))
++#define w_lseg2(p, vl) GF_RVV_CAT3(__riscv_vlseg2e8_v_u8m, W16_LMUL, x2)((p), (vl))
++#define w_sseg2(p, t, vl) GF_RVV_CAT3(__riscv_vsseg2e8_v_u8m, W16_LMUL, x2)((p), (t), (vl))
++#define w_get(t, k)   GF_RVV_CAT(GF_RVV_CAT3(__riscv_vget_v_u8m, W16_LMUL, x2_u8m), W16_LMUL)((t), (k))
++#define w_set(t, k, v) GF_RVV_CAT(GF_RVV_CAT3(__riscv_vset_v_u8m, W16_LMUL, _u8m), GF_RVV_CAT(W16_LMUL, x2))((t), (k), (v))
++#define w_undef()     GF_RVV_CAT3(__riscv_vundefined_u8m, W16_LMUL, x2)()
++
++GF_RVV_INLINE void
++w16_split_4_region(const uint8_t *s, uint8_t *d, size_t words,
++                   const uint8_t tbl[2][4][16], const int xor)
++{
++  vu8w_t tl0 = w_le(tbl[0][0], 16), tl1 = w_le(tbl[0][1], 16);
++  vu8w_t tl2 = w_le(tbl[0][2], 16), tl3 = w_le(tbl[0][3], 16);
++  vu8w_t th0 = w_le(tbl[1][0], 16), th1 = w_le(tbl[1][1], 16);
++  vu8w_t th2 = w_le(tbl[1][2], 16), th3 = w_le(tbl[1][3], 16);
++
++  while (words > 0) {
++    size_t vl = w_setvl(words);
++    vu8wx2_t v = w_lseg2(s, vl);
++    vu8w_t lo = w_get(v, 0), hi = w_get(v, 1);
++    vu8w_t a = w_and(lo, vl), b = w_srl(lo, vl), c = w_and(hi, vl), e = w_srl(hi, vl);
++    vu8w_t rl = w_xor(w_xor(w_g(tl0, a, vl), w_g(tl1, b, vl), vl),
++                      w_xor(w_g(tl2, c, vl), w_g(tl3, e, vl), vl), vl);
++    vu8w_t rh = w_xor(w_xor(w_g(th0, a, vl), w_g(th1, b, vl), vl),
++                      w_xor(w_g(th2, c, vl), w_g(th3, e, vl), vl), vl);
++    if (xor) {
++      vu8wx2_t dv = w_lseg2(d, vl);
++      rl = w_xor(rl, w_get(dv, 0), vl);
++      rh = w_xor(rh, w_get(dv, 1), vl);
++    }
++    vu8wx2_t r = w_undef();
++    r = w_set(r, 0, rl);
++    r = w_set(r, 1, rh);
++    w_sseg2(d, r, vl);
++    s += 2 * vl;
++    d += 2 * vl;
++    words -= vl;
++  }
++}
++
++static
++void
++gf_w16_split_4_16_lazy_multiply_region_rvv(gf_t *gf, void *src, void *dest,
++                                           gf_val_32_t val, int bytes, int xor)
++{
++  gf_region_data rd;
++  uint8_t tbl[2][4][16];
++  uint32_t i, j, prod;
++
++  if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
++  if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
++
++  for (i = 0; i < 4; i++) {
++    for (j = 0; j < 16; j++) {
++      prod = gf->multiply.w32(gf, j << (i * 4), val);
++      tbl[0][i][j] = (uint8_t) (prod & 0xff);
++      tbl[1][i][j] = (uint8_t) (prod >> 8);
++    }
++  }
++
++  /* Same checks as the scalar split 8,16 path (2-byte words); no alignment
++     region is needed by RVV, so all words go through the vector loop. */
++  gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 2);
++
++  if (xor)
++    w16_split_4_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start,
++                       (size_t) bytes / 2, (const uint8_t (*)[4][16]) tbl, 1);
++  else
++    w16_split_4_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start,
++                       (size_t) bytes / 2, (const uint8_t (*)[4][16]) tbl, 0);
++}
++
++void gf_w16_rvv_split_init(gf_t *gf)
++{
++  SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_multiply_region_rvv)
++}
+diff --git a/src/rvv/gf_w32_rvv.c b/src/rvv/gf_w32_rvv.c
+new file mode 100644
+index 0000000..327c8c5
+--- /dev/null
++++ b/src/rvv/gf_w32_rvv.c
+@@ -0,0 +1,132 @@
++/*
++ * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
++ *
++ * gf_w32_rvv.c
++ *
++ * RISC-V Vector (RVV 1.0) region multiply for GF(2^32), split 4,32 lazy
++ * method: the RVV twin of gf_w32_split_4_32_lazy_sse_multiply_region() and
++ * neon_w32_split_4_32_multiply_region().  Used for GF_MULT_DEFAULT and
++ * SPLIT 32 4 (standard layout; ALTMAP is not offered on RVV, see gf.c).
++ *
++ * btable[i][j][n] = byte j of ((n << 4i) * val), i = nibble 0..7, j = byte 0..3.
++ * A 4-field segment load puts byte k of every word in vector b[k]; nibble 2k
++ * is b[k] & 15 and nibble 2k+1 is b[k] >> 4, and output byte j is
++ *   p[j] = XOR_i btable[i][j][nibble_i]
++ * i.e. 32 gathers per word vector (NEON does the same count).  32 tables do
++ * not fit in the register file next to the data, so the compiler keeps part
++ * of them on the stack and reloads them with whole-register loads.
++ */
++
++#include "gf_int.h"
++#include "gf_w32.h"
++#include "gf_rvv_common.h"
++
++/* Sizeless RVV types cannot form arrays (GCC), so the 32 tables and the
++   per-nibble steps are spelled out with macros. */
++#define W32_T(i, j)  vuint8m1_t t##i##j = __riscv_vle8_v_u8m1(btable[i][j], 16);
++#define W32_TROW(i)  W32_T(i, 0) W32_T(i, 1) W32_T(i, 2) W32_T(i, 3)
++#define W32_G(i, j)  __riscv_vrgather_vv_u8m1(t##i##j, idx, vl)
++#define W32_LO(b)    idx = __riscv_vand_vx_u8m1((b), 0x0f, vl);
++#define W32_HI(b)    idx = __riscv_vsrl_vx_u8m1((b), 4, vl);
++#define W32_ACC(i)   p0 = __riscv_vxor_vv_u8m1(p0, W32_G(i, 0), vl); \
++                     p1 = __riscv_vxor_vv_u8m1(p1, W32_G(i, 1), vl); \
++                     p2 = __riscv_vxor_vv_u8m1(p2, W32_G(i, 2), vl); \
++                     p3 = __riscv_vxor_vv_u8m1(p3, W32_G(i, 3), vl);
++
++GF_RVV_INLINE void
++w32_split_4_region(const uint8_t *s, uint8_t *d, size_t words,
++                   const uint8_t btable[8][4][16], const int xor)
++{
++  W32_TROW(0) W32_TROW(1) W32_TROW(2) W32_TROW(3)
++  W32_TROW(4) W32_TROW(5) W32_TROW(6) W32_TROW(7)
++
++  while (words > 0) {
++    size_t vl = __riscv_vsetvl_e8m1(words);
++    vuint8m1x4_t v = __riscv_vlseg4e8_v_u8m1x4(s, vl);
++    vuint8m1_t b0 = __riscv_vget_v_u8m1x4_u8m1(v, 0);
++    vuint8m1_t b1 = __riscv_vget_v_u8m1x4_u8m1(v, 1);
++    vuint8m1_t b2 = __riscv_vget_v_u8m1x4_u8m1(v, 2);
++    vuint8m1_t b3 = __riscv_vget_v_u8m1x4_u8m1(v, 3);
++    vuint8m1_t idx, p0, p1, p2, p3;
++
++    W32_LO(b0)
++    if (xor) {
++      vuint8m1x4_t dv = __riscv_vlseg4e8_v_u8m1x4(d, vl);
++      p0 = __riscv_vget_v_u8m1x4_u8m1(dv, 0);
++      p1 = __riscv_vget_v_u8m1x4_u8m1(dv, 1);
++      p2 = __riscv_vget_v_u8m1x4_u8m1(dv, 2);
++      p3 = __riscv_vget_v_u8m1x4_u8m1(dv, 3);
++      W32_ACC(0)
++    } else {
++      p0 = W32_G(0, 0); p1 = W32_G(0, 1); p2 = W32_G(0, 2); p3 = W32_G(0, 3);
++    }
++    W32_HI(b0) W32_ACC(1)
++    W32_LO(b1) W32_ACC(2)
++    W32_HI(b1) W32_ACC(3)
++    W32_LO(b2) W32_ACC(4)
++    W32_HI(b2) W32_ACC(5)
++    W32_LO(b3) W32_ACC(6)
++    W32_HI(b3) W32_ACC(7)
++
++    vuint8m1x4_t r = __riscv_vundefined_u8m1x4();
++    r = __riscv_vset_v_u8m1_u8m1x4(r, 0, p0);
++    r = __riscv_vset_v_u8m1_u8m1x4(r, 1, p1);
++    r = __riscv_vset_v_u8m1_u8m1x4(r, 2, p2);
++    r = __riscv_vset_v_u8m1_u8m1x4(r, 3, p3);
++    __riscv_vsseg4e8_v_u8m1x4(d, r, vl);
++    s += 4 * vl;
++    d += 4 * vl;
++    words -= vl;
++  }
++}
++
++static
++void
++gf_w32_split_4_32_lazy_multiply_region_rvv(gf_t *gf, void *src, void *dest,
++                                           gf_val_32_t val, int bytes, int xor)
++{
++  gf_internal_t *h;
++  gf_region_data rd;
++  uint8_t btable[8][4][16];
++  uint32_t pp, v, tmp_table[16];
++  int i, j, k;
++
++  if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
++  if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
++
++  h = (gf_internal_t *) gf->scratch;
++  pp = h->prim_poly;
++
++  /* Table construction identical to the NEON version (gf_w32_neon.c). */
++  v = val;
++  for (i = 0; i < 8; i++) {
++    tmp_table[0] = 0;
++    for (j = 1; j < 16; j <<= 1) {
++      for (k = 0; k < j; k++) {
++        tmp_table[k^j] = (v ^ tmp_table[k]);
++      }
++      v = (v & GF_FIRST_BIT) ? ((v << 1) ^ pp) : (v << 1);
++    }
++    for (j = 0; j < 4; j++) {
++      for (k = 0; k < 16; k++) {
++        btable[i][j][k] = (uint8_t) tmp_table[k];
++        tmp_table[k] >>= 8;
++      }
++    }
++  }
++
++  /* Same checks as the scalar split paths (4-byte words), no alignment region. */
++  gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 4);
++
++  if (xor)
++    w32_split_4_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start,
++                       (size_t) bytes / 4, (const uint8_t (*)[4][16]) btable, 1);
++  else
++    w32_split_4_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start,
++                       (size_t) bytes / 4, (const uint8_t (*)[4][16]) btable, 0);
++}
++
++void gf_w32_rvv_split_init(gf_t *gf)
++{
++  SET_FUNCTION(gf,multiply_region,w32,gf_w32_split_4_32_lazy_multiply_region_rvv)
++}
+diff --git a/src/rvv/gf_w4_rvv.c b/src/rvv/gf_w4_rvv.c
+new file mode 100644
+index 0000000..371cb43
+--- /dev/null
++++ b/src/rvv/gf_w4_rvv.c
+@@ -0,0 +1,87 @@
++/*
++ * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
++ *
++ * gf_w4_rvv.c
++ *
++ * RISC-V Vector (RVV 1.0) region multiply for GF(2^4), single-table method:
++ * the RVV twin of gf_w4_single_table_sse_multiply_region() and
++ * w4_single_table_multiply_region_neon().  Every byte holds two GF(16)
++ * elements; with T = mult[val] (values 0..15):
++ *
++ *   result = T[x & 0x0f] ^ (T << 4)[x >> 4]
++ */
++
++#include "gf_int.h"
++#include "gf_w4.h"
++#include "gf_rvv_common.h"
++
++GF_RVV_INLINE gf_rvv_u8n_t
++w4_mul(gf_rvv_u8n_t x, gf_rvv_u8n_t tl, gf_rvv_u8n_t th, size_t vl)
++{
++  gf_rvv_u8n_t il = gf_rvv_and_n(x, 0x0f, vl);
++  gf_rvv_u8n_t ih = gf_rvv_srl_n(x, 4, vl);
++  return gf_rvv_xor_n(gf_rvv_gather_n(tl, il, vl), gf_rvv_gather_n(th, ih, vl), vl);
++}
++
++GF_RVV_INLINE void
++w4_single_table_region(const uint8_t *s, uint8_t *d, size_t n,
++                       const uint8_t *row, const int xor)
++{
++  gf_rvv_u8n_t tl = gf_rvv_le_n(row, 16);
++  gf_rvv_u8n_t th = gf_rvv_sll_n(tl, 4, 16);
++
++#if GF_RVV_UNROLL >= 2
++  size_t vlmax = gf_rvv_setvlmax_n();
++  while (n >= 2 * vlmax) {
++    gf_rvv_u8n_t r0 = w4_mul(gf_rvv_le_n(s, vlmax), tl, th, vlmax);
++    gf_rvv_u8n_t r1 = w4_mul(gf_rvv_le_n(s + vlmax, vlmax), tl, th, vlmax);
++    if (xor) {
++      r0 = gf_rvv_xor_n(r0, gf_rvv_le_n(d, vlmax), vlmax);
++      r1 = gf_rvv_xor_n(r1, gf_rvv_le_n(d + vlmax, vlmax), vlmax);
++    }
++    gf_rvv_se_n(d, r0, vlmax);
++    gf_rvv_se_n(d + vlmax, r1, vlmax);
++    s += 2 * vlmax;
++    d += 2 * vlmax;
++    n -= 2 * vlmax;
++  }
++#endif
++  while (n > 0) {
++    size_t vl = gf_rvv_setvl_n(n);
++    gf_rvv_u8n_t r = w4_mul(gf_rvv_le_n(s, vl), tl, th, vl);
++    if (xor) r = gf_rvv_xor_n(r, gf_rvv_le_n(d, vl), vl);
++    gf_rvv_se_n(d, r, vl);
++    s += vl;
++    d += vl;
++    n -= vl;
++  }
++}
++
++static
++void
++gf_w4_single_table_multiply_region_rvv(gf_t *gf, void *src, void *dest,
++                                       gf_val_32_t val, int bytes, int xor)
++{
++  struct gf_single_table_data *std;
++  gf_region_data rd;
++
++  if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
++  if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
++
++  std = (struct gf_single_table_data *) ((gf_internal_t *) (gf->scratch))->private;
++
++  /* Argument checks as the scalar single-table path; no alignment region. */
++  gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 1);
++
++  if (xor)
++    w4_single_table_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start, bytes,
++                           std->mult[val], 1);
++  else
++    w4_single_table_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start, bytes,
++                           std->mult[val], 0);
++}
++
++void gf_w4_rvv_single_table_init(gf_t *gf)
++{
++  SET_FUNCTION(gf,multiply_region,w32,gf_w4_single_table_multiply_region_rvv)
++}
+diff --git a/src/rvv/gf_w8_rvv.c b/src/rvv/gf_w8_rvv.c
+new file mode 100644
+index 0000000..4c1788f
+--- /dev/null
++++ b/src/rvv/gf_w8_rvv.c
+@@ -0,0 +1,95 @@
++/*
++ * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
++ *
++ * gf_w8_rvv.c
++ *
++ * RISC-V Vector (RVV 1.0) region multiply for GF(2^8): the split 8,4 table
++ * method of Plank et al. (FAST'13), i.e. the RVV twin of
++ * gf_w8_split_multiply_region_sse() (pshufb) and
++ * gf_w8_split_multiply_region_neon() (tbl).
++ *
++ *   a * x = low[a][x & 0x0f] ^ high[a][x >> 4]
++ *
++ * Both 16-entry rows live in vector registers; vrgather.vv does 16-way table
++ * lookups for a whole register group at once.  Used for GF_MULT_DEFAULT (via
++ * the hybrid gf_w8_default_data) and for explicit SPLIT 8 4.
++ */
++
++#include "gf_int.h"
++#include "gf_w8.h"
++#include "gf_rvv_common.h"
++
++GF_RVV_INLINE gf_rvv_u8n_t
++w8_mul(gf_rvv_u8n_t x, gf_rvv_u8n_t tl, gf_rvv_u8n_t th, size_t vl)
++{
++  gf_rvv_u8n_t il = gf_rvv_and_n(x, 0x0f, vl);
++  gf_rvv_u8n_t ih = gf_rvv_srl_n(x, 4, vl);
++  return gf_rvv_xor_n(gf_rvv_gather_n(tl, il, vl), gf_rvv_gather_n(th, ih, vl), vl);
++}
++
++GF_RVV_INLINE void
++w8_split_region(const uint8_t *s, uint8_t *d, size_t n,
++                const uint8_t *low, const uint8_t *high, const int xor)
++{
++  gf_rvv_u8n_t tl = gf_rvv_le_n(low, 16);   /* lanes >= 16 are never indexed */
++  gf_rvv_u8n_t th = gf_rvv_le_n(high, 16);
++
++#if GF_RVV_UNROLL >= 2
++  size_t vlmax = gf_rvv_setvlmax_n();
++  while (n >= 2 * vlmax) {
++    gf_rvv_u8n_t x0 = gf_rvv_le_n(s, vlmax);
++    gf_rvv_u8n_t x1 = gf_rvv_le_n(s + vlmax, vlmax);
++    gf_rvv_u8n_t r0 = w8_mul(x0, tl, th, vlmax);
++    gf_rvv_u8n_t r1 = w8_mul(x1, tl, th, vlmax);
++    if (xor) {
++      r0 = gf_rvv_xor_n(r0, gf_rvv_le_n(d, vlmax), vlmax);
++      r1 = gf_rvv_xor_n(r1, gf_rvv_le_n(d + vlmax, vlmax), vlmax);
++    }
++    gf_rvv_se_n(d, r0, vlmax);
++    gf_rvv_se_n(d + vlmax, r1, vlmax);
++    s += 2 * vlmax;
++    d += 2 * vlmax;
++    n -= 2 * vlmax;
++  }
++#endif
++  while (n > 0) {
++    size_t vl = gf_rvv_setvl_n(n);
++    gf_rvv_u8n_t r = w8_mul(gf_rvv_le_n(s, vl), tl, th, vl);
++    if (xor) r = gf_rvv_xor_n(r, gf_rvv_le_n(d, vl), vl);
++    gf_rvv_se_n(d, r, vl);
++    s += vl;
++    d += vl;
++    n -= vl;
++  }
++}
++
++static
++void
++gf_w8_split_multiply_region_rvv(gf_t *gf, void *src, void *dest, gf_val_32_t val, int bytes, int xor)
++{
++  struct gf_w8_half_table_data *htd;
++  gf_region_data rd;
++
++  if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
++  if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
++
++  /* gf_w8_half_table_data is the prefix of gf_w8_default_data (gf_w8.h), so
++     this serves both the DEFAULT hybrid and SPLIT 8 4. */
++  htd = (struct gf_w8_half_table_data *) ((gf_internal_t *) (gf->scratch))->private;
++
++  /* Same argument checks as the scalar table path (align 1): RVV needs no
++     alignment region, so the whole buffer is processed by the vector loop. */
++  gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 1);
++
++  if (xor)
++    w8_split_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start, bytes,
++                    htd->low[val], htd->high[val], 1);
++  else
++    w8_split_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start, bytes,
++                    htd->low[val], htd->high[val], 0);
++}
++
++void gf_w8_rvv_split_init(gf_t *gf)
++{
++  SET_FUNCTION(gf,multiply_region,w32,gf_w8_split_multiply_region_rvv)
++}
+-- 
+2.43.0
+
