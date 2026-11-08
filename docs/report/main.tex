@@ -353,7 +353,7 @@ C7 & OpenStack Swift path: liberasurecode test suite + Swift-shaped policies (Se
 C8 & UBSan-trap builds; RVV binary on CPU without V; no V instructions outside \texttt{src/rvv} & 11 & 0\\
 Ceph & CMake emulation of the Ceph build, patched vs unpatched, default and \texttt{DISABLE\_RVV} & 50 & 0$^\dagger$\\\bottomrule
 \end{tabularx}\\[2pt]
-{\footnotesize C1 was measured on the final code (\texttt{9711754}, with the BYTWO\_b kernel). $^\ddagger$ C2--C6, C8, the Ceph emulation, the autotools check and C7 were measured on the code before the BYTWO\_b kernel (\texttt{cc12972}/\texttt{44f1e63}); that commit only adds the RVV kernel for \texttt{GF\_MULT\_BYTWO\_b} fields and its hook, all other kernels and hooks are byte-for-byte the same. Re-running those items on the final code is an estimate, not a measurement: they are expected to give identical results. $^\dagger$ The one \texttt{SIGILL} row is the \emph{unpatched} Ceph build on a CPU without V
+{\footnotesize C1 and the RAID-6 instruction counts were measured on the final code (\texttt{9711754}, with the BYTWO\_b kernel). $^\ddagger$ C2--C6, C8, the Ceph emulation, the autotools check and C7 were measured on the code before the BYTWO\_b kernel (\texttt{cc12972}/\texttt{44f1e63}); that commit only adds the RVV kernel for \texttt{GF\_MULT\_BYTWO\_b} fields and its hook, all other kernels and hooks are byte-for-byte the same. Re-running those items on the final code is an estimate, not a measurement: they are expected to give identical results. $^\dagger$ The one \texttt{SIGILL} row is the \emph{unpatched} Ceph build on a CPU without V
 (pre-existing; Section~\ref{sec:ceph}). See the notes $\ddagger$ above.}
 \src{results/c3\_examples.csv, c4\_roundtrip.csv, c5\_isal\_oracle.csv, c6\_rsvand16\_oracle.csv, c8\_robustness.csv, ceph\_cmake\_emulation.csv}
 \end{table}
@@ -434,6 +434,13 @@ $(k,m)$ & enc & dec & enc & dec & enc & dec & enc & dec\\\midrule
 \end{tabular}
 \src{results/jerasure\_counts.csv}
 \end{table}
+
+\paragraph{RAID-6 (\texttt{reed\_sol\_r6\_op}, $k{=}4$, $m{=}2$), measured on the final code.} The encode computes $P$ by
+region XOR and $Q$ by repeated multiplication by 2 through a \texttt{GF\_MULT\_BYTWO\_b} field, now served by the RVV
+BYTWO\_b kernel. Encode falls from 3.13 to 1.27\,/\,0.75\,/\,0.49 instructions per data byte at \vlen{} 128\,/\,256\,/\,512
+(2.5$\times$\,/\,4.2$\times$\,/\,6.4$\times$; before the kernel it was 1.7$\times$ at \vlen{} 256). Decode is a matrix decode
+through the split-table kernel: 12.35 $\to$ 0.96\,/\,0.58\,/\,0.39. The coding-chunk hash is identical for scalar and RVV at
+every \vlen{}. Source: \texttt{results/jerasure\_counts.csv} (re-measured at \texttt{e608b18}).
 
 \subsection{Cross-ISA comparison}
 The same sources were built for x86-64 (scalar and gf-complete's SSSE3 path) and aarch64 (scalar and NEON) and
@@ -550,14 +557,6 @@ most cores, and more at higher \lmul{}; 1 MiB chunks stream from DRAM, so a vect
 bandwidth before the instruction ratio is reached; and \texttt{memcpy} and jerasure's scheduling stay scalar. The
 estimate could be off by a factor of two in either direction; only the board runs settle it.
 
-\subsection{RAID-6 encode with the BYTWO\_b kernel}
-\textbf{Completed.} The RVV BYTWO\_b kernel is in the final code and bit-exact in C1 at \vlen{} 128--1024 with both
-compilers. \textbf{Remains.} Its instruction count: the RAID-6 (\texttt{reed\_sol\_r6\_op}) encode row in this report
-(1.7$\times$) is the measurement \emph{before} that kernel. \textbf{How to finish.} \texttt{python3 bench/counts.py
-jerasure} on the final code. \textbf{Expected outcome (estimate, not measured).} A clearly larger reduction, since the
-$Q$ parity's multiply-by-2 loop, the part that stayed scalar, becomes four vector instructions per register group;
-the size of the gain is not quoted until it is measured.
-
 \subsection{The planned restructuring of this report}
 \textbf{Completed.} This report (about 10 pages) with the headline figures and tables. A restructured version mirroring
 the 49-figure pocketfft-RVV report was started: a shared style file, a CSV-to-\LaTeX{} generator that turns every quoted
@@ -581,8 +580,7 @@ scheduling overhead and predicts the \vlen{} 256/512 counts within 0.6\,\%.
 \end{itemize}
 \textbf{How to finish.} Complete the sections from the drafts in \texttt{docs/report/} and regenerate tables and figures
 after the final rerun. \textbf{Expected outcome.} A 35--45-page report with the same data and conclusions as this one;
-no number changes except those the final rerun changes (notably the RAID-6 encode row, which gains the new BYTWO\_b
-kernel).
+no number changes except those a rerun on the final code changes.
 
 % ------------------------------------------------------------------ 7
 \section{Hardware evaluation protocol}\label{sec:hw}
