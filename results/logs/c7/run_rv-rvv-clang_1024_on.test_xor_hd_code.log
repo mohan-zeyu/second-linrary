@@ -1,114 +1,114 @@
 Running (3, 3, 3):
-Encode: 2884.42 MB/s
-Decode: 3874.97 MB/s
+Encode: 2919.28 MB/s
+Decode: 3925.09 MB/s
 Running (6, 6, 3):
-Encode: 2607.50 MB/s
-Decode: 7822.39 MB/s
+Encode: 2964.94 MB/s
+Decode: 6152.27 MB/s
 Running (7, 6, 3):
-Encode: 2135.94 MB/s
-Decode: 7486.89 MB/s
+Encode: 2315.11 MB/s
+Decode: 6835.01 MB/s
 Running (8, 6, 3):
-Encode: 2257.49 MB/s
-Decode: 7285.62 MB/s
+Encode: 2747.01 MB/s
+Decode: 6060.01 MB/s
 Running (9, 6, 3):
-Encode: 2805.11 MB/s
-Decode: 7469.53 MB/s
+Encode: 2700.21 MB/s
+Decode: 6798.97 MB/s
 Running (10, 6, 3):
-Encode: 2742.23 MB/s
-Decode: 7472.41 MB/s
+Encode: 2583.41 MB/s
+Decode: 7130.14 MB/s
 Running (11, 6, 3):
-Encode: 3001.68 MB/s
-Decode: 7285.90 MB/s
+Encode: 2750.97 MB/s
+Decode: 6954.43 MB/s
 Running (12, 6, 3):
-Encode: 2928.61 MB/s
-Decode: 7561.85 MB/s
+Encode: 2779.36 MB/s
+Decode: 6641.26 MB/s
 Running (13, 6, 3):
-Encode: 2762.45 MB/s
-Decode: 6636.09 MB/s
+Encode: 1955.60 MB/s
+Decode: 6485.16 MB/s
 Running (14, 6, 3):
-Encode: 2961.16 MB/s
-Decode: 7585.56 MB/s
+Encode: 2758.43 MB/s
+Decode: 6738.82 MB/s
 Running (15, 6, 3):
-Encode: 2758.31 MB/s
-Decode: 9654.12 MB/s
+Encode: 2275.21 MB/s
+Decode: 7429.60 MB/s
 Running (5, 5, 3):
-Encode: 3824.82 MB/s
-Decode: 8450.15 MB/s
+Encode: 2874.18 MB/s
+Decode: 6020.43 MB/s
 Running (6, 5, 3):
-Encode: 2118.42 MB/s
-Decode: 3987.02 MB/s
+Encode: 2840.42 MB/s
+Decode: 6076.40 MB/s
 Running (7, 5, 3):
-Encode: 1906.65 MB/s
-Decode: 6210.93 MB/s
+Encode: 2192.51 MB/s
+Decode: 3933.19 MB/s
 Running (8, 5, 3):
-Encode: 2933.77 MB/s
-Decode: 6148.85 MB/s
+Encode: 1479.65 MB/s
+Decode: 3990.50 MB/s
 Running (9, 5, 3):
-Encode: 3034.85 MB/s
-Decode: 5899.42 MB/s
+Encode: 1571.29 MB/s
+Decode: 5169.81 MB/s
 Running (10, 5, 3):
-Encode: 2969.11 MB/s
-Decode: 4857.40 MB/s
+Encode: 2442.15 MB/s
+Decode: 5118.56 MB/s
 Running (6, 6, 4):
-Encode: 1187.85 MB/s
-Decode: 2297.60 MB/s
+Encode: 1658.33 MB/s
+Decode: 4179.33 MB/s
 Running (7, 6, 4):
-Encode: 1203.36 MB/s
-Decode: 2277.77 MB/s
+Encode: 1528.33 MB/s
+Decode: 2353.35 MB/s
 Running (8, 6, 4):
-Encode: 1714.27 MB/s
-Decode: 3430.26 MB/s
+Encode: 1426.35 MB/s
+Decode: 2819.57 MB/s
 Running (9, 6, 4):
-Encode: 1705.90 MB/s
-Decode: 2668.98 MB/s
+Encode: 1859.36 MB/s
+Decode: 3222.45 MB/s
 Running (10, 6, 4):
-Encode: 1393.93 MB/s
-Decode: 3380.51 MB/s
+Encode: 1910.95 MB/s
+Decode: 3342.55 MB/s
 Running (11, 6, 4):
-Encode: 1818.74 MB/s
-Decode: 3231.99 MB/s
+Encode: 1936.03 MB/s
+Decode: 3139.44 MB/s
 Running (12, 6, 4):
-Encode: 1889.95 MB/s
-Decode: 3393.22 MB/s
+Encode: 1915.33 MB/s
+Decode: 2232.30 MB/s
 Running (13, 6, 4):
-Encode: 1404.59 MB/s
-Decode: 3137.24 MB/s
+Encode: 1171.83 MB/s
+Decode: 3312.14 MB/s
 Running (14, 6, 4):
-Encode: 1621.37 MB/s
-Decode: 3976.39 MB/s
+Encode: 1948.75 MB/s
+Decode: 3183.15 MB/s
 Running (15, 6, 4):
-Encode: 2495.87 MB/s
-Decode: 3245.43 MB/s
+Encode: 1492.33 MB/s
+Decode: 3113.78 MB/s
 Running (16, 6, 4):
-Encode: 2053.68 MB/s
-Decode: 3258.92 MB/s
+Encode: 1788.16 MB/s
+Decode: 3162.32 MB/s
 Running (17, 6, 4):
-Encode: 2035.36 MB/s
-Decode: 3280.68 MB/s
+Encode: 1666.57 MB/s
+Decode: 3039.72 MB/s
 Running (18, 6, 4):
-Encode: 1911.05 MB/s
-Decode: 2749.29 MB/s
+Encode: 1788.21 MB/s
+Decode: 2883.41 MB/s
 Running (19, 6, 4):
-Encode: 1909.47 MB/s
-Decode: 3730.87 MB/s
+Encode: 1666.90 MB/s
+Decode: 3301.39 MB/s
 Running (20, 6, 4):
-Encode: 1922.71 MB/s
-Decode: 3577.82 MB/s
+Encode: 1984.43 MB/s
+Decode: 3089.83 MB/s
 Running (5, 5, 4):
-Encode: 1917.49 MB/s
-Decode: 2401.85 MB/s
+Encode: 1917.60 MB/s
+Decode: 2873.33 MB/s
 Running (6, 5, 4):
-Encode: 1864.94 MB/s
-Decode: 2700.77 MB/s
+Encode: 1916.80 MB/s
+Decode: 2472.12 MB/s
 Running (7, 5, 4):
-Encode: 1914.87 MB/s
-Decode: 2612.84 MB/s
+Encode: 1783.47 MB/s
+Decode: 2724.83 MB/s
 Running (8, 5, 4):
-Encode: 1975.31 MB/s
-Decode: 2834.11 MB/s
+Encode: 1485.02 MB/s
+Decode: 2295.08 MB/s
 Running (9, 5, 4):
-Encode: 1983.54 MB/s
-Decode: 2763.78 MB/s
+Encode: 1401.87 MB/s
+Decode: 2103.15 MB/s
 Running (10, 5, 4):
-Encode: 1957.51 MB/s
-Decode: 2872.72 MB/s
+Encode: 1443.02 MB/s
+Decode: 1942.97 MB/s

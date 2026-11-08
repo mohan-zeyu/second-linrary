@@ -13,12 +13,15 @@ document matches the data).
 
 ## Status of the measurements (read this first)
 
-Every count in this report was re-measured on the final code (commit 9711754, with the BYTWO_b kernel) by
-`scripts/run_all.sh`: 1,202 measurements, 0 failed. All five count files (`region_counts`, `jerasure_counts`,
-`xisa_region_counts`, `xisa_jerasure_counts`, `rvvclass`) came out byte-identical to the committed ones; QEMU
-instruction counts are deterministic. RAID-6 (`reed_sol_r6_op`) encode reflects the RVV BYTWO_b kernel:
-3.13 → 0.75 instructions per data byte at VLEN 256 (4.2×; 1.7× without the kernel). The two `memcpy` calls of
-`reed_sol_r6_encode` stay scalar.
+Every number in this report was measured on the final code (commit 8940ae9 and later: the BYTWO_b kernel and the
+GCC scheduling pragma in the w=16/w=32 kernels) by one run of `scripts/run_all.sh`: 1,202 count measurements,
+0 failed, plus the native x86 timing. Relative to the previous full measurement, the pragma moved exactly the rows
+it targets: GCC RVV w=16/w=32 (−12 % to −26 %; e.g. w=32 multiply-XOR at VLEN 256: 1.587 → 1.228). Other rows
+moved by at most 0.56 % (most by ≤ 0.02 %), with identical output hashes. A given binary's counts are exactly
+repeatable, so this residue comes from rebuilt code outside the kernels (benchmark loop code and allocator paths),
+two orders of magnitude below any effect reported here. RAID-6 (`reed_sol_r6_op`) encode reflects the RVV
+BYTWO_b kernel: 3.13 → 0.75 instructions per data byte at VLEN 256 (4.2×; 1.7× without the kernel). The two
+`memcpy` calls of `reed_sol_r6_encode` stay scalar.
 
 ## 1. Method
 
@@ -59,8 +62,8 @@ instruction counts are deterministic. RAID-6 (`reed_sol_r6_op`) encode reflects 
 | w=8 multiply-xor | 12.000 | 0.750 | 0.375 | 0.188 | 0.094 | 16.0× | 32.0× | 64.0× |
 | w=16 multiply | 5.504 | 0.783 | 0.392 | 0.197 | 0.099 | 7.0× | 14.0× | 27.9× |
 | w=16 multiply-xor | 5.754 | 0.877 | 0.439 | 0.221 | 0.111 | 6.6× | 13.1× | 26.1× |
-| w=32 multiply | 7.497 | 2.939 | 1.470 | 0.736 | 0.369 | 2.6× | 5.1× | 10.2× |
-| w=32 multiply-xor | 7.747 | 3.173 | 1.587 | 0.794 | 0.398 | 2.4× | 4.9× | 9.8× |
+| w=32 multiply | 7.497 | 2.314 | 1.158 | 0.580 | 0.290 | 3.2× | 6.5× | 12.9× |
+| w=32 multiply-xor | 7.747 | 2.455 | 1.228 | 0.615 | 0.308 | 3.2× | 6.3× | 12.6× |
 | region XOR (gf_multby_one) | 0.875 | 0.070 | 0.035 | 0.018 | 0.009 | 12.4× | 24.9× | 49.7× |
 <!-- END T1 -->
 
@@ -80,9 +83,9 @@ one load, one table load and one store per byte plus loop overhead, which GCC an
 | w=16 multiply-xor | 4 KiB | 6.841 | 0.873 | 7.8× |
 | w=16 multiply-xor | 64 KiB | 5.818 | 0.465 | 12.5× |
 | w=16 multiply-xor | 1024 KiB | 5.754 | 0.439 | 13.1× |
-| w=32 multiply-xor | 4 KiB | 9.863 | 1.967 | 5.0× |
-| w=32 multiply-xor | 64 KiB | 7.871 | 1.610 | 4.9× |
-| w=32 multiply-xor | 1024 KiB | 7.747 | 1.587 | 4.9× |
+| w=32 multiply-xor | 4 KiB | 9.863 | 1.596 | 6.2× |
+| w=32 multiply-xor | 64 KiB | 7.871 | 1.250 | 6.3× |
+| w=32 multiply-xor | 1024 KiB | 7.747 | 1.228 | 6.3× |
 | XOR | 4 KiB | 0.899 | 0.046 | 19.7× |
 | XOR | 64 KiB | 0.876 | 0.036 | 24.5× |
 | XOR | 1024 KiB | 0.875 | 0.035 | 24.9× |
@@ -98,8 +101,8 @@ precomputed tables and keeps its full advantage from 4 KiB up.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | GCC 14: LMUL 1, no unroll | 0.875 | 0.438 | 0.219 | 0.877 | 0.439 | 0.221 |
 | GCC 14: LMUL 1, unroll 2 (default) | 0.750 | 0.375 | 0.188 | 0.877 | 0.439 | 0.221 |
-| GCC 14: LMUL 2 | 0.438 | 0.219 | 0.110 | 0.596 | 0.299 | 0.150 |
-| GCC 14: LMUL 4 | 0.219 | 0.110 | 0.055 | 0.596 | 0.299 | 0.150 |
+| GCC 14: LMUL 2 | 0.438 | 0.219 | 0.110 | 0.455 | 0.228 | 0.115 |
+| GCC 14: LMUL 4 | 0.219 | 0.110 | 0.055 | 0.455 | 0.228 | 0.115 |
 | clang 18: LMUL 1, no unroll | 0.875 | 0.438 | 0.219 | 0.877 | 0.439 | 0.220 |
 | clang 18: LMUL 1, unroll 2 (default) | 0.750 | 0.375 | 0.188 | 0.877 | 0.439 | 0.220 |
 | clang 18: LMUL 2 | 0.438 | 0.219 | 0.110 | 0.439 | 0.220 | 0.111 |
@@ -119,7 +122,7 @@ scheduling pragma: without it, GCC spilled at LMUL 2 (0.299 instead of 0.228 at 
 | w=4 multiply-xor | 9.000 | 9.000 | 0.750 | 0.750 | 0.375 | 0.375 | 0.188 | 0.188 |
 | w=8 multiply-xor | 12.000 | 12.000 | 0.750 | 0.750 | 0.375 | 0.375 | 0.188 | 0.188 |
 | w=16 multiply-xor | 5.754 | 5.878 | 0.877 | 0.877 | 0.439 | 0.439 | 0.221 | 0.220 |
-| w=32 multiply-xor | 7.747 | 10.226 | 3.173 | 2.408 | 1.587 | 1.204 | 0.794 | 0.603 |
+| w=32 multiply-xor | 7.747 | 10.226 | 2.455 | 2.408 | 1.228 | 1.204 | 0.615 | 0.603 |
 | XOR | 0.875 | 0.875 | 0.070 | 0.070 | 0.035 | 0.035 | 0.018 | 0.018 |
 <!-- END T7 -->
 
@@ -147,9 +150,9 @@ on w=32 (7.7 vs 10.2).
 | gcc | 128 | w16 xor1 | 0.877 | 0.127 (14%) | 0.031 (4%) | 0.062 (7%) | 0.031 (4%) | 0.250 (29%) | 0.375 (43%) |
 | gcc | 256 | w16 xor1 | 0.439 | 0.064 (15%) | 0.016 (4%) | 0.031 (7%) | 0.016 (4%) | 0.125 (28%) | 0.188 (43%) |
 | gcc | 512 | w16 xor1 | 0.221 | 0.033 (15%) | 0.008 (4%) | 0.016 (7%) | 0.008 (4%) | 0.062 (28%) | 0.094 (43%) |
-| gcc | 128 | w32 xor1 | 3.173 | 1.580 (50%) | 0.016 (0%) | 0.438 (14%) | 0.016 (0%) | 0.500 (16%) | 0.625 (20%) |
-| gcc | 256 | w32 xor1 | 1.587 | 0.790 (50%) | 0.008 (0%) | 0.219 (14%) | 0.008 (0%) | 0.250 (16%) | 0.312 (20%) |
-| gcc | 512 | w32 xor1 | 0.794 | 0.396 (50%) | 0.004 (0%) | 0.109 (14%) | 0.004 (0%) | 0.125 (16%) | 0.156 (20%) |
+| gcc | 128 | w32 xor1 | 2.455 | 1.001 (41%) | 0.016 (1%) | 0.297 (12%) | 0.016 (1%) | 0.500 (20%) | 0.625 (25%) |
+| gcc | 256 | w32 xor1 | 1.228 | 0.501 (41%) | 0.008 (1%) | 0.148 (12%) | 0.008 (1%) | 0.250 (20%) | 0.312 (25%) |
+| gcc | 512 | w32 xor1 | 0.615 | 0.251 (41%) | 0.004 (1%) | 0.074 (12%) | 0.004 (1%) | 0.125 (20%) | 0.156 (25%) |
 | gcc | 128 | w4 xor1 | 0.750 | 0.188 (25%) | 0.000 (0%) | 0.125 (17%) | 0.062 (8%) | 0.125 (17%) | 0.250 (33%) |
 | gcc | 256 | w4 xor1 | 0.375 | 0.094 (25%) | 0.000 (0%) | 0.062 (17%) | 0.031 (8%) | 0.062 (17%) | 0.125 (33%) |
 | gcc | 512 | w4 xor1 | 0.188 | 0.047 (25%) | 0.000 (0%) | 0.031 (17%) | 0.016 (8%) | 0.031 (17%) | 0.062 (33%) |
@@ -190,22 +193,22 @@ w=16 and 32 at w=32.
 | RS-Vandermonde w=16 (4+2) | decode | 6.54 | 1.10 | 0.65 | 0.42 | 6.0× | 10.1× | 15.6× |
 | RS-Vandermonde w=16 (7+3) | encode | 10.81 | 1.76 | 0.98 | 0.59 | 6.1× | 11.1× | 18.4× |
 | RS-Vandermonde w=16 (7+3) | decode | 12.32 | 1.92 | 1.03 | 0.58 | 6.4× | 12.0× | 21.2× |
-| RS-Vandermonde w=32 (4+2) | encode | 6.70 | 2.66 | 1.44 | 0.84 | 2.5× | 4.6× | 8.0× |
-| RS-Vandermonde w=32 (4+2) | decode | 8.49 | 3.36 | 1.78 | 0.99 | 2.5× | 4.8× | 8.6× |
-| RS-Vandermonde w=32 (7+3) | encode | 14.24 | 5.69 | 2.95 | 1.57 | 2.5× | 4.8× | 9.1× |
-| RS-Vandermonde w=32 (7+3) | decode | 16.32 | 6.48 | 3.31 | 1.72 | 2.5× | 4.9× | 9.5× |
+| RS-Vandermonde w=32 (4+2) | encode | 6.70 | 2.12 | 1.17 | 0.70 | 3.2× | 5.7× | 9.6× |
+| RS-Vandermonde w=32 (4+2) | decode | 8.49 | 2.67 | 1.43 | 0.81 | 3.2× | 5.9× | 10.5× |
+| RS-Vandermonde w=32 (7+3) | encode | 14.24 | 4.46 | 2.33 | 1.26 | 3.2× | 6.1× | 11.3× |
+| RS-Vandermonde w=32 (7+3) | decode | 16.32 | 5.06 | 2.60 | 1.37 | 3.2× | 6.3× | 11.9× |
 | RAID-6 reed_sol_r6_op (4+2) | encode | 3.13 | 1.27 | 0.75 | 0.49 | 2.5× | 4.2× | 6.4× |
 | RAID-6 reed_sol_r6_op (4+2) | decode | 12.35 | 0.96 | 0.58 | 0.39 | 12.8× | 21.4× | 32.0× |
 | cauchy_good w=8 ps=2048 (2+2) | encode | 1.64 | 0.67 | 0.63 | 0.61 | 2.4× | 2.6× | 2.7× |
-| cauchy_good w=8 ps=2048 (2+2) | decode | 2.06 | 0.89 | 0.84 | 0.81 | 2.3× | 2.5× | 2.5× |
+| cauchy_good w=8 ps=2048 (2+2) | decode | 2.06 | 0.89 | 0.83 | 0.81 | 2.3× | 2.5× | 2.5× |
 | cauchy_good w=8 ps=2048 (4+2) | encode | 2.05 | 0.52 | 0.46 | 0.42 | 3.9× | 4.5× | 4.8× |
 | cauchy_good w=8 ps=2048 (4+2) | decode | 2.46 | 0.67 | 0.60 | 0.56 | 3.6× | 4.1× | 4.4× |
-| cauchy_good w=8 ps=2048 (7+3) | encode | 6.14 | 1.12 | 0.90 | 0.79 | 5.5× | 6.8× | 7.7× |
-| cauchy_good w=8 ps=2048 (7+3) | decode | 9.34 | 1.74 | 1.41 | 1.24 | 5.4× | 6.6× | 7.5× |
-| cauchy_good w=8 ps=2048 (8+3) | encode | 6.33 | 1.13 | 0.90 | 0.79 | 5.6× | 7.0× | 8.0× |
-| cauchy_good w=8 ps=2048 (8+3) | decode | 9.27 | 1.70 | 1.37 | 1.21 | 5.5× | 6.8× | 7.7× |
-| cauchy_good w=8 ps=2048 (10+4) | encode | 9.56 | 1.63 | 1.29 | 1.12 | 5.9× | 7.4× | 8.6× |
-| cauchy_good w=8 ps=2048 (10+4) | decode | 12.17 | 2.20 | 1.77 | 1.55 | 5.5× | 6.9× | 7.9× |
+| cauchy_good w=8 ps=2048 (7+3) | encode | 6.14 | 1.11 | 0.90 | 0.79 | 5.5× | 6.8× | 7.8× |
+| cauchy_good w=8 ps=2048 (7+3) | decode | 9.34 | 1.73 | 1.40 | 1.24 | 5.4× | 6.7× | 7.5× |
+| cauchy_good w=8 ps=2048 (8+3) | encode | 6.33 | 1.12 | 0.90 | 0.79 | 5.6× | 7.1× | 8.1× |
+| cauchy_good w=8 ps=2048 (8+3) | decode | 9.27 | 1.69 | 1.37 | 1.20 | 5.5× | 6.8× | 7.7× |
+| cauchy_good w=8 ps=2048 (10+4) | encode | 9.56 | 1.62 | 1.28 | 1.11 | 5.9× | 7.5× | 8.6× |
+| cauchy_good w=8 ps=2048 (10+4) | decode | 12.17 | 2.19 | 1.76 | 1.54 | 5.6× | 6.9× | 7.9× |
 <!-- END T2 -->
 
 * **Reed-Solomon (Ceph's default `reed_sol_van`; Swift's `jerasure_rs_vand`).** The reduction grows with k:
@@ -230,12 +233,12 @@ w=16 and 32 at w=32.
 | reed_sol_van (7+3) | 64 KiB | decode | 24.33 | 0.92 | 26.5× |
 | reed_sol_van (7+3) | 1024 KiB | encode | 21.52 | 0.87 | 24.8× |
 | reed_sol_van (7+3) | 1024 KiB | decode | 24.31 | 0.90 | 27.1× |
-| cauchy_good (7+3, ps=512) | 4 KiB | encode | 7.80 | 2.39 | 3.3× |
-| cauchy_good (7+3, ps=512) | 4 KiB | decode | 32.98 | 24.77 | 1.3× |
+| cauchy_good (7+3, ps=512) | 4 KiB | encode | 7.80 | 2.38 | 3.3× |
+| cauchy_good (7+3, ps=512) | 4 KiB | decode | 32.98 | 24.75 | 1.3× |
 | cauchy_good (7+3, ps=2048) | 64 KiB | encode | 6.14 | 0.90 | 6.8× |
 | cauchy_good (7+3, ps=2048) | 64 KiB | decode | 10.59 | 2.65 | 4.0× |
 | cauchy_good (7+3, ps=2048) | 1024 KiB | encode | 6.14 | 0.90 | 6.8× |
-| cauchy_good (7+3, ps=2048) | 1024 KiB | decode | 9.34 | 1.41 | 6.6× |
+| cauchy_good (7+3, ps=2048) | 1024 KiB | decode | 9.34 | 1.40 | 6.7× |
 <!-- END T2b -->
 
 Cauchy decode of 4 KiB chunks is dominated by `jerasure_schedule_decode_lazy` rebuilding the decoding matrix
@@ -253,9 +256,9 @@ this is a candidate for caching on the Ceph side, outside this library.
 | AArch64 scalar | 11.000 | 3.754 | 6.996 | 0.438 | 19.23 | 21.80 | 3.26 | 4.98 |
 | AArch64 NEON | 0.750 | 0.783 | 1.735 | 0.438 | 1.66 | 1.84 | 3.19 | 4.88 |
 | riscv64 scalar | 12.000 | 5.754 | 7.747 | 0.875 | 21.52 | 24.31 | 6.14 | 9.34 |
-| riscv64 RVV 128 | 0.750 | 0.877 | 3.173 | 0.070 | 1.54 | 1.66 | 1.12 | 1.74 |
-| riscv64 RVV 256 | 0.375 | 0.439 | 1.587 | 0.035 | 0.87 | 0.90 | 0.90 | 1.41 |
-| riscv64 RVV 512 | 0.188 | 0.221 | 0.794 | 0.018 | 0.53 | 0.51 | 0.79 | 1.24 |
+| riscv64 RVV 128 | 0.750 | 0.877 | 2.455 | 0.070 | 1.54 | 1.66 | 1.11 | 1.73 |
+| riscv64 RVV 256 | 0.375 | 0.439 | 1.228 | 0.035 | 0.87 | 0.90 | 0.90 | 1.40 |
+| riscv64 RVV 512 | 0.188 | 0.221 | 0.615 | 0.018 | 0.53 | 0.51 | 0.79 | 1.24 |
 <!-- END T4 -->
 
 Without RVV, riscv64 needed the most instructions on every row. With RVV at VLEN 128, the same register width
@@ -269,14 +272,14 @@ why their scalar and SIMD XOR rows are equal.
 <!-- BEGIN T5 -->
 | benchmark (native x86-64, one pinned thread) | scalar MB/s (min–max) | SSSE3 MB/s (min–max) | time ratio | instruction ratio (T4) |
 | --- | ---: | ---: | ---: | ---: |
-| region multiply-xor w=8 1 MiB | 1074 (891.0-1091.3) | 13324 (9888.5-14509.2) | 12.4x | 7.5× |
-| region multiply-xor w=16 1 MiB | 2359 (1816.7-2477.3) | 6255 (4466.9-7586.1) | 2.7x | 3.1× |
-| region multiply-xor w=32 1 MiB | 2498 (1575.7-2578.8) | 4249 (3514.5-4615.3) | 1.7x | 2.2× |
-| region XOR 1 MiB | 19775 (14979.5-22134.6) | 19965 (14889.1-23298.3) | 1.0x | 1.0× |
-| jerasure reed_sol_van 7+3 1 MiB chunks encode | 581 (539.7-614.4) | 3838 (2844.7-4485.1) | 6.6x | 6.3× |
-| jerasure reed_sol_van 7+3 1 MiB chunks decode | 520 (408.1-696.0) | 3643 (3023.8-4303.0) | 7.0x | 6.6× |
-| jerasure cauchy_good 7+3 1 MiB chunks encode | 3776 (2797.0-4087.0) | 3912 (3141.5-4284.2) | 1.0x | 1.0× |
-| jerasure cauchy_good 7+3 1 MiB chunks decode | 2520 (1943.3-2723.4) | 2653 (2187.1-2782.5) | 1.1x | 1.0× |
+| region multiply-xor w=8 1 MiB | 1110 (790.0-1232.9) | 13430 (5830.0-15733.7) | 12.1x | 7.5× |
+| region multiply-xor w=16 1 MiB | 2384 (2036.5-2522.6) | 6023 (4914.4-7681.6) | 2.5x | 3.1× |
+| region multiply-xor w=32 1 MiB | 2296 (1527.8-2543.1) | 3979 (2930.1-4518.7) | 1.7x | 2.2× |
+| region XOR 1 MiB | 20698 (12732.8-25008.1) | 18214 (12239.2-25174.4) | 0.9x | 1.0× |
+| jerasure reed_sol_van 7+3 1 MiB chunks encode | 524 (389.1-679.0) | 3323 (3042.9-3887.2) | 6.3x | 6.3× |
+| jerasure reed_sol_van 7+3 1 MiB chunks decode | 531 (323.6-590.7) | 3700 (1958.7-4255.6) | 7.0x | 6.6× |
+| jerasure cauchy_good 7+3 1 MiB chunks encode | 3641 (2673.4-4038.9) | 3802 (2616.9-4630.3) | 1.0x | 1.0× |
+| jerasure cauchy_good 7+3 1 MiB chunks decode | 2587 (1567.8-2784.7) | 2639 (1604.1-2729.9) | 1.0x | 1.0× |
 
 Host: Intel(R) Xeon(R) Processor @ 2.10GHz; median of 9 interleaved runs per build.
 <!-- END T5 -->

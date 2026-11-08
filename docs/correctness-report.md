@@ -13,11 +13,10 @@ is `v=false`).
 
 ## Status of the final re-run (read this first)
 
-Everything in this report except C7 was measured on the final code (commit 9711754, which includes the BYTWO_b
-kernel), with `scripts/run_all.sh`: C1 (44/44 jobs), C2, C3, C4, C5, C6, C8, the Ceph CMake emulation and the
-autotools check. The result files of C2–C6 came out byte-identical to the runs made before the BYTWO_b commit.
-C7 (helper session, 17/17 runs) was run on cc12972, before the BYTWO_b kernel. liberasurecode's jerasure
-backends never create a `GF_MULT_BYTWO_b` field, and every kernel they use is unchanged.
+Everything in this report, C1–C8 and C1x, the Ceph CMake emulation and the autotools check, was measured on the
+final code: commit 8940ae9 and later, with the BYTWO_b kernel and the GCC scheduling pragma. It all came from one
+run of `scripts/run_all.sh`, including the helper session's C7 driver. The C1–C6 result files are byte-identical
+to the runs made before those last two commits, so neither the new kernel nor the GCC pragma changed any output.
 
 ## Summary
 

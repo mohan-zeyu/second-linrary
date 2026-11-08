@@ -18,7 +18,7 @@ change to jerasure, Ceph, liberasurecode or Swift.
 | Ceph reed_sol_van w=8 10+4 encode, insns/data byte | 33.37 | 2.27 | 1.23 | 0.704 | 27.2× |
 | Ceph reed_sol_van w=8 10+4 decode, insns/data byte | 36.30 | 2.39 | 1.25 | 0.679 | 29.1× |
 | Swift jerasure_rs_vand w=16 (RS 7+3 encode), insns/data byte | 10.81 | 1.76 | 0.978 | 0.587 | 11.1× |
-| Ceph cauchy_good 7+3 encode, insns/data byte | 6.14 | 1.12 | 0.901 | 0.793 | 6.8× |
+| Ceph cauchy_good 7+3 encode, insns/data byte | 6.14 | 1.11 | 0.898 | 0.790 | 6.8× |
 | Ceph reed_sol_r6_op 4+2 encode, insns/data byte | 3.13 | 1.27 | 0.748 | 0.488 | 4.2× |
 <!-- END TH -->
 

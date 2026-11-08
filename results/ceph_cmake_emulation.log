@@ -12,18 +12,17 @@
 -- Performing Test HAVE_RISCV_ZVBC - Success
 --  RISC-V Extension: Zvbc detected (vector crypto)
 -- SIMDExt: HAVE_RISCV=1 HAVE_RISCV_RVV=TRUE SIMD_COMPILE_FLAGS=-march=rv64gcv_zbc_zvbc
--- Configuring done (0.6s)
+-- Configuring done (0.7s)
 -- Generating done (0.0s)
 -- Build files have been written to: /home/user/second-linrary/build/ceph-emulation/patched
 --  RISC-V Extension: Zvbc detected (vector crypto)
 -- SIMDExt: HAVE_RISCV=1 HAVE_RISCV_RVV=TRUE SIMD_COMPILE_FLAGS=-march=rv64gcv_zbc_zvbc
 [1/35] Building C object CMakeFiles/test_support.dir/home/user/second-linrary/jerasure/src/timing.c.o
 [2/35] Building C object CMakeFiles/test_support.dir/home/user/second-linrary/gf-complete/src/gf_method.c.o
-[3/35] Linking C static library libtest_support.a
-[4/35] Building C object CMakeFiles/reed_sol_test_gf.dir/home/user/second-linrary/jerasure/Examples/reed_sol_test_gf.c.o
+[3/35] Building C object CMakeFiles/reed_sol_test_gf.dir/home/user/second-linrary/jerasure/Examples/reed_sol_test_gf.c.o
+[4/35] Linking C static library libtest_support.a
 [5/35] Building C object CMakeFiles/reed_sol_time_gf.dir/home/user/second-linrary/jerasure/Examples/reed_sol_time_gf.c.o
-[6/35] Building C object CMakeFiles/jerasure_bench.dir/home/user/second-linrary/bench/jerasure_bench.c.o
-[7/35] Building C object CMakeFiles/gf_unit.dir/home/user/second-linrary/gf-complete/test/gf_unit.c.o
+[6/35] Building C object CMakeFiles/gf_unit.dir/home/user/second-linrary/gf-complete/test/gf_unit.c.o
 /home/user/second-linrary/gf-complete/test/gf_unit.c:145:6: warning: assigning to 'char *' from 'uint8_t *' (aka 'unsigned char *') converts between pointers to integer types where one is of the unique plain 'char' type and the other is not [-Wpointer-sign]
   145 |   ra = (uint8_t *) (((uintptr_t) malloc_ra + 15) & ~((uintptr_t) 0xf));
       |      ^ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -37,6 +36,7 @@
   148 |   rd = (uint8_t *) (((uintptr_t) malloc_rd + 15) & ~((uintptr_t) 0xf));
       |      ^ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 4 warnings generated.
+[7/35] Building C object CMakeFiles/jerasure_bench.dir/home/user/second-linrary/bench/jerasure_bench.c.o
 [8/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_cpu.c.o
 [9/35] Building C object CMakeFiles/gf_region_check.dir/home/user/second-linrary/tests/gf_region_check.c.o
 [10/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_wgen.c.o
@@ -48,8 +48,8 @@
 [16/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w128.c.o
 [17/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_rand.c.o
 [18/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w4.c.o
-[19/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w8.c.o
-[20/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_rvv.c.o
+[19/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_rvv.c.o
+[20/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w8.c.o
 [21/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_w4_rvv.c.o
 [22/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_w8_rvv.c.o
 [23/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_w16_rvv.c.o
@@ -60,8 +60,8 @@
 [28/35] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/reed_sol.c.o
 [29/35] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/jerasure.c.o
 [30/35] Linking C static library jerasure/libjerasure_vendored.a
-[31/35] Linking C executable reed_sol_time_gf
-[32/35] Linking C executable reed_sol_test_gf
+[31/35] Linking C executable reed_sol_test_gf
+[32/35] Linking C executable reed_sol_time_gf
 [33/35] Linking C executable gf_unit
 [34/35] Linking C executable jerasure_bench
 [35/35] Linking C executable gf_region_check
@@ -125,8 +125,8 @@
 -- SIMDExt: HAVE_RISCV=1 HAVE_RISCV_RVV=TRUE SIMD_COMPILE_FLAGS=-march=rv64gcv_zbc_zvbc
 [1/30] Building C object CMakeFiles/test_support.dir/home/user/second-linrary/jerasure/src/timing.c.o
 [2/30] Building C object CMakeFiles/test_support.dir/home/user/second-linrary/gf-complete/src/gf_method.c.o
-[3/30] Linking C static library libtest_support.a
-[4/30] Building C object CMakeFiles/reed_sol_test_gf.dir/home/user/second-linrary/jerasure/Examples/reed_sol_test_gf.c.o
+[3/30] Building C object CMakeFiles/reed_sol_test_gf.dir/home/user/second-linrary/jerasure/Examples/reed_sol_test_gf.c.o
+[4/30] Linking C static library libtest_support.a
 [5/30] Building C object CMakeFiles/reed_sol_time_gf.dir/home/user/second-linrary/jerasure/Examples/reed_sol_time_gf.c.o
 [6/30] Building C object CMakeFiles/gf_unit.dir/home/user/second-linrary/gf-complete/test/gf_unit.c.o
 /home/user/second-linrary/gf-complete/test/gf_unit.c:145:6: warning: assigning to 'char *' from 'uint8_t *' (aka 'unsigned char *') converts between pointers to integer types where one is of the unique plain 'char' type and the other is not [-Wpointer-sign]
@@ -153,16 +153,16 @@
 [15/30] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_general.c.o
 [16/30] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w128.c.o
 [17/30] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_rand.c.o
-[18/30] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w4.c.o
-[19/30] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w8.c.o
-[20/30] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/cauchy.c.o
-[21/30] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/galois.c.o
+[18/30] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w8.c.o
+[19/30] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w4.c.o
+[20/30] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/galois.c.o
+[21/30] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/cauchy.c.o
 [22/30] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/liberation.c.o
 [23/30] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/reed_sol.c.o
 [24/30] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/jerasure.c.o
 [25/30] Linking C static library jerasure/libjerasure_vendored.a
-[26/30] Linking C executable reed_sol_time_gf
-[27/30] Linking C executable reed_sol_test_gf
+[26/30] Linking C executable reed_sol_test_gf
+[27/30] Linking C executable reed_sol_time_gf
 [28/30] Linking C executable jerasure_bench
 [29/30] Linking C executable gf_unit
 [30/30] Linking C executable gf_region_check
@@ -213,8 +213,8 @@
 [8/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_cpu.c.o
 [9/35] Building C object CMakeFiles/gf_region_check.dir/home/user/second-linrary/tests/gf_region_check.c.o
 [10/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_wgen.c.o
-[11/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf.c.o
-[12/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w16.c.o
+[11/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w16.c.o
+[12/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf.c.o
 [13/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w64.c.o
 [14/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w32.c.o
 [15/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_general.c.o
@@ -224,8 +224,8 @@
 [19/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/gf_w8.c.o
 [20/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_rvv.c.o
 [21/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_w4_rvv.c.o
-[22/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_w8_rvv.c.o
-[23/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_w16_rvv.c.o
+[22/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_w16_rvv.c.o
+[23/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_w8_rvv.c.o
 [24/35] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/cauchy.c.o
 [25/35] Building C object jerasure/CMakeFiles/gf-complete_objs.dir/gf-complete/src/rvv/gf_w32_rvv.c.o
 [26/35] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/galois.c.o
@@ -233,8 +233,8 @@
 [28/35] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/reed_sol.c.o
 [29/35] Building C object jerasure/CMakeFiles/jerasure_lib_objs.dir/jerasure/src/jerasure.c.o
 [30/35] Linking C static library jerasure/libjerasure_vendored.a
-[31/35] Linking C executable reed_sol_test_gf
-[32/35] Linking C executable reed_sol_time_gf
+[31/35] Linking C executable reed_sol_time_gf
+[32/35] Linking C executable reed_sol_test_gf
 [33/35] Linking C executable gf_unit
 [34/35] Linking C executable jerasure_bench
 [35/35] Linking C executable gf_region_check

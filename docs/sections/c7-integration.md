@@ -45,13 +45,13 @@ upstream gf-complete + jerasure: the "before" library a riscv64 distro ships tod
 ### ABI: drop-in replacement
 
 `liberasurecode/abi_check.sh` compares the RVV build's shared libraries with the pristine upstream build's
-(SONAME, `DT_NEEDED`, exported dynamic symbols). No symbol is removed. The only additions are the RVV twins
-of the init functions that the NEON build also exports.
+(SONAME, `DT_NEEDED`, exported dynamic symbols). No symbol is removed. The only additions are RVV entry points: the init functions of the five RVV kernels, the
+`gf_cpu_supports_riscv_rvv` flag and the two helpers `gf_rvv_region_xor` / `gf_rvv_vlenb` (8 symbols, listed below).
 
 <!-- BEGIN c7:abi -->
 | library | SONAME | exported symbols (RVV / upstream) | removed | added | status |
 |---|---|---|---|---|---|
-| libgf_complete.so.1 | libgf_complete.so.1 | 94 / 87 | 0 | 7 (gf_cpu_supports_riscv_rvv gf_rvv_region_xor gf_rvv_vlenb gf_w16_rvv_split_init gf_w32_rvv_split_init gf_w4_rvv_single_table_init gf_w8_rvv_split_init) | PASS |
+| libgf_complete.so.1 | libgf_complete.so.1 | 95 / 87 | 0 | 8 (gf_cpu_supports_riscv_rvv gf_rvv_region_xor gf_rvv_vlenb gf_w16_rvv_split_init gf_w32_rvv_split_init gf_w4_rvv_single_table_init gf_w8_rvv_bytwo_b_init gf_w8_rvv_split_init) | PASS |
 | libJerasure.so.2 | libJerasure.so.2 | 67 / 67 | 0 | 0 | PASS |
 | liberasurecode.so.1 | liberasurecode.so.1 | 39 / 39 | 0 | 0 | PASS |
 | libXorcode.so.1 | libXorcode.so.1 | 5 / 5 | 0 | 0 | PASS |

@@ -1,9 +1,9 @@
 bench,x86_scalar_MBps,x86_sse_MBps,speedup,scalar_range,sse_range,runs,host
-region multiply-xor w=8 1 MiB,1074.1,13323.5,12.4x,891.0-1091.3,9888.5-14509.2,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-region multiply-xor w=16 1 MiB,2359.3,6254.6,2.7x,1816.7-2477.3,4466.9-7586.1,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-region multiply-xor w=32 1 MiB,2498.4,4249.3,1.7x,1575.7-2578.8,3514.5-4615.3,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-region XOR 1 MiB,19775.0,19964.6,1.0x,14979.5-22134.6,14889.1-23298.3,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure reed_sol_van 7+3 1 MiB chunks encode,581.2,3838.4,6.6x,539.7-614.4,2844.7-4485.1,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure reed_sol_van 7+3 1 MiB chunks decode,520.4,3643.4,7.0x,408.1-696.0,3023.8-4303.0,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure cauchy_good 7+3 1 MiB chunks encode,3775.6,3912.2,1.0x,2797.0-4087.0,3141.5-4284.2,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure cauchy_good 7+3 1 MiB chunks decode,2520.3,2653.0,1.1x,1943.3-2723.4,2187.1-2782.5,9,Intel(R) Xeon(R) Processor @ 2.10GHz
+region multiply-xor w=8 1 MiB,1109.6,13430.3,12.1x,790.0-1232.9,5830.0-15733.7,9,Intel(R) Xeon(R) Processor @ 2.10GHz
+region multiply-xor w=16 1 MiB,2384.1,6023.1,2.5x,2036.5-2522.6,4914.4-7681.6,9,Intel(R) Xeon(R) Processor @ 2.10GHz
+region multiply-xor w=32 1 MiB,2295.8,3978.8,1.7x,1527.8-2543.1,2930.1-4518.7,9,Intel(R) Xeon(R) Processor @ 2.10GHz
+region XOR 1 MiB,20698.2,18213.9,0.9x,12732.8-25008.1,12239.2-25174.4,9,Intel(R) Xeon(R) Processor @ 2.10GHz
+jerasure reed_sol_van 7+3 1 MiB chunks encode,523.7,3322.7,6.3x,389.1-679.0,3042.9-3887.2,9,Intel(R) Xeon(R) Processor @ 2.10GHz
+jerasure reed_sol_van 7+3 1 MiB chunks decode,531.1,3699.8,7.0x,323.6-590.7,1958.7-4255.6,9,Intel(R) Xeon(R) Processor @ 2.10GHz
+jerasure cauchy_good 7+3 1 MiB chunks encode,3641.0,3801.7,1.0x,2673.4-4038.9,2616.9-4630.3,9,Intel(R) Xeon(R) Processor @ 2.10GHz
+jerasure cauchy_good 7+3 1 MiB chunks decode,2586.8,2638.7,1.0x,1567.8-2784.7,1604.1-2729.9,9,Intel(R) Xeon(R) Processor @ 2.10GHz
