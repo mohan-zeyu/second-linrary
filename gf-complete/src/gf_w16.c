@@ -1267,9 +1267,13 @@ int gf_w16_split_init(gf_t *gf)
   if (gf_cpu_supports_arm_neon) {
     gf_w16_neon_split_init(gf);
   } else {
+#elif defined(RISCV_RVV)
+  if (gf_cpu_supports_riscv_rvv && !(h->region_type & (GF_REGION_NOSIMD | GF_REGION_ALTMAP))) {
+    gf_w16_rvv_split_init(gf);
+  } else {
 #endif
     SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_8_16_lazy_multiply_region)
-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
+#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
   }
 #endif
 
@@ -1277,8 +1281,8 @@ int gf_w16_split_init(gf_t *gf)
     SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_8_16_lazy_multiply_region)
 
   } else if ((h->arg1 == 4 && h->arg2 == 16) || (h->arg2 == 4 && h->arg1 == 16)) {
-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
-    if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon) {
+#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
+    if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv) {
       if(h->region_type & GF_REGION_ALTMAP && h->region_type & GF_REGION_NOSIMD)
         SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_nosse_altmap_multiply_region)
       else if(h->region_type & GF_REGION_NOSIMD)
@@ -1286,6 +1290,10 @@ int gf_w16_split_init(gf_t *gf)
 #if defined(INTEL_SSSE3)
       else if(h->region_type & GF_REGION_ALTMAP && gf_cpu_supports_intel_ssse3)
         SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_sse_altmap_multiply_region)
+#elif defined(RISCV_RVV)
+      /* No RVV ALTMAP kernel: the alternate layout keeps its scalar implementation. */
+      else if(h->region_type & GF_REGION_ALTMAP)
+        SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_nosse_altmap_multiply_region)
 #endif        
     } else {
 #endif
@@ -1295,7 +1303,7 @@ int gf_w16_split_init(gf_t *gf)
         SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_nosse_altmap_multiply_region)
       else
         SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_multiply_region)
-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
+#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
     }
 #endif
   }

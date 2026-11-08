@@ -455,10 +455,14 @@ int gf_w4_single_table_init(gf_t *gf)
     if (gf_cpu_supports_arm_neon && !(h->region_type & (GF_REGION_NOSIMD | GF_REGION_CAUCHY))) {
       gf_w4_neon_single_table_init(gf);
     } else {
+  #elif defined(RISCV_RVV)
+    if (gf_cpu_supports_riscv_rvv && !(h->region_type & (GF_REGION_NOSIMD | GF_REGION_CAUCHY))) {
+      gf_w4_rvv_single_table_init(gf);
+    } else {
   #endif
       SET_FUNCTION(gf,multiply_region,w32,gf_w4_single_table_multiply_region)
       if (h->region_type & GF_REGION_SIMD) return 0;
-  #if defined(INTEL_SSSE3) || defined(ARM_NEON)
+  #if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
     }
   #endif
 
@@ -742,7 +746,7 @@ int gf_w4_table_init(gf_t *gf)
   rt = (h->region_type);
 
   if (h->mult_type == GF_MULT_DEFAULT && 
-    !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon)) 
+    !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv)) 
       rt |= GF_REGION_DOUBLE_TABLE;
 
   if (rt & GF_REGION_DOUBLE_TABLE) {
@@ -1934,7 +1938,7 @@ int gf_w4_scratch_size(int mult_type, int region_type, int divide_type, int arg1
       }
 
       if (mult_type == GF_MULT_DEFAULT && 
-          !(gf_cpu_supports_arm_neon || gf_cpu_supports_intel_ssse3))
+          !(gf_cpu_supports_arm_neon || gf_cpu_supports_intel_ssse3 || gf_cpu_supports_riscv_rvv))
           region_type = GF_REGION_DOUBLE_TABLE;
 
       if (region_type & GF_REGION_DOUBLE_TABLE) {

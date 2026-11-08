@@ -865,7 +865,7 @@ gf_w8_default_multiply(gf_t *gf, gf_val_32_t a, gf_val_32_t b)
   return (ftd->multtable[a][b]);
 }
 
-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
+#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
 static
   gf_val_32_t
 gf_w8_default_divide(gf_t *gf, gf_val_32_t a, gf_val_32_t b)
@@ -1114,11 +1114,15 @@ int gf_w8_split_init(gf_t *gf)
     if (gf_cpu_supports_arm_neon && !(h->region_type & GF_REGION_NOSIMD)) {
       gf_w8_neon_split_init(gf);
     } else {
+  #elif defined(RISCV_RVV)
+    if (gf_cpu_supports_riscv_rvv && !(h->region_type & GF_REGION_NOSIMD)) {
+      gf_w8_rvv_split_init(gf);
+    } else {
   #endif
     SET_FUNCTION(gf,multiply_region,w32,gf_w8_split_multiply_region)
     if(h->region_type & GF_REGION_SIMD)
       return 0;
-  #if defined(INTEL_SSSE3) || defined(ARM_NEON)
+  #if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
     }
   #endif
 
@@ -1142,7 +1146,7 @@ int gf_w8_table_init(gf_t *gf)
   h = (gf_internal_t *) gf->scratch;
 
   if (h->mult_type == GF_MULT_DEFAULT &&
-      (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon)) {
+      (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv)) {
     dd = (struct gf_w8_default_data *)h->private;
     scase = 3;
     bzero(dd->high, sizeof(uint8_t) * GF_FIELD_SIZE * GF_HALF_SIZE);
@@ -1217,8 +1221,8 @@ int gf_w8_table_init(gf_t *gf)
       SET_FUNCTION(gf,multiply_region,w32,gf_w8_double_table_multiply_region)
       break;
     case 3:
-#if defined(INTEL_SSSE3) || defined(ARM_NEON)
-      if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon) {
+#if defined(INTEL_SSSE3) || defined(ARM_NEON) || defined(RISCV_RVV)
+      if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv) {
         SET_FUNCTION(gf,divide,w32,gf_w8_default_divide)
         SET_FUNCTION(gf,multiply,w32,gf_w8_default_multiply)
 #if defined(INTEL_SSSE3)
@@ -1228,6 +1232,10 @@ int gf_w8_table_init(gf_t *gf)
 #elif defined(ARM_NEON)
         if (gf_cpu_supports_arm_neon) {
           gf_w8_neon_split_init(gf);
+        }
+#elif defined(RISCV_RVV)
+        if (gf_cpu_supports_riscv_rvv) {
+          gf_w8_rvv_split_init(gf);
         }
 #endif
       }
@@ -2235,7 +2243,7 @@ int gf_w8_scratch_size(int mult_type, int region_type, int divide_type, int arg1
   switch(mult_type)
   {
     case GF_MULT_DEFAULT:
-      if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon) {
+      if (gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv) {
         return sizeof(gf_internal_t) + sizeof(struct gf_w8_default_data) + 64;
       }
       return sizeof(gf_internal_t) + sizeof(struct gf_w8_single_table_data) + 64;

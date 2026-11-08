@@ -63,4 +63,7 @@ struct gf_w16_composite_data {
 
 void gf_w16_neon_split_init(gf_t *gf);
 
+/* RISC-V Vector (src/rvv/gf_w16_rvv.c) */
+void gf_w16_rvv_split_init(gf_t *gf);
+
 #endif /* GF_COMPLETE_GF_W16_H */

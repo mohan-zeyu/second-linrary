@@ -16,5 +16,6 @@ extern int gf_cpu_supports_intel_ssse3;
 extern int gf_cpu_supports_intel_sse3;
 extern int gf_cpu_supports_intel_sse2;
 extern int gf_cpu_supports_arm_neon;
+extern int gf_cpu_supports_riscv_rvv;
 
 void gf_cpu_identify(void);

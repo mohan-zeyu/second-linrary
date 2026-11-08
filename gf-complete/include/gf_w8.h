@@ -96,4 +96,7 @@ struct gf_w8_bytwo_data {
 int gf_w8_neon_cfm_init(gf_t *gf);
 void gf_w8_neon_split_init(gf_t *gf);
 
+/* RISC-V Vector (src/rvv/gf_w8_rvv.c) */
+void gf_w8_rvv_split_init(gf_t *gf);
+
 #endif /* GF_COMPLETE_GF_W8_H */

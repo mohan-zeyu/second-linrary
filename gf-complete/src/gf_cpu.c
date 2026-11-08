@@ -19,6 +19,7 @@ int gf_cpu_supports_intel_ssse3 = 0;
 int gf_cpu_supports_intel_sse3 = 0;
 int gf_cpu_supports_intel_sse2 = 0;
 int gf_cpu_supports_arm_neon = 0;
+int gf_cpu_supports_riscv_rvv = 0;
 
 #if defined(__x86_64__)
 
@@ -169,7 +170,74 @@ void gf_cpu_identify(void)
   gf_cpu_identified = 1;
 }
 
-#else // defined(__arm__) || defined(__aarch64__)
+#elif defined(__riscv) && (__riscv_xlen == 64)
+
+#if defined(RISCV_RVV)
+
+#include <string.h>
+#if defined(__linux__)
+#include <sys/auxv.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#if defined(__has_include)
+#if __has_include(<asm/hwprobe.h>)
+#include <asm/hwprobe.h>
+#endif
+#endif
+#endif
+
+/* Defined in src/rvv/gf_rvv.c (the only object built with V enabled). */
+unsigned long gf_rvv_vlenb(void);
+
+/* Does the kernel let user space use the ratified V extension (RVV 1.0)?
+   Prefer riscv_hwprobe (Linux >= 6.4): it reports only ratified V, never the
+   pre-ratification "V 0.7.1" of some older vendor kernels.  Fall back to the
+   AT_HWCAP 'V' bit (what ISA-L uses) when hwprobe is unavailable. */
+static int gf_cpu_riscv_kernel_has_v(void)
+{
+#if defined(__linux__)
+#if defined(__NR_riscv_hwprobe) && defined(RISCV_HWPROBE_KEY_IMA_EXT_0) && defined(RISCV_HWPROBE_IMA_V)
+  struct riscv_hwprobe pair;
+  memset(&pair, 0, sizeof(pair));
+  pair.key = RISCV_HWPROBE_KEY_IMA_EXT_0;
+  if (syscall(__NR_riscv_hwprobe, &pair, 1, 0, NULL, 0) == 0 &&
+      pair.key == RISCV_HWPROBE_KEY_IMA_EXT_0) {
+    return (pair.value & RISCV_HWPROBE_IMA_V) != 0;
+  }
+#endif
+#if defined(AT_HWCAP)
+  return (getauxval(AT_HWCAP) & (1UL << ('V' - 'A'))) != 0;
+#endif
+#endif
+  return 0;
+}
+
+#endif // defined(RISCV_RVV)
+
+void gf_cpu_identify(void)
+{
+  if (gf_cpu_identified) {
+      return;
+  }
+
+#if defined(RISCV_RVV)
+  if (!getenv("GF_COMPLETE_DISABLE_RVV") && gf_cpu_riscv_kernel_has_v()) {
+    /* The kernels index 16-entry tables held in one vector register: they
+       need VLEN >= 128, which the V extension mandates (Zvl128b); checked
+       anyway so that Zve*-only parts reported as V never get mis-used. */
+    gf_cpu_supports_riscv_rvv = gf_rvv_vlenb() >= 16;
+  }
+#ifdef DEBUG_CPU_DETECTION
+  if (gf_cpu_supports_riscv_rvv) {
+    printf("#gf_cpu_supports_riscv_rvv (VLEN=%lu)\n", gf_rvv_vlenb() * 8);
+  }
+#endif
+#endif // defined(RISCV_RVV)
+
+  gf_cpu_identified = 1;
+}
+
+#else // defined(__arm__) || defined(__aarch64__) || defined(__riscv)
 
 int gf_cpu_identify(void)
 {

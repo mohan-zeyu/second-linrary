@@ -9,6 +9,11 @@
  */
 
 #include "gf_int.h"
+#if defined(RISCV_RVV)
+#include <stddef.h>
+/* src/rvv/gf_rvv.c */
+void gf_rvv_region_xor(const uint8_t *src, uint8_t *dest, size_t bytes);
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
@@ -229,6 +234,15 @@ int gf_error_check(int w, int mult_type, int region_type, int divide_type,
   if (gf_cpu_supports_arm_neon) {
     pclmul = (w == 4 || w == 8);
     sse3 = 1;
+  }
+#endif
+
+#ifdef RISCV_RVV
+  if (gf_cpu_supports_riscv_rvv) {
+    /* RVV provides the split-table (vrgather) kernels that "sse3" stands for
+       here.  The ALTMAP layouts are not implemented for RVV, so for ALTMAP the
+       scalar-platform rules apply.  No carry-less multiply (pclmul) path. */
+    sse3 = !raltmap;
   }
 #endif
 
@@ -975,6 +989,12 @@ void gf_multby_one(void *src, void *dest, int bytes, int xor)
       d8++;
       s8++;
     }
+    return;
+  }
+#endif
+#if defined(RISCV_RVV)
+  if (gf_cpu_supports_riscv_rvv) {
+    gf_rvv_region_xor((const uint8_t *) src, (uint8_t *) dest, (size_t) bytes);
     return;
   }
 #endif

@@ -60,4 +60,7 @@ struct gf_bytwo_data {
 int gf_w4_neon_cfm_init(gf_t *gf);
 void gf_w4_neon_single_table_init(gf_t *gf);
 
+// RISC-V Vector init functions (src/rvv/gf_w4_rvv.c)
+void gf_w4_rvv_single_table_init(gf_t *gf);
+
 #endif /* GF_COMPLETE_GF_W4_H */
