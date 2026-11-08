@@ -254,7 +254,7 @@ C3 & jerasure \texttt{Examples/} (18 programs) stdout hash, RVV vs scalar, \vlen
 C4 & encode/erase/decode round trips, 7 techniques, $w\in\{8,16,32\}$, data and parity erasures & 80 & 0\\
 C5 & vs ISA-L: all $256^2$ products, RS-Van parity vs ISA-L base and RVV dispatch, cross-decode & 565 & 0\\
 C6 & vs liberasurecode \texttt{rs\_vand}: $1.3$\,M single products, $w{=}16$ regions & 10 & 0\\
-C7 & OpenStack Swift path: liberasurecode test suite + Swift-shaped policies (Section~\ref{sec:c7}) & 17 configs & 0\\
+C7 & OpenStack Swift path: liberasurecode test suite + Swift-shaped policies (Section~\ref{sec:c7}) & 748 & 0\\
 C8 & UBSan-trap builds; RVV binary on CPU without V; no V instructions outside \texttt{src/rvv} & 11 & 0\\
 Ceph & CMake emulation of the Ceph build, patched vs unpatched, default and \texttt{DISABLE\_RVV} & 50 & 0$^\dagger$\\\bottomrule
 \end{tabularx}\\[2pt]
@@ -389,8 +389,14 @@ Library & SONAME / NEEDED & symbols (new / ref) & removed & status\\\midrule
 \end{tabular}
 \src{results/c7\_abi.csv (branch claude/lucid-lamport-qzeama)}
 \end{table}
-{\small At the time of writing, the C7 configuration matrix was still running on the parallel track
-(3 of 17 configurations finished, 0 failures); the final table is produced by \texttt{liberasurecode/gen\_c7\_tables.py}.}
+\begin{verdict}[C7 result (branch claude/lucid-lamport-qzeama, interim)]
+\texttt{lec\_interop}: 748 checks in 17 runs (RVV builds at every \vlen{} with both compilers, RVV disabled, CPU
+without V, pristine upstream, x86 SSE), 99,892 erasure patterns decoded and reconstructed, 0 mismatches; 748/748 rows
+PASS. The C7 session reports 2,432 upstream \texttt{liberasurecode\_test} jerasure cases passing in 16 runs and
+identical fragment bytes across all runs for every (policy, size) group. Caveats: QEMU user mode only; the PyECLib
+layer and a running Swift proxy were not executed (the C API they call is what is tested); ISA-L/SHSS/libphazr
+backends were not built (they do not use gf-complete); the cross-build and count phases are still running.
+\end{verdict}
 % ------------------------------------------------------------------ 7
 \section{Hardware evaluation protocol}\label{sec:hw}
 No RISC-V hardware is available to this project, so hardware results are a documented procedure, not a result.
