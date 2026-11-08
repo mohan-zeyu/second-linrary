@@ -1,0 +1,1254 @@
+# git history of claude/magical-lamport-poy2p4 up to b272f59 (2026-11-08T18:30:41+00:00)
+# (PLAN.md section 5 hand-over item; regenerate with: git log --stat --format='%n%h %ad %an%n    %s' --date=short)
+
+b272f59 2026-11-08 Claude
+    performance-report: correct GCC-vs-clang gap statement (<=4.5% at 64 KiB-1 MiB, more on 4 KiB)
+
+ docs/performance-report.md | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+d1989b3 2026-11-08 Claude
+    performance-report: T5 prose uses run-stable approximate ratios (VM wall-clock noise +-25%)
+
+ docs/performance-report.md | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+ec64e8a 2026-11-08 Claude
+    Final results: complete run_all.sh on the final code (BYTWO_b kernel + GCC pragma)
+
+ README.md                                          |   2 +-
+ docs/correctness-report.md                         |   9 +-
+ docs/performance-report.md                         |  87 +++---
+ docs/sections/c7-correctness.md                    |  24 +-
+ docs/sections/c7-integration.md                    |   6 +-
+ results/autotools_check.log                        |  42 +--
+ results/c7_abi.csv                                 |   2 +-
+ results/c7_counts.csv                              | 164 +++++------
+ results/c7_summary.txt                             |  32 +--
+ results/c8_robustness.csv                          |   2 +-
+ results/ceph_cmake_emulation.log                   |  46 ++--
+ results/jerasure_counts.csv                        | 302 ++++++++++-----------
+ .../run_rv-rvv-clang_1024_on.test_xor_hd_code.log  | 152 +++++------
+ .../run_rv-rvv-clang_128_on.test_xor_hd_code.log   | 152 +++++------
+ .../run_rv-rvv-clang_256_off.test_xor_hd_code.log  | 152 +++++------
+ .../run_rv-rvv-clang_256_on.test_xor_hd_code.log   | 152 +++++------
+ .../run_rv-rvv-clang_512_on.test_xor_hd_code.log   | 152 +++++------
+ .../c7/run_rv-rvv-gcc_1024_on.test_xor_hd_code.log | 152 +++++------
+ .../c7/run_rv-rvv-gcc_128_on.test_xor_hd_code.log  | 152 +++++------
+ .../c7/run_rv-rvv-gcc_256_off.test_xor_hd_code.log | 152 +++++------
+ .../c7/run_rv-rvv-gcc_256_on.test_xor_hd_code.log  | 152 +++++------
+ .../c7/run_rv-rvv-gcc_512_on.test_xor_hd_code.log  | 152 +++++------
+ .../c7/run_rv-rvv-gcc_nov_x.test_xor_hd_code.log   | 152 +++++------
+ .../run_rv-scalar-clang_nov_x.test_xor_hd_code.log | 152 +++++------
+ .../run_rv-scalar-gcc_nov_x.test_xor_hd_code.log   | 152 +++++------
+ ...run_up-rv-scalar-gcc_256_x.test_xor_hd_code.log | 152 +++++------
+ ...run_up-rv-scalar-gcc_nov_x.test_xor_hd_code.log | 152 +++++------
+ .../run_x86-scalar_native_x.test_xor_hd_code.log   | 152 +++++------
+ .../c7/run_x86-sse_native_x.test_xor_hd_code.log   | 152 +++++------
+ results/logs/c7/suite_progress.log                 |   8 +-
+ results/native_x86_timing.csv                      |  16 +-
+ results/region_counts.csv                          | 134 ++++-----
+ results/rvvclass.csv                               |   6 +-
+ results/xisa_jerasure_counts.csv                   |  24 +-
+ results/xisa_region_counts.csv                     |  12 +-
+ 35 files changed, 1752 insertions(+), 1750 deletions(-)
+
+7fd53f0 2026-11-08 Claude
+    C1x on the final code: all 65,536 w=16 multipliers and 65,536 random w=32 multipliers, 0 mismatches
+
+ README.md                                      |  3 ++-
+ docs/correctness-report.md                     | 22 ++++++++++++++++++
+ docs/design.md                                 |  7 +++++-
+ docs/gen_tables.py                             | 25 ++++++++++++++++++++-
+ docs/performance-report.md                     |  9 +++++---
+ results/c1x_exhaustive.csv                     | 31 ++++++++++++++++++++++++++
+ results/logs/c1x.jobs                          | 20 +++++++++++++++++
+ results/logs/c1x_rv-rvv-clang_v1024_w16_on.csv |  3 +++
+ results/logs/c1x_rv-rvv-clang_v1024_w16_on.err |  1 +
+ results/logs/c1x_rv-rvv-clang_v1024_w16_on.rc  |  1 +
+ results/logs/c1x_rv-rvv-clang_v1024_w32_on.csv |  2 ++
+ results/logs/c1x_rv-rvv-clang_v1024_w32_on.err |  1 +
+ results/logs/c1x_rv-rvv-clang_v1024_w32_on.rc  |  1 +
+ results/logs/c1x_rv-rvv-clang_v128_w16_on.csv  |  3 +++
+ results/logs/c1x_rv-rvv-clang_v128_w16_on.err  |  1 +
+ results/logs/c1x_rv-rvv-clang_v128_w16_on.rc   |  1 +
+ results/logs/c1x_rv-rvv-clang_v128_w32_on.csv  |  2 ++
+ results/logs/c1x_rv-rvv-clang_v128_w32_on.err  |  1 +
+ results/logs/c1x_rv-rvv-clang_v128_w32_on.rc   |  1 +
+ results/logs/c1x_rv-rvv-clang_v256_w16_on.csv  |  3 +++
+ results/logs/c1x_rv-rvv-clang_v256_w16_on.err  |  1 +
+ results/logs/c1x_rv-rvv-clang_v256_w16_on.rc   |  1 +
+ results/logs/c1x_rv-rvv-clang_v256_w32_on.csv  |  2 ++
+ results/logs/c1x_rv-rvv-clang_v256_w32_on.err  |  1 +
+ results/logs/c1x_rv-rvv-clang_v256_w32_on.rc   |  1 +
+ results/logs/c1x_rv-rvv-clang_v512_w16_on.csv  |  3 +++
+ results/logs/c1x_rv-rvv-clang_v512_w16_on.err  |  1 +
+ results/logs/c1x_rv-rvv-clang_v512_w16_on.rc   |  1 +
+ results/logs/c1x_rv-rvv-clang_v512_w32_on.csv  |  2 ++
+ results/logs/c1x_rv-rvv-clang_v512_w32_on.err  |  1 +
+ results/logs/c1x_rv-rvv-clang_v512_w32_on.rc   |  1 +
+ results/logs/c1x_rv-rvv-gcc_v1024_w16_on.csv   |  3 +++
+ results/logs/c1x_rv-rvv-gcc_v1024_w16_on.err   |  1 +
+ results/logs/c1x_rv-rvv-gcc_v1024_w16_on.rc    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v1024_w32_on.csv   |  2 ++
+ results/logs/c1x_rv-rvv-gcc_v1024_w32_on.err   |  1 +
+ results/logs/c1x_rv-rvv-gcc_v1024_w32_on.rc    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v128_w16_on.csv    |  3 +++
+ results/logs/c1x_rv-rvv-gcc_v128_w16_on.err    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v128_w16_on.rc     |  1 +
+ results/logs/c1x_rv-rvv-gcc_v128_w32_on.csv    |  2 ++
+ results/logs/c1x_rv-rvv-gcc_v128_w32_on.err    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v128_w32_on.rc     |  1 +
+ results/logs/c1x_rv-rvv-gcc_v256_w16_off.csv   |  3 +++
+ results/logs/c1x_rv-rvv-gcc_v256_w16_off.err   |  1 +
+ results/logs/c1x_rv-rvv-gcc_v256_w16_off.rc    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v256_w16_on.csv    |  3 +++
+ results/logs/c1x_rv-rvv-gcc_v256_w16_on.err    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v256_w16_on.rc     |  1 +
+ results/logs/c1x_rv-rvv-gcc_v256_w32_off.csv   |  2 ++
+ results/logs/c1x_rv-rvv-gcc_v256_w32_off.err   |  1 +
+ results/logs/c1x_rv-rvv-gcc_v256_w32_off.rc    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v256_w32_on.csv    |  2 ++
+ results/logs/c1x_rv-rvv-gcc_v256_w32_on.err    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v256_w32_on.rc     |  1 +
+ results/logs/c1x_rv-rvv-gcc_v512_w16_on.csv    |  3 +++
+ results/logs/c1x_rv-rvv-gcc_v512_w16_on.err    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v512_w16_on.rc     |  1 +
+ results/logs/c1x_rv-rvv-gcc_v512_w32_on.csv    |  2 ++
+ results/logs/c1x_rv-rvv-gcc_v512_w32_on.err    |  1 +
+ results/logs/c1x_rv-rvv-gcc_v512_w32_on.rc     |  1 +
+ results/logs/c1x_rv-scalar-gcc_v0_w16_on.csv   |  3 +++
+ results/logs/c1x_rv-scalar-gcc_v0_w16_on.err   |  1 +
+ results/logs/c1x_rv-scalar-gcc_v0_w16_on.rc    |  1 +
+ results/logs/c1x_rv-scalar-gcc_v0_w32_on.csv   |  2 ++
+ results/logs/c1x_rv-scalar-gcc_v0_w32_on.err   |  1 +
+ results/logs/c1x_rv-scalar-gcc_v0_w32_on.rc    |  1 +
+ 67 files changed, 201 insertions(+), 6 deletions(-)
+
+c525348 2026-11-08 Claude
+    run_all.sh: c7 step also runs the ABI check and regenerates the C7 tables
+
+ scripts/run_all.sh | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+fb8ba10 2026-11-08 Claude
+    dist: regenerate patches (0005: GCC scheduling pragma); verified to apply to a6862d1 and reproduce gf-complete/
+
+ dist/gf-complete-rvv.patch                         | 24 +++++++--
+ ...-fix-out-of-bounds-access-for-regions-sho.patch |  2 +-
+ ...-RISC-V-Vector-RVV-1.0-backend-for-region.patch |  2 +-
+ ...-autotools-integration-for-the-RVV-backen.patch |  2 +-
+ ...-RVV-BYTWO_b-region-multiply-for-w-8-jera.patch |  2 +-
+ ...-RVV-disable-GCC-s-first-scheduling-pass-.patch | 62 ++++++++++++++++++++++
+ 6 files changed, 86 insertions(+), 8 deletions(-)
+
+7fbc0e4 2026-11-08 Claude
+    docs: w=64 not ported by decision (no consumer can reach it)
+
+ README.md      | 2 +-
+ docs/design.md | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+7b34517 2026-11-08 Claude
+    tests: C1x exhaustive multiplier coverage for w=16/w=32 (PLAN section 7)
+
+ scripts/run_all.sh       |  2 +-
+ tests/gf_region_check.c  | 46 +++++++++++++++++++++++++++++++++++++++-------
+ tests/run_correctness.sh | 36 +++++++++++++++++++++++++++++++++++-
+ 3 files changed, 75 insertions(+), 9 deletions(-)
+
+8940ae9 2026-11-08 Claude
+    gf-complete RVV: disable GCC's first scheduling pass in the w=16/w=32 kernels
+
+ gf-complete/src/rvv/gf_w16_rvv.c | 8 ++++++++
+ gf-complete/src/rvv/gf_w32_rvv.c | 8 ++++++++
+ 2 files changed, 16 insertions(+)
+
+a6f2ad7 2026-11-08 Claude
+    T5: native x86 wall-clock (SSSE3 vs scalar, same library) next to the instruction-count ratio
+
+ bench/run_native_x86.sh       | 34 +++++++++++++++++++++++++---------
+ docs/gen_tables.py            | 27 +++++++++++++++++++++++++--
+ docs/performance-report.md    | 35 ++++++++++++++++++++++++++++-------
+ results/native_x86_timing.csv |  9 +++++++++
+ 4 files changed, 87 insertions(+), 18 deletions(-)
+
+a845e81 2026-11-08 Claude
+    performance-report: every count re-measured on the final code (1,202 measurements, byte-identical)
+
+ docs/performance-report.md | 12 ++++++------
+ 1 file changed, 6 insertions(+), 6 deletions(-)
+
+439d242 2026-11-08 Claude
+    Final-code re-run of C2-C6, C8, Ceph emulation and autotools: all pass, C2-C6 identical
+
+ docs/correctness-report.md       | 18 +++-----
+ docs/design.md                   |  2 +-
+ results/autotools_check.log      | 54 +++++++++++-----------
+ results/c8_robustness.csv        |  2 +-
+ results/ceph_cmake_emulation.log | 98 ++++++++++++++++++++--------------------
+ 5 files changed, 84 insertions(+), 90 deletions(-)
+
+8c67ae2 2026-11-08 Claude
+    Merge LaTeX/PDF technical report (docs/report/, 78f3aa7) from claude/upbeat-goodall-cekkkk
+
+78f3aa7 2026-11-08 Claude
+    docs/report: note the measured RAID-6 gain in the design chapter; merge final docs (b47e5aa)
+
+ docs/report/main.pdf | Bin 208694 -> 208841 bytes
+ docs/report/main.tex |   2 +-
+ 2 files changed, 1 insertion(+), 1 deletion(-)
+
+c5725c4 2026-11-08 Claude
+    Merge remote-tracking branch 'origin/claude/magical-lamport-poy2p4' into claude/upbeat-goodall-cekkkk
+
+b47e5aa 2026-11-08 Claude
+    docs: GF_COMPLETE_DISABLE_RVV is a presence test (any value, even 0, disables)
+
+ docs/design.md      | 2 +-
+ docs/integration.md | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+78ebd93 2026-11-08 Claude
+    docs/report: RAID-6 encode with the RVV BYTWO_b kernel is now measured (3.13 -> 0.75 at VLEN 256)
+
+ docs/report/main.pdf | Bin 208788 -> 208694 bytes
+ docs/report/main.tex |  20 +++++++++-----------
+ 2 files changed, 9 insertions(+), 11 deletions(-)
+
+aea8494 2026-11-08 Claude
+    Ignore the transient C2 job list
+
+ .gitignore | 1 +
+ 1 file changed, 1 insertion(+)
+
+961daad 2026-11-08 Claude
+    Merge remote-tracking branch 'origin/claude/magical-lamport-poy2p4' into claude/upbeat-goodall-cekkkk
+
+ebfab4f 2026-11-08 Claude
+    Add C2 summary CSV and the raw C1 logs of the final-code run; ignore per-command C2 outputs
+
+ .gitignore                                    |   3 +
+ results/c2_gf_unit.csv                        | 466 ++++++++++++++++++++++++++
+ results/logs/c1.jobs                          |  44 +++
+ results/logs/c1_rv-rvv-clang_v1024_w16_on.csv |   5 +
+ results/logs/c1_rv-rvv-clang_v1024_w16_on.err |   1 +
+ results/logs/c1_rv-rvv-clang_v1024_w16_on.rc  |   1 +
+ results/logs/c1_rv-rvv-clang_v1024_w32_on.csv |   5 +
+ results/logs/c1_rv-rvv-clang_v1024_w32_on.err |   1 +
+ results/logs/c1_rv-rvv-clang_v1024_w32_on.rc  |   1 +
+ results/logs/c1_rv-rvv-clang_v1024_w4_on.csv  |   4 +
+ results/logs/c1_rv-rvv-clang_v1024_w4_on.err  |   1 +
+ results/logs/c1_rv-rvv-clang_v1024_w4_on.rc   |   1 +
+ results/logs/c1_rv-rvv-clang_v1024_w8_on.csv  |   8 +
+ results/logs/c1_rv-rvv-clang_v1024_w8_on.err  |   1 +
+ results/logs/c1_rv-rvv-clang_v1024_w8_on.rc   |   1 +
+ results/logs/c1_rv-rvv-clang_v128_w16_on.csv  |   5 +
+ results/logs/c1_rv-rvv-clang_v128_w16_on.err  |   1 +
+ results/logs/c1_rv-rvv-clang_v128_w16_on.rc   |   1 +
+ results/logs/c1_rv-rvv-clang_v128_w32_on.csv  |   5 +
+ results/logs/c1_rv-rvv-clang_v128_w32_on.err  |   1 +
+ results/logs/c1_rv-rvv-clang_v128_w32_on.rc   |   1 +
+ results/logs/c1_rv-rvv-clang_v128_w4_on.csv   |   4 +
+ results/logs/c1_rv-rvv-clang_v128_w4_on.err   |   1 +
+ results/logs/c1_rv-rvv-clang_v128_w4_on.rc    |   1 +
+ results/logs/c1_rv-rvv-clang_v128_w8_on.csv   |   8 +
+ results/logs/c1_rv-rvv-clang_v128_w8_on.err   |   1 +
+ results/logs/c1_rv-rvv-clang_v128_w8_on.rc    |   1 +
+ results/logs/c1_rv-rvv-clang_v256_w16_on.csv  |   5 +
+ results/logs/c1_rv-rvv-clang_v256_w16_on.err  |   1 +
+ results/logs/c1_rv-rvv-clang_v256_w16_on.rc   |   1 +
+ results/logs/c1_rv-rvv-clang_v256_w32_on.csv  |   5 +
+ results/logs/c1_rv-rvv-clang_v256_w32_on.err  |   1 +
+ results/logs/c1_rv-rvv-clang_v256_w32_on.rc   |   1 +
+ results/logs/c1_rv-rvv-clang_v256_w4_on.csv   |   4 +
+ results/logs/c1_rv-rvv-clang_v256_w4_on.err   |   1 +
+ results/logs/c1_rv-rvv-clang_v256_w4_on.rc    |   1 +
+ results/logs/c1_rv-rvv-clang_v256_w8_on.csv   |   8 +
+ results/logs/c1_rv-rvv-clang_v256_w8_on.err   |   1 +
+ results/logs/c1_rv-rvv-clang_v256_w8_on.rc    |   1 +
+ results/logs/c1_rv-rvv-clang_v512_w16_on.csv  |   5 +
+ results/logs/c1_rv-rvv-clang_v512_w16_on.err  |   1 +
+ results/logs/c1_rv-rvv-clang_v512_w16_on.rc   |   1 +
+ results/logs/c1_rv-rvv-clang_v512_w32_on.csv  |   5 +
+ results/logs/c1_rv-rvv-clang_v512_w32_on.err  |   1 +
+ results/logs/c1_rv-rvv-clang_v512_w32_on.rc   |   1 +
+ results/logs/c1_rv-rvv-clang_v512_w4_on.csv   |   4 +
+ results/logs/c1_rv-rvv-clang_v512_w4_on.err   |   1 +
+ results/logs/c1_rv-rvv-clang_v512_w4_on.rc    |   1 +
+ results/logs/c1_rv-rvv-clang_v512_w8_on.csv   |   8 +
+ results/logs/c1_rv-rvv-clang_v512_w8_on.err   |   1 +
+ results/logs/c1_rv-rvv-clang_v512_w8_on.rc    |   1 +
+ results/logs/c1_rv-rvv-gcc_v1024_w16_on.csv   |   5 +
+ results/logs/c1_rv-rvv-gcc_v1024_w16_on.err   |   1 +
+ results/logs/c1_rv-rvv-gcc_v1024_w16_on.rc    |   1 +
+ results/logs/c1_rv-rvv-gcc_v1024_w32_on.csv   |   5 +
+ results/logs/c1_rv-rvv-gcc_v1024_w32_on.err   |   1 +
+ results/logs/c1_rv-rvv-gcc_v1024_w32_on.rc    |   1 +
+ results/logs/c1_rv-rvv-gcc_v1024_w4_on.csv    |   4 +
+ results/logs/c1_rv-rvv-gcc_v1024_w4_on.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v1024_w4_on.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v1024_w8_on.csv    |   8 +
+ results/logs/c1_rv-rvv-gcc_v1024_w8_on.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v1024_w8_on.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v128_w16_on.csv    |   5 +
+ results/logs/c1_rv-rvv-gcc_v128_w16_on.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v128_w16_on.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v128_w32_on.csv    |   5 +
+ results/logs/c1_rv-rvv-gcc_v128_w32_on.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v128_w32_on.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v128_w4_on.csv     |   4 +
+ results/logs/c1_rv-rvv-gcc_v128_w4_on.err     |   1 +
+ results/logs/c1_rv-rvv-gcc_v128_w4_on.rc      |   1 +
+ results/logs/c1_rv-rvv-gcc_v128_w8_on.csv     |   8 +
+ results/logs/c1_rv-rvv-gcc_v128_w8_on.err     |   1 +
+ results/logs/c1_rv-rvv-gcc_v128_w8_on.rc      |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w16_off.csv   |   5 +
+ results/logs/c1_rv-rvv-gcc_v256_w16_off.err   |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w16_off.rc    |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w16_on.csv    |   5 +
+ results/logs/c1_rv-rvv-gcc_v256_w16_on.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w16_on.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w32_off.csv   |   5 +
+ results/logs/c1_rv-rvv-gcc_v256_w32_off.err   |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w32_off.rc    |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w32_on.csv    |   5 +
+ results/logs/c1_rv-rvv-gcc_v256_w32_on.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w32_on.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w4_off.csv    |   4 +
+ results/logs/c1_rv-rvv-gcc_v256_w4_off.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w4_off.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w4_on.csv     |   4 +
+ results/logs/c1_rv-rvv-gcc_v256_w4_on.err     |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w4_on.rc      |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w8_off.csv    |   8 +
+ results/logs/c1_rv-rvv-gcc_v256_w8_off.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w8_off.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w8_on.csv     |   8 +
+ results/logs/c1_rv-rvv-gcc_v256_w8_on.err     |   1 +
+ results/logs/c1_rv-rvv-gcc_v256_w8_on.rc      |   1 +
+ results/logs/c1_rv-rvv-gcc_v512_w16_on.csv    |   5 +
+ results/logs/c1_rv-rvv-gcc_v512_w16_on.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v512_w16_on.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v512_w32_on.csv    |   5 +
+ results/logs/c1_rv-rvv-gcc_v512_w32_on.err    |   1 +
+ results/logs/c1_rv-rvv-gcc_v512_w32_on.rc     |   1 +
+ results/logs/c1_rv-rvv-gcc_v512_w4_on.csv     |   4 +
+ results/logs/c1_rv-rvv-gcc_v512_w4_on.err     |   1 +
+ results/logs/c1_rv-rvv-gcc_v512_w4_on.rc      |   1 +
+ results/logs/c1_rv-rvv-gcc_v512_w8_on.csv     |   8 +
+ results/logs/c1_rv-rvv-gcc_v512_w8_on.err     |   1 +
+ results/logs/c1_rv-rvv-gcc_v512_w8_on.rc      |   1 +
+ results/logs/c1_rv-scalar-clang_v0_w16_on.csv |   5 +
+ results/logs/c1_rv-scalar-clang_v0_w16_on.err |   1 +
+ results/logs/c1_rv-scalar-clang_v0_w16_on.rc  |   1 +
+ results/logs/c1_rv-scalar-clang_v0_w32_on.csv |   5 +
+ results/logs/c1_rv-scalar-clang_v0_w32_on.err |   1 +
+ results/logs/c1_rv-scalar-clang_v0_w32_on.rc  |   1 +
+ results/logs/c1_rv-scalar-clang_v0_w4_on.csv  |   4 +
+ results/logs/c1_rv-scalar-clang_v0_w4_on.err  |   1 +
+ results/logs/c1_rv-scalar-clang_v0_w4_on.rc   |   1 +
+ results/logs/c1_rv-scalar-clang_v0_w8_on.csv  |   8 +
+ results/logs/c1_rv-scalar-clang_v0_w8_on.err  |   1 +
+ results/logs/c1_rv-scalar-clang_v0_w8_on.rc   |   1 +
+ results/logs/c1_rv-scalar-gcc_v0_w16_on.csv   |   5 +
+ results/logs/c1_rv-scalar-gcc_v0_w16_on.err   |   1 +
+ results/logs/c1_rv-scalar-gcc_v0_w16_on.rc    |   1 +
+ results/logs/c1_rv-scalar-gcc_v0_w32_on.csv   |   5 +
+ results/logs/c1_rv-scalar-gcc_v0_w32_on.err   |   1 +
+ results/logs/c1_rv-scalar-gcc_v0_w32_on.rc    |   1 +
+ results/logs/c1_rv-scalar-gcc_v0_w4_on.csv    |   4 +
+ results/logs/c1_rv-scalar-gcc_v0_w4_on.err    |   1 +
+ results/logs/c1_rv-scalar-gcc_v0_w4_on.rc     |   1 +
+ results/logs/c1_rv-scalar-gcc_v0_w8_on.csv    |   8 +
+ results/logs/c1_rv-scalar-gcc_v0_w8_on.err    |   1 +
+ results/logs/c1_rv-scalar-gcc_v0_w8_on.rc     |   1 +
+ 135 files changed, 843 insertions(+)
+
+f20b91c 2026-11-08 Claude
+    docs/report: design chapter from docs/design.md; final C1 on the final code; measurement-scope notes
+
+ docs/report/main.pdf | Bin 192746 -> 208788 bytes
+ docs/report/main.tex | 189 ++++++++++++++++++++++++++++++++++++++-------------
+ 2 files changed, 140 insertions(+), 49 deletions(-)
+
+e608b18 2026-11-08 Claude
+    Re-measure reed_sol_r6_op on the final code (RVV BYTWO_b): RAID-6 encode 3.13 -> 0.75 insns/data byte at VLEN 256
+
+ README.md                   |  2 +-
+ docs/performance-report.md  | 21 +++++++++------------
+ results/jerasure_counts.csv | 12 ++++++------
+ 3 files changed, 16 insertions(+), 19 deletions(-)
+
+2021b8c 2026-11-08 Claude
+    Merge remote-tracking branch 'origin/claude/magical-lamport-poy2p4' into claude/upbeat-goodall-cekkkk
+
+85b3e84 2026-11-08 Claude
+    correctness-report: C1 is 44 jobs (11 configurations x 4 field widths)
+
+ docs/correctness-report.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+8336827 2026-11-08 Claude
+    Final C1 results (48/48 configurations, 0 mismatches) on the final code; tables filled; status notes
+
+ README.md                   |  11 +++
+ docs/correctness-report.md  |  50 +++++++++++
+ docs/integration.md         |   5 ++
+ docs/performance-report.md  |  12 +++
+ results/c1_dispatch.csv     |  55 ++++++++++++
+ results/c1_region_check.csv | 199 ++++++++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 332 insertions(+)
+
+4d3b7a2 2026-11-08 Claude
+    Merge remote-tracking branch 'origin/claude/magical-lamport-poy2p4' into claude/upbeat-goodall-cekkkk
+
+e021234 2026-11-08 Claude
+    Merge final C7 results (7a4cf44) from claude/lucid-lamport-qzeama
+
+a56df29 2026-11-08 Claude
+    docs/design.md: final version matching the code (BYTWO_b kernel, autotools, XOR); README plan-execution status
+
+ README.md          | 17 +++++++++++++++++
+ docs/design.md     |  2 +-
+ docs/gen_tables.py |  8 ++++++--
+ 3 files changed, 24 insertions(+), 3 deletions(-)
+
+e90e96c 2026-11-08 Claude
+    docs/report/draft: unfinished expanded report (style, CSV-to-LaTeX generator, figures, diagrams, sections 0-3)
+
+ docs/report/draft/README.md                        |   19 +
+ docs/report/draft/diagrams/build_isolation.tex     |   61 +
+ docs/report/draft/diagrams/bytwo.tex               |   50 +
+ docs/report/draft/diagrams/journey.tex             |   57 +
+ docs/report/draft/diagrams/measurement.tex         |   42 +
+ docs/report/draft/diagrams/rs_stripe.tex           |   57 +
+ docs/report/draft/diagrams/rvv_model.tex           |   65 +
+ docs/report/draft/diagrams/seg_load.tex            |   67 +
+ docs/report/draft/diagrams/split_table.tex         |   51 +
+ docs/report/draft/diagrams/stack.tex               |   68 +
+ docs/report/draft/diagrams/swift_chain.tex         |   38 +
+ docs/report/draft/diagrams/timeline.tex            |   73 ++
+ docs/report/draft/diagrams/verification.tex        |   46 +
+ docs/report/draft/diagrams/w8_iteration.tex        |   59 +
+ docs/report/draft/figures/fig_c5_isal.pdf          |  Bin 0 -> 19994 bytes
+ docs/report/draft/figures/fig_c7_counts.pdf        |  Bin 0 -> 23225 bytes
+ docs/report/draft/figures/fig_c7_interop.pdf       |  Bin 0 -> 38567 bytes
+ docs/report/draft/figures/fig_cauchy_amdahl.pdf    |  Bin 0 -> 20058 bytes
+ docs/report/draft/figures/fig_ceph.pdf             |  Bin 0 -> 23463 bytes
+ docs/report/draft/figures/fig_chunk_size.pdf       |  Bin 0 -> 23923 bytes
+ docs/report/draft/figures/fig_compilers.pdf        |  Bin 0 -> 14563 bytes
+ docs/report/draft/figures/fig_corr_volume.pdf      |  Bin 0 -> 21033 bytes
+ docs/report/draft/figures/fig_encode_model.pdf     |  Bin 0 -> 30129 bytes
+ docs/report/draft/figures/fig_field_widths.pdf     |  Bin 0 -> 14433 bytes
+ docs/report/draft/figures/fig_footprint.pdf        |  Bin 0 -> 26327 bytes
+ docs/report/draft/figures/fig_headline_xisa.pdf    |  Bin 0 -> 20016 bytes
+ .../draft/figures/fig_jerasure_reduction.pdf       |  Bin 0 -> 21080 bytes
+ docs/report/draft/figures/fig_lmul_unroll.pdf      |  Bin 0 -> 24804 bytes
+ docs/report/draft/figures/fig_region_size.pdf      |  Bin 0 -> 26137 bytes
+ docs/report/draft/figures/fig_rvvclass.pdf         |  Bin 0 -> 24963 bytes
+ docs/report/draft/figures/fig_throughput_model.pdf |  Bin 0 -> 16100 bytes
+ docs/report/draft/figures/fig_vlen_scaling.pdf     |  Bin 0 -> 26366 bytes
+ docs/report/draft/figures/fig_xisa.pdf             |  Bin 0 -> 21549 bytes
+ docs/report/draft/gen_tables_tex.py                |  514 ++++++++
+ docs/report/draft/main.tex                         |   24 +
+ docs/report/draft/make_figures.py                  | 1330 ++++++++++++++++++++
+ docs/report/draft/sections/00_front.tex            |   73 ++
+ docs/report/draft/sections/01_introduction.tex     |  133 ++
+ docs/report/draft/sections/02_background.tex       |  123 ++
+ docs/report/draft/sections/03_architecture.tex     |  113 ++
+ docs/report/draft/style.tex                        |  129 ++
+ docs/report/draft/tables/numbers.tex               |  658 ++++++++++
+ docs/report/draft/tables/t_abi.tex                 |   12 +
+ docs/report/draft/tables/t_c5.tex                  |   11 +
+ docs/report/draft/tables/t_c7_counts.tex           |   22 +
+ docs/report/draft/tables/t_c7_interop.tex          |   17 +
+ docs/report/draft/tables/t_c7_xbuild.tex           |   12 +
+ docs/report/draft/tables/t_ceph.tex                |    9 +
+ docs/report/draft/tables/t_chunk.tex               |   19 +
+ docs/report/draft/tables/t_compilers.tex           |   11 +
+ docs/report/draft/tables/t_correctness.tex         |   16 +
+ docs/report/draft/tables/t_encode_model.tex        |   29 +
+ docs/report/draft/tables/t_jerasure.tex            |   40 +
+ docs/report/draft/tables/t_lmul.tex                |   15 +
+ docs/report/draft/tables/t_model.tex               |   14 +
+ docs/report/draft/tables/t_region.tex              |   16 +
+ docs/report/draft/tables/t_rvvclass.tex            |   16 +
+ docs/report/draft/tables/t_size.tex                |   21 +
+ docs/report/draft/tables/t_xisa.tex                |   15 +
+ 59 files changed, 4145 insertions(+)
+
+e0c8df6 2026-11-08 Claude
+    docs/report: final C7 results, corrections, and an 'Estimated results (not measured)' section
+
+ docs/report/main.pdf | Bin 186646 -> 192746 bytes
+ docs/report/main.tex | 130 ++++++++++++++++++++++++++++++++++++++++++++-------
+ 2 files changed, 113 insertions(+), 17 deletions(-)
+
+97a1b8d 2026-11-08 Claude
+    Merge remote-tracking branch 'origin/claude/lucid-lamport-qzeama' into claude/upbeat-goodall-cekkkk
+
+569a2c6 2026-11-08 Claude
+    Merge remote-tracking branch 'origin/claude/magical-lamport-poy2p4' into claude/upbeat-goodall-cekkkk
+
+ac7eb9d 2026-11-08 Claude
+    Merge C7 (liberasurecode / OpenStack Swift end to end) and hardware run guide from claude/lucid-lamport-qzeama
+
+7a4cf44 2026-11-08 Claude
+    C7 complete: cross-build interop and Swift-path instruction counts
+
+ docs/sections/c7-correctness.md                    |   28 +-
+ liberasurecode/README.md                           |    2 +-
+ liberasurecode/gen_c7_tables.py                    |   16 +-
+ results/c7_counts.csv                              |  145 ++
+ results/c7_summary.txt                             |   21 +
+ results/c7_xbuild.csv                              |   67 +
+ results/logs/c7/build.log                          |    7 +
+ .../logs/c7/run_rv-rvv-clang_1024_on.interop.csv   |   44 +
+ .../logs/c7/run_rv-rvv-clang_1024_on.interop.err   |    0
+ .../logs/c7/run_rv-rvv-clang_1024_on.lec_test.log  | 2423 ++++++++++++++++++++
+ ...v-clang_1024_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_1024_on.rs_galois_test.log |    0
+ results/logs/c7/run_rv-rvv-clang_1024_on.suite.csv |   16 +
+ .../run_rv-rvv-clang_1024_on.test_xor_hd_code.log  |  114 +
+ .../logs/c7/run_rv-rvv-clang_1024_on.threaded.log  |   63 +
+ .../logs/c7/run_rv-rvv-clang_128_on.interop.csv    |   44 +
+ .../logs/c7/run_rv-rvv-clang_128_on.interop.err    |    0
+ .../logs/c7/run_rv-rvv-clang_128_on.lec_test.log   | 2423 ++++++++++++++++++++
+ ...vv-clang_128_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_128_on.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-rvv-clang_128_on.suite.csv  |   16 +
+ .../run_rv-rvv-clang_128_on.test_xor_hd_code.log   |  114 +
+ .../logs/c7/run_rv-rvv-clang_128_on.threaded.log   |   63 +
+ .../logs/c7/run_rv-rvv-clang_256_off.interop.csv   |   44 +
+ .../logs/c7/run_rv-rvv-clang_256_off.interop.err   |    0
+ .../logs/c7/run_rv-rvv-clang_256_off.lec_test.log  | 2423 ++++++++++++++++++++
+ ...v-clang_256_off.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_256_off.rs_galois_test.log |    0
+ results/logs/c7/run_rv-rvv-clang_256_off.suite.csv |   16 +
+ .../run_rv-rvv-clang_256_off.test_xor_hd_code.log  |  114 +
+ .../logs/c7/run_rv-rvv-clang_256_off.threaded.log  |   63 +
+ .../logs/c7/run_rv-rvv-clang_256_on.interop.csv    |   44 +
+ .../logs/c7/run_rv-rvv-clang_256_on.interop.err    |    0
+ .../logs/c7/run_rv-rvv-clang_256_on.lec_test.log   | 2423 ++++++++++++++++++++
+ ...vv-clang_256_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_256_on.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-rvv-clang_256_on.suite.csv  |   16 +
+ .../run_rv-rvv-clang_256_on.test_xor_hd_code.log   |  114 +
+ .../logs/c7/run_rv-rvv-clang_256_on.threaded.log   |   63 +
+ .../logs/c7/run_rv-rvv-clang_512_on.interop.csv    |   44 +
+ .../logs/c7/run_rv-rvv-clang_512_on.interop.err    |    0
+ .../logs/c7/run_rv-rvv-clang_512_on.lec_test.log   | 2423 ++++++++++++++++++++
+ ...vv-clang_512_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_512_on.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-rvv-clang_512_on.suite.csv  |   16 +
+ .../run_rv-rvv-clang_512_on.test_xor_hd_code.log   |  114 +
+ .../logs/c7/run_rv-rvv-clang_512_on.threaded.log   |   63 +
+ results/logs/c7/run_rv-rvv-gcc_1024_on.interop.csv |   44 +
+ results/logs/c7/run_rv-rvv-gcc_1024_on.interop.err |    0
+ .../logs/c7/run_rv-rvv-gcc_1024_on.lec_test.log    | 2423 ++++++++++++++++++++
+ ...rvv-gcc_1024_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_1024_on.rs_galois_test.log   |    0
+ results/logs/c7/run_rv-rvv-gcc_1024_on.suite.csv   |   16 +
+ .../c7/run_rv-rvv-gcc_1024_on.test_xor_hd_code.log |  114 +
+ .../logs/c7/run_rv-rvv-gcc_1024_on.threaded.log    |   63 +
+ results/logs/c7/run_rv-rvv-gcc_128_on.interop.csv  |   44 +
+ results/logs/c7/run_rv-rvv-gcc_128_on.interop.err  |    0
+ results/logs/c7/run_rv-rvv-gcc_128_on.lec_test.log | 2423 ++++++++++++++++++++
+ ...-rvv-gcc_128_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_128_on.rs_galois_test.log    |    0
+ results/logs/c7/run_rv-rvv-gcc_128_on.suite.csv    |   16 +
+ .../c7/run_rv-rvv-gcc_128_on.test_xor_hd_code.log  |  114 +
+ results/logs/c7/run_rv-rvv-gcc_128_on.threaded.log |   63 +
+ results/logs/c7/run_rv-rvv-gcc_256_off.interop.csv |   44 +
+ results/logs/c7/run_rv-rvv-gcc_256_off.interop.err |    0
+ .../logs/c7/run_rv-rvv-gcc_256_off.lec_test.log    | 2423 ++++++++++++++++++++
+ ...rvv-gcc_256_off.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_256_off.rs_galois_test.log   |    0
+ results/logs/c7/run_rv-rvv-gcc_256_off.suite.csv   |   16 +
+ .../c7/run_rv-rvv-gcc_256_off.test_xor_hd_code.log |  114 +
+ .../logs/c7/run_rv-rvv-gcc_256_off.threaded.log    |   63 +
+ results/logs/c7/run_rv-rvv-gcc_256_on.interop.csv  |   44 +
+ results/logs/c7/run_rv-rvv-gcc_256_on.interop.err  |    0
+ results/logs/c7/run_rv-rvv-gcc_256_on.lec_test.log | 2423 ++++++++++++++++++++
+ ...-rvv-gcc_256_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_256_on.rs_galois_test.log    |    0
+ results/logs/c7/run_rv-rvv-gcc_256_on.suite.csv    |   16 +
+ .../c7/run_rv-rvv-gcc_256_on.test_xor_hd_code.log  |  114 +
+ results/logs/c7/run_rv-rvv-gcc_256_on.threaded.log |   63 +
+ results/logs/c7/run_rv-rvv-gcc_512_on.interop.csv  |   44 +
+ results/logs/c7/run_rv-rvv-gcc_512_on.interop.err  |    0
+ results/logs/c7/run_rv-rvv-gcc_512_on.lec_test.log | 2423 ++++++++++++++++++++
+ ...-rvv-gcc_512_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_512_on.rs_galois_test.log    |    0
+ results/logs/c7/run_rv-rvv-gcc_512_on.suite.csv    |   16 +
+ .../c7/run_rv-rvv-gcc_512_on.test_xor_hd_code.log  |  114 +
+ results/logs/c7/run_rv-rvv-gcc_512_on.threaded.log |   63 +
+ results/logs/c7/run_rv-rvv-gcc_nov_x.interop.csv   |   44 +
+ results/logs/c7/run_rv-rvv-gcc_nov_x.interop.err   |    0
+ results/logs/c7/run_rv-rvv-gcc_nov_x.lec_test.log  | 2423 ++++++++++++++++++++
+ ...v-rvv-gcc_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_nov_x.rs_galois_test.log     |    0
+ results/logs/c7/run_rv-rvv-gcc_nov_x.suite.csv     |   16 +
+ .../c7/run_rv-rvv-gcc_nov_x.test_xor_hd_code.log   |  114 +
+ results/logs/c7/run_rv-rvv-gcc_nov_x.threaded.log  |   63 +
+ .../logs/c7/run_rv-scalar-clang_nov_x.interop.csv  |   44 +
+ .../logs/c7/run_rv-scalar-clang_nov_x.interop.err  |    0
+ .../logs/c7/run_rv-scalar-clang_nov_x.lec_test.log | 2423 ++++++++++++++++++++
+ ...lar-clang_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../run_rv-scalar-clang_nov_x.rs_galois_test.log   |    0
+ .../logs/c7/run_rv-scalar-clang_nov_x.suite.csv    |   16 +
+ .../run_rv-scalar-clang_nov_x.test_xor_hd_code.log |  114 +
+ .../logs/c7/run_rv-scalar-clang_nov_x.threaded.log |   63 +
+ .../logs/c7/run_rv-scalar-gcc_nov_x.interop.csv    |   44 +
+ .../logs/c7/run_rv-scalar-gcc_nov_x.interop.err    |    0
+ .../logs/c7/run_rv-scalar-gcc_nov_x.lec_test.log   | 2423 ++++++++++++++++++++
+ ...calar-gcc_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-scalar-gcc_nov_x.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-scalar-gcc_nov_x.suite.csv  |   16 +
+ .../run_rv-scalar-gcc_nov_x.test_xor_hd_code.log   |  114 +
+ .../logs/c7/run_rv-scalar-gcc_nov_x.threaded.log   |   63 +
+ .../logs/c7/run_up-rv-scalar-gcc_256_x.interop.csv |   44 +
+ .../logs/c7/run_up-rv-scalar-gcc_256_x.interop.err |    0
+ .../c7/run_up-rv-scalar-gcc_256_x.lec_test.log     | 2423 ++++++++++++++++++++
+ ...calar-gcc_256_x.liberasurecode_rs_vand_test.log |    0
+ .../run_up-rv-scalar-gcc_256_x.rs_galois_test.log  |    0
+ .../logs/c7/run_up-rv-scalar-gcc_256_x.suite.csv   |   16 +
+ ...run_up-rv-scalar-gcc_256_x.test_xor_hd_code.log |  114 +
+ .../c7/run_up-rv-scalar-gcc_256_x.threaded.log     |   63 +
+ .../logs/c7/run_up-rv-scalar-gcc_nov_x.interop.csv |   44 +
+ .../logs/c7/run_up-rv-scalar-gcc_nov_x.interop.err |    0
+ .../c7/run_up-rv-scalar-gcc_nov_x.lec_test.log     | 2423 ++++++++++++++++++++
+ ...calar-gcc_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../run_up-rv-scalar-gcc_nov_x.rs_galois_test.log  |    0
+ .../logs/c7/run_up-rv-scalar-gcc_nov_x.suite.csv   |   16 +
+ ...run_up-rv-scalar-gcc_nov_x.test_xor_hd_code.log |  114 +
+ .../c7/run_up-rv-scalar-gcc_nov_x.threaded.log     |   63 +
+ .../logs/c7/run_x86-scalar_native_x.interop.csv    |   44 +
+ .../logs/c7/run_x86-scalar_native_x.interop.err    |    0
+ .../logs/c7/run_x86-scalar_native_x.lec_test.log   | 2423 ++++++++++++++++++++
+ ...scalar_native_x.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_x86-scalar_native_x.rs_galois_test.log  |    0
+ results/logs/c7/run_x86-scalar_native_x.suite.csv  |   16 +
+ .../run_x86-scalar_native_x.test_xor_hd_code.log   |  114 +
+ .../logs/c7/run_x86-scalar_native_x.threaded.log   |   63 +
+ results/logs/c7/run_x86-sse_native_x.interop.csv   |   44 +
+ results/logs/c7/run_x86-sse_native_x.interop.err   |    0
+ results/logs/c7/run_x86-sse_native_x.lec_test.log  | 2423 ++++++++++++++++++++
+ ...86-sse_native_x.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_x86-sse_native_x.rs_galois_test.log     |    0
+ results/logs/c7/run_x86-sse_native_x.suite.csv     |   16 +
+ .../c7/run_x86-sse_native_x.test_xor_hd_code.log   |  114 +
+ results/logs/c7/run_x86-sse_native_x.threaded.log  |   63 +
+ results/logs/c7/suite_progress.log                 |   17 +
+ results/logs/c7/xbuild.err                         |    0
+ results/logs/c7_env_sensitivity.log                |    5 +
+ results/logs/c7_run_console.log                    |   28 +
+ 147 files changed, 45552 insertions(+), 4 deletions(-)
+
+ab5f508 2026-11-08 Claude
+    Docs (design, correctness, performance, integration), README, dist/ patches
+
+ README.md                                          |   84 ++
+ ...jerasure-build-gf-complete-RVV-on-riscv64.patch |   55 +
+ dist/gf-complete-rvv.patch                         | 1156 ++++++++++++++++++++
+ ...-fix-out-of-bounds-access-for-regions-sho.patch |   45 +
+ ...-RISC-V-Vector-RVV-1.0-backend-for-region.patch | 1010 +++++++++++++++++
+ ...-autotools-integration-for-the-RVV-backen.patch |  133 +++
+ ...-RVV-BYTWO_b-region-multiply-for-w-8-jera.patch |  137 +++
+ ...amples-decoder-fix-off-by-one-heap-overfl.patch |   33 +
+ docs/correctness-report.md                         |  155 +++
+ docs/design.md                                     |  242 ++++
+ docs/gen_tables.py                                 |  350 ++++++
+ docs/integration.md                                |  112 ++
+ docs/performance-report.md                         |  291 +++++
+ scripts/make_patches.sh                            |   26 +
+ 14 files changed, 3829 insertions(+)
+
+9711754 2026-11-08 Claude
+    gf-complete: RVV BYTWO_b region multiply for w=8 (jerasure RAID-6 encode)
+
+ bench/run_native_x86.sh         | 19 +++++++++++++
+ gf-complete/include/gf_w8.h     |  1 +
+ gf-complete/src/gf_w8.c         |  9 ++++--
+ gf-complete/src/rvv/gf_w8_rvv.c | 63 +++++++++++++++++++++++++++++++++++++++++
+ scripts/run_all.sh              | 26 +++++++++++++++++
+ tests/gf_region_check.c         |  5 ++--
+ 6 files changed, 119 insertions(+), 4 deletions(-)
+
+bca1f5a 2026-11-08 Claude
+    docs/report: add interim C7 (OpenStack Swift / liberasurecode) results
+
+ docs/report/main.pdf | Bin 185134 -> 186646 bytes
+ docs/report/main.tex |  12 +++++++++---
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+
+950296f 2026-11-08 Claude
+    docs/report: fix correctness-row total (914) and hook-site wording
+
+ docs/report/main.pdf | Bin 185143 -> 185134 bytes
+ docs/report/main.tex |   8 ++++----
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+eb6074b 2026-11-08 Claude
+    docs/report: LaTeX technical report (draft) with figures generated from results/*.csv
+
+ docs/report/.gitignore                          |   8 +
+ docs/report/figures/fig1_headline_xisa.pdf      | Bin 0 -> 16357 bytes
+ docs/report/figures/fig2_w8_vlen_lmul.pdf       | Bin 0 -> 17779 bytes
+ docs/report/figures/fig3_field_widths.pdf       | Bin 0 -> 16163 bytes
+ docs/report/figures/fig4_jerasure_reduction.pdf | Bin 0 -> 15568 bytes
+ docs/report/figures/fig5_rvvclass.pdf           | Bin 0 -> 13851 bytes
+ docs/report/main.pdf                            | Bin 0 -> 185143 bytes
+ docs/report/main.tex                            | 449 ++++++++++++++++++++++++
+ docs/report/make_figures.py                     | 144 ++++++++
+ 9 files changed, 601 insertions(+)
+
+44f1e63 2026-11-08 Claude
+    gf-complete: autotools integration for the RVV backend; fix XOR benchmark dispatch
+
+ bench/counts.py                |  13 +-
+ bench/gf_region_bench.c        |   6 +-
+ gf-complete/configure.ac       |  23 ++
+ gf-complete/m4/ax_ext.m4       |  11 +
+ gf-complete/src/Makefile.am    |  31 ++
+ results/autotools_check.log    | 652 +++++++++++++++++++++++++++++++++++++++++
+ results/region_counts.csv      |  84 +++---
+ results/rvvclass.csv           |  12 +-
+ results/xisa_region_counts.csv |   6 +-
+ scripts/check_autotools.sh     |  27 ++
+ 10 files changed, 812 insertions(+), 53 deletions(-)
+
+79e72f8 2026-11-08 Claude
+    C7 suite and interop phases complete: 17 of 17 runs, 0 failures
+
+ docs/sections/c7-correctness.md |   33 +-
+ results/c7_interop.csv          | 1012 ++++++++++++++++++++-------------------
+ results/c7_suite.csv            |  336 ++++++-------
+ 3 files changed, 722 insertions(+), 659 deletions(-)
+
+0d5c86c 2026-11-08 Claude
+    C7 partial results: 16 of 17 runs (suite + interop), tables regenerated
+
+ docs/sections/c7-correctness.md |  37 +++
+ docs/sections/c7-integration.md |   8 +
+ results/c7_interop.csv          | 705 ++++++++++++++++++++++++++++++++++++++++
+ results/c7_suite.csv            | 257 +++++++++++++++
+ 4 files changed, 1007 insertions(+)
+
+d09671b 2026-11-08 Claude
+    Untrack the in-progress C7 log snapshot
+
+ results/logs/c7/build.log                          |    7 -
+ .../logs/c7/run_rv-rvv-clang_1024_on.interop.csv   |   44 -
+ .../logs/c7/run_rv-rvv-clang_1024_on.interop.err   |    0
+ .../logs/c7/run_rv-rvv-clang_1024_on.lec_test.log  | 2423 --------------------
+ ...v-clang_1024_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_1024_on.rs_galois_test.log |    0
+ results/logs/c7/run_rv-rvv-clang_1024_on.suite.csv |   16 -
+ .../run_rv-rvv-clang_1024_on.test_xor_hd_code.log  |  114 -
+ .../logs/c7/run_rv-rvv-clang_1024_on.threaded.log  |   63 -
+ .../logs/c7/run_rv-rvv-clang_128_on.interop.csv    |   44 -
+ .../logs/c7/run_rv-rvv-clang_128_on.interop.err    |    0
+ .../logs/c7/run_rv-rvv-clang_128_on.lec_test.log   | 2423 --------------------
+ ...vv-clang_128_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_128_on.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-rvv-clang_128_on.suite.csv  |   16 -
+ .../run_rv-rvv-clang_128_on.test_xor_hd_code.log   |  114 -
+ .../logs/c7/run_rv-rvv-clang_128_on.threaded.log   |   63 -
+ .../logs/c7/run_rv-rvv-clang_256_off.interop.csv   |   44 -
+ .../logs/c7/run_rv-rvv-clang_256_off.interop.err   |    0
+ .../logs/c7/run_rv-rvv-clang_256_off.lec_test.log  | 2423 --------------------
+ ...v-clang_256_off.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_256_off.rs_galois_test.log |    0
+ results/logs/c7/run_rv-rvv-clang_256_off.suite.csv |   16 -
+ .../run_rv-rvv-clang_256_off.test_xor_hd_code.log  |  114 -
+ .../logs/c7/run_rv-rvv-clang_256_off.threaded.log  |   63 -
+ .../logs/c7/run_rv-rvv-clang_256_on.interop.csv    |   44 -
+ .../logs/c7/run_rv-rvv-clang_256_on.interop.err    |    0
+ .../logs/c7/run_rv-rvv-clang_256_on.lec_test.log   | 2423 --------------------
+ ...vv-clang_256_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_256_on.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-rvv-clang_256_on.suite.csv  |   16 -
+ .../run_rv-rvv-clang_256_on.test_xor_hd_code.log   |  114 -
+ .../logs/c7/run_rv-rvv-clang_256_on.threaded.log   |   63 -
+ .../logs/c7/run_rv-rvv-clang_512_on.interop.csv    |   44 -
+ .../logs/c7/run_rv-rvv-clang_512_on.interop.err    |    0
+ .../logs/c7/run_rv-rvv-clang_512_on.lec_test.log   | 2423 --------------------
+ ...vv-clang_512_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_512_on.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-rvv-clang_512_on.suite.csv  |   16 -
+ .../run_rv-rvv-clang_512_on.test_xor_hd_code.log   |  114 -
+ .../logs/c7/run_rv-rvv-clang_512_on.threaded.log   |   63 -
+ results/logs/c7/run_rv-rvv-gcc_1024_on.interop.csv |   44 -
+ results/logs/c7/run_rv-rvv-gcc_1024_on.interop.err |    0
+ .../logs/c7/run_rv-rvv-gcc_1024_on.lec_test.log    | 2423 --------------------
+ ...rvv-gcc_1024_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_1024_on.rs_galois_test.log   |    0
+ results/logs/c7/run_rv-rvv-gcc_1024_on.suite.csv   |   16 -
+ .../c7/run_rv-rvv-gcc_1024_on.test_xor_hd_code.log |  114 -
+ .../logs/c7/run_rv-rvv-gcc_1024_on.threaded.log    |   63 -
+ results/logs/c7/run_rv-rvv-gcc_128_on.interop.csv  |   44 -
+ results/logs/c7/run_rv-rvv-gcc_128_on.interop.err  |    0
+ results/logs/c7/run_rv-rvv-gcc_128_on.lec_test.log | 2423 --------------------
+ ...-rvv-gcc_128_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_128_on.rs_galois_test.log    |    0
+ results/logs/c7/run_rv-rvv-gcc_128_on.suite.csv    |   16 -
+ .../c7/run_rv-rvv-gcc_128_on.test_xor_hd_code.log  |  114 -
+ results/logs/c7/run_rv-rvv-gcc_128_on.threaded.log |   63 -
+ results/logs/c7/run_rv-rvv-gcc_256_off.interop.csv |   44 -
+ results/logs/c7/run_rv-rvv-gcc_256_off.interop.err |    0
+ .../logs/c7/run_rv-rvv-gcc_256_off.lec_test.log    | 2423 --------------------
+ ...rvv-gcc_256_off.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_256_off.rs_galois_test.log   |    0
+ results/logs/c7/run_rv-rvv-gcc_256_off.suite.csv   |   16 -
+ .../c7/run_rv-rvv-gcc_256_off.test_xor_hd_code.log |  114 -
+ .../logs/c7/run_rv-rvv-gcc_256_off.threaded.log    |   63 -
+ results/logs/c7/run_rv-rvv-gcc_256_on.interop.csv  |   44 -
+ results/logs/c7/run_rv-rvv-gcc_256_on.interop.err  |    0
+ results/logs/c7/run_rv-rvv-gcc_256_on.lec_test.log | 2423 --------------------
+ ...-rvv-gcc_256_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_256_on.rs_galois_test.log    |    0
+ results/logs/c7/run_rv-rvv-gcc_256_on.suite.csv    |   16 -
+ .../c7/run_rv-rvv-gcc_256_on.test_xor_hd_code.log  |  114 -
+ results/logs/c7/run_rv-rvv-gcc_256_on.threaded.log |   63 -
+ results/logs/c7/run_rv-rvv-gcc_512_on.interop.csv  |   44 -
+ results/logs/c7/run_rv-rvv-gcc_512_on.interop.err  |    0
+ results/logs/c7/run_rv-rvv-gcc_512_on.lec_test.log | 2423 --------------------
+ ...-rvv-gcc_512_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_512_on.rs_galois_test.log    |    0
+ results/logs/c7/run_rv-rvv-gcc_512_on.suite.csv    |   16 -
+ .../c7/run_rv-rvv-gcc_512_on.test_xor_hd_code.log  |  114 -
+ results/logs/c7/run_rv-rvv-gcc_512_on.threaded.log |   63 -
+ results/logs/c7/run_rv-rvv-gcc_nov_x.interop.csv   |   44 -
+ results/logs/c7/run_rv-rvv-gcc_nov_x.interop.err   |    0
+ results/logs/c7/run_rv-rvv-gcc_nov_x.lec_test.log  | 2423 --------------------
+ ...v-rvv-gcc_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_nov_x.rs_galois_test.log     |    0
+ results/logs/c7/run_rv-rvv-gcc_nov_x.suite.csv     |   16 -
+ .../c7/run_rv-rvv-gcc_nov_x.test_xor_hd_code.log   |  114 -
+ results/logs/c7/run_rv-rvv-gcc_nov_x.threaded.log  |   63 -
+ .../logs/c7/run_rv-scalar-clang_nov_x.interop.csv  |   44 -
+ .../logs/c7/run_rv-scalar-clang_nov_x.interop.err  |    0
+ .../logs/c7/run_rv-scalar-clang_nov_x.lec_test.log | 2423 --------------------
+ ...lar-clang_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../run_rv-scalar-clang_nov_x.rs_galois_test.log   |    0
+ .../logs/c7/run_rv-scalar-clang_nov_x.suite.csv    |   16 -
+ .../run_rv-scalar-clang_nov_x.test_xor_hd_code.log |  114 -
+ .../logs/c7/run_rv-scalar-clang_nov_x.threaded.log |   63 -
+ .../logs/c7/run_rv-scalar-gcc_nov_x.interop.csv    |   44 -
+ .../logs/c7/run_rv-scalar-gcc_nov_x.interop.err    |    0
+ .../logs/c7/run_rv-scalar-gcc_nov_x.lec_test.log   | 2423 --------------------
+ ...calar-gcc_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-scalar-gcc_nov_x.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-scalar-gcc_nov_x.suite.csv  |   16 -
+ .../run_rv-scalar-gcc_nov_x.test_xor_hd_code.log   |  114 -
+ .../logs/c7/run_rv-scalar-gcc_nov_x.threaded.log   |   63 -
+ .../logs/c7/run_up-rv-scalar-gcc_256_x.interop.csv |    0
+ .../c7/run_up-rv-scalar-gcc_256_x.lec_test.log     | 1363 -----------
+ .../logs/c7/run_up-rv-scalar-gcc_256_x.suite.csv   |    0
+ .../logs/c7/run_up-rv-scalar-gcc_nov_x.interop.csv |   36 -
+ .../logs/c7/run_up-rv-scalar-gcc_nov_x.interop.err |    0
+ .../c7/run_up-rv-scalar-gcc_nov_x.lec_test.log     | 2423 --------------------
+ ...calar-gcc_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../run_up-rv-scalar-gcc_nov_x.rs_galois_test.log  |    0
+ .../logs/c7/run_up-rv-scalar-gcc_nov_x.suite.csv   |   16 -
+ ...run_up-rv-scalar-gcc_nov_x.test_xor_hd_code.log |  114 -
+ .../c7/run_up-rv-scalar-gcc_nov_x.threaded.log     |   63 -
+ .../logs/c7/run_x86-scalar_native_x.interop.csv    |    0
+ .../logs/c7/run_x86-scalar_native_x.lec_test.log   |  937 --------
+ results/logs/c7/run_x86-scalar_native_x.suite.csv  |    0
+ results/logs/c7/run_x86-sse_native_x.interop.csv   |    0
+ results/logs/c7/run_x86-sse_native_x.lec_test.log  | 2423 --------------------
+ results/logs/c7/run_x86-sse_native_x.suite.csv     |   13 -
+ .../c7/run_x86-sse_native_x.test_xor_hd_code.log   |   89 -
+ results/logs/c7/run_x86-sse_native_x.threaded.log  |   63 -
+ results/logs/c7/suite_progress.log                 |   13 -
+ results/logs/c7_run_console.log                    |    7 -
+ 126 files changed, 42147 deletions(-)
+
+d04f4eb 2026-11-08 Claude
+    C7: liberasurecode/README.md; in-progress snapshot of the C7 matrix logs
+
+ liberasurecode/README.md                           |   34 +
+ results/logs/c7/build.log                          |    7 +
+ .../logs/c7/run_rv-rvv-clang_1024_on.interop.csv   |   44 +
+ .../logs/c7/run_rv-rvv-clang_1024_on.interop.err   |    0
+ .../logs/c7/run_rv-rvv-clang_1024_on.lec_test.log  | 2423 ++++++++++++++++++++
+ ...v-clang_1024_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_1024_on.rs_galois_test.log |    0
+ results/logs/c7/run_rv-rvv-clang_1024_on.suite.csv |   16 +
+ .../run_rv-rvv-clang_1024_on.test_xor_hd_code.log  |  114 +
+ .../logs/c7/run_rv-rvv-clang_1024_on.threaded.log  |   63 +
+ .../logs/c7/run_rv-rvv-clang_128_on.interop.csv    |   44 +
+ .../logs/c7/run_rv-rvv-clang_128_on.interop.err    |    0
+ .../logs/c7/run_rv-rvv-clang_128_on.lec_test.log   | 2423 ++++++++++++++++++++
+ ...vv-clang_128_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_128_on.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-rvv-clang_128_on.suite.csv  |   16 +
+ .../run_rv-rvv-clang_128_on.test_xor_hd_code.log   |  114 +
+ .../logs/c7/run_rv-rvv-clang_128_on.threaded.log   |   63 +
+ .../logs/c7/run_rv-rvv-clang_256_off.interop.csv   |   44 +
+ .../logs/c7/run_rv-rvv-clang_256_off.interop.err   |    0
+ .../logs/c7/run_rv-rvv-clang_256_off.lec_test.log  | 2423 ++++++++++++++++++++
+ ...v-clang_256_off.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_256_off.rs_galois_test.log |    0
+ results/logs/c7/run_rv-rvv-clang_256_off.suite.csv |   16 +
+ .../run_rv-rvv-clang_256_off.test_xor_hd_code.log  |  114 +
+ .../logs/c7/run_rv-rvv-clang_256_off.threaded.log  |   63 +
+ .../logs/c7/run_rv-rvv-clang_256_on.interop.csv    |   44 +
+ .../logs/c7/run_rv-rvv-clang_256_on.interop.err    |    0
+ .../logs/c7/run_rv-rvv-clang_256_on.lec_test.log   | 2423 ++++++++++++++++++++
+ ...vv-clang_256_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_256_on.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-rvv-clang_256_on.suite.csv  |   16 +
+ .../run_rv-rvv-clang_256_on.test_xor_hd_code.log   |  114 +
+ .../logs/c7/run_rv-rvv-clang_256_on.threaded.log   |   63 +
+ .../logs/c7/run_rv-rvv-clang_512_on.interop.csv    |   44 +
+ .../logs/c7/run_rv-rvv-clang_512_on.interop.err    |    0
+ .../logs/c7/run_rv-rvv-clang_512_on.lec_test.log   | 2423 ++++++++++++++++++++
+ ...vv-clang_512_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-clang_512_on.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-rvv-clang_512_on.suite.csv  |   16 +
+ .../run_rv-rvv-clang_512_on.test_xor_hd_code.log   |  114 +
+ .../logs/c7/run_rv-rvv-clang_512_on.threaded.log   |   63 +
+ results/logs/c7/run_rv-rvv-gcc_1024_on.interop.csv |   44 +
+ results/logs/c7/run_rv-rvv-gcc_1024_on.interop.err |    0
+ .../logs/c7/run_rv-rvv-gcc_1024_on.lec_test.log    | 2423 ++++++++++++++++++++
+ ...rvv-gcc_1024_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_1024_on.rs_galois_test.log   |    0
+ results/logs/c7/run_rv-rvv-gcc_1024_on.suite.csv   |   16 +
+ .../c7/run_rv-rvv-gcc_1024_on.test_xor_hd_code.log |  114 +
+ .../logs/c7/run_rv-rvv-gcc_1024_on.threaded.log    |   63 +
+ results/logs/c7/run_rv-rvv-gcc_128_on.interop.csv  |   44 +
+ results/logs/c7/run_rv-rvv-gcc_128_on.interop.err  |    0
+ results/logs/c7/run_rv-rvv-gcc_128_on.lec_test.log | 2423 ++++++++++++++++++++
+ ...-rvv-gcc_128_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_128_on.rs_galois_test.log    |    0
+ results/logs/c7/run_rv-rvv-gcc_128_on.suite.csv    |   16 +
+ .../c7/run_rv-rvv-gcc_128_on.test_xor_hd_code.log  |  114 +
+ results/logs/c7/run_rv-rvv-gcc_128_on.threaded.log |   63 +
+ results/logs/c7/run_rv-rvv-gcc_256_off.interop.csv |   44 +
+ results/logs/c7/run_rv-rvv-gcc_256_off.interop.err |    0
+ .../logs/c7/run_rv-rvv-gcc_256_off.lec_test.log    | 2423 ++++++++++++++++++++
+ ...rvv-gcc_256_off.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_256_off.rs_galois_test.log   |    0
+ results/logs/c7/run_rv-rvv-gcc_256_off.suite.csv   |   16 +
+ .../c7/run_rv-rvv-gcc_256_off.test_xor_hd_code.log |  114 +
+ .../logs/c7/run_rv-rvv-gcc_256_off.threaded.log    |   63 +
+ results/logs/c7/run_rv-rvv-gcc_256_on.interop.csv  |   44 +
+ results/logs/c7/run_rv-rvv-gcc_256_on.interop.err  |    0
+ results/logs/c7/run_rv-rvv-gcc_256_on.lec_test.log | 2423 ++++++++++++++++++++
+ ...-rvv-gcc_256_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_256_on.rs_galois_test.log    |    0
+ results/logs/c7/run_rv-rvv-gcc_256_on.suite.csv    |   16 +
+ .../c7/run_rv-rvv-gcc_256_on.test_xor_hd_code.log  |  114 +
+ results/logs/c7/run_rv-rvv-gcc_256_on.threaded.log |   63 +
+ results/logs/c7/run_rv-rvv-gcc_512_on.interop.csv  |   44 +
+ results/logs/c7/run_rv-rvv-gcc_512_on.interop.err  |    0
+ results/logs/c7/run_rv-rvv-gcc_512_on.lec_test.log | 2423 ++++++++++++++++++++
+ ...-rvv-gcc_512_on.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_512_on.rs_galois_test.log    |    0
+ results/logs/c7/run_rv-rvv-gcc_512_on.suite.csv    |   16 +
+ .../c7/run_rv-rvv-gcc_512_on.test_xor_hd_code.log  |  114 +
+ results/logs/c7/run_rv-rvv-gcc_512_on.threaded.log |   63 +
+ results/logs/c7/run_rv-rvv-gcc_nov_x.interop.csv   |   44 +
+ results/logs/c7/run_rv-rvv-gcc_nov_x.interop.err   |    0
+ results/logs/c7/run_rv-rvv-gcc_nov_x.lec_test.log  | 2423 ++++++++++++++++++++
+ ...v-rvv-gcc_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-rvv-gcc_nov_x.rs_galois_test.log     |    0
+ results/logs/c7/run_rv-rvv-gcc_nov_x.suite.csv     |   16 +
+ .../c7/run_rv-rvv-gcc_nov_x.test_xor_hd_code.log   |  114 +
+ results/logs/c7/run_rv-rvv-gcc_nov_x.threaded.log  |   63 +
+ .../logs/c7/run_rv-scalar-clang_nov_x.interop.csv  |   44 +
+ .../logs/c7/run_rv-scalar-clang_nov_x.interop.err  |    0
+ .../logs/c7/run_rv-scalar-clang_nov_x.lec_test.log | 2423 ++++++++++++++++++++
+ ...lar-clang_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../run_rv-scalar-clang_nov_x.rs_galois_test.log   |    0
+ .../logs/c7/run_rv-scalar-clang_nov_x.suite.csv    |   16 +
+ .../run_rv-scalar-clang_nov_x.test_xor_hd_code.log |  114 +
+ .../logs/c7/run_rv-scalar-clang_nov_x.threaded.log |   63 +
+ .../logs/c7/run_rv-scalar-gcc_nov_x.interop.csv    |   44 +
+ .../logs/c7/run_rv-scalar-gcc_nov_x.interop.err    |    0
+ .../logs/c7/run_rv-scalar-gcc_nov_x.lec_test.log   | 2423 ++++++++++++++++++++
+ ...calar-gcc_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../c7/run_rv-scalar-gcc_nov_x.rs_galois_test.log  |    0
+ results/logs/c7/run_rv-scalar-gcc_nov_x.suite.csv  |   16 +
+ .../run_rv-scalar-gcc_nov_x.test_xor_hd_code.log   |  114 +
+ .../logs/c7/run_rv-scalar-gcc_nov_x.threaded.log   |   63 +
+ .../logs/c7/run_up-rv-scalar-gcc_256_x.interop.csv |    0
+ .../c7/run_up-rv-scalar-gcc_256_x.lec_test.log     | 1363 +++++++++++
+ .../logs/c7/run_up-rv-scalar-gcc_256_x.suite.csv   |    0
+ .../logs/c7/run_up-rv-scalar-gcc_nov_x.interop.csv |   36 +
+ .../logs/c7/run_up-rv-scalar-gcc_nov_x.interop.err |    0
+ .../c7/run_up-rv-scalar-gcc_nov_x.lec_test.log     | 2423 ++++++++++++++++++++
+ ...calar-gcc_nov_x.liberasurecode_rs_vand_test.log |    0
+ .../run_up-rv-scalar-gcc_nov_x.rs_galois_test.log  |    0
+ .../logs/c7/run_up-rv-scalar-gcc_nov_x.suite.csv   |   16 +
+ ...run_up-rv-scalar-gcc_nov_x.test_xor_hd_code.log |  114 +
+ .../c7/run_up-rv-scalar-gcc_nov_x.threaded.log     |   63 +
+ .../logs/c7/run_x86-scalar_native_x.interop.csv    |    0
+ .../logs/c7/run_x86-scalar_native_x.lec_test.log   |  937 ++++++++
+ results/logs/c7/run_x86-scalar_native_x.suite.csv  |    0
+ results/logs/c7/run_x86-sse_native_x.interop.csv   |    0
+ results/logs/c7/run_x86-sse_native_x.lec_test.log  | 2423 ++++++++++++++++++++
+ results/logs/c7/run_x86-sse_native_x.suite.csv     |   13 +
+ .../c7/run_x86-sse_native_x.test_xor_hd_code.log   |   89 +
+ results/logs/c7/run_x86-sse_native_x.threaded.log  |   63 +
+ results/logs/c7/suite_progress.log                 |   13 +
+ results/logs/c7_run_console.log                    |    7 +
+ 127 files changed, 42181 insertions(+)
+
+ef89223 2026-11-08 Claude
+    Merge pre-rebase tip of claude/lucid-lamport-qzeama (identical C7 recipe commit) to keep the push fast-forward
+
+e692003 2026-11-08 Claude
+    C7 ABI check, table generator, report sections; hardware guide uses bench/ tools
+
+ docs/hardware-run-guide.md      |  23 +++--
+ docs/sections/c7-correctness.md |  75 ++++++++++++++++
+ docs/sections/c7-integration.md |  72 ++++++++++++++++
+ liberasurecode/abi_check.sh     |  28 ++++++
+ liberasurecode/gen_c7_tables.py | 184 ++++++++++++++++++++++++++++++++++++++++
+ results/c7_abi.csv              |   7 ++
+ 6 files changed, 383 insertions(+), 6 deletions(-)
+
+702ab79 2026-11-08 Claude
+    C7 driver fix, wall-clock mode for lec_interop, hardware run guide draft
+
+ docs/hardware-run-guide.md     | 194 +++++++++++++++++++++++++++++++++++++++++
+ liberasurecode/lec_interop.c   |  11 ++-
+ tests/run_c7_liberasurecode.sh |   3 +-
+ 3 files changed, 206 insertions(+), 2 deletions(-)
+
+60de4b1 2026-11-08 Claude
+    C7: liberasurecode (OpenStack Swift) end-to-end build recipe and A/B driver
+
+ liberasurecode/build.sh        | 116 ++++++++++++++++++++++++++
+ liberasurecode/lec_interop.c   | 183 +++++++++++++++++++++++++++++++++++++++++
+ tests/run_c7_liberasurecode.sh | 182 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 481 insertions(+)
+
+cc12972 2026-11-08 Claude
+    Benchmarks, QEMU count matrix, correctness oracles (C3-C6, C8) and Ceph CMake patch + emulation
+
+ bench/counts.py                                    | 251 +++++++++
+ bench/gf_region_bench.c                            |  78 +++
+ bench/jerasure_bench.c                             | 115 +++++
+ ...jerasure-build-gf-complete-RVV-on-riscv64.patch |  55 ++
+ ceph/cmake-emulation/CMakeLists.txt                |  58 +++
+ ceph/cmake-emulation/riscv64-clang.cmake           |  11 +
+ ceph/run_emulation.sh                              |  60 +++
+ ceph/upstream-files/CEPH_COMMIT                    |   1 +
+ ceph/upstream-files/cmake_modules_SIMDExt.cmake    | 147 ++++++
+ .../src_erasure-code_jerasure_CMakeLists.txt       | 118 +++++
+ ...rc_erasure-code_jerasure_CMakeLists.txt.patched | 147 ++++++
+ plugins/build.sh                                   |   9 +
+ plugins/rvvclass.c                                 |  77 +++
+ results/c3_examples.csv                            | 193 +++++++
+ results/c4_roundtrip.csv                           |  81 +++
+ results/c5_isal_oracle.csv                         | 566 +++++++++++++++++++++
+ results/c6_rsvand16_oracle.csv                     |  11 +
+ results/c8_robustness.csv                          |  12 +
+ results/ceph_cmake_emulation.csv                   |  51 ++
+ results/ceph_cmake_emulation.log                   | 247 +++++++++
+ results/counts_run.log                             |  56 ++
+ results/jerasure_counts.csv                        | 561 ++++++++++++++++++++
+ results/logs/c5_rv-rvv-gcc_128.err                 |   1 +
+ results/logs/c5_rv-rvv-gcc_256.err                 |   1 +
+ results/logs/c5_rv-rvv-gcc_512.err                 |   1 +
+ results/logs/c5_rv-scalar-gcc_256.err              |   1 +
+ results/logs/c5_rv-scalar-gcc_nov.err              |   1 +
+ results/logs/c6_rv-rvv-gcc_128.err                 |   1 +
+ results/logs/c6_rv-rvv-gcc_256.err                 |   1 +
+ results/logs/c6_rv-rvv-gcc_512.err                 |   1 +
+ results/logs/c6_rv-scalar-gcc_256.err              |   1 +
+ results/logs/c6_rv-scalar-gcc_nov.err              |   1 +
+ results/region_counts.csv                          | 469 +++++++++++++++++
+ results/rvvclass.csv                               |  55 ++
+ results/xisa_jerasure_counts.csv                   |  65 +++
+ results/xisa_region_counts.csv                     |  57 +++
+ tests/isal_oracle.c                                | 103 ++++
+ tests/rsvand16_oracle.c                            |  58 +++
+ tests/run_correctness.sh                           | 182 +++++++
+ tests/run_oracles.sh                               |  34 ++
+ 40 files changed, 3938 insertions(+)
+
+29aa95e 2026-11-08 Claude
+    C7: liberasurecode (OpenStack Swift) end-to-end build recipe and A/B driver
+
+ liberasurecode/build.sh        | 116 ++++++++++++++++++++++++++
+ liberasurecode/lec_interop.c   | 183 +++++++++++++++++++++++++++++++++++++++++
+ tests/run_c7_liberasurecode.sh | 182 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 481 insertions(+)
+
+d0f7816 2026-11-08 Claude
+    jerasure Examples/decoder: fix off-by-one heap overflow of the file-name buffer
+
+ jerasure/Examples/decoder.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+848d592 2026-11-08 Claude
+    Add execution plan, feasibility prototype, build scripts and region-multiply check (C1)
+
+ PLAN.md                    | 551 +++++++++++++++++++++++++++++++++++++++++++++
+ prototype/gfw8_rvv_proto.c |  50 ++++
+ scripts/build.sh           | 112 +++++++++
+ scripts/env.sh             |  27 +++
+ scripts/fetch_upstream.sh  |  17 ++
+ tests/gf_region_check.c    | 207 +++++++++++++++++
+ 6 files changed, 964 insertions(+)
+
+b18f60c 2026-11-08 Claude
+    gf-complete: RISC-V Vector (RVV 1.0) backend for region multiply and XOR
+
+ gf-complete/include/gf_cpu.h        |   1 +
+ gf-complete/include/gf_w16.h        |   3 +
+ gf-complete/include/gf_w32.h        |   3 +
+ gf-complete/include/gf_w4.h         |   3 +
+ gf-complete/include/gf_w8.h         |   3 +
+ gf-complete/src/gf.c                |  20 ++++++
+ gf-complete/src/gf_cpu.c            |  70 ++++++++++++++++++-
+ gf-complete/src/gf_w16.c            |  16 +++--
+ gf-complete/src/gf_w32.c            |  11 ++-
+ gf-complete/src/gf_w4.c             |  10 ++-
+ gf-complete/src/gf_w8.c             |  20 ++++--
+ gf-complete/src/rvv/gf_rvv.c        |  36 ++++++++++
+ gf-complete/src/rvv/gf_rvv_common.h |  70 +++++++++++++++++++
+ gf-complete/src/rvv/gf_w16_rvv.c    | 113 ++++++++++++++++++++++++++++++
+ gf-complete/src/rvv/gf_w32_rvv.c    | 132 ++++++++++++++++++++++++++++++++++++
+ gf-complete/src/rvv/gf_w4_rvv.c     |  87 ++++++++++++++++++++++++
+ gf-complete/src/rvv/gf_w8_rvv.c     |  95 ++++++++++++++++++++++++++
+ 17 files changed, 676 insertions(+), 17 deletions(-)
+
+3a28dfd 2026-11-08 Claude
+    gf-complete: fix out-of-bounds access for regions shorter than their alignment gap
+
+ gf-complete/src/gf.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+6bb0b46 2026-11-08 Claude
+    Vendor pristine gf-complete (ceph fork @a6862d1) and jerasure (ceph fork @de1739c)
+
+ .gitignore                                  |    5 +
+ gf-complete/.gitignore                      |   78 +
+ gf-complete/AUTHORS                         |    0
+ gf-complete/COPYING                         |   32 +
+ gf-complete/ChangeLog                       |    0
+ gf-complete/License.txt                     |   32 +
+ gf-complete/Makefile.am                     |   10 +
+ gf-complete/NEWS                            |    0
+ gf-complete/README                          |   21 +
+ gf-complete/README.txt                      |   21 +
+ gf-complete/autogen.sh                      |    2 +
+ gf-complete/configure.ac                    |   87 +
+ gf-complete/examples/Makefile.am            |   37 +
+ gf-complete/examples/gf_example_1.c         |   58 +
+ gf-complete/examples/gf_example_2.c         |  107 +
+ gf-complete/examples/gf_example_3.c         |   74 +
+ gf-complete/examples/gf_example_4.c         |   69 +
+ gf-complete/examples/gf_example_5.c         |   78 +
+ gf-complete/examples/gf_example_6.c         |   84 +
+ gf-complete/examples/gf_example_7.c         |   75 +
+ gf-complete/include/gf_complete.h           |  204 ++
+ gf-complete/include/gf_cpu.h                |   20 +
+ gf-complete/include/gf_general.h            |   61 +
+ gf-complete/include/gf_int.h                |  216 ++
+ gf-complete/include/gf_method.h             |   20 +
+ gf-complete/include/gf_rand.h               |   22 +
+ gf-complete/include/gf_w16.h                |   66 +
+ gf-complete/include/gf_w32.h                |   71 +
+ gf-complete/include/gf_w4.h                 |   63 +
+ gf-complete/include/gf_w64.h                |   50 +
+ gf-complete/include/gf_w8.h                 |   99 +
+ gf-complete/m4/ax_check_compile_flag.m4     |   72 +
+ gf-complete/m4/ax_ext.m4                    |   75 +
+ gf-complete/src/Makefile.am                 |   32 +
+ gf-complete/src/gf.c                        | 1090 +++++++++++
+ gf-complete/src/gf_cpu.c                    |  180 ++
+ gf-complete/src/gf_general.c                |  539 +++++
+ gf-complete/src/gf_method.c                 |  193 ++
+ gf-complete/src/gf_rand.c                   |   80 +
+ gf-complete/src/gf_w128.c                   | 1776 +++++++++++++++++
+ gf-complete/src/gf_w16.c                    | 2449 +++++++++++++++++++++++
+ gf-complete/src/gf_w32.c                    | 2810 +++++++++++++++++++++++++++
+ gf-complete/src/gf_w4.c                     | 2047 +++++++++++++++++++
+ gf-complete/src/gf_w64.c                    | 2235 +++++++++++++++++++++
+ gf-complete/src/gf_w8.c                     | 2398 +++++++++++++++++++++++
+ gf-complete/src/gf_wgen.c                   | 1019 ++++++++++
+ gf-complete/src/neon/gf_w16_neon.c          |  276 +++
+ gf-complete/src/neon/gf_w32_neon.c          |  269 +++
+ gf-complete/src/neon/gf_w4_neon.c           |  247 +++
+ gf-complete/src/neon/gf_w64_neon.c          |  333 ++++
+ gf-complete/src/neon/gf_w8_neon.c           |  302 +++
+ gf-complete/test/Makefile.am                |   11 +
+ gf-complete/test/gf_unit.c                  |  458 +++++
+ gf-complete/tools/Makefile.am               |   56 +
+ gf-complete/tools/gf_add.c                  |  114 ++
+ gf-complete/tools/gf_div.c                  |   68 +
+ gf-complete/tools/gf_inline_time.c          |  170 ++
+ gf-complete/tools/gf_methods.c              |  246 +++
+ gf-complete/tools/gf_mult.c                 |   68 +
+ gf-complete/tools/gf_poly.c                 |  275 +++
+ gf-complete/tools/gf_time.c                 |  232 +++
+ gf-complete/tools/test_simd.sh              |  367 ++++
+ gf-complete/tools/test_simd_qemu.sh         |  258 +++
+ gf-complete/tools/time_tool.sh              |   98 +
+ jerasure/.gitattributes                     |    3 +
+ jerasure/.gitignore                         |   28 +
+ jerasure/AUTHORS                            |    0
+ jerasure/COPYING                            |   37 +
+ jerasure/ChangeLog                          |    0
+ jerasure/Examples/.gitignore                |    9 +
+ jerasure/Examples/Makefile.am               |   67 +
+ jerasure/Examples/cauchy_01.c               |  112 ++
+ jerasure/Examples/cauchy_02.c               |  272 +++
+ jerasure/Examples/cauchy_03.c               |  290 +++
+ jerasure/Examples/cauchy_04.c               |  272 +++
+ jerasure/Examples/decoder.c                 |  397 ++++
+ jerasure/Examples/encode_decode.sh          |   21 +
+ jerasure/Examples/encoder.c                 |  627 ++++++
+ jerasure/Examples/jerasure_01.c             |   92 +
+ jerasure/Examples/jerasure_02.c             |   94 +
+ jerasure/Examples/jerasure_03.c             |  119 ++
+ jerasure/Examples/jerasure_04.c             |  118 ++
+ jerasure/Examples/jerasure_05.c             |  217 +++
+ jerasure/Examples/jerasure_06.c             |  233 +++
+ jerasure/Examples/jerasure_07.c             |  223 +++
+ jerasure/Examples/jerasure_08.c             |  232 +++
+ jerasure/Examples/liberation_01.c           |  192 ++
+ jerasure/Examples/reed_sol_01.c             |  195 ++
+ jerasure/Examples/reed_sol_02.c             |  104 +
+ jerasure/Examples/reed_sol_03.c             |  195 ++
+ jerasure/Examples/reed_sol_04.c             |  120 ++
+ jerasure/Examples/reed_sol_test_gf.c        |  191 ++
+ jerasure/Examples/reed_sol_time_gf.c        |  204 ++
+ jerasure/Examples/test_all_gfs.sh           |   98 +
+ jerasure/Examples/test_galois.c             |   23 +
+ jerasure/Examples/time_all_gfs_argv_init.sh |   64 +
+ jerasure/License.txt                        |   37 +
+ jerasure/Makefile.am                        |    5 +
+ jerasure/NEWS                               |    0
+ jerasure/PERF.txt                           |  243 +++
+ jerasure/README                             |   95 +
+ jerasure/configure.ac                       |   54 +
+ jerasure/include/cauchy.h                   |   54 +
+ jerasure/include/galois.h                   |  103 +
+ jerasure/include/jerasure.h                 |  302 +++
+ jerasure/include/liberation.h               |   52 +
+ jerasure/include/reed_sol.h                 |   59 +
+ jerasure/include/timing.h                   |   43 +
+ jerasure/m4/ax_check_compile_flag.m4        |   74 +
+ jerasure/m4/ax_ext.m4                       |  247 +++
+ jerasure/m4/ax_gcc_x86_avx_xgetbv.m4        |   79 +
+ jerasure/m4/ax_gcc_x86_cpuid.m4             |   79 +
+ jerasure/m4/ax_require_defined.m4           |   37 +
+ jerasure/src/Makefile.am                    |   22 +
+ jerasure/src/cauchy.c                       |  405 ++++
+ jerasure/src/cauchy_best_r6.c               | 1983 +++++++++++++++++++
+ jerasure/src/galois.c                       |  377 ++++
+ jerasure/src/jerasure.c                     | 1485 ++++++++++++++
+ jerasure/src/liberation.c                   |  262 +++
+ jerasure/src/reed_sol.c                     |  302 +++
+ jerasure/src/timing.c                       |   63 +
+ 121 files changed, 33916 insertions(+)
