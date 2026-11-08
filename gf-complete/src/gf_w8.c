@@ -2216,15 +2216,20 @@ int gf_w8_bytwo_init(gf_t *gf)
 #endif
   } else {
     SET_FUNCTION(gf,multiply,w32,gf_w8_bytwo_b_multiply)
-#ifdef INTEL_SSE2
+#if defined(INTEL_SSE2)
     if (gf_cpu_supports_intel_sse2 && !(h->region_type & GF_REGION_NOSIMD)) {
       SET_FUNCTION(gf,multiply_region,w32,gf_w8_bytwo_b_sse_multiply_region)
+    } else {
+#elif defined(RISCV_RVV)
+    /* jerasure's RAID-6 multiply-by-2 field (reed_sol_galois_w08_region_multby_2) */
+    if (gf_cpu_supports_riscv_rvv && !(h->region_type & GF_REGION_NOSIMD)) {
+      gf_w8_rvv_bytwo_b_init(gf);
     } else {
 #endif
     SET_FUNCTION(gf,multiply_region,w32,gf_w8_bytwo_b_nosse_multiply_region)
     if(h->region_type & GF_REGION_SIMD)
       return 0;
-#ifdef INTEL_SSE2
+#if defined(INTEL_SSE2) || defined(RISCV_RVV)
     }
 #endif
   }
