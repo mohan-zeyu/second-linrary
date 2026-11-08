@@ -55,7 +55,8 @@ fi
 
 one_run() {   # one (build,cpu,rvv) run: suite + interop. Writes per-run CSV fragments.
   local spec=$1 b cpu rvv; IFS=: read -r b cpu rvv <<< "$spec"
-  local tag=${b}_${cpu}_${rvv//-/x} out=$LOG/run_$tag
+  local tag=${b}_${cpu}_${rvv//-/x}
+  local out=$LOG/run_$tag      # (separate statement: words of one `local` are expanded before any assignment)
   : > "$out.suite.csv"; : > "$out.interop.csv"
   # upstream liberasurecode_test: per-case lines "N - {fn}: backend (idx=i) ... ok"; unavailable backends print
   # "Backend library not available!" before "ok"; a failing assert aborts the program (non-zero exit).

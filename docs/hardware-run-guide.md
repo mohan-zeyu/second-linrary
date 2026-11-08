@@ -1,0 +1,194 @@
+# Hardware run guide — gf-complete / jerasure RVV backend on real RISC-V boards
+
+Status: **procedure, not results.** Nothing in this repository has been measured on RISC-V silicon; every
+number in the reports comes from QEMU (dynamic instruction counts) or native x86. This guide is the exact
+procedure for turning the QEMU "optimization trend" into wall-clock numbers on a board, with an A/B switch
+that keeps everything else identical.
+
+## 1. What the A/B switch is
+
+One binary or library contains both the RVV kernels and the original scalar code. Runtime dispatch
+(`gf_cpu_identify()` in `gf-complete/src/gf_cpu.c`) chooses RVV when the kernel reports the ratified V
+extension (riscv_hwprobe `RISCV_HWPROBE_IMA_V`, AT_HWCAP 'V' as fallback) **and** VLEN ≥ 128.
+
+| Environment | Effect |
+|---|---|
+| `GF_COMPLETE_DISABLE_RVV` **unset** | RVV kernels (when the CPU and kernel support V) |
+| `GF_COMPLETE_DISABLE_RVV=1` | original scalar paths, same binary |
+
+Caution: the check is presence-based (`getenv(...) != NULL`). **Any value, including `0` or an empty string,
+disables RVV.** To enable RVV, unset the variable; don't set it to 0.
+
+Every measurement below is run twice, once with the variable unset and once with it set, on the same core,
+back to back.
+
+## 2. Boards and prerequisites
+
+| Board / SoC | Cores | Vector | Expected behaviour |
+|---|---|---|---|
+| SpacemiT K1/M1 (Banana Pi BPI-F3, Milk-V Jupiter, LicheePi 3A) | 8× X60 | RVV 1.0, VLEN 256 | RVV path |
+| Sophgo SG2044 | 64× C920v2 | RVV 1.0, VLEN 128 | RVV path |
+| Canaan K230 (big core) | C908 | RVV 1.0, VLEN 128 | RVV path |
+| SpacemiT K3 | X100 | RVV 1.0 (check `vlenb`, §3) | RVV path |
+| Sophgo SG2042 (Milk-V Pioneer), T-Head TH1520 (LicheePi 4A), Allwinner D1 | C920 / C910 / C906 | RVV **0.7.1** (XTheadVector) | **must fall back to scalar**: a useful negative test |
+
+Requirements:
+* Linux ≥ 6.5 (user-space V support and the hwprobe IMA_V bit). Check with `uname -r`, and check that
+  `grep -m1 isa /proc/cpuinfo` lists `v` (for example `rv64imafdcv_...`).
+* For native builds on the board: Ubuntu 24.04 / Debian 13 riscv64 with `gcc-14`, `clang-18`, `lld-18`.
+  On those distributions the triplet names used by `scripts/env.sh` (`riscv64-linux-gnu-gcc-14`) are also the
+  native compiler names. The simpler route is to cross-build in the container and copy (§4).
+* Quiet machine: set the performance governor where cpufreq exists
+  (`echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor`), pin to one core with
+  `taskset -c 2`, and stop other workloads. Report the core you pinned to and the kernel version.
+
+## 3. Confirm the dispatch decision first
+
+```bash
+scripts/build.sh rv-rvv-gcc-dbg                 # -DDEBUG_CPU_DETECTION: prints the decision
+build/rv-rvv-gcc-dbg/bin/gf_unit 8 A 1 - 2>&1 | grep -m1 riscv_rvv
+# RVV 1.0 board: "#gf_cpu_supports_riscv_rvv (VLEN=256)"  (VLEN=128 on SG2044 / K230)
+GF_COMPLETE_DISABLE_RVV=1 build/rv-rvv-gcc-dbg/bin/gf_unit 8 A 1 - 2>&1 | grep -c riscv_rvv   # prints 0
+```
+
+On an RVV 0.7.1 board (SG2042, TH1520, D1) the first command must print nothing, and every test below must
+still pass. That run shows the library is safe to ship in a generic riscv64 distribution build.
+
+## 4. Getting binaries onto the board
+
+**Option A, cross-build in the container and copy** (recommended; identical binaries to the QEMU runs):
+
+```bash
+scripts/build.sh rv-scalar-gcc rv-rvv-gcc rv-rvv-gcc-m1u1 rv-rvv-gcc-m2 rv-rvv-gcc-m4   # static binaries
+liberasurecode/build.sh rv-rvv-gcc up-rv-scalar-gcc                                     # shared Swift stack
+tar czf gf-rvv-board.tgz build/rv-* build/lec/rv-rvv-gcc build/lec/up-rv-scalar-gcc scripts tests
+scp gf-rvv-board.tgz board:      # then on the board: tar xzf gf-rvv-board.tgz
+```
+
+The static binaries run on any riscv64 Linux. The `build/lec/*` shared stack needs board glibc ≥ the build
+sysroot's glibc (2.39, Ubuntu 24.04), and always runs with `LD_LIBRARY_PATH=$PWD/build/lec/<variant>/lib`.
+
+**Option B, native build on the board:** the same commands, run on the board from a checkout of this repository.
+
+## 5. Correctness on silicon (run this before any timing)
+
+```bash
+for w in 4 8 16 32; do
+  build/rv-rvv-gcc/bin/gf_region_check $w full > rvv_$w.txt;    echo "w=$w rc=$?"
+  GF_COMPLETE_DISABLE_RVV=1 build/rv-rvv-gcc/bin/gf_region_check $w full > sc_$w.txt
+  diff -q rvv_$w.txt sc_$w.txt && echo "w=$w identical"
+done
+build/rv-rvv-gcc/bin/gf_unit 8 A 1 -     # gf-complete's own unit test (trailing '-' required)
+# Swift path, full upstream liberasurecode suite + mixed-cluster interop against the pristine library:
+L=build/lec/rv-rvv-gcc; U=build/lec/up-rv-scalar-gcc
+LD_LIBRARY_PATH=$L/lib $L/bin/liberasurecode_test > lec_test.log; echo "liberasurecode_test rc=$?"
+mkdir -p frag && LD_LIBRARY_PATH=$L/lib $L/bin/lec_interop write jerasure_rs_vand 10 4 16 1048579 1 frag
+LD_LIBRARY_PATH=$U/lib $U/bin/lec_interop read jerasure_rs_vand 10 4 16 1048579 1 frag    # rc 0 = interoperable
+```
+
+The output hashes of `gf_region_check` and the `frag_hash` column of `lec_interop` must equal the QEMU values
+in `results/` (they are bit-identical across VLEN 128–1024, both compilers and x86).
+
+## 6. Timing runs (A/B each, five repetitions each, report the median)
+
+Use buffers larger than the last-level cache (K1: 512 KiB L2 per cluster; SG2044: check `lscpu`) and also a
+4 KiB size (Ceph stripe unit), so that both the compute-bound and the cache/overhead-bound regimes appear.
+
+```bash
+AB() { echo "== RVV";    taskset -c 2 "$@"
+       echo "== scalar"; GF_COMPLETE_DISABLE_RVV=1 taskset -c 2 "$@"; }
+B=build/rv-rvv-gcc/bin
+# 6.1 kernel level: region multiply by a constant, GF(2^8/16/32); prints MB/s per region operation
+for w in 8 16 32; do AB $B/gf_time $w G 1 1048576 200 -; done
+AB $B/gf_time 8 1 1 1048576 200 -                  # memcpy and XOR (the schedule/Cauchy path)
+# 6.2 jerasure level: Reed-Solomon Vandermonde encode + decode ("Encode/Decode throughput ... MB/s")
+for km in "2 2" "4 2" "7 3" "8 3" "10 4"; do AB $B/reed_sol_time_gf $km 8 1 50 1048576 -; done
+AB $B/reed_sol_time_gf 10 4 16 1 50 1048576 -       # w=16 (liberasurecode's jerasure_rs_vand default)
+# 6.3 Swift path (liberasurecode -> libJerasure.so.2 -> libgf_complete.so.1); prints MB/s of object data
+L=build/lec/rv-rvv-gcc
+for s in "jerasure_rs_vand 10 4 16" "jerasure_rs_vand 4 2 16" "jerasure_rs_cauchy 10 4 4"; do
+  for op in enc dec; do AB env LD_LIBRARY_PATH=$L/lib $L/bin/lec_interop $op $s 1048576 1 200; done
+done
+```
+
+LMUL sensitivity (`vrgather.vv` cost grows with LMUL on several cores): repeat 6.1 and 6.2 with
+`build/rv-rvv-gcc-m1u1`, `-m2` and `-m4` (the default `rv-rvv-gcc` is LMUL 1 with two-way unrolling).
+On the board, the fastest variant is the right default; QEMU instruction counts cannot decide this.
+
+Optional, where the kernel exposes the PMU (`perf` works on K1 through SBI PMU):
+`perf stat -e cycles,instructions -- <cmd>` gives instructions as well as cycles, so hardware instruction
+counts can be checked against the QEMU tables directly.
+
+## 7. Framework level
+
+**OpenStack Swift (pyeclib / liberasurecode).** Install the distribution packages (`python3-pyeclib`,
+`liberasurecode1`, `libjerasure2`, `libgf-complete1`), then point the dynamic loader at the patched libraries.
+liberasurecode `dlopen()`s `libJerasure.so.2`, which loads `libgf_complete.so.1`, so `LD_LIBRARY_PATH` is
+enough. A distribution rebuild with the patch has the same effect for every user.
+
+```bash
+export LD_LIBRARY_PATH=$PWD/build/lec/rv-rvv-gcc/lib
+python3 - <<'EOF'
+import os, time
+from pyeclib.ec_iface import ECDriver
+d = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')     # Swift's ec_type; liberasurecode default w=16
+data = os.urandom(1 << 20)                               # = ec_object_segment_size 1048576
+t = time.perf_counter(); [d.encode(data) for _ in range(100)]; te = time.perf_counter() - t
+f = d.encode(data)
+t = time.perf_counter(); [d.decode(f[4:]) for _ in range(100)]; td = time.perf_counter() - t
+assert d.decode(f[4:]) == data
+print(f"encode {100/te:.1f} MiB/s  decode(4 data missing) {100/td:.1f} MiB/s")
+EOF
+GF_COMPLETE_DISABLE_RVV=1 python3 ...      # same script, scalar
+```
+
+A Swift proxy uses the same driver through this storage policy in `/etc/swift/swift.conf`:
+
+```ini
+[storage-policy:1]
+name = ec104
+policy_type = erasure_coding
+ec_type = jerasure_rs_vand
+ec_num_data_fragments = 10
+ec_num_parity_fragments = 4
+ec_object_segment_size = 1048576
+```
+
+For a whole-proxy A/B, set `GF_COMPLETE_DISABLE_RVV=1` in the proxy service's environment. One example is a
+systemd drop-in with `[Service] Environment=GF_COMPLETE_DISABLE_RVV=1`. Then restart and compare PUT/GET
+throughput with any Swift benchmark client. That run is CPU-bound only when the network and disks are fast
+enough; report which regime you were in.
+
+**Ceph (jerasure / shec / lrc / clay plugins).** Ceph links its *vendored* gf-complete statically into
+`libec_jerasure.so`, so `LD_LIBRARY_PATH` does not apply. Build Ceph with the RVV patch from `ceph/`
+(gf-complete submodule bumped to the RVV commit), then:
+
+```bash
+B=build/bin/ceph_erasure_code_benchmark       # prints "<seconds>\t<KiB processed>"
+for w in encode decode; do
+  AB $B --plugin jerasure --erasure-code-dir build/lib --workload $w --iterations 100 \
+        --size $((80*1024*1024)) --erasures 2 --parameter technique=reed_sol_van \
+        --parameter k=4 --parameter m=2 --parameter jerasure-per-chunk-alignment=true
+done
+# the full plugin/technique/(k,m) sweep, as Ceph's own QA does:
+PLUGIN_DIRECTORY=build/lib CEPH_ERASURE_CODE_BENCHMARK=$B qa/workunits/erasure-code/bench.sh fplot jerasure
+```
+
+Throughput = KiB processed / seconds. On a running cluster, set `GF_COMPLETE_DISABLE_RVV=1` in the OSD
+environment (systemd drop-in for `ceph-osd@.service`, or the container environment with cephadm). Then compare
+`rados bench -p <ec-pool> 60 write` on a pool created with `plugin=jerasure technique=reed_sol_van k=4 m=2`.
+
+## 8. What to record
+
+One row per measurement in `results/hw_<board>.csv`:
+
+```
+board,soc,kernel,core,vlen,build,rvv,tool,args,metric,value
+bpi-f3,K1,6.6.36,2,256,rv-rvv-gcc,on,reed_sol_time_gf,"4 2 8 1 50 1048576 -",encode_MBps,...
+```
+
+Include `uname -a`, `lscpu` and `/proc/cpuinfo` in `results/logs/hw_<board>/`. Report medians of five runs,
+the RVV/scalar speedup per row, and next to it the QEMU instruction-count ratio for the same row from
+`results/`. Speedup lower than the instruction ratio is expected: the scalar table loop is partly
+memory-bound, and `vrgather.vv` costs more than one cycle on most cores. Report both, and do not tune the
+QEMU tables to match.

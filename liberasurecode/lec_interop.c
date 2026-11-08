@@ -17,6 +17,7 @@
  *        instruction-count mode (run twice with different reps under the libinsn plugin and difference):
  *        enc = reps × liberasurecode_encode(+cleanup); dec = encode once, then reps × liberasurecode_decode with
  *        the first min(m,k) DATA fragments missing (the expensive case: every missing byte is recomputed).
+ *        Also prints wall-clock MB/s of object data (meaningful on hardware only, never under QEMU TCG).
  *
  * Output (one line, CSV-friendly):  RESULT backend,k,m,w,bytes,frag_len,frag_hash,patterns,decode_bad,recon_bad
  * Exit status 0 iff decode_bad == recon_bad == 0.
@@ -26,6 +27,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <errno.h>
+#include <time.h>
 #include "erasurecode.h"
 
 static const struct { const char *name; ec_backend_id_t id; } BE[] = {
@@ -83,17 +85,21 @@ int main(int argc, char **argv) {
   if (bench) {
     long reps = atol(dir);
     char **ed = NULL, **ep = NULL; uint64_t fl = 0;
+    struct timespec t0, t1;
     if (!strcmp(mode, "enc")) {
+      clock_gettime(CLOCK_MONOTONIC, &t0);
       for (long r = 0; r < reps; r++) {
         if (liberasurecode_encode(desc, obj, bytes, &ed, &ep, &fl)) { fprintf(stderr, "encode failed\n"); return 5; }
         liberasurecode_encode_cleanup(desc, ed, ep);
       }
+      clock_gettime(CLOCK_MONOTONIC, &t1);
     } else {
       if (liberasurecode_encode(desc, obj, bytes, &ed, &ep, &fl)) { fprintf(stderr, "encode failed\n"); return 5; }
       int miss = m < k ? m : k, na = 0;
       char **av = calloc(n, sizeof *av);
       for (int i = miss; i < k; i++) av[na++] = ed[i];
       for (int i = 0; i < m; i++) av[na++] = ep[i];
+      clock_gettime(CLOCK_MONOTONIC, &t0);
       for (long r = 0; r < reps; r++) {
         char *out = NULL; uint64_t ol = 0;
         if (liberasurecode_decode(desc, av, na, fl, 0, &out, &ol) || ol != bytes || memcmp(out, obj, bytes)) {
@@ -101,9 +107,12 @@ int main(int argc, char **argv) {
         }
         liberasurecode_decode_cleanup(desc, out);
       }
+      clock_gettime(CLOCK_MONOTONIC, &t1);
       liberasurecode_encode_cleanup(desc, ed, ep);
     }
-    printf("BENCH %s,%s,%d,%d,%d,%llu,%ld\n", mode, bename, k, m, w, (unsigned long long)bytes, reps);
+    double sec = (t1.tv_sec - t0.tv_sec) + 1e-9 * (t1.tv_nsec - t0.tv_nsec);
+    printf("BENCH %s,%s,%d,%d,%d,%llu,%ld,%.3f MB/s\n", mode, bename, k, m, w, (unsigned long long)bytes, reps,
+           sec > 0 ? (double)bytes * reps / sec / 1e6 : 0.0);
     liberasurecode_instance_destroy(desc);
     return 0;
   }
