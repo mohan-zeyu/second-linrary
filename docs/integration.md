@@ -62,6 +62,11 @@ riscv64 with clang 18 and links `reed_sol_test_gf`, `gf_unit`, `jerasure_bench` 
 the resulting `jerasure_vendored`:
 
 <!-- BEGIN T10 -->
+| Ceph CMakeLists.txt | RVV objects | other gf-complete objects with V instructions | runs | notes |
+| --- | ---: | ---: | --- | --- |
+| patched | 5 | 0 | 37 pass / 0 fail | – |
+| unpatched | 0 | 9 | 2 pass / 0 fail | gf_unit 8 A on CPU without V (current Ceph main): SIGILL-preexisting |
+| patched-debug | 5 | 0 | 1 pass / 0 fail | detected SIMD (v=true: vlen=256); detected SIMD (v=true: vlen=128) |
 <!-- END T10 -->
 
 * patched: 5 RVV objects, no V instructions elsewhere. All runs pass at VLEN 128/256/512, with
