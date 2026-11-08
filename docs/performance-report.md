@@ -13,12 +13,12 @@ document matches the data).
 
 ## Status of the measurements (read this first)
 
-The region, cross-ISA and rvvclass counts were measured at commit 44f1e63 (after the XOR-benchmark fix). The
-final code adds only the BYTWO_b kernel, which none of those benchmarks uses, so they are unchanged. The
-`reed_sol_r6_op` rows of `results/jerasure_counts.csv` were re-measured on the final code (RVV BYTWO_b kernel):
-RAID-6 encode is 3.13 → 0.75 instructions per data byte at VLEN 256 (4.2×; it was 1.7× without the kernel). The
-two `memcpy` calls of `reed_sol_r6_encode` stay scalar. Native x86 timing (T5) was not run before the deadline:
-`bench/run_native_x86.sh` (about 3 min).
+Every count in this report was re-measured on the final code (commit 9711754, with the BYTWO_b kernel) by
+`scripts/run_all.sh`: 1,202 measurements, 0 failed. All five count files (`region_counts`, `jerasure_counts`,
+`xisa_region_counts`, `xisa_jerasure_counts`, `rvvclass`) came out byte-identical to the committed ones; QEMU
+instruction counts are deterministic. RAID-6 (`reed_sol_r6_op`) encode reflects the RVV BYTWO_b kernel:
+3.13 → 0.75 instructions per data byte at VLEN 256 (4.2×; 1.7× without the kernel). The two `memcpy` calls of
+`reed_sol_r6_encode` stay scalar. Native x86 timing (T5) has not been run: `bench/run_native_x86.sh` (about 3 min).
 
 ## 1. Method
 
