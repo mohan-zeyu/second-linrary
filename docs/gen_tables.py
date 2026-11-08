@@ -187,10 +187,33 @@ NT = load("native_x86_timing.csv")
 
 
 def t5():
+    """native x86 wall-clock next to the x86 instruction-count ratio of the same benchmark"""
+    def xr(b, w, m):
+        for r in XR:
+            if (r["build"], r["w"], r["method"], r["xor"]) == (b, str(w), m, "1"):
+                return float(r["insns_per_byte"])
+
+    def xj(b, t, ph):
+        for r in XJ:
+            if (r["build"], r["technique"], r["k"], r["m"], r["phase"]) == (b, t, "7", "3", ph):
+                return float(r["insns_per_data_byte"])
+    keys = {"region multiply-xor w=8 1 MiB": ("r", 8, "DEFAULT"), "region multiply-xor w=16 1 MiB": ("r", 16, "DEFAULT"),
+            "region multiply-xor w=32 1 MiB": ("r", 32, "DEFAULT"), "region XOR 1 MiB": ("r", 8, "XOR")}
     rows = []
     for r in NT:
-        rows.append([r["bench"], r["x86_scalar_MBps"], r["x86_sse_MBps"], r["speedup"]])
-    return md(["benchmark (native x86-64, single thread)", "scalar MB/s", "SSSE3 MB/s", "speed-up"], rows) if rows else "_(results/native_x86_timing.csv missing)_"
+        k = keys.get(r["bench"])
+        if k:
+            s, v = xr("x86-scalar", k[1], k[2]), xr("x86-sse", k[1], k[2])
+        else:
+            t = "reed_sol_van" if "reed_sol_van" in r["bench"] else "cauchy_good"
+            ph = "enc" if r["bench"].endswith("encode") else "dec"
+            s, v = xj("x86-scalar", t, ph), xj("x86-sse", t, ph)
+        rows.append([r["bench"], f"{float(r['x86_scalar_MBps']):.0f} ({r['scalar_range']})", f"{float(r['x86_sse_MBps']):.0f} ({r['sse_range']})",
+                     r["speedup"], ratio(s, v)])
+    host = NT[0]["host"] if NT else ""
+    return (md(["benchmark (native x86-64, one pinned thread)", "scalar MB/s (min–max)", "SSSE3 MB/s (min–max)",
+                "time ratio", "instruction ratio (T4)"], rows) +
+            f"\n\nHost: {host}; median of {NT[0]['runs']} interleaved runs per build." if rows else "_(results/native_x86_timing.csv missing)_")
 
 
 # ---------------------------------------------------------------- rvvclass
