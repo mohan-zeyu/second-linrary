@@ -126,8 +126,10 @@ scheduling pragma: without it, GCC spilled at LMUL 2 (0.299 instead of 0.228 at 
 | XOR | 0.875 | 0.875 | 0.070 | 0.070 | 0.035 | 0.035 | 0.018 | 0.018 |
 <!-- END T7 -->
 
-With the scheduling pragma in the w=16/w=32 files (design.md §5.4), GCC 14 and clang 18 are within 2 % on every
-RVV kernel. Before it, GCC's w=32 kernel needed 1.59 instructions/byte at VLEN 256 (29 % more than clang),
+With the scheduling pragma in the w=16/w=32 files (design.md §5.4), GCC 14 and clang 18 are within 5 % on every
+RVV multiply kernel for regions of 64 KiB–1 MiB (at most 4.5 %, w=32 at VLEN 128). On 4 KiB regions the per-call
+entry code differs more, up to 25 % for region XOR, whose total is tiny (0.019 vs 0.015 instructions per byte at
+VLEN 1024). Before it, GCC's w=32 kernel needed 1.59 instructions/byte at VLEN 256 (29 % more than clang),
 because its first scheduling pass doubled the table reloads. As a *scalar* compiler GCC is the better of the two
 on w=32 (7.7 vs 10.2).
 
