@@ -14,7 +14,7 @@ is `v=false`).
 ## Status of the final re-run (read this first)
 
 * **Measured on the final code** (commit 9711754, with the BYTWO_b kernel): C1 (`results/c1_region_check.csv`,
-  48/48 configurations, 198 method runs, 7.1e10 bytes compared, 0 mismatches, 0 diverging hashes) and the
+  all 44 jobs = 11 configurations × w 4/8/16/32, 198 method runs, 7.1e10 bytes compared, 0 mismatches, 0 diverging hashes) and the
   dispatch table (`results/c1_dispatch.csv`).
 * **Measured on the code before the BYTWO_b kernel** (cc12972 / 44f1e63): C2 (465/465 pass), C3, C4, C5, C6, C8,
   the Ceph emulation, the autotools check and C7 (helper session, 17/17 runs). The BYTWO_b commit only adds the
