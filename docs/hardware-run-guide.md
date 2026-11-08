@@ -98,12 +98,22 @@ Use buffers larger than the last-level cache (K1: 512 KiB L2 per cluster; SG2044
 AB() { echo "== RVV";    taskset -c 2 "$@"
        echo "== scalar"; GF_COMPLETE_DISABLE_RVV=1 taskset -c 2 "$@"; }
 B=build/rv-rvv-gcc/bin
-# 6.1 kernel level: region multiply by a constant, GF(2^8/16/32); prints MB/s per region operation
+# 6.1 kernel level: region multiply by a constant (the primary table, same harness as the QEMU counts
+#     in results/region_counts.csv); prints MB/s of source bytes; xor=1 is jerasure's accumulate case
+for w in 4 8 16 32; do for n in 4096 65536 1048576 16777216; do
+  AB $B/gf_region_bench time $w DEFAULT $n $(( (1<<28) / n )) 1; done; done
+for n in 4096 1048576 16777216; do AB $B/gf_region_bench time 8 XOR $n $(( (1<<28) / n )) 1; done
+#     cross-check with gf-complete's own timer (prints MB/s per region operation)
 for w in 8 16 32; do AB $B/gf_time $w G 1 1048576 200 -; done
-AB $B/gf_time 8 1 1 1048576 200 -                  # memcpy and XOR (the schedule/Cauchy path)
-# 6.2 jerasure level: Reed-Solomon Vandermonde encode + decode ("Encode/Decode throughput ... MB/s")
-for km in "2 2" "4 2" "7 3" "8 3" "10 4"; do AB $B/reed_sol_time_gf $km 8 1 50 1048576 -; done
-AB $B/reed_sol_time_gf 10 4 16 1 50 1048576 -       # w=16 (liberasurecode's jerasure_rs_vand default)
+# 6.2 jerasure level, Ceph's call pattern (results/jerasure_counts.csv): one encode + one decode with the
+#     first m data chunks erased per iteration; prints encode_MB/s, decode_MB/s and verify=OK
+for km in "2 2" "4 2" "7 3" "8 3" "10 4"; do for c in 4096 65536 1048576; do
+  AB $B/jerasure_bench time reed_sol_van $km 8 $c 200; done; done
+AB $B/jerasure_bench time reed_sol_van 10 4 16 1048576 100        # w=16 (liberasurecode's default w)
+AB $B/jerasure_bench time cauchy_good 4 2 8 1048576 100 2048       # pure region XOR (schedule) path
+AB $B/jerasure_bench time reed_sol_r6_op 4 2 8 1048576 100
+#     cross-check with jerasure's own timer ("Encode/Decode throughput ... MB/s")
+AB $B/reed_sol_time_gf 4 2 8 1 50 1048576 -
 # 6.3 Swift path (liberasurecode -> libJerasure.so.2 -> libgf_complete.so.1); prints MB/s of object data
 L=build/lec/rv-rvv-gcc
 for s in "jerasure_rs_vand 10 4 16" "jerasure_rs_vand 4 2 16" "jerasure_rs_cauchy 10 4 4"; do
@@ -112,7 +122,8 @@ done
 ```
 
 LMUL sensitivity (`vrgather.vv` cost grows with LMUL on several cores): repeat 6.1 and 6.2 with
-`build/rv-rvv-gcc-m1u1`, `-m2` and `-m4` (the default `rv-rvv-gcc` is LMUL 1 with two-way unrolling).
+`build/rv-rvv-gcc-m1u1`, `-m2` and `-m4`, and the same set for clang (`rv-rvv-clang*`). The default
+`rv-rvv-gcc` is LMUL 1 with two-way unrolling.
 On the board, the fastest variant is the right default; QEMU instruction counts cannot decide this.
 
 Optional, where the kernel exposes the PMU (`perf` works on K1 through SBI PMU):

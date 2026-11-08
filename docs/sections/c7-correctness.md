@@ -1,0 +1,75 @@
+## C7: OpenStack Swift path end-to-end (liberasurecode)
+
+*Section for `docs/correctness-report.md`. Tables between `BEGIN`/`END` markers are generated from
+`results/c7_*.csv` by `liberasurecode/gen_c7_tables.py` (`--check` verifies them); don't edit them by hand.
+Reproduce everything with `tests/run_c7_liberasurecode.sh` (build, suite, xbuild and counts phases) and
+`liberasurecode/abi_check.sh`.*
+
+**What is tested.** Swift's real library chain: `liberasurecode.so.1` → `dlopen("libJerasure.so.2")` →
+`libgf_complete.so.1`, built as shared riscv64 libraries with GCC 14 and clang 18 (`liberasurecode/build.sh`;
+see the integration section). liberasurecode and its test programs are upstream @ 8005b07, unmodified. The
+programs run under `qemu-riscv64` (QEMU 11.1.3, `-cpu rv64,v=true,vlen=N,elen=64,zba,zbb,zbs`) with the
+riscv64 glibc as the dynamic loader's root (`-L /usr/riscv64-linux-gnu`). Every RVV configuration is paired
+with the same binary under `GF_COMPLETE_DISABLE_RVV=1` and on a CPU without V. Every result is also compared
+with the pristine upstream gf-complete + jerasure (`up-rv-scalar-gcc`) and with native x86-64 SSE and scalar
+builds.
+
+### C7a: the upstream liberasurecode test suite
+
+`liberasurecode_test` runs every test case for every backend at four argument sets. jerasure_rs_vand runs
+(k,m,w) = (10,4,16), (4,4,16), (10,10,16) and (4,8,16); jerasure_rs_cauchy runs (10,4,4), (4,4,4), (4,8,8)
+and (10,10,8). The cases cover encode/decode with missing data and/or parity, reconstruct, fragment metadata,
+checksums, and invalid-argument handling. `liberasurecode_threaded_test` runs the same backends from
+concurrent threads. The builtin tests (`test_xor_hd_code`, `liberasurecode_rs_vand_test`, `rs_galois_test`)
+don't use gf-complete and are controls.
+
+<!-- BEGIN c7:suite -->
+<!-- END c7:suite -->
+
+### C7b: Swift-shaped policies, every erasure pattern up to m (`lec_interop check`)
+
+For each policy and object size, `liberasurecode/lec_interop.c` encodes a deterministic object (xorshift,
+seed 20261108) and hashes all k+m fragments (FNV-1a 64 over header and payload). For each erasure pattern it
+then calls `liberasurecode_decode()`, which must return the object byte-for-byte, and
+`liberasurecode_reconstruct_fragment()` for each missing index, which must return the original fragment
+byte-for-byte. The patterns are all single and double erasures, plus up to ~48 lexicographically spread
+patterns of each larger size up to m. Sizes are deliberately unaligned: about 1 MiB (Swift's default
+`ec_object_segment_size`, plus 3 bytes), 64 KiB+7, 4 KiB+3, and 1 byte. The last column is the key one: the
+fragment hash of every (policy, size) is the same in every run of the C7a table, including x86 SSE and the
+pristine upstream library.
+
+<!-- BEGIN c7:interop -->
+<!-- END c7:interop -->
+
+### C7c: mixed-cluster interoperability (`lec_interop write` / `read`)
+
+A Swift cluster upgraded node by node mixes builds, and its proxies can run on x86 and RISC-V. Fragments
+written to disk by one build are read back by another. The reader checks the stored fragments against its own
+regeneration of the object, decodes under every erasure pattern, and reconstructs every missing fragment.
+Each pair below covers all eleven policies of C7b at the ~1 MiB segment size.
+
+<!-- BEGIN c7:xbuild -->
+<!-- END c7:xbuild -->
+
+### Verdict
+
+Integer arithmetic over GF(2^w), so the competition's tolerance ("error ≤ 1e-5 vs mainstream libraries")
+becomes exact equality. There are zero mismatches in every table above, and the fragments match bit-for-bit
+the pristine library, x86 SSE, every VLEN from 128 to 1024, both compilers, and RVV on and off. The A/B and
+no-V rows also show that the dispatch never selects V code when V is absent or disabled.
+
+The instruction-count evidence that the RVV kernels are actually executed on this path (not just linked) is
+in the C7 table of the performance report (`results/c7_counts.csv`):
+
+<!-- BEGIN c7:counts -->
+<!-- END c7:counts -->
+
+### Limits
+
+* QEMU user mode only; no RISC-V hardware. `docs/hardware-run-guide.md` §5 repeats C7a and C7c on a board.
+* The pyeclib Python layer and a running Swift proxy were not executed. They call the C API exercised here.
+* liberasurecode's ISA-L, SHSS and libphazr backends were not built, so their cases report "not available".
+  They don't use gf-complete.
+* A first "RVV on" smoke run passed `GF_COMPLETE_DISABLE_RVV=0` and was silently scalar: the switch is
+  presence-based. The instruction counts exposed it (identical on and off). The matrix leaves the variable
+  unset for RVV runs, and the counts table confirms the RVV path ran.
