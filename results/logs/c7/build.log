@@ -1,0 +1,7 @@
+built rv-rvv-clang -> /home/user/second-linrary/build/lec/rv-rvv-clang (6 shared libs, 6 programs)
+built rv-rvv-gcc -> /home/user/second-linrary/build/lec/rv-rvv-gcc (6 shared libs, 6 programs)
+built rv-scalar-clang -> /home/user/second-linrary/build/lec/rv-scalar-clang (6 shared libs, 6 programs)
+built rv-scalar-gcc -> /home/user/second-linrary/build/lec/rv-scalar-gcc (6 shared libs, 6 programs)
+built up-rv-scalar-gcc -> /home/user/second-linrary/build/lec/up-rv-scalar-gcc (6 shared libs, 6 programs)
+built x86-scalar -> /home/user/second-linrary/build/lec/x86-scalar (6 shared libs, 6 programs)
+built x86-sse -> /home/user/second-linrary/build/lec/x86-sse (6 shared libs, 6 programs)
