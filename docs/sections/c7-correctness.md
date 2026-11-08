@@ -40,10 +40,11 @@ don't use gf-complete and are controls.
 | `rv-scalar-gcc` | rv64, no V | scalar build | 76 | 76 | 76 | 49 / 430 | 28 ok, 35 skip | 3/3 | PASS |
 | `rv-scalar-clang` | rv64, no V | scalar build | 76 | 76 | 76 | 49 / 430 | 28 ok, 35 skip | 3/3 | PASS |
 | `up-rv-scalar-gcc` | rv64, no V | upstream scalar | 76 | 76 | 76 | 49 / 430 | 28 ok, 35 skip | 3/3 | PASS |
+| `up-rv-scalar-gcc` | rv64 V, VLEN 256 | upstream scalar | 76 | 76 | 76 | 49 / 430 | 28 ok, 35 skip | 3/3 | PASS |
 | `x86-sse` | x86-64 native | SSE | 76 | 76 | 76 | 49 / 430 | 28 ok, 35 skip | 3/3 | PASS |
 | `x86-scalar` | x86-64 native | scalar build | 76 | 76 | 76 | 49 / 430 | 28 ok, 35 skip | 3/3 | PASS |
 
-16 runs; 2432 jerasure-backend test cases passed, 0 failing rows. "n.a." = backend library not built (ISA-L, SHSS, libphazr): those cases return early with "Backend library not available!", as upstream's own CI does without them.
+17 runs; 2584 jerasure-backend test cases passed, 0 failing rows. "n.a." = backend library not built (ISA-L, SHSS, libphazr): those cases return early with "Backend library not available!", as upstream's own CI does without them.
 <!-- END c7:suite -->
 
 ### C7b: Swift-shaped policies, every erasure pattern up to m (`lec_interop check`)
@@ -61,19 +62,19 @@ pristine upstream library.
 <!-- BEGIN c7:interop -->
 | backend | k | m | w | runs | object sizes (bytes) | checks | erasure patterns | failures | distinct fragment hashes per size |
 |---|---|---|---|---|---|---|---|---|---|
-| jerasure_rs_vand | 10 | 4 | 16 | 16 | 1048579, 65543, 4099, 1 | 64 | 13312 | 0 | 1 |
-| jerasure_rs_vand | 4 | 2 | 16 | 16 | 1048579, 65543, 4099, 1 | 64 | 1344 | 0 | 1 |
-| jerasure_rs_vand | 6 | 3 | 16 | 16 | 1048579, 65543, 4099, 1 | 64 | 8256 | 0 | 1 |
-| jerasure_rs_vand | 4 | 2 | 8 | 16 | 1048579, 65543, 4099, 1 | 64 | 1344 | 0 | 1 |
-| jerasure_rs_vand | 8 | 3 | 8 | 16 | 1048579, 65543, 4099, 1 | 64 | 7744 | 0 | 1 |
-| jerasure_rs_vand | 6 | 3 | 32 | 16 | 1048579, 65543, 4099, 1 | 64 | 8256 | 0 | 1 |
-| jerasure_rs_cauchy | 10 | 4 | 4 | 16 | 1048579, 65543, 4099, 1 | 64 | 13312 | 0 | 1 |
-| jerasure_rs_cauchy | 4 | 2 | 4 | 16 | 1048579, 65543, 4099, 1 | 64 | 1344 | 0 | 1 |
-| jerasure_rs_cauchy | 4 | 2 | 8 | 16 | 1048579, 65543, 4099, 1 | 64 | 1344 | 0 | 1 |
-| jerasure_rs_cauchy | 4 | 8 | 8 | 16 | 1048579, 65543, 4099, 1 | 64 | 24448 | 0 | 1 |
-| liberasurecode_rs_vand | 10 | 4 | 16 | 16 | 1048579, 65543, 4099, 1 | 64 | 13312 | 0 | 1 |
+| jerasure_rs_vand | 10 | 4 | 16 | 17 | 1048579, 65543, 4099, 1 | 68 | 14144 | 0 | 1 |
+| jerasure_rs_vand | 4 | 2 | 16 | 17 | 1048579, 65543, 4099, 1 | 68 | 1428 | 0 | 1 |
+| jerasure_rs_vand | 6 | 3 | 16 | 17 | 1048579, 65543, 4099, 1 | 68 | 8772 | 0 | 1 |
+| jerasure_rs_vand | 4 | 2 | 8 | 17 | 1048579, 65543, 4099, 1 | 68 | 1428 | 0 | 1 |
+| jerasure_rs_vand | 8 | 3 | 8 | 17 | 1048579, 65543, 4099, 1 | 68 | 8228 | 0 | 1 |
+| jerasure_rs_vand | 6 | 3 | 32 | 17 | 1048579, 65543, 4099, 1 | 68 | 8772 | 0 | 1 |
+| jerasure_rs_cauchy | 10 | 4 | 4 | 17 | 1048579, 65543, 4099, 1 | 68 | 14144 | 0 | 1 |
+| jerasure_rs_cauchy | 4 | 2 | 4 | 17 | 1048579, 65543, 4099, 1 | 68 | 1428 | 0 | 1 |
+| jerasure_rs_cauchy | 4 | 2 | 8 | 17 | 1048579, 65543, 4099, 1 | 68 | 1428 | 0 | 1 |
+| jerasure_rs_cauchy | 4 | 8 | 8 | 17 | 1048579, 65543, 4099, 1 | 68 | 25976 | 0 | 1 |
+| liberasurecode_rs_vand | 10 | 4 | 16 | 17 | 1048579, 65543, 4099, 1 | 68 | 14144 | 0 | 1 |
 
-704 checks, 94016 erasure patterns, 0 failures. Bytes compared: 41,665,961,088 by decode/reconstruct plus 328,088,320 fragment bytes hashed for the cross-run identity check (pattern counts re-derived from lec_interop's enumeration: 704/704 rows agree).
+748 checks, 99892 erasure patterns, 0 failures. Bytes compared: 44,270,083,656 by decode/reconstruct plus 348,593,840 fragment bytes hashed for the cross-run identity check (pattern counts re-derived from lec_interop's enumeration: 748/748 rows agree).
 <!-- END c7:interop -->
 
 ### C7c: mixed-cluster interoperability (`lec_interop write` / `read`)
@@ -84,7 +85,9 @@ regeneration of the object, decodes under every erasure pattern, and reconstruct
 Each pair below covers all eleven policies of C7b at the ~1 MiB segment size.
 
 <!-- BEGIN c7:xbuild -->
-(no results/c7_xbuild.csv yet)
+| fragments written by | decoded / reconstructed by | policies | pass | erasure patterns |
+|---|---|---|---|---|
+| `rv-rvv-gcc`, rv64 V, VLEN 256, RVV | `up-rv-scalar-gcc`, rv64, no V, upstream scalar | 6 | 6/6 | 629 |
 <!-- END c7:xbuild -->
 
 ### Verdict
