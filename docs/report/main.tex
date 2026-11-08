@@ -187,43 +187,139 @@ the returned \texttt{vl} is vector-length agnostic: the same binary runs on a 12
 512-bit X280. Under LMUL $>1$, \texttt{vrgather.vv} indexes across the whole register group, which is what lets one
 16-entry table serve LMUL 4 at no extra cost.
 % ------------------------------------------------------------------ 3
-\section{Architecture}
-\subsection{Where the RVV code plugs into gf-complete}
-gf-complete selects a function table per field at \texttt{gf\_init\_easy()} time. Every method init that consults
-\texttt{gf\_cpu\_supports\_intel\_ssse3} or \texttt{gf\_cpu\_supports\_arm\_neon} now also consults
-\texttt{gf\_cpu\_supports\_riscv\_rvv}, including the scratch-size functions (otherwise the hybrid
-$w{=}8$ ``default data'' structure would overflow its allocation). Table~\ref{tab:kernels} lists the kernels.
+\section{Design}\label{sec:design}
+This chapter condenses the design document (\texttt{docs/design.md}, final version at \texttt{a56df29}, matching the code
+at \texttt{9711754}). The backend adds 747 lines and changes 17 in gf-complete; jerasure is unchanged.
+
+\subsection{How gf-complete picks a kernel, and where RVV plugs in}
+\texttt{galois\_init\_default\_field(w)} in jerasure is \texttt{gf\_init\_easy(gf, w)}, which calls
+\texttt{gf\_init\_hard(gf, w, GF\_MULT\_DEFAULT, GF\_REGION\_DEFAULT, \ldots)}. That function (1) identifies the CPU once
+(\texttt{gf\_cpu\_identify}), (2) checks that the method is legal on it (\texttt{gf\_error\_check}), (3) sizes the scratch
+area (\texttt{gf\_w8\_scratch\_size}: \texttt{DEFAULT} with SIMD $\Rightarrow$ the hybrid \texttt{gf\_w8\_default\_data}), and
+(4) runs the per-width initialiser (\texttt{gf\_w8\_init} $\to$ \texttt{gf\_w8\_table\_init}), which installs the region
+function with \texttt{SET\_FUNCTION(gf, multiply\_region, w32, \ldots)}: \texttt{gf\_w8\_split\_multiply\_region\_sse} on
+SSSE3, \texttt{gf\_w8\_neon\_split\_init} on NEON, and now \texttt{gf\_w8\_rvv\_split\_init} on RVV. The \texttt{DEFAULT}
+paths are therefore the ones Ceph, Swift and jerasure execute.
+
+The rule applied at every selection site: wherever the code tests
+\texttt{gf\_cpu\_supports\_intel\_ssse3 || gf\_cpu\_supports\_arm\_neon}, it now also tests
+\texttt{|| gf\_cpu\_supports\_riscv\_rvv}; wherever it has \texttt{\#elif defined(ARM\_NEON)} it gains
+\texttt{\#elif defined(RISCV\_RVV)} installing the RVV kernel. The same condition must hold in \texttt{gf\_w*\_scratch\_size()}
+and \texttt{gf\_w*\_init()}; otherwise the hybrid $w{=}8$ structure (8.7\,KiB larger than the single table) would be
+written into a scratch buffer sized for the single table. \texttt{GF\_REGION\_NOSIMD} still selects the scalar kernels, and an
+explicit \texttt{GF\_REGION\_SIMD} request on a CPU without V still fails, exactly as on x86 without SSSE3.
 
 \begin{table}[h]\centering\small
-\caption{Kernels of \texttt{src/rvv/} and the gf-complete methods they serve.}\label{tab:kernels}
-\begin{tabularx}{\textwidth}{@{}l l X@{}}\toprule
-Field & gf-complete method & RVV kernel \\\midrule
-$w{=}4$ & \texttt{DEFAULT}, \texttt{TABLE} & single 16-entry table per constant, \texttt{vrgather.vv} on both nibbles \\
-$w{=}8$ & \texttt{DEFAULT} (hybrid), \texttt{SPLIT 8 4} & two nibble tables; the jerasure/Ceph/Swift default path \\
-$w{=}16$ & \texttt{DEFAULT}, \texttt{SPLIT 16 4} & 4 nibbles $\times$ 2 output bytes, lazy tables, \texttt{vlseg2e8} \\
-$w{=}32$ & \texttt{DEFAULT}, \texttt{SPLIT 32 4} & 8 nibbles $\times$ 4 output bytes, lazy tables, \texttt{vlseg4e8} \\
-XOR & \texttt{gf\_multby\_one} & \texttt{vle8}/\texttt{vxor}/\texttt{vse8} loop for all schedule-based techniques\\\bottomrule
+\caption{Region methods with an RVV kernel and the scalar kernel each replaces on riscv64 (\texttt{docs/design.md} \S3).}\label{tab:kernels}
+\begin{tabularx}{\textwidth}{@{}r p{2.6cm} X p{3.4cm} p{3.6cm}@{}}\toprule
+$w$ & method & RVV kernel & scalar kernel replaced & selection site\\\midrule
+4 & \texttt{DEFAULT}, \texttt{TABLE} & \texttt{gf\_w4\_single\_table\_multiply\_region\_rvv} & double table & \texttt{single\_table\_init}, \texttt{table\_init}, \texttt{scratch\_size}\\
+8 & \texttt{DEFAULT}, \texttt{SPLIT 8 4} & \texttt{gf\_w8\_split\_multiply\_region\_rvv} & single 256-entry table & \texttt{table\_init} (hybrid), \texttt{split\_init}, \texttt{scratch\_size}\\
+8 & \texttt{BYTWO\_b} & \texttt{gf\_w8\_bytwo\_b\_multiply\_region\_rvv} & \texttt{bytwo\_b\_nosse} & \texttt{bytwo\_init} (the SSE2 site)\\
+16 & \texttt{DEFAULT}, \texttt{SPLIT 16 4} & \texttt{gf\_w16\_split\_4\_16\_lazy\_multiply\_region\_rvv} & split 8,16 lazy & \texttt{split\_init}\\
+32 & \texttt{DEFAULT}, \texttt{SPLIT 32 4} & \texttt{gf\_w32\_split\_4\_32\_lazy\_multiply\_region\_rvv} & split 8,32 lazy & \texttt{split\_init}, \texttt{scratch\_size}\\
+--- & region XOR & \texttt{gf\_rvv\_region\_xor} (from \texttt{gf\_multby\_one}) & 64-bit word loop & \texttt{gf\_multby\_one}\\\bottomrule
 \end{tabularx}
-\src{gf-complete/src/rvv/*.c, commit b18f60c}
+\src{gf-complete/src/rvv/*.c; results/c1\_dispatch.csv records the installed function per method}
 \end{table}
 
-\subsection{Compile-time and run-time gates}
-\textbf{Compile time.} Only \texttt{src/rvv/*.c} are compiled with a V-enabled \texttt{-march} and the
-\texttt{RISCV\_RVV} define; every other object stays \texttt{rv64gc}, so the library loads and runs on cores
-without V. \textbf{Run time.} \texttt{gf\_cpu\_identify()} sets the RVV flag from \texttt{riscv\_hwprobe}
-(\texttt{RISCV\_HWPROBE\_IMA\_V}, \texttt{AT\_HWCAP} fallback) and requires \vlen{}~$\ge 128$.
-\texttt{GF\_COMPLETE\_DISABLE\_RVV=1} forces the scalar paths, which is what every A/B experiment in this report uses.
+\subsection{Detection, dispatch and build}
+\textbf{Run time} (\texttt{gf\_cpu\_identify}, riscv64 branch): (1) if \texttt{GF\_COMPLETE\_DISABLE\_RVV} is set (any value,
+including \texttt{0}), stay scalar --- the A/B switch of every test here and of Ceph OSDs and Swift object servers on hardware;
+(2) ask the kernel whether user space may use V: \texttt{riscv\_hwprobe(RISCV\_HWPROBE\_KEY\_IMA\_EXT\_0)} with
+\texttt{RISCV\_HWPROBE\_IMA\_V} (Linux $\ge$ 6.4) is preferred because it only reports the ratified V~1.0, never the
+pre-ratification ``V~0.7.1'' of some vendor kernels; the fallback is the \texttt{AT\_HWCAP} \texttt{'V'} bit, as in ISA-L;
+(3) only then execute a vector instruction: \texttt{vlenb} $\ge 16$ (\vlen{} $\ge$ 128) is required because each 16-entry
+table lives in one register.
 
-\subsection{Vector-length agnosticism and alignment}
-The kernels keep the scalar paths' argument contract: word alignment only, no 16-byte congruence between source and
-destination (which SSSE3 requires). Heads and tails are handled by \texttt{vsetvli} on the remaining length, not by
-scalar loops. ISA-L's release notes record a ``segmentation fault when vlen $>$ 128'' fix; every check below is
-therefore run at \vlen{} 128, 256, 512 and (for counts) 1024.
+\textbf{Build time.} \texttt{RISCV\_RVV} enables the hooks, and only \texttt{src/rvv/*.c} are compiled with a V-enabled
+\texttt{-march}; every other object keeps \texttt{rv64gc\ldots}, so the compiler cannot auto-vectorise the scalar fallback
+into code that faults on a core without V. C8 verifies it with \texttt{objdump}: 0 vector instructions outside the five RVV
+objects, 430 inside. \texttt{riscv\_vector.h} is included only by \texttt{src/rvv/gf\_rvv\_common.h}, not by the public
+header. The autotools integration (\texttt{m4/ax\_ext.m4} probe into \texttt{RVV\_FLAGS}, \texttt{--disable-rvv}, an
+intrinsics compile test) builds the five files with explicit rules that place \texttt{RVV\_FLAGS} \emph{after} the user's
+\texttt{CFLAGS}: with a per-target \texttt{\_CFLAGS}, a user \texttt{-march=rv64gc\_zba\_zbb} would silently drop the V
+\texttt{-march} (found and fixed by \texttt{scripts/check\_autotools.sh}). Ceph gets the same per-file rule
+(Section~\ref{sec:ceph}).
 
-\subsection{LMUL policy}
-The shipped default is LMUL~1 with a two-way unroll. LMUL~2 and~4 halve and quarter the instruction count again
-(Figure~\ref{fig:lmul}), but tie up 8--16 registers for the $w{=}32$ tables; the build exposes LMUL as a compile-time
-option so the choice can be made per board once hardware timings exist (Section~\ref{sec:hw}).
+\subsection{Kernels}
+\textbf{$w{=}8$ split 8,4 (the hot path).} $a\cdot x=\mathrm{low}[a][x\,\&\,15]\oplus\mathrm{high}[a][x\gg 4]$; both
+16-entry rows come from tables gf-complete already builds (\texttt{gf\_w8\_half\_table\_data} is the prefix of the hybrid
+default structure, so one cast serves \texttt{DEFAULT} and \texttt{SPLIT 8 4}). \texttt{vrgather.vv} performs the 16-way
+lookup for every lane:
+\begin{verbatim}
+tl = vle8(low, 16);  th = vle8(high, 16);          /* lanes >= 16 are never indexed     */
+while (n >= 2*vlmax) {                              /* 2 independent register groups     */
+  x0 = vle8(s, vlmax);  x1 = vle8(s + vlmax, vlmax);
+  r0 = vrgather(tl, x0 & 15) ^ vrgather(th, x0 >> 4);  r1 = ...;
+  if (xor) { r0 ^= vle8(d, vlmax); r1 ^= vle8(d + vlmax, vlmax); }
+  vse8(d, r0); vse8(d + vlmax, r1);  s += 2*vlmax; d += 2*vlmax; n -= 2*vlmax;
+}
+while (n > 0) { vl = vsetvl(n); ... }               /* strip-mined tail, any length      */
+\end{verbatim}
+\texttt{xor} is a compile-time constant inside the always-inline body, so the loop carries no branch. Per register group:
+1 load, \texttt{vand}, \texttt{vsrl}, 2 \texttt{vrgather}, \texttt{vxor} (plus 1 load and 1 \texttt{vxor} for xor), 1 store:
+0.625 instructions/byte at \vlen{} 128 for multiply, 0.750 for multiply-XOR, halving with every doubling of \vlen{}.
+
+\textbf{$w{=}4$ single table.} Two \GF{4} elements per byte; with $T=\mathrm{mult}[val]$,
+result $=T[x\,\&\,15]\oplus(T\ll4)[x\gg4]$: the $w{=}8$ dataflow with the second table derived by one \texttt{vsll}.
+
+\textbf{$w{=}16$ split 4,16 lazy.} Per call, eight 16-byte tables (low/high byte of $(j\ll 4i)\cdot val$, $i=0..3$) as in
+NEON. A 2-field segment load \texttt{vlseg2e8} splits the little-endian words into a low-byte and a high-byte vector, so each
+lane holds one word with no shuffles; $lo'=t_{l0}[lo\&15]\oplus t_{l1}[lo\gg4]\oplus t_{l2}[hi\&15]\oplus t_{l3}[hi\gg4]$ and
+$hi'$ likewise: 8 gathers per word vector; \texttt{vsseg2e8} re-interleaves. Register groups are capped at \lmul{}~2 (eight
+resident tables). This path serves Swift's \texttt{jerasure\_rs\_vand}, which defaults to $w{=}16$.
+
+\textbf{$w{=}32$ split 4,32 lazy.} A 4-field segment load puts byte $k$ of every word in vector $b_k$; output byte $j$ is
+$p_j=\bigoplus_i \mathrm{btable}[i][j][\mathrm{nibble}_i]$ over eight nibbles: 32 gathers per word vector, as in NEON. 32
+tables do not fit beside the data in 32 registers, so the compilers spill part of them and reload with whole-register loads
+--- why $w{=}32$ costs 1.2--1.6 instructions/byte at \vlen{} 256, with clang spilling less than GCC.
+
+\textbf{$w{=}8$ BYTWO\_b (RAID-6).} \texttt{reed\_sol\_r6\_encode()} computes $Q$ by repeated multiplication by 2 through a
+\texttt{GF\_MULT\_BYTWO\_b} field, which has an SSE2 kernel but none on NEON, so a NEON-mirroring port left Ceph's
+\texttt{reed\_sol\_r6\_op} encode at 1.7$\times$. The RVV kernel is shift-and-add on the source, with doubling
+$x\cdot2=(x\ll1)\oplus(\mathrm{poly}\,\&\,(x\gg_{\mathrm{arith}}7))$: four vector instructions, no masks, no branches.
+
+\textbf{Region XOR.} \texttt{dest \^{}= src} in an \lmul{}-8 strip-mined loop: 0.035 instructions/byte at \vlen{} 256
+against 0.875 for the scalar 64-bit loop; byte accesses are always element-aligned, so one loop serves congruent and
+non-congruent pointers (SSE2/NEON need two).
+
+\subsection{Vector-length agnosticism, LMUL and unrolling}
+Every data loop strip-mines with \texttt{vsetvl(remaining)}; the only fixed-length operations are the 16-byte table loads,
+legal because RVV is enabled only when VLMAX(e8, m1) $\ge 16$. \texttt{vrgather} indices are \texttt{x \& 0x0f} or
+\texttt{x >> 4} on unsigned bytes, always $<16\le$ VLMAX; table lanes $\ge 16$ are never read. The same binary was verified
+at \vlen{} 128, 256, 512 and 1024 with identical output hashes (ISA-L needed a fix for a segmentation fault ``when vlen $>$
+128'', so this failure mode is real). Instruction count falls linearly with \lmul{} (Figure~\ref{fig:lmul}), but on real
+cores \texttt{vrgather.vv} cost grows with \lmul{}, often quadratically, because any destination element may come from any
+source register of the group. The default is therefore \lmul{}~1 with two independent register groups per iteration
+(\texttt{GF\_RVV\_UNROLL=2}), which recovers part of the gap (0.875 $\to$ 0.750 instructions/byte at \vlen{} 128) and hides
+gather latency without wider gathers; ISA-L's RVV erasure code also uses \lmul{}~1. \lmul{}~2 and~4 remain compile-time
+options (\texttt{-DGF\_RVV\_LMUL=2|4}) to be chosen per core on hardware (Section~\ref{sec:hw}). XOR has no gathers and
+always uses \lmul{}~8.
+
+\subsection{Contract decisions}
+\begin{table}[h]\centering\small
+\caption{Contract decisions (\texttt{docs/design.md} \S7).}\label{tab:contract}
+\begin{tabularx}{\textwidth}{@{}p{2.6cm} X X@{}}\toprule
+topic & decision & reason\\\midrule
+alignment & the scalar kernels' checks (\texttt{align} $=1$ or $w/8$); whole region in the vector loop, no scalar head/tail & SSE/NEON require src $\equiv$ dest (mod 16) and assert otherwise; the scalar $w{=}8$ path RISC-V ran accepts any pointers\\
+single products & \texttt{multiply.w32} unchanged, scalar & only region operations are vectorised\\
+ALTMAP layouts & not offered on RVV; $w{=}16$ ALTMAP keeps its scalar code & SSE-shaped block layout; no caller requests it\\
+$w{=}64$, $w{=}128$ & scalar & Ceph allows $w\in\{8,16,32\}$; Swift uses 8/16/32\\
+carry-less multiply & not ported & would need Zvbc 64-bit clmul; no advantage over split tables\\
+thread safety & per-call tables on the stack, no globals, flag set once & same pattern as SSE/NEON\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Problems found on the way (pre-existing, outside the RVV code)}
+(1) \texttt{gf\_set\_region\_data()}: for a region shorter than its alignment gap, \texttt{s\_start} lands beyond
+\texttt{src + bytes} and the callers' head loops write past the end of \texttt{dest} (e.g.\
+\texttt{gf\_multby\_one(src, dest, 1, 1)} with \texttt{dest \% 8 == 1} loops until it segfaults); reproduced on pristine
+upstream, found by the C1 guard bytes, fixed in a separate commit. (2) jerasure \texttt{Examples/decoder.c}: off-by-one heap
+overflow that \texttt{\_FORTIFY\_SOURCE=3} aborts; example only, fixed. (3) Ceph \texttt{main} builds all of gf-complete with
+\texttt{-march=rv64gcv\_zbc\_zvbc} on riscv64: 9 of 11 objects are auto-vectorised and \texttt{gf\_unit} faults with SIGILL
+on a core without V; the Ceph patch applies the V flag to \texttt{src/rvv/*.c} only.
+
 % ------------------------------------------------------------------ 4
 \section{Verification}
 \begin{verdict}
@@ -247,8 +343,8 @@ number of differing bytes or elements; any non-zero count fails. \textbf{Environ
 \caption{Correctness checks. Every row of every CSV passes.}\label{tab:corr}
 \begin{tabularx}{\textwidth}{@{}l X r r@{}}\toprule
 Check & What is compared & Rows & Failures\\\midrule
-C1 & region multiply/XOR for $w\in\{4,8,16,32\}$, all constants, lengths and offsets vs scalar & see text & 0\\
-C2 & \texttt{gf\_unit} $\{4,8,16,32\}$ A (gf-complete's own self-test) at every \vlen{} & see text & 0\\
+C1 & region multiply/XOR, $w\in\{4,8,16,32\}$, every method vs a bit-serial \texttt{GF\_MULT\_SHIFT} oracle, guard bytes, \vlen{} 128--1024 & 44 jobs (11 configs $\times$ 4 $w$), 198 runs, $7.14\times10^{10}$ B & 0\\
+C2 & \texttt{gf\_unit} lines of upstream \texttt{make check}, RVV builds at every \vlen{} & 465 runs$^\ddagger$ & 0\\
 C3 & jerasure \texttt{Examples/} (18 programs) stdout hash, RVV vs scalar, \vlen{} 128--1024, 2 compilers & 192 & 0\\
 C4 & encode/erase/decode round trips, 7 techniques, $w\in\{8,16,32\}$, data and parity erasures & 80 & 0\\
 C5 & vs ISA-L: all $256^2$ products, RS-Van parity vs ISA-L base and RVV dispatch, cross-decode & 565 & 0\\
@@ -257,8 +353,8 @@ C7 & OpenStack Swift path: liberasurecode test suite + Swift-shaped policies (Se
 C8 & UBSan-trap builds; RVV binary on CPU without V; no V instructions outside \texttt{src/rvv} & 11 & 0\\
 Ceph & CMake emulation of the Ceph build, patched vs unpatched, default and \texttt{DISABLE\_RVV} & 50 & 0$^\dagger$\\\bottomrule
 \end{tabularx}\\[2pt]
-{\footnotesize $^\dagger$ The one \texttt{SIGILL} row is the \emph{unpatched} Ceph build on a CPU without V
-(pre-existing; Section~\ref{sec:ceph}). C1/C2 are being re-run on the final code by the execution session (C1: 25 of 48 configurations done at the time of writing); see Section~\ref{sec:estimates}.}
+{\footnotesize C1 was measured on the final code (\texttt{9711754}, with the BYTWO\_b kernel). $^\ddagger$ C2--C6, C8, the Ceph emulation, the autotools check and C7 were measured on the code before the BYTWO\_b kernel (\texttt{cc12972}/\texttt{44f1e63}); that commit only adds the RVV kernel for \texttt{GF\_MULT\_BYTWO\_b} fields and its hook, all other kernels and hooks are byte-for-byte the same. Re-running those items on the final code is an estimate, not a measurement: they are expected to give identical results. $^\dagger$ The one \texttt{SIGILL} row is the \emph{unpatched} Ceph build on a CPU without V
+(pre-existing; Section~\ref{sec:ceph}). See the notes $\ddagger$ above.}
 \src{results/c3\_examples.csv, c4\_roundtrip.csv, c5\_isal\_oracle.csv, c6\_rsvand16\_oracle.csv, c8\_robustness.csv, ceph\_cmake\_emulation.csv}
 \end{table}
 
@@ -428,19 +524,6 @@ finish before the report deadline, what was completed, what remains, how to fini
 its basis and uncertainty.
 \end{verdict}
 
-\subsection{C1: region multiply against the independent oracle, on the final code}
-\textbf{Completed.} \texttt{tests/gf\_region\_check.c} (every region method of $w$=4/8/16/32 against a bit-serial
-\texttt{GF\_MULT\_SHIFT} oracle, all multipliers for $w\le 8$, lengths 1--65,549, offsets 0--15, xor on/off, 64 guard
-bytes) had completed 25 of the 48 configurations of the final pipeline at the time of writing; its results file is not yet
-published, so no C1 number is quoted here. Earlier C1 runs found the pre-existing out-of-bounds bug of
-\texttt{gf\_set\_region\_data()} through the guard bytes (fixed in a separate commit). \textbf{Remains.} 23 configurations (RVV builds at the remaining \vlen{}s, the
-\texttt{GF\_COMPLETE\_DISABLE\_RVV=1} run and the scalar builds). \textbf{How to finish.}
-\texttt{scripts/run\_all.sh correctness}; the table is regenerated by \texttt{docs/gen\_tables.py}.
-\textbf{Expected outcome.} 0 mismatches and one output hash per (w, method) across all configurations. Basis: the
-completed configurations, C3--C7 (which exercise the same kernels end to end with 0 mismatches) and the pre-BYTWO\_b C1
-runs. Uncertainty: low; the only kernel added since is BYTWO\_b, which already passed C1 at \vlen{} 128/512 with both
-compilers.
-
 \subsection{Hardware wall-clock speed-up}
 \textbf{Completed.} The board procedure with the A/B switch (\texttt{docs/hardware-run-guide.md}), cross-built binaries,
 and the QEMU instruction-count ratios this report quotes. \textbf{Remains.} Every wall-clock number: no RISC-V board was
@@ -466,6 +549,14 @@ can retire more than one instruction per cycle on dual-issue cores; \texttt{vrga
 most cores, and more at higher \lmul{}; 1 MiB chunks stream from DRAM, so a vectorised kernel saturates memory
 bandwidth before the instruction ratio is reached; and \texttt{memcpy} and jerasure's scheduling stay scalar. The
 estimate could be off by a factor of two in either direction; only the board runs settle it.
+
+\subsection{RAID-6 encode with the BYTWO\_b kernel}
+\textbf{Completed.} The RVV BYTWO\_b kernel is in the final code and bit-exact in C1 at \vlen{} 128--1024 with both
+compilers. \textbf{Remains.} Its instruction count: the RAID-6 (\texttt{reed\_sol\_r6\_op}) encode row in this report
+(1.7$\times$) is the measurement \emph{before} that kernel. \textbf{How to finish.} \texttt{python3 bench/counts.py
+jerasure} on the final code. \textbf{Expected outcome (estimate, not measured).} A clearly larger reduction, since the
+$Q$ parity's multiply-by-2 loop, the part that stayed scalar, becomes four vector instructions per register group;
+the size of the gain is not quoted until it is measured.
 
 \subsection{The planned restructuring of this report}
 \textbf{Completed.} This report (about 10 pages) with the headline figures and tables. A restructured version mirroring
