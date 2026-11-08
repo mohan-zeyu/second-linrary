@@ -1,0 +1,11 @@
+\begin{tabular}{@{}l rr rr rr rr@{}}
+\toprule
+kernel & scalar GCC & scalar clang & 128 GCC & 128 clang & 256 GCC & 256 clang & 512 GCC & 512 clang \\
+\midrule
+$w{=}4$ multiply-XOR & 9.000 & 9.000 & 0.750 & 0.750 & 0.375 & 0.375 & 0.188 & 0.188 \\
+$w{=}8$ multiply-XOR & 12.000 & 12.000 & 0.750 & 0.750 & 0.375 & 0.375 & 0.188 & 0.188 \\
+$w{=}16$ multiply-XOR & 5.754 & 5.878 & 0.877 & 0.877 & 0.439 & 0.439 & 0.221 & 0.220 \\
+$w{=}32$ multiply-XOR & 7.747 & 10.226 & 3.173 & 2.408 & 1.587 & 1.204 & 0.794 & 0.603 \\
+region XOR (\code{gf\_multby\_one}) & 0.875 & 0.875 & 0.070 & 0.070 & 0.035 & 0.035 & 0.018 & 0.018 \\
+\bottomrule
+\end{tabular}

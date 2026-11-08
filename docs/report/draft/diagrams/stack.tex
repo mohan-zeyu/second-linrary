@@ -1,0 +1,68 @@
+% Software stack: Ceph and OpenStack Swift reach gf-complete through jerasure; the RVV row is new.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  cons/.style={box,fill=rvyellow!70,draw=rvorange!80},
+  plug/.style={box,minimum height=0.62cm,inner sep=2pt,font=\scriptsize},
+  dashbox/.style={box,dashed,draw=rvlightgrey,text=rvgrey,font=\scriptsize,minimum height=0.62cm,inner sep=2pt}]
+% ---------------------------------------------------------------- consumers
+\node[cons,minimum width=7.6cm] (ceph) at (3.9,0) {\textbf{Ceph OSD} \;--\; erasure-coded pools (write, degraded read, repair)};
+\node[cons,minimum width=7.2cm] (swift) at (12.2,0) {\textbf{OpenStack Swift} \;--\; EC storage policies};
+% Ceph plugins
+\node[dashbox,minimum width=1.55cm] (isa) at (0.88,-1.15) {\code{isa}};
+\node[plug,minimum width=1.55cm,fill=rvgreyfill] (pj) at (2.62,-1.15) {\code{jerasure}};
+\node[plug,minimum width=1.25cm,fill=rvgreyfill] (ps) at (4.18,-1.15) {\code{shec}};
+\node[plug,minimum width=1.25cm,fill=rvgreyfill] (pl) at (5.6,-1.15) {\code{lrc}\\[-3pt]{\tiny via jerasure}};
+\node[plug,minimum width=1.25cm,fill=rvgreyfill] (pc) at (7.02,-1.15) {\code{clay}\\[-3pt]{\tiny via jerasure}};
+% ISA-L (dashed, not this stack)
+\node[dashbox,minimum width=1.55cm,align=center] (isal) at (0.88,-2.75) {Intel ISA-L\\[-1pt]RVV since 2025};
+\draw[dashedflow] (isa) -- (isal);
+\node[lab,anchor=north] at (0.88,-3.2) {new default\\[-2pt]profile in main};
+% Swift chain
+\node[plug,minimum width=7.2cm,fill=rvgreyfill] (pyec) at (12.2,-1.15) {PyECLib $\rightarrow$ \code{liberasurecode.so.1}};
+\node[plug,minimum width=2.4cm,fill=rvgreyfill] (rsv) at (9.75,-2.2) {\code{jerasure\_rs\_vand}\\[-2pt]{\tiny (w=16 default)}};
+\node[plug,minimum width=2.55cm,fill=rvgreyfill] (rsc) at (12.3,-2.2) {\code{jerasure\_rs\_cauchy}};
+\node[dashbox,minimum width=1.9cm,align=center] (oth) at (14.75,-2.2) {\code{isa\_l\_*},\\[-2pt]built-in \code{rs\_vand}};
+\node[lab] at (14.75,-2.92) {not gf-complete};
+\node[plug,minimum width=4.9cm,fill=white] (dl) at (11.05,-3.15) {\code{dlopen("libJerasure.so.2")}, \code{dlsym(jerasure\_*)}};
+\draw[flow] (pyec.south -| rsv) -- (rsv);
+\draw[flow] (pyec.south -| rsc) -- (rsc);
+\draw[dashedflow] (pyec.south -| oth) -- (oth);
+\draw[flow] (rsv.south) -- (rsv.south |- dl.north);
+\draw[flow] (rsc.south) -- (rsc.south |- dl.north);
+\draw[flow] (swift) -- (pyec);
+% Ceph arrows
+\foreach \p in {isa,pj,ps,pl,pc} \draw[flow] (ceph.south -| \p) -- (\p);
+% ---------------------------------------------------------------- jerasure
+\node[box,fill=rvgreyfill,minimum width=15.8cm,minimum height=0.95cm] (jer) at (7.9,-4.35)
+  {\textbf{jerasure 2.x} (unchanged): \code{jerasure\_matrix\_encode / decode / dotprod}, \code{jerasure\_schedule\_encode / decode\_lazy}, \code{reed\_sol\_r6\_encode}\\
+   \code{galois\_w08 / w16 / w32\_region\_multiply}, \code{galois\_region\_xor}};
+\foreach \p in {pj,ps,pl,pc} \draw[flow] (\p.south) -- (\p.south |- jer.north);
+\draw[flow] (dl.south) -- (dl.south |- jer.north);
+% ---------------------------------------------------------------- gf-complete
+\node[box,fill=rvgreyfill,minimum width=15.8cm,minimum height=0.95cm] (gf) at (7.9,-5.75)
+  {\textbf{gf-complete}: \code{gf\_init\_easy(w)} $\rightarrow$ \code{gf\_cpu\_identify()} + method tables (run-time selection)\\
+   \code{gf->multiply\_region.w32} \;$\cdot$\; \code{gf\_multby\_one} (region XOR) \;$\cdot$\; \code{GF\_MULT\_BYTWO\_b} field (RAID-6 $\times 2$)};
+\draw[flow] (jer) -- (gf);
+% ---------------------------------------------------------------- kernels
+\node[oldbox,minimum width=4.6cm,minimum height=0.9cm] (sse) at (2.55,-7.15) {SSSE3 \code{pshufb} / SSE2\\[-1pt]{\scriptsize x86-64, existing}};
+\node[oldbox,minimum width=4.6cm,minimum height=0.9cm] (neon) at (7.9,-7.15) {NEON \code{tbl} (\file{src/neon}, 1,427 lines)\\[-1pt]{\scriptsize ARM, existing}};
+\node[newbox,minimum width=4.6cm,minimum height=0.9cm,line width=1pt] (rvv) at (13.25,-7.15) {\textbf{RVV 1.0} \code{vrgather.vv} (\file{src/rvv})\\[-1pt]{\scriptsize\color{rvblue} riscv64, this work}};
+\draw[flow] (gf.south -| sse) -- (sse);
+\draw[flow] (gf.south -| neon) -- (neon);
+\draw[newflow] (gf.south -| rvv) -- (rvv);
+% ---------------------------------------------------------------- cores
+\node[box,fill=rvfill,draw=rvblue,minimum width=15.8cm,minimum height=0.95cm,align=center] (cores) at (7.9,-8.55)
+  {RISC-V RVV 1.0 cores: \vlen{} 128 (C920v2 / SG2044, C908 / K230) $\cdot$ 256 (X60 / K1) $\cdot$ 512 $\cdot$ 1024 \;--\; \textbf{one binary}\\
+   {\scriptsize cores without V, or with pre-ratification RVV 0.7.1 (SG2042, TH1520, D1) $\rightarrow$ the scalar kernels of the same binary}};
+\draw[newflow] (rvv) -- (rvv |- cores.north);
+% ---------------------------------------------------------------- legend
+\begin{scope}[yshift=-9.55cm]
+  \node[box,fill=rvyellow!70,draw=rvorange!80,minimum width=0.5cm,minimum height=0.3cm] at (3.0,0) {};
+  \node[lab,anchor=west] at (3.35,0) {consumer};
+  \node[box,fill=rvgreyfill,minimum width=0.5cm,minimum height=0.3cm] at (5.3,0) {};
+  \node[lab,anchor=west] at (5.65,0) {existing, unchanged};
+  \node[box,fill=rvfill,draw=rvblue,minimum width=0.5cm,minimum height=0.3cm] at (8.4,0) {};
+  \node[lab,anchor=west] at (8.75,0) {added by this work};
+  \node[box,dashed,minimum width=0.5cm,minimum height=0.3cm] at (11.3,0) {};
+  \node[lab,anchor=west] at (11.65,0) {other code path (not gf-complete)};
+\end{scope}
+\end{tikzpicture}

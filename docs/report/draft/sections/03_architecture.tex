@@ -1,0 +1,113 @@
+\section{Architecture}\label{sec:architecture}
+
+\subsection{Where the RVV code plugs into gf-complete}
+gf-complete selects a function table per field when the field is created. \code{gf\_init\_easy(gf, w)} calls
+\code{gf\_init\_hard} with \code{GF\_MULT\_DEFAULT} and \code{GF\_REGION\_DEFAULT}, which identifies the CPU once, checks
+that the requested method is legal on it, sizes a scratch area, and runs the per-width initialiser that installs the
+region function with \code{SET\_FUNCTION(gf, multiply\_region, w32, \ldots)} (\figref{fig:initgraph}). jerasure's
+\code{galois\_init\_default\_field(w)} is exactly \code{gf\_init\_easy}, so the \code{DEFAULT} paths are the ones Ceph,
+Swift and jerasure execute. The backend consists of five new source files and a small set of hooks
+(\figref{fig:footprint}); jerasure is not modified.
+
+\begin{figure}[t]\centering
+\diagram{init_graph}
+\caption{How gf-complete picks the $w{=}8$ region kernel, and where RVV plugs in. The same pattern repeats for
+$w{=}4$, 16 and 32. The scratch size and the initialiser must take the same decision: with SIMD the default $w{=}8$
+field uses the larger ``hybrid'' table structure, and a scratch area sized for the scalar table would overflow.}
+\label{fig:initgraph}
+\end{figure}
+
+\begin{figure}[t]\centering
+\plot{fig_footprint}
+\caption{Change footprint against the pristine \code{ceph/gf-complete} \code{a6862d1} and \code{ceph/jerasure}
+\code{de1739c}: the new \file{src/rvv/} files (blue) carry the kernels; the existing files (orange) only gain hooks,
+build rules and the two bug fixes of \secref{sec:bugs}.}
+\label{fig:footprint}
+\src{\code{git diff --numstat 6bb0b46 HEAD -- gf-complete jerasure}}
+\end{figure}
+
+\tabref{tab:methods} lists the region methods that now have an RVV kernel and the scalar kernel each one replaces on
+riscv64. The rule applied at every selection site is mechanical: wherever the code tests
+\code{gf\_cpu\_supports\_intel\_ssse3 || gf\_cpu\_supports\_arm\_neon}, it now also tests
+\code{|| gf\_cpu\_supports\_riscv\_rvv}; wherever it has \code{\#elif defined(ARM\_NEON)} it gains
+\code{\#elif defined(RISCV\_RVV)} installing the RVV kernel; the one $w{=}8$ \code{BYTWO\_b} site that consults SSE2 gains
+the same branch. In the current sources the flag is tested 17 times in 12 functions of \file{gf.c} and
+\file{gf\_w\{4,8,16,32\}.c}. \code{GF\_REGION\_NOSIMD} still selects the scalar kernels, and an explicit
+\code{GF\_REGION\_SIMD} request on a CPU without V still makes \code{gf\_init\_hard} fail, exactly as on x86 without
+SSSE3.
+
+\begin{table}[t]\centering\small
+\caption{Region methods with an RVV kernel (\file{docs/design.md} \S3). ``Site'' names the initialisers that consult
+the RVV flag.}\label{tab:methods}
+\begin{tabularx}{\textwidth}{@{}r p{3.0cm} p{4.0cm} p{3.6cm} X@{}}\toprule
+$w$ & method & RVV kernel & scalar kernel replaced & site\\\midrule
+4 & \code{DEFAULT}, \code{TABLE} & \code{gf\_w4\_single\_table\_\allowbreak multiply\_region\_rvv} & double table & \code{single\_table\_init}, \code{table\_init}, \code{scratch\_size}\\
+8 & \code{DEFAULT}, \code{SPLIT 8 4} & \code{gf\_w8\_split\_multiply\_\allowbreak region\_rvv} & single 256-entry table & \code{table\_init} (hybrid), \code{split\_init}, \code{scratch\_size}\\
+8 & \code{BYTWO\_b} & \code{gf\_w8\_bytwo\_b\_multiply\_\allowbreak region\_rvv} & \code{bytwo\_b\_nosse} & \code{bytwo\_init} (the SSE2 site)\\
+16 & \code{DEFAULT}, \code{SPLIT 16 4} & \code{gf\_w16\_split\_4\_16\_lazy\_\allowbreak multiply\_region\_rvv} & split $8{,}16$ lazy & \code{split\_init}\\
+32 & \code{DEFAULT}, \code{SPLIT 32 4} & \code{gf\_w32\_split\_4\_32\_lazy\_\allowbreak multiply\_region\_rvv} & split $8{,}32$ lazy & \code{split\_init}, \code{scratch\_size}\\
+--- & region XOR & \code{gf\_rvv\_region\_xor} & 64-bit word loop & \code{gf\_multby\_one}\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Run-time detection and the A/B switch}\label{sec:detection}
+The riscv64 branch of \code{gf\_cpu\_identify()} decides once per process (\figref{fig:detection}). If
+\code{GF\_COMPLETE\_DISABLE\_RVV} is present in the environment, the library stays scalar: this is the A/B switch of
+every test and benchmark in this report, and the one to use in Ceph OSDs and Swift object servers on hardware. The
+check is presence-based, so \emph{any} value, including \code{0}, disables RVV --- a property that caught one of the C7
+smoke runs (\secref{sec:c7}). Otherwise the library asks the kernel whether user space may use V. It prefers
+\code{riscv\_hwprobe(RISCV\_HWPROBE\_KEY\_IMA\_EXT\_0)} with the \code{RISCV\_HWPROBE\_IMA\_V} bit (Linux $\geq$ 6.4),
+which reports only the ratified V~1.0, never the incompatible pre-ratification ``V~0.7.1'' of some vendor kernels, and
+falls back to the \code{AT\_HWCAP} \code{'V'} bit, which is what ISA-L uses. Only then does it execute a vector
+instruction: \code{vlenb}~$\geq 16$ (\vlen{}~$\geq 128$) is required because each 16-entry table lives in one register.
+The V extension mandates \vlen{}~$\geq$~128, so this only guards against mis-reported embedded (Zve*) parts.
+
+\begin{figure}[t]\centering
+\diagram{detection}
+\caption{The compile-time gate and the run-time decision (left), and what it decides on the platforms and switches
+that matter (right). Every ``no'' leads to the unchanged scalar kernels of the same binary.}
+\label{fig:detection}
+\end{figure}
+
+\subsection{Build-time isolation of vector code}\label{sec:isolation}
+\code{RISCV\_RVV} enables the hooks, and \emph{only} \file{src/rvv/*.c} are compiled with a V-enabled \code{-march};
+every other object keeps the baseline \code{rv64gc\ldots}, so the compiler cannot auto-vectorise the scalar fallback
+into code that faults on a core without V (\figref{fig:isolation}). Check C8 verifies this with \code{objdump}: no
+vector instruction in any of the other objects, 430 in the five RVV objects. The public header \file{gf\_complete.h}
+does not include \code{<riscv\_vector.h>} (the NEON port includes \code{arm\_neon.h} there), because including it in
+every translation unit would require V for all of them. Upstream gf-complete compiles the whole library with
+\code{\$(SIMD\_FLAGS)} on x86, which is harmless where the SIMD baseline is universal; Ceph repeats the pattern on
+riscv64 with a V \code{-march}, which is not harmless (\secref{sec:ceph}). The build integration exists in three forms:
+the autotools patch (\code{RVV\_FLAGS} probe in \file{m4/ax\_ext.m4}, \code{--disable-rvv}, an intrinsics compile test,
+explicit rules in \file{src/Makefile.am}), the Ceph CMake patch, and this repository's direct-compile
+\file{scripts/build.sh}.
+
+\begin{figure}[t]\centering
+\diagram{build_isolation}
+\caption{(a) Vector instructions are confined to the five RVV objects, so one library serves cores with and without
+V. (b) Ceph \code{main} applies a V \code{-march} to all of gf-complete on riscv64 without building any RVV kernel; the
+compiler auto-vectorises nine scalar objects, and the plugin faults on cores without V. The Ceph patch applies the V
+flag per file.}
+\label{fig:isolation}
+\end{figure}
+
+\subsection{Contract decisions}
+\tabref{tab:contract} records the interface decisions. The most consequential is alignment. The SSE and NEON kernels
+call \code{gf\_set\_region\_data(\ldots, 16)} and require source and destination to be congruent modulo 16, processing
+an unaligned head and tail with scalar code. The scalar $w{=}8$ table path, which is what riscv64 ran until now, accepts
+any pointers. Requiring congruence on RISC-V would have turned working callers into assertion failures. Byte-granular
+RVV loads need no alignment, so the RVV kernels keep the scalar kernels' argument checks (alignment 1, or the word size
+for $w\geq16$) and process the whole region in the vector loop, with no scalar head or tail.
+
+\begin{table}[h]\centering\small
+\caption{Contract decisions (\file{docs/design.md} \S7).}\label{tab:contract}
+\begin{tabularx}{\textwidth}{@{}p{3.0cm} X X@{}}\toprule
+topic & decision & reason\\\midrule
+alignment & scalar kernels' checks (\code{align} $=1$ or $w/8$); whole region in the vector loop & SSE/NEON require src $\equiv$ dest (mod 16); the scalar path RISC-V ran does not; RVV needs no alignment\\
+single products & \code{multiply.w32} unchanged, scalar & only region operations matter for throughput\\
+ALTMAP layouts & not offered on RVV (\code{gf\_error\_check} treats RVV as non-SIMD for ALTMAP) & SSE-shaped 16/32-byte block layout; no caller requests it\\
+$w{=}64$, $w{=}128$ & scalar & Ceph allows $w\in\{8,16,32\}$; Swift uses 8/16/32\\
+carry-less multiply & not ported & would need Zvbc 64-bit \code{clmul}; no advantage over split tables\\
+thread safety & per-call tables on the stack, no globals, flag set once & same pattern as SSE/NEON\\\bottomrule
+\end{tabularx}
+\end{table}

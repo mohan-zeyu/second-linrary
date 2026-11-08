@@ -1,0 +1,40 @@
+\begin{tabular}{@{}ll r rrr rrr@{}}
+\toprule
+profile, 1 MiB chunks & phase & scalar & 128 & 256 & 512 & $\times$128 & $\times$256 & $\times$512 \\
+\midrule
+RS-Vandermonde $w{=}8$ (2+2) & encode & 6.89 & 0.86 & 0.66 & 0.56 & 8.0$\times$ & 10.5$\times$ & 12.4$\times$ \\
+ & decode & 11.82 & 1.11 & 0.75 & 0.56 & 10.7$\times$ & 15.9$\times$ & 20.9$\times$ \\
+RS-Vandermonde $w{=}8$ (4+2) & encode & 9.88 & 0.84 & 0.53 & 0.38 & 11.7$\times$ & 18.5$\times$ & 26.0$\times$ \\
+ & decode & 12.35 & 0.96 & 0.58 & 0.39 & 12.8$\times$ & 21.4$\times$ & 32.0$\times$ \\
+RS-Vandermonde $w{=}8$ (7+3) & encode & 21.52 & 1.54 & 0.87 & 0.53 & 14.0$\times$ & 24.8$\times$ & 40.5$\times$ \\
+ & decode & 24.31 & 1.66 & 0.90 & 0.51 & 14.7$\times$ & 27.1$\times$ & 47.3$\times$ \\
+RS-Vandermonde $w{=}8$ (8+3) & encode & 21.94 & 1.54 & 0.86 & 0.51 & 14.2$\times$ & 25.6$\times$ & 42.7$\times$ \\
+ & decode & 24.38 & 1.65 & 0.88 & 0.50 & 14.8$\times$ & 27.6$\times$ & 48.8$\times$ \\
+RS-Vandermonde $w{=}8$ (10+4) & encode & 33.37 & 2.27 & 1.23 & 0.70 & 14.7$\times$ & 27.2$\times$ & 47.4$\times$ \\
+ & decode & 36.30 & 2.39 & 1.25 & 0.68 & 15.2$\times$ & 29.1$\times$ & 53.5$\times$ \\
+\midrule
+RS-Vandermonde $w{=}16$ (4+2) & encode & 5.20 & 0.94 & 0.58 & 0.41 & 5.5$\times$ & 8.9$\times$ & 12.8$\times$ \\
+ & decode & 6.54 & 1.10 & 0.65 & 0.42 & 6.0$\times$ & 10.1$\times$ & 15.6$\times$ \\
+RS-Vandermonde $w{=}16$ (7+3) & encode & 10.81 & 1.76 & 0.98 & 0.59 & 6.1$\times$ & 11.1$\times$ & 18.4$\times$ \\
+ & decode & 12.32 & 1.92 & 1.03 & 0.58 & 6.4$\times$ & 12.0$\times$ & 21.2$\times$ \\
+\midrule
+RS-Vandermonde $w{=}32$ (4+2) & encode & 6.70 & 2.66 & 1.44 & 0.84 & 2.5$\times$ & 4.6$\times$ & 8.0$\times$ \\
+ & decode & 8.49 & 3.36 & 1.78 & 0.99 & 2.5$\times$ & 4.8$\times$ & 8.6$\times$ \\
+RS-Vandermonde $w{=}32$ (7+3) & encode & 14.24 & 5.69 & 2.95 & 1.57 & 2.5$\times$ & 4.8$\times$ & 9.1$\times$ \\
+ & decode & 16.32 & 6.48 & 3.31 & 1.72 & 2.5$\times$ & 4.9$\times$ & 9.5$\times$ \\
+\midrule
+RAID-6 \code{r6\_op} $w{=}8$ (4+2) & encode & 3.13 & 1.93 & 1.87 & 1.85 & 1.6$\times$ & 1.7$\times$ & 1.7$\times$ \\
+ & decode & 12.35 & 0.96 & 0.58 & 0.39 & 12.8$\times$ & 21.4$\times$ & 32.0$\times$ \\
+\midrule
+Cauchy (good), ps 2048 $w{=}8$ (2+2) & encode & 1.64 & 0.67 & 0.63 & 0.61 & 2.4$\times$ & 2.6$\times$ & 2.7$\times$ \\
+ & decode & 2.06 & 0.89 & 0.84 & 0.81 & 2.3$\times$ & 2.5$\times$ & 2.5$\times$ \\
+Cauchy (good), ps 2048 $w{=}8$ (4+2) & encode & 2.05 & 0.52 & 0.46 & 0.42 & 3.9$\times$ & 4.5$\times$ & 4.8$\times$ \\
+ & decode & 2.46 & 0.67 & 0.60 & 0.56 & 3.6$\times$ & 4.1$\times$ & 4.4$\times$ \\
+Cauchy (good), ps 2048 $w{=}8$ (7+3) & encode & 6.14 & 1.12 & 0.90 & 0.79 & 5.5$\times$ & 6.8$\times$ & 7.7$\times$ \\
+ & decode & 9.34 & 1.74 & 1.41 & 1.24 & 5.4$\times$ & 6.6$\times$ & 7.5$\times$ \\
+Cauchy (good), ps 2048 $w{=}8$ (8+3) & encode & 6.33 & 1.13 & 0.90 & 0.79 & 5.6$\times$ & 7.0$\times$ & 8.0$\times$ \\
+ & decode & 9.27 & 1.70 & 1.37 & 1.21 & 5.5$\times$ & 6.8$\times$ & 7.7$\times$ \\
+Cauchy (good), ps 2048 $w{=}8$ (10+4) & encode & 9.56 & 1.63 & 1.29 & 1.12 & 5.9$\times$ & 7.4$\times$ & 8.6$\times$ \\
+ & decode & 12.17 & 2.20 & 1.77 & 1.55 & 5.5$\times$ & 6.9$\times$ & 7.9$\times$ \\
+\bottomrule
+\end{tabular}
