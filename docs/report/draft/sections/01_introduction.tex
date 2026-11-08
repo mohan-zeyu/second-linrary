@@ -1,0 +1,133 @@
+\section{Introduction}\label{sec:intro}
+
+\subsection{Who computes erasure codes on RISC-V through gf-complete}
+Erasure coding is the storage primitive that a distributed object store runs on every write, every degraded read and
+every repair of an erasure-coded pool: $k$ data chunks are extended by $m$ coding chunks so that any $k$ of the $k+m$
+chunks reconstruct the object. Two mainstream systems reach the same pair of C libraries for the arithmetic
+(\figref{fig:stack}). \textbf{Ceph}'s \code{jerasure} plugin, its \code{shec} plugin, and the \code{lrc} and
+\code{clay} plugins (which instantiate \code{jerasure} as their default sub-plugin) call jerasure~2.x, which Ceph
+vendors together with gf-complete as the \code{ceph/jerasure} and \code{ceph/gf-complete} submodules.
+\textbf{OpenStack Swift} reaches the same code through PyECLib and liberasurecode, whose \code{jerasure\_rs\_vand} and
+\code{jerasure\_rs\_cauchy} backends \code{dlopen("libJerasure.so.2")}, which links \code{libgf\_complete.so.1}.
+Distribution packages wire it exactly this way: on Ubuntu 24.04, \code{python3-swift} depends on \code{libjerasure2}
+(built from jerasure commit \code{de1739c}, the commit vendored here) and \code{python3-pyeclib}
+$\to$ \code{liberasurecode1}; \code{libjerasure2} depends on \code{libgf-complete1}.
+
+Everything these callers do with data funnels into two gf-complete entry points:
+\code{gf->multiply\_region.w32()}, which multiplies a buffer by a constant in \GF{w} and optionally XOR-accumulates it
+into the destination, and \code{gf\_multby\_one()}, a region XOR. Reed--Solomon encode and decode are sequences of the
+first; the bit-matrix techniques (Cauchy, Liberation, Blaum--Roth, Liber8tion) are sequences of the second.
+\tabref{tab:consumers} records what each consumer executes on RISC-V today.
+
+\begin{figure}[t]\centering
+\diagram{stack}
+\caption{The software stack behind Ceph's and Swift's erasure coding on RISC-V. Both reach the same gf-complete
+method tables. gf-complete selects a region kernel per field at initialisation; it had x86 and ARM SIMD kernels but
+no RISC-V kernel, so riscv64 ran the scalar table loops. This project adds the RVV row (blue) next to the existing
+SSE and NEON rows without changing any caller.}
+\label{fig:stack}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\caption{Consumers of gf-complete and what executes on RISC-V today (\file{docs/integration.md}, checked against
+Ceph \code{main} @\,08f4d0f, liberasurecode @\,8005b07 and Ubuntu 24.04 packages on 2026-11-08).}\label{tab:consumers}
+\begin{tabularx}{\textwidth}{@{}p{3.0cm} p{3.6cm} X p{3.3cm}@{}}\toprule
+consumer & how gf-complete is reached & jerasure calls & on riscv64 today\\\midrule
+Ceph \code{jerasure} plugin & vendored submodules, static \code{jerasure\_vendored} & \code{jerasure\_matrix\_encode/decode} (\code{reed\_sol\_van}, default $k{=}7$, $m{=}3$, $w{=}8$), schedules (Cauchy, Liberation, \ldots), \code{reed\_sol\_r6\_encode}, parity-delta \code{galois\_*} & scalar table loops; all of gf-complete compiled with a V \code{-march} (\secref{sec:ceph})\\
+Ceph \code{shec} & links \code{Jerasure::jerasure} & \code{jerasure\_matrix\_encode/dotprod}, \code{galois\_region\_xor}, \code{galois\_w08\_region\_multiply} & scalar\\
+Ceph \code{lrc}, \code{clay} & \code{jerasure} as default sub-plugin & as the \code{jerasure} plugin & scalar\\
+Ceph \code{isa} plugin & Intel ISA-L, not gf-complete & --- & RVV (ISA-L port, 2025); new default profile of Ceph \code{main}\\
+Swift \code{jerasure\_rs\_vand} & PyECLib $\to$ liberasurecode $\to$ \code{dlopen(libJerasure.so.2)} & \code{jerasure\_matrix\_encode/decode/dotprod}, $w{=}16$ by default & scalar\\
+Swift \code{jerasure\_rs\_cauchy} & as above & bit-matrix schedules (region XOR) & scalar\\
+Swift built-in \code{liberasurecode\_rs\_vand} & liberasurecode only & own \GF{16} log tables & scalar (not gf-complete)\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The status quo on RISC-V}
+gf-complete's SIMD consists of SSE/SSSE3/SSE4/PCLMUL code inline in \file{src/gf\_w*.c} and an ARM NEON port in
+\file{src/neon/} (5 files, 1,427 lines); the string \code{riscv} occurs nowhere in the sources. The run-time CPU
+detection \code{gf\_cpu\_identify()} sets only Intel and ARM flags, so on riscv64 every method initialisation falls
+through to scalar code, and the default $w{=}8$ field becomes the single-table byte loop
+\code{gf\_w8\_table\_multiply\_region}. The upstream project has been dormant since 2017 (\figref{fig:timeline}).
+The rest of the erasure-coding field on RISC-V is not empty: Intel ISA-L has a complete RVV erasure-code port (2025,
+in ISA-L \code{master} with QEMU CI), and Ceph \code{main} has moved its \emph{default} profile for new pools to
+\code{plugin=isa}. This project therefore does not redo ISA-L; it uses ISA-L as the mainstream-library oracle
+(\secref{sec:verification}). But jerasure remains the plugin of every pool created before the default changed (a
+pool's plugin cannot be changed), the backend of \code{shec}, the default sub-plugin of \code{lrc} and \code{clay}, and
+the gf-complete path of distribution-packaged Swift. Ceph's own documentation calls jerasure ``no longer maintained
+and not updated to support modern CPU instructions''; this project is that update, for RISC-V.
+
+\begin{figure}[t]\centering
+\diagram{timeline}
+\caption{Prior work on SIMD Galois-field arithmetic for erasure coding, on a time axis compressed before 2026. The
+split-table technique of Plank et al.\ reached x86 and ARM; the libraries went dormant in 2017; RISC-V gained an
+erasure-code kernel only inside ISA-L, which Ceph's \code{isa} plugin uses but jerasure, \code{shec}, \code{lrc},
+\code{clay} and Swift's jerasure backends do not.}
+\label{fig:timeline}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\caption{Erasure-coding arithmetic available to RISC-V consumers, by the properties this project needs.}\label{tab:options}
+\begin{tabularx}{\textwidth}{@{}l c c c c X@{}}\toprule
+implementation & RVV 1.0 & \vlen{}-agnostic & run-time dispatch & jerasure API & used by\\\midrule
+gf-complete upstream (scalar on riscv64) & no & --- & --- & yes & Ceph jerasure/shec/lrc/clay, Swift jerasure backends\\
+Intel ISA-L \code{erasure\_code/riscv64} & yes & yes (after a \vlen{}$>$128 fix) & \code{AT\_HWCAP} & no & Ceph \code{isa} plugin, Swift \code{isa\_l\_*}\\
+liberasurecode built-in \code{rs\_vand} & no & --- & --- & no & Swift \code{liberasurecode\_rs\_vand}\\
+\textbf{this work: gf-complete RVV} & \textbf{yes} & \textbf{yes} (128--1024 tested) & \textbf{hwprobe + \code{AT\_HWCAP}} & \textbf{yes} & \textbf{all gf-complete consumers, unchanged}\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Problem statement, goals and non-goals}
+\begin{rules}{Problem statement}
+Provide a vector-length-agnostic, run-time-dispatched RVV~1.0 backend inside gf-complete that accelerates the region
+operations jerasure, Ceph and Swift execute, produces byte-identical results, keeps the library safe on cores without
+V, and is consumed by every existing caller without a source change.
+\end{rules}
+
+\begin{table}[h]\centering\small
+\caption{Goals and non-goals (\file{docs/design.md} \S\S 1, 7).}\label{tab:goals}
+\begin{tabularx}{\textwidth}{@{}X X@{}}\toprule
+goals & non-goals\\\midrule
+G1 RVV kernels for every region path jerasure, Ceph and Swift hit: \GF{8} split table (the default), \GF{16}, \GF{32}, \GF{4}, region XOR, the RAID-6 multiply-by-two field &
+\textbullet\ ALTMAP memory layouts (SSE-shaped; no consumer requests them)\\
+G2 one binary for every \vlen{} $\geq 128$; RVV selected at run time, with an environment switch for A/B runs &
+\textbullet\ $w{=}64$ and $w{=}128$ (Ceph allows $w\in\{8,16,32\}$)\\
+G3 no vector instruction outside the RVV objects, so the library loads and runs on cores without V or with RVV~0.7.1 &
+\textbullet\ carry-less multiply (\code{GF\_MULT\_CARRY\_FREE}, would need Zvbc)\\
+G4 byte-identical output to the scalar code, ISA-L and liberasurecode &
+\textbullet\ single-element \code{multiply.w32} (stays scalar)\\
+G5 no API/ABI change; jerasure unchanged; build integration for autotools and Ceph CMake &
+\textbullet\ re-implementing ISA-L; jerasure's own non-GF code (\code{memcpy}, inversion, schedules)\\
+G6 both GCC~14 and clang~18 (RVV intrinsics v0.12) &
+\textbullet\ wall-clock results on silicon (a documented protocol, \secref{sec:hw})\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Contributions and the structure of this report}
+The repository delivers the four items of the competition rubric (\tabref{tab:deliverables}). This report
+consolidates its documents --- the design document, the correctness and performance reports, the integration study
+and the hardware run guide, written by the execution session --- into one narrative, adds analytic models that explain
+every measured count, and regenerates every number, table and plot from the raw files in \file{results/} with
+\file{docs/report/gen\_tables\_tex.py} and \file{docs/report/make\_figures.py}.
+
+\begin{table}[h]\centering\small
+\caption{Deliverables and where they live in the repository.}\label{tab:deliverables}
+\begin{tabularx}{\textwidth}{@{}p{3.1cm} X@{}}\toprule
+deliverable & content\\\midrule
+source code & \file{gf-complete/src/rvv/} (5 kernels + XOR, $\approx$600 lines), hooks in \file{gf\_cpu.c}, \file{gf.c}, \file{gf\_w\{4,8,16,32\}.c}; autotools integration; two upstream bug fixes; \file{dist/} patches against \code{ceph/gf-complete} \code{a6862d1} and \code{ceph/jerasure} \code{de1739c}; \file{ceph/0001-*.patch}\\
+design document & \file{docs/design.md}; Sections~\ref{sec:background}--\ref{sec:journey} of this report\\
+correctness report & \file{docs/correctness-report.md}, \file{docs/sections/c7-correctness.md}; \secref{sec:verification}\\
+performance report & \file{docs/performance-report.md}; \secref{sec:performance}; hardware protocol \file{docs/hardware-run-guide.md}, \secref{sec:hw}\\
+interface adaptation & \file{docs/integration.md}, \file{docs/sections/c7-integration.md}, \file{ceph/}, \file{liberasurecode/}; \secref{sec:integration}\\
+harness & \file{bench/}, \file{tests/}, \file{plugins/rvvclass.c}, \file{scripts/run\_all.sh}, \file{results/*.csv}\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{rules}{Reading the numbers}
+Unless a figure says otherwise, performance numbers are QEMU dynamic instruction counts per byte of region (kernels) or
+per byte of data (\,$=k\times$ chunk size; encode and decode), measured as a difference of repetitions so that start-up
+cancels exactly. They are a deterministic trend indicator, not a time. \secref{sec:countsmean} discusses what a count
+ratio does and does not say, and \secref{sec:hw} the board protocol that turns the trend into wall-clock numbers.
+``$n\times$ fewer'' always means scalar count divided by RVV count for the same compiler. The default compiler is
+GCC~14; the default RVV build is \lmul{}~1 with two register groups per iteration.
+\end{rules}

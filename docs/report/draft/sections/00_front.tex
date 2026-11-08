@@ -1,0 +1,73 @@
+% ------------------------------------------------------------------ title page
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[rvnavy] (current page.north west) rectangle ([yshift=-8.6cm]current page.north east);
+  \fill[rvblue] (current page.north west) rectangle ([xshift=0.35cm,yshift=-8.6cm]current page.north west);
+  % decorative bars: the w=8 region-multiply instruction count per byte, scalar then VLEN 128..1024 (log-ish)
+  \foreach \x/\h in {0/2.9,1/2.6,2/2.9,3/1.2,4/0.9,5/0.7,6/0.5,7/2.7,8/2.2,9/1.0,10/0.8,11/0.6,12/0.45,13/1.9,14/1.5}{
+    \fill[white,opacity=0.16] ([xshift=12.3cm+\x*0.36cm,yshift=-7.2cm]current page.north west) rectangle ++(0.27,\h);}
+  \foreach \x in {0,...,14}{
+    \fill[white,opacity=0.35] ([xshift=12.3cm+\x*0.36cm,yshift=-7.55cm]current page.north west) rectangle ++(0.27,0.22);}
+\end{tikzpicture}
+\vspace*{-0.5cm}
+{\color{rvorange}\small\bfseries\addfontfeatures{LetterSpace=12}RISC-V VECTOR 1.0 $\cdot$ TECHNICAL REPORT}\\[20pt]
+{\color{white}\fontsize{34}{38}\selectfont\bfseries gf-complete\;}%
+\tcbox[on line,colback=rvorange,colframe=rvorange,arc=3pt,boxsep=1pt,left=4pt,right=4pt,top=0pt,bottom=1pt]{\color{white}\fontsize{30}{34}\selectfont\bfseries RVV}\\[14pt]
+{\color{white}\large A vector-length-agnostic {\color{rvorange}\bfseries RVV 1.0} backend for the Galois-field\\
+arithmetic under Ceph's and OpenStack Swift's erasure coding}\\[18pt]
+\tcbox[on line,colback=rvnavy,colframe=white,boxrule=0.5pt,arc=6pt,size=small]{\color{white}\footnotesize one binary for \vlen{} 128 / 256 / 512 / 1024}\;
+\tcbox[on line,colback=rvnavy,colframe=white,boxrule=0.5pt,arc=6pt,size=small]{\color{white}\footnotesize up to \val{jer.reed_sol_van.8.7.3.enc.x512} fewer instructions per encoded byte}\;
+\tcbox[on line,colback=rvnavy,colframe=white,boxrule=0.5pt,arc=6pt,size=small]{\color{white}\footnotesize no API or ABI change}
+\vspace{2.7cm}
+
+\begin{verdict}[Abstract]
+\small
+gf-complete is the Galois-field library under jerasure, and jerasure is the arithmetic of Ceph's \code{jerasure},
+\code{shec}, \code{lrc} and \code{clay} erasure-code plugins and of OpenStack Swift's liberasurecode
+\code{jerasure\_rs\_vand} and \code{jerasure\_rs\_cauchy} backends. It ships hand-written SIMD for x86 (SSSE3
+\code{pshufb}, SSE2) and ARM (NEON \code{tbl}) and nothing for RISC-V: on riscv64 every \GF{8} region multiply runs a
+byte-at-a-time table loop of \val{reg.w8.mx.scalar} instructions per byte. This report documents a run-time-dispatched,
+vector-length-agnostic RVV 1.0 intrinsics backend (\file{src/rvv/}, about 600 lines) for region multiplication in
+\GF{4}, \GF{8}, \GF{16} and \GF{32}, the RAID-6 multiply-by-two field, and region XOR, built on \code{vrgather.vv}
+nibble tables and segment loads. It changes no API or exported symbol, compiles vector instructions into the five new
+objects only, so the library keeps working on cores without V, and one binary serves every \vlen{}. Under QEMU the
+default \GF{8} multiply-XOR retires \val{reg.w8.mx.x128}\,/\,\val{reg.w8.mx.x256}\,/\,\val{reg.w8.mx.x512} fewer
+instructions per byte at \vlen{} 128\,/\,256\,/\,512, and a jerasure Reed--Solomon encode with Ceph's default profile
+($k{=}7$, $m{=}3$, $w{=}8$) falls from \val{jer.reed_sol_van.8.7.3.enc.scalar} to
+\val{jer.reed_sol_van.8.7.3.enc.128}\,/\,\val{jer.reed_sol_van.8.7.3.enc.256}\,/\,\val{jer.reed_sol_van.8.7.3.enc.512}
+instructions per data byte, below gf-complete's own SSSE3 build on x86-64 (\val{xisa.x86-sse.rsenc}) and NEON build on
+AArch64 (\val{xisa.a64-neon.rsenc}). Swift's default policy through the real shared-library chain gains
+\val{c7cnt.jerasure_rs_vand.10.4.16.enc.x256}. Correctness is bit-exact: 0 mismatches in \val{c5.bytes} bytes against
+Intel ISA-L (including ISA-L's own RVV code), in \val{c6.elems} \GF{16} elements against liberasurecode, in
+\val{c7.patterns} Swift erasure patterns across \val{c7.runs} builds and CPUs, at four \vlen{}s and with two compilers.
+An analytic model reproduces every kernel count within 1\,\% and every encode count from the kernel counts plus
+\code{memcpy}. Hardware timing on a board is the remaining step of the three-tier evaluation protocol.
+\end{verdict}
+\newpage
+% ------------------------------------------------------------------ results at a glance
+\section*{Results at a glance}
+\markboth{Results at a glance}{}
+\addcontentsline{toc}{section}{Results at a glance}
+\noindent\tile{Region multiply-XOR, $w{=}8$, 1 MiB}{\val{reg.w8.mx.x256}}{fewer instructions at \vlen{} 256 (\val{reg.w8.mx.x128} at 128, \val{reg.w8.mx.x512} at 512); halves per \vlen{} doubling}\hfill
+\tile{Ceph default RS(7,3), encode}{\val{jer.reed_sol_van.8.7.3.enc.x256}}{fewer instructions per data byte at \vlen{} 256 (\val{jer.reed_sol_van.8.7.3.enc.x512} at 512); decode \val{jer.reed_sol_van.8.7.3.dec.x256}}\hfill
+\tile{Swift default policy, encode}{\val{c7cnt.jerasure_rs_vand.10.4.16.enc.x256}}{fewer instructions through liberasurecode $\to$ libJerasure $\to$ libgf\_complete, (10+4, $w{=}16$), \vlen{} 256}\\[16pt]
+\noindent\tile{Bit-exact against ISA-L}{0}{mismatching bytes in \val{c5.bytes} compared, incl.\ ISA-L's own RVV assembly}\hfill
+\tile{Swift erasure patterns}{\val{c7.patterns}}{decoded and reconstructed across \val{c7.runs} builds/CPUs, one fragment hash per object}\hfill
+\tile{vs x86-64 SSSE3 build}{\val{xisa.sse.over.rvv256}}{fewer instructions than gf-complete's shipped SSSE3 path, RS(7,3) encode at \vlen{} 256}
+\vspace{12pt}
+\begin{figure}[h]\centering
+\plot{fig_headline_xisa}
+\caption{The headline in one picture: dynamic instructions per data byte of a jerasure Reed--Solomon (Vandermonde)
+encode with Ceph's default profile ($k{=}7$, $m{=}3$, $w{=}8$, 1 MiB chunks), for the same gf-complete + jerasure sources
+compiled for each ISA. x86-64 and AArch64 use gf-complete's shipped SSSE3 and NEON paths; only the riscv64 RVV rows use
+this work. QEMU instruction counts are a trend indicator, not time (\secref{sec:countsmean}).}
+\label{fig:headline}
+\src{\file{results/xisa\_jerasure\_counts.csv}}
+\end{figure}
+
+{\footnotesize\color{rvgrey} The verification totals are the sums of the matrices of \tabref{tab:corr}: C3--C8, the
+Ceph build emulation and the OpenStack Swift chain (C7), each against at least one independent reference. Every
+number on this page is generated from \file{results/*.csv} by \file{docs/report/gen\_tables\_tex.py}.}
+\newpage
+\tableofcontents
+\newpage

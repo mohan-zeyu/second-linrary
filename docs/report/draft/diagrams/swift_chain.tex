@@ -1,0 +1,38 @@
+% Ceph and OpenStack Swift call chains converging on gf-complete; only gf-complete changes.
+\begin{tikzpicture}[
+    cb/.style={oldbox,text width=4.55cm,font=\scriptsize,minimum height=0.72cm},
+    sb/.style={oldbox,text width=5.55cm,font=\scriptsize,minimum height=0.72cm},
+    hdr/.style={font=\small\bfseries,text=rvnavy},
+  ]
+  \def\dy{1.02}
+  % Ceph column
+  \node[hdr] at (2.45,0.62) {Ceph};
+  \node[cb] (c1) at (2.45,0) {\textbf{\code{ceph-osd}} (EC pool I/O, recovery)};
+  \node[cb] (c2) at (2.45,-1.5*\dy) {EC plugin \code{libec\_jerasure}\\ plugins \code{jerasure}, \code{shec}; \code{lrc}, \code{clay} via the jerasure sub-plugin};
+  \node[cb] (c3) at (2.45,-3.0*\dy) {\code{jerasure\_vendored} (static), built by\\ \code{src/erasure-code/jerasure/CMakeLists.txt}\\ + \code{ceph/0001} CMake patch};
+  \draw[flow] (c1) -- (c2);
+  \draw[flow] (c2) -- (c3);
+  % Swift column
+  \node[hdr] at (12.95,0.62) {OpenStack Swift};
+  \node[sb] (s1) at (12.95,0) {\textbf{Swift} proxy / object server (EC storage policy)};
+  \node[sb] (s2) at (12.95,-1*\dy) {\code{python3-pyeclib}};
+  \node[sb] (s3) at (12.95,-2*\dy) {\code{liberasurecode1} 1.6.2 (Ubuntu 24.04): backends\\ \code{jerasure\_rs\_vand} (w=16 default), \code{jerasure\_rs\_cauchy}};
+  \node[sb] (s4) at (12.95,-3*\dy) {\code{dlopen("libJerasure.so.2")} $=$ \code{libjerasure2}\\ jerasure git de1739c (the commit vendored here)};
+  \draw[flow] (s1) -- (s2);
+  \draw[flow] (s2) -- (s3);
+  \draw[flow] (s3) -- (s4);
+  % the one component that changes
+  \node[newbox,text width=9.6cm,font=\scriptsize,minimum height=1.2cm] (gf) at (7.7,-4.75*\dy)
+    {\textbf{gf-complete with \code{src/rvv}} (this work: patches in \code{dist/})\\[1pt]
+     \code{multiply\_region} $\rightarrow$ \code{vrgather} split tables (w = 4, 8, 16, 32), BYTWO\_b (RAID-6);
+     \code{gf\_multby\_one} $\rightarrow$ RVV region XOR};
+  \draw[newflow] (c3.south) |- node[lab,pos=0.25,left,align=right]{vendored submodule\\(bumped to \code{src/rvv})} ([yshift=2mm]gf.west);
+  \draw[newflow] (s4.south) |- node[lab,pos=0.25,right,align=left]{\code{libgf\_complete.so.1} $=$\\\code{libgf-complete1t64}\\(git ea75cdf, rebuilt\\with \code{dist/} patches)} ([yshift=2mm]gf.east);
+  % annotations
+  \node[box,text width=4.1cm,font=\scriptsize,align=left,draw=rvgreen,fill=rvgreenfill] at (7.7,-0.75*\dy)
+    {\textbf{No change} to Swift, pyeclib, liberasurecode, jerasure or the Ceph C++ code: they call the
+     existing symbols; \code{gf\_init\_easy()} picks the RVV kernels at run time.};
+  \node[box,text width=4.1cm,font=\scriptsize,align=left] at (7.7,-2.45*\dy)
+    {\textbf{ABI} (\code{abi\_check.sh}): \code{libgf\_complete.so.1} gains 7 symbols and removes none;
+     SONAMEs and \code{DT\_NEEDED} of all six libraries unchanged.};
+\end{tikzpicture}

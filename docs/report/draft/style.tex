@@ -1,0 +1,129 @@
+% Shared preamble of the gf-complete-RVV technical report (XeLaTeX).
+% Layout, colours and TikZ styles follow the pocketfft-RVV report so the two read as one series.
+\usepackage[a4paper,margin=2.3cm,top=2.5cm,bottom=2.5cm,headsep=0.8cm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{unicode-math}
+\IfFontExistsTF{Libertinus Serif}{%
+  \setmainfont{Libertinus Serif}[Numbers=Lining]
+  \setmathfont{Libertinus Math}
+}{\setmainfont{Linux Libertine O}}
+\IfFontExistsTF{Inconsolatazi4}{\setmonofont[Scale=0.9]{Inconsolatazi4}}{%
+  \IfFontExistsTF{Inconsolata}{\setmonofont[Scale=0.9]{Inconsolata}}{}}
+\IfFontExistsTF{Libertinus Sans}{\setsansfont{Libertinus Sans}}{}
+\usepackage{xcolor,graphicx,booktabs,tabularx,array,multirow,makecell,colortbl}
+\usepackage{enumitem,microtype,caption,subcaption,fancyhdr,titlesec,titletoc,float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric,shapes.misc,decorations.pathreplacing,matrix,chains}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{siunitx}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=rvblue,urlcolor=rvblue,citecolor=rvblue]{hyperref}
+\usepackage{bookmark}
+
+% ---------------------------------------------------------------- colours
+\definecolor{rvnavy}{HTML}{0D2B55}
+\definecolor{rvblue}{HTML}{2F6DB5}
+\definecolor{rvlightblue}{HTML}{C9D6EA}
+\definecolor{rvfill}{HTML}{E8F0FA}
+\definecolor{rvorange}{HTML}{E8A020}
+\definecolor{rvred}{HTML}{D9534F}
+\definecolor{rvgreen}{HTML}{3A9A4A}
+\definecolor{rvviolet}{HTML}{7B5EA7}
+\definecolor{rvgrey}{HTML}{6B7280}
+\definecolor{rvlightgrey}{HTML}{8A94A6}
+\definecolor{rvgreyfill}{HTML}{F3F4F6}
+\definecolor{rvyellow}{HTML}{FFF4D6}
+\definecolor{rvgreenfill}{HTML}{E6F4EA}
+\definecolor{rvredfill}{HTML}{FBE9E7}
+\definecolor{rvvioletfill}{HTML}{EFEAF7}
+
+% ---------------------------------------------------------------- text helpers
+\newcommand{\vlen}{\textsc{vlen}}
+\newcommand{\lmul}{\textsc{lmul}}
+\newcommand{\vl}{\texttt{vl}}
+\newcommand{\GF}[1]{GF($2^{#1}$)}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{\color{rvnavy!85}#1}}
+\newcommand{\src}[1]{\par\vspace{1pt}{\hfill\footnotesize\color{rvgrey}Source: #1\par}}
+\newcommand{\pending}[1]{\colorbox{rvyellow}{\footnotesize\strut pending: #1}}
+\newcommand{\V}{\textsuperscript{[V]}}
+\newcommand{\Lk}{\textsuperscript{[L]}}
+\newcommand{\figref}[1]{Figure~\ref{#1}}
+\newcommand{\tabref}[1]{Table~\ref{#1}}
+\newcommand{\secref}[1]{Section~\ref{#1}}
+\let\origus\_\renewcommand{\_}{\origus\allowbreak}
+\emergencystretch=2.5em
+\captionsetup{font=small,labelfont=bf,labelsep=colon,skip=4pt}
+\captionsetup[sub]{font=small,labelfont=bf}
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.12}
+\sisetup{group-separator={,},group-minimum-digits=4}
+
+% ---------------------------------------------------------------- headings, header/footer
+\titleformat{\section}{\Large\bfseries\color{rvblue}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{rvnavy}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{rvnavy}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rvlightblue}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\small\color{rvgrey}gf-complete-RVV $\cdot$ Technical report}
+\fancyhead[R]{\small\color{rvgrey}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+
+% ---------------------------------------------------------------- boxes
+\newtcolorbox{verdict}[1][Verdict]{enhanced,colback=rvfill,colframe=rvblue,boxrule=0.6pt,arc=1.5pt,
+  title={\bfseries #1},fonttitle=\small,coltitle=white,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  before skip=8pt,after skip=8pt}
+\newtcolorbox{rules}[1]{enhanced,colback=white,colframe=rvlightgrey,boxrule=0.5pt,arc=1.5pt,
+  title={\bfseries #1},fonttitle=\small,coltitle=black,colbacktitle=rvgreyfill,left=6pt,right=6pt,
+  before skip=8pt,after skip=8pt}
+\newtcolorbox{caveat}[1][Caveat]{enhanced,colback=rvyellow!60,colframe=rvorange,boxrule=0.5pt,arc=1.5pt,
+  title={\bfseries #1},fonttitle=\small,coltitle=black,colbacktitle=rvyellow,left=6pt,right=6pt,
+  before skip=8pt,after skip=8pt}
+\newcommand{\tile}[3]{\begin{minipage}[t]{0.31\textwidth}{\scriptsize\color{rvgrey}\addfontfeatures{LetterSpace=6}\MakeUppercase{#1}}\\[1pt]
+  {\fontsize{24}{26}\selectfont\color{rvblue}#2}\\[2pt]{\footnotesize #3}\end{minipage}}
+
+% ---------------------------------------------------------------- code listings
+\lstdefinestyle{rv}{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{rvblue}\bfseries,
+  commentstyle=\color{rvgrey}\itshape,stringstyle=\color{rvgreen},numbers=left,numberstyle=\tiny\color{rvlightgrey},
+  numbersep=6pt,frame=single,rulecolor=\color{rvlightblue},backgroundcolor=\color{rvgreyfill!60},
+  xleftmargin=14pt,framexleftmargin=12pt,breaklines=true,columns=fullflexible,keepspaces=true,
+  language=C,morekeywords={size_t,uint8_t,uint32_t,vuint8m1_t,vuint8m1x2_t,vuint8m1x4_t,gf_rvv_u8n_t,GF_RVV_INLINE}}
+\lstset{style=rv}
+
+% ---------------------------------------------------------------- TikZ styles (shared by every diagram)
+\tikzset{
+  >={Stealth[length=2.2mm]},
+  every picture/.append style={font=\footnotesize},
+  box/.style={draw=rvlightgrey,rounded corners=2pt,fill=white,align=center,inner sep=3pt,minimum height=0.7cm},
+  oldbox/.style={box,fill=rvgreyfill,draw=rvlightgrey},
+  newbox/.style={box,fill=rvfill,draw=rvblue,line width=0.6pt},
+  hotbox/.style={box,fill=rvblue,draw=rvblue,text=white},
+  inbox/.style={box,fill=rvyellow,draw=rvorange},
+  okbox/.style={box,fill=rvgreenfill,draw=rvgreen},
+  badbox/.style={box,fill=rvredfill,draw=rvred},
+  vbox/.style={box,fill=rvvioletfill,draw=rvviolet},
+  decision/.style={diamond,aspect=2.2,draw=rvorange,fill=rvyellow,align=center,inner sep=1pt,font=\scriptsize},
+  cell/.style={draw=rvlightgrey,minimum width=5mm,minimum height=5mm,inner sep=0pt,font=\scriptsize\ttfamily},
+  flow/.style={->,draw=rvgrey,line width=0.6pt},
+  newflow/.style={->,draw=rvblue,line width=0.9pt},
+  dashedflow/.style={->,draw=rvlightgrey,dashed,line width=0.6pt},
+  lab/.style={font=\scriptsize,text=rvgrey,align=center},
+  step/.style={circle,draw=none,fill=#1,text=white,font=\scriptsize\bfseries,minimum size=5.5mm,inner sep=0pt},
+}
+% \diagram{name}: input a TikZ diagram from diagrams/<name>.tex
+\newcommand{\diagram}[1]{\input{diagrams/#1.tex}}
+% \plot{name}{width}: a matplotlib figure from figures/<name>.pdf, or a pending box if it is missing
+\newcommand{\plot}[2][\textwidth]{\IfFileExists{figures/#2.pdf}{\includegraphics[width=#1]{figures/#2.pdf}}{%
+  \fbox{\parbox{0.9\linewidth}{\centering\vspace{1cm}\pending{figures/#2.pdf}\vspace{1cm}}}}}
+% \tabin{name}: a generated table body from tables/<name>.tex
+\newcommand{\tabin}[1]{\IfFileExists{tables/#1.tex}{\input{tables/#1.tex}}{\pending{tables/#1.tex}}}
+% numbers generated from results/*.csv (gen_tables.py writes tables/numbers.tex)
+\IfFileExists{tables/numbers.tex}{\input{tables/numbers.tex}}{}

@@ -1,0 +1,123 @@
+\section{Background}\label{sec:background}
+
+\subsection{Reed--Solomon erasure codes as matrix arithmetic}
+A systematic Reed--Solomon code over \GF{w} treats every $w$-bit word position of the $k$ data chunks as a vector
+$\mathbf d\in\mathrm{GF}(2^w)^k$ and stores, next to it, the $m$ coding words
+\[
+  \mathbf p = A\,\mathbf d,\qquad A\in\mathrm{GF}(2^w)^{m\times k},\qquad
+  p_j=\bigoplus_{i=0}^{k-1} a_{ji}\cdot d_i ,
+\]
+where $\oplus$ is addition in \GF{w} (bitwise XOR) and $\cdot$ the field multiplication. The code is maximum-distance
+separable when every $k\times k$ submatrix of the generator $G=\left[\begin{smallmatrix}I_k\\A\end{smallmatrix}\right]$
+is invertible: any $k$ surviving chunks then recover the data by inverting the corresponding $k\times k$ submatrix $B$
+of $G$ and computing $\mathbf d=B^{-1}\mathbf s$ from the survivors $\mathbf s$. Because the same matrix applies to
+every word position, a chunk-level implementation performs \emph{region} operations: ``multiply chunk $D_i$ by the
+constant $a_{ji}$ and XOR it into chunk $P_j$''. An encode costs $m\cdot k$ such region operations per stripe; a decode
+of $e$ lost data chunks costs about $e\cdot k$ plus a small matrix inversion.
+
+jerasure builds $A$ from a Vandermonde matrix (\code{reed\_sol\_vandermonde\_coding\_matrix}) and normalises it so
+that the first coding row and the first column consist of ones; the first coding chunk is therefore the plain XOR
+(RAID-5) parity. \code{jerasure\_matrix\_dotprod} exploits this: for each coding row it copies the first source whose
+coefficient is 1 (\code{memcpy}), XORs every further source with coefficient 1 (\code{galois\_region\_xor}
+$\to$ \code{gf\_multby\_one}), and multiply-accumulates the rest (\code{galois\_w08\_region\_multiply} with
+\code{xor}$=1$ $\to$ \code{multiply\_region.w32}). \figref{fig:stripe} shows the resulting call pattern; it is the
+basis of the encode model of \secref{sec:encodemodel}.
+
+\begin{figure}[t]\centering
+\diagram{rs_stripe}
+\caption{One stripe of a $(4{+}2)$ Reed--Solomon code as jerasure computes it. The all-ones first coding row makes
+$P_0$ a pure XOR parity; the all-ones first column turns the first term of every row into a \code{memcpy}. Only the
+multiply-XOR and XOR terms reach gf-complete; \code{memcpy} is glibc's.}
+\label{fig:stripe}
+\end{figure}
+
+\subsection{Arithmetic in \GF{w}}
+The elements of \GF{w} are polynomials of degree $<w$ over \GF{1}, stored as $w$-bit words; addition is XOR and
+multiplication is polynomial multiplication modulo a primitive polynomial $p(x)$ of degree $w$. gf-complete's default
+for $w{=}8$ is $p(x)=x^8+x^4+x^3+x^2+1$ (\code{0x11D}), the same field as Intel ISA-L, and for $w{=}16$ it is
+\code{0x1100B}, the same field as liberasurecode's built-in Reed--Solomon backend. These two coincidences make ISA-L and
+liberasurecode exact oracles for the $w{=}8$ and $w{=}16$ paths (\secref{sec:verification}). Multiplication by a
+\emph{fixed} constant $a$ is linear over \GF{1}:
+\[
+  a\cdot(x\oplus y) = (a\cdot x)\oplus(a\cdot y),
+\]
+which is what makes table-driven region multiplication possible. Scalar gf-complete multiplies a region by $a$ with a
+full $256$-entry product table for $w{=}8$ (one load, one table load and one store per byte), a ``split $8{,}16$''
+lazy table for $w{=}16$, and a ``split $8{,}32$'' lazy table for $w{=}32$.
+
+\subsection{The split-table technique}\label{sec:split}
+Plank, Greenan and Miller~\cite{plank13} observed that linearity lets a product be assembled from 4-bit pieces. Write a
+byte as $x=(x_h\ll 4)\oplus x_l$ with nibbles $x_h, x_l < 16$. Then
+\[
+  a\cdot x = a\cdot(x_h\ll 4)\;\oplus\; a\cdot x_l = T_h[x_h]\;\oplus\;T_l[x_l],\qquad
+  T_l[j]=a\cdot j,\quad T_h[j]=a\cdot(j\ll 4),\quad j<16 .
+\]
+Two 16-entry byte tables per constant replace the 256-entry table, and a 16-byte table fits in one 128-bit register,
+so a single byte-shuffle instruction (SSSE3 \code{pshufb}, NEON \code{tbl}, RVV \code{vrgather.vv}) performs one table
+lookup for every byte of a register. For a $w$-bit word with $w/4$ nibbles, the product is the XOR of $w/4$ table
+lookups whose entries are $w$ bits wide; storing each entry as $w/8$ byte tables gives $(w/4)\cdot(w/8)$ byte tables
+and as many shuffles per word vector (\tabref{tab:splitcost}). The number of shuffles per \emph{byte} therefore grows
+linearly with $w$, which is why $w{=}16$ and $w{=}32$ cost more per byte than $w{=}8$ in every implementation
+(\secref{sec:regionresults}).
+
+\begin{table}[h]\centering\small
+\caption{Cost structure of the split-table method by field width (per register-sized vector of input).}\label{tab:splitcost}
+\begin{tabular}{@{}r l r r r r l@{}}\toprule
+$w$ & gf-complete method & nibbles & output bytes & byte tables & shuffles per byte & built\\\midrule
+4 & single table (two elements per byte) & 2 & 1 & 2 & 2 & at field init\\
+8 & split $8{,}4$ & 2 & 1 & 2 & 2 & at field init (hybrid default)\\
+16 & split $4{,}16$ lazy & 4 & 2 & 8 & 4 & per call (64 products)\\
+32 & split $4{,}32$ lazy & 8 & 4 & 32 & 8 & per call (256 products)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RAID-6 and multiplication by two}
+Ceph's \code{reed\_sol\_r6\_op} technique ($m{=}2$) computes $P=\bigoplus_i d_i$ and $Q=\bigoplus_i 2^i d_i$. jerasure's
+\code{reed\_sol\_r6\_encode} evaluates $Q$ by Horner's rule, repeatedly multiplying an accumulator region by 2
+through a field created with \code{GF\_MULT\_BYTWO\_b} (\code{reed\_sol\_galois\_w08\_region\_multby\_2}). Doubling in
+\GF{8} is a shift with a conditional reduction, $2x = (x\ll 1)\oplus(\code{0x1D}\ \text{if the top bit of } x \text{ is
+set})$, so a general product is a shift-and-add over the bits of the multiplier. gf-complete has an SSE2 kernel for this
+field but no NEON kernel --- a detail that matters in \secref{sec:journey}.
+
+\subsection{Bit-matrix codes and region XOR}
+Cauchy Reed--Solomon codes replace every element of $A$ by its $w\times w$ bit-matrix over \GF{1}. Each chunk is cut
+into $w$ packets (Ceph's default packet size is 2048 bytes), and every coding packet becomes an XOR of data packets. jerasure
+precomputes a schedule of packet operations (\code{jerasure\_smart\_bitmatrix\_to\_schedule}) and executes it with
+\code{galois\_region\_xor}; Liberation, Blaum--Roth and Liber8tion codes are bit-matrix codes with a special
+structure. Encoding is therefore pure region XOR plus jerasure's per-packet bookkeeping. Decoding with
+\code{jerasure\_schedule\_decode\_lazy} additionally rebuilds the decoding bit-matrix and its schedule on every call,
+a scalar cost that does not depend on the region kernels (\secref{sec:chunk}).
+
+\subsection{RISC-V Vector 1.0 in brief}\label{sec:rvv}
+RVV is a vector-length-agnostic (VLA) ISA extension. Each of the 32 architectural vector registers has \vlen{} bits, a
+property of the core: 128 on the XuanTie C920v2 (Sophgo SG2044) and C908 (Canaan K230), 256 on the SpacemiT X60 (K1).
+Software selects the element width SEW and a register-group multiplier \lmul{}~$\in\{1,2,4,8\}$, and asks the hardware
+for an active vector length with \code{vsetvl}: $\vl=\min(\text{remaining},\ \text{VLMAX})$ with
+$\text{VLMAX}=\vlen{}/\text{SEW}\cdot\lmul{}$ (\figref{fig:rvvmodel}). A loop written this way processes the tail
+with a short \vl{} and never mentions \vlen{}; the same binary uses all lanes of any core. Three instructions carry the
+whole backend: \code{vrgather.vv vd, vs2, vs1}, which sets $vd[i]=vs2[vs1[i]]$ (a table lookup per lane, the
+counterpart of \code{pshufb}); the segment loads and stores \code{vlseg$n$e8}/\code{vsseg$n$e8}, which de-interleave
+$n$-byte records into $n$ registers (the counterpart of NEON's \code{vld2q}/\code{vld4q}); and \code{vsetvl} for strip
+mining. Under \lmul{}~$>1$ a gather indexes the whole register group, so a 16-entry table loaded once serves a group of
+any size.
+
+\begin{figure}[t]\centering
+\diagram{rvv_model}
+\caption{The RVV programming model used throughout the backend: (a) elements per register depend on SEW, (b) \lmul{}
+groups registers so that one instruction operates on \lmul{} registers' worth of elements, (c) strip-mining with
+\code{vsetvl} makes loops independent of \vlen{}, (d) \code{vrgather.vv} performs a 16-entry table lookup in every
+lane.}
+\label{fig:rvvmodel}
+\end{figure}
+
+\subsection{What the hardware rewards}\label{sec:hwrewards}
+Three properties of real RVV implementations shape the design; they are taken from public microarchitecture
+documentation and benchmark collections (e.g.\ camel-cdr's \code{rvv-bench}) and are to be confirmed on boards
+(\secref{sec:hw}). First, \code{vrgather.vv} is the one instruction whose cost commonly grows faster than linearly with
+\lmul{}: any destination element may come from any source register of the group, and several implementations take time
+quadratic in \lmul{} for it\Lk. \lmul{}~1 gathers are cheap; this is also the choice of ISA-L's RVV erasure code.
+Second, independent operations hide latency on in-order dual-issue cores such as the X60, so two independent register
+groups per loop iteration are preferable to one longer dependency chain\Lk. Third, byte-granular (\code{e8}) unit-stride
+and segment accesses need no alignment, so the kernels need no scalar head and tail loops\V. The backend therefore uses
+\lmul{}~1 with two register groups per iteration by default and offers \lmul{}~2 and~4 as build options
+(\secref{sec:lmul}). Marks: \V\ verified in this work; \Lk\ likely, from public sources, not measured here.
