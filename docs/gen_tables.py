@@ -251,8 +251,12 @@ def t9():
                      f"{sum(float(r['elements_compared']) for r in c6):.2e} elements", f"{sum(int(r['mismatches']) for r in c6)} mismatches"])
     c7 = load("c7_suite.csv")
     if c7:
-        rows.append(["C7 liberasurecode (OpenStack Swift) end to end", f"{len(c7)} suite rows", "see c7 section",
-                     "see results/c7_summary.txt"])
+        runs = {(r["build"], r["cpu"], r["rvv"]) for r in c7}
+        jcases = sum(int(r["pass"]) for r in c7 if r["program"] == "liberasurecode_test" and r["backend"].startswith("jerasure"))
+        ci = load("c7_interop.csv")
+        rows.append(["C7 liberasurecode / OpenStack Swift end to end (upstream test suite + Swift-shaped policies)",
+                     f"{len(runs)} build×CPU×dispatch runs; {jcases} jerasure-backend suite cases; {len(ci)} interop rows",
+                     "fragments, objects", f"{sum(r['status'] != 'PASS' for r in c7)} failing suite rows"])
     c8 = load("c8_robustness.csv")
     if c8:
         rows.append(["C8 robustness (UBSan trap, no-V fallback, no V outside src/rvv)", f"{len(c8)} checks", "–",
