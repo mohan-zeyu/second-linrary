@@ -142,7 +142,7 @@ int main (int argc, char **argv) {
 	assert(curdir == getcwd(curdir, 1000));
 	
 	/* Begin recreation of file names */
-	cs1 = (char*)malloc(sizeof(char)*strlen(argv[1]));
+	cs1 = (char*)malloc(sizeof(char)*(strlen(argv[1])+1));
 	cs2 = strrchr(argv[1], '/');
 	if (cs2 != NULL) {
 		cs2++;
