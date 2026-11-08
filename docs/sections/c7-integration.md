@@ -49,6 +49,14 @@ upstream gf-complete + jerasure: the "before" library a riscv64 distro ships tod
 of the init functions that the NEON build also exports.
 
 <!-- BEGIN c7:abi -->
+| library | SONAME | exported symbols (RVV / upstream) | removed | added | status |
+|---|---|---|---|---|---|
+| libgf_complete.so.1 | libgf_complete.so.1 | 94 / 87 | 0 | 7 (gf_cpu_supports_riscv_rvv gf_rvv_region_xor gf_rvv_vlenb gf_w16_rvv_split_init gf_w32_rvv_split_init gf_w4_rvv_single_table_init gf_w8_rvv_split_init) | PASS |
+| libJerasure.so.2 | libJerasure.so.2 | 67 / 67 | 0 | 0 | PASS |
+| liberasurecode.so.1 | liberasurecode.so.1 | 39 / 39 | 0 | 0 | PASS |
+| libXorcode.so.1 | libXorcode.so.1 | 5 / 5 | 0 | 0 | PASS |
+| liberasurecode_rs_vand.so.1 | liberasurecode_rs_vand.so.1 | 13 / 13 | 0 | 0 | PASS |
+| libnullcode.so.1 | libnullcode.so.1 | 5 / 5 | 0 | 0 | PASS |
 <!-- END c7:abi -->
 
 ### Runtime switch and fallback
