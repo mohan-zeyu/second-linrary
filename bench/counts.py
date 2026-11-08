@@ -79,7 +79,18 @@ def reps_for(nbytes, target=8 << 20, lo=3, hi=4097):
 
 
 def run_jobs(jobs, out_csv, header):
-    rows = []
+    """ONLY=<substring>: re-measure only jobs whose key contains it, keep the other rows of the existing CSV."""
+    only = os.environ.get("ONLY")
+    keep = []
+    if only:
+        jobs = [j for j in jobs if any(only == str(x) for x in j[1])]
+        path = os.path.join(REPO, "results", out_csv)
+        if os.path.exists(path):
+            old = list(csv.reader(open(path)))[1:]
+            keep = [r for r in old if only not in r]
+        if not jobs:
+            return
+    rows = list(keep)
     with cf.ThreadPoolExecutor(JOBS) as ex:
         futs = {ex.submit(j[0]): j[1] for j in jobs}
         for i, f in enumerate(cf.as_completed(futs), 1):

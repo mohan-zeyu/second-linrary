@@ -41,7 +41,11 @@ int main(int argc, char **argv)
   gf_t gf;
   int is_xor = !strcmp(method, "XOR");
 
-  if (!is_xor) {
+  if (is_xor) {
+    /* gf_multby_one() dispatches on the CPU flags that gf_cpu_identify() sets during field creation;
+       jerasure's galois_region_xor() always has a field (galois_init) before it XORs, so do the same. */
+    if (!gf_init_easy(&gf, 8)) { fprintf(stderr, "gf init failed\n"); return 3; }
+  } else {
     int ok;
     int a2 = 4, a1 = w;
     if (!strcmp(method, "DEFAULT")) ok = gf_init_easy(&gf, w);

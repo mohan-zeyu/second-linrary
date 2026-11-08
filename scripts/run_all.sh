@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Rebuild everything and regenerate every result file from scratch (about 2 hours on 4 cores).
+#   scripts/run_all.sh            all steps
+#   scripts/run_all.sh <step>...  any of: build correctness oracles ceph autotools c7 counts native tables
+# Prerequisites: scripts/fetch_upstream.sh (pinned upstream sources), toolchains/QEMU as in scripts/env.sh.
+set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+cd "$REPO"
+steps=${*:-build correctness oracles ceph autotools c7 counts native tables}
+log() { echo "[$(date +%H:%M:%S)] $*"; }
+for s in $steps; do
+  log "== $s"
+  case $s in
+    build)       scripts/build.sh all rv-rvv-gcc-dbg rv-scalar-gcc-dbg rv-rvv-gcc-ubsan && plugins/build.sh ;;
+    correctness) JOBS=${JOBS:-3} tests/run_correctness.sh c1 c2 c3 c4 c8 ;;
+    oracles)     tests/run_oracles.sh ;;
+    ceph)        ceph/run_emulation.sh | tail -1 ;;
+    autotools)   scripts/check_autotools.sh ;;
+    c7)          if [ -x tests/run_c7_liberasurecode.sh ]; then tests/run_c7_liberasurecode.sh; else log "c7 driver not present, skipped"; fi ;;
+    counts)      JOBS=${JOBS:-3} python3 bench/counts.py all ;;
+    native)      bench/run_native_x86.sh ;;
+    tables)      python3 docs/gen_tables.py ;;
+    *) echo "unknown step $s" >&2; exit 2 ;;
+  esac || log "step $s FAILED"
+done
+log "done"

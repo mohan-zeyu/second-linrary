@@ -1,0 +1,33 @@
+From d0f7816aaf91945cabc4e0b36c5ce7cbb93acde8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 8 Nov 2026 14:33:04 +0000
+Subject: [PATCH] jerasure Examples/decoder: fix off-by-one heap overflow of
+ the file-name buffer
+
+cs1 was allocated with strlen(argv[1]) bytes and then filled by strcpy(), one
+byte short for the terminating NUL. glibc's _FORTIFY_SOURCE=3 (the default of
+Ubuntu's GCC) aborts the decoder with 'buffer overflow detected'. Example
+program only; the jerasure library is unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc64LVjVk8SvJ9bVyMT
+---
+ Examples/decoder.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Examples/decoder.c b/Examples/decoder.c
+index 229dccc..90d2467 100644
+--- a/Examples/decoder.c
++++ b/Examples/decoder.c
+@@ -142,7 +142,7 @@ int main (int argc, char **argv) {
+ 	assert(curdir == getcwd(curdir, 1000));
+ 	
+ 	/* Begin recreation of file names */
+-	cs1 = (char*)malloc(sizeof(char)*strlen(argv[1]));
++	cs1 = (char*)malloc(sizeof(char)*(strlen(argv[1])+1));
+ 	cs2 = strrchr(argv[1], '/');
+ 	if (cs2 != NULL) {
+ 		cs2++;
+-- 
+2.43.0
+

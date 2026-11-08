@@ -1,0 +1,45 @@
+From 3a28dfdddb7caab296663350eaf45727bd080010 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 8 Nov 2026 14:18:59 +0000
+Subject: [PATCH 1/4] gf-complete: fix out-of-bounds access for regions shorter
+ than their alignment gap
+
+gf_set_region_data() computed s_start = src + (align - src % align) even when
+that lies beyond src + bytes. Every caller then runs its head loop up to
+s_start: the split/table kernels (via gf_do_initial_region_alignment) write
+past the end of dest, gf_unaligned_xor XORs past the end, and gf_multby_one's
+8-byte path additionally spins in its tail loop until it faults. Example:
+gf_multby_one(src, dest, 1, 1) with dest % 8 == 1 segfaults.
+
+Clamp the head to the region length. Pre-existing upstream bug on all
+architectures (reproduced with the pristine sources); jerasure is not
+affected because galois_region_xor() byte-loops regions < 16 bytes, but direct
+gf-complete users are. Found by the guard-byte checks in
+tests/gf_region_check.c.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc64LVjVk8SvJ9bVyMT
+---
+ src/gf.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/gf.c b/src/gf.c
+index 84d6996..24bef3d 100644
+--- a/src/gf.c
++++ b/src/gf.c
+@@ -859,6 +859,12 @@ void gf_set_region_data(gf_region_data *rd,
+ 
+   uls %= a;
+   if (uls != 0) uls = (a-uls);
++  /* A region shorter than its alignment gap is all "initial alignment".  Without
++     this clamp s_start lies beyond src+bytes and the head/tail loops of every
++     caller (gf_multby_one, gf_unaligned_xor, the SSE/NEON/scalar split kernels)
++     read and write past the end of the region (out-of-bounds store, or an
++     endless tail loop in gf_multby_one). */
++  if (uls > (unsigned long) bytes) uls = bytes;
+   rd->s_start = (uint8_t *)rd->src + uls;
+   rd->d_start = (uint8_t *)rd->dest + uls;
+   bytes -= uls;
+-- 
+2.43.0
+

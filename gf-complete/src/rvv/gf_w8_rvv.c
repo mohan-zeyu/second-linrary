@@ -93,3 +93,66 @@ void gf_w8_rvv_split_init(gf_t *gf)
 {
   SET_FUNCTION(gf,multiply_region,w32,gf_w8_split_multiply_region_rvv)
 }
+
+/* ------------------------------------------------------------------------
+ * BYTWO_b region multiply (shift-and-add on the source): the RVV twin of
+ * gf_w8_bytwo_b_sse_multiply_region().  jerasure's RAID-6 encoder
+ * (reed_sol_r6_encode -> reed_sol_galois_w08_region_multby_2) multiplies by 2
+ * through a GF_MULT_BYTWO_b field, so this is the hot loop of Ceph's
+ * reed_sol_r6_op technique.
+ *   prod = XOR over the set bits b of val of (x * 2^b),
+ *   x*2 = (x << 1) ^ (poly & (x >>arith 7))     (no masks, no branches)
+ */
+GF_RVV_INLINE gf_rvv_u8n_t
+w8_times2(gf_rvv_u8n_t a, uint8_t pp, size_t vl)
+{
+  gf_rvv_u8n_t hi = GF_RVV_CAT(GF_RVV_CAT(__riscv_vreinterpret_v_i8m, GF_RVV_LMUL), GF_RVV_CAT(_u8m, GF_RVV_LMUL))(
+      GF_RVV_CAT(__riscv_vsra_vx_i8m, GF_RVV_LMUL)(
+        GF_RVV_CAT(GF_RVV_CAT(__riscv_vreinterpret_v_u8m, GF_RVV_LMUL), GF_RVV_CAT(_i8m, GF_RVV_LMUL))(a), 7, vl));
+  return gf_rvv_xor_n(gf_rvv_sll_n(a, 1, vl), gf_rvv_and_n(hi, pp, vl), vl);
+}
+
+GF_RVV_INLINE void
+w8_bytwo_b_region(const uint8_t *s, uint8_t *d, size_t n, uint32_t val, uint8_t pp, const int xor)
+{
+  while (n > 0) {
+    size_t vl = gf_rvv_setvl_n(n);
+    gf_rvv_u8n_t a = gf_rvv_le_n(s, vl);
+    gf_rvv_u8n_t prod;
+    uint32_t v = val;
+    /* val >= 2 here, so at least one doubling happens; skip the low zero bits first */
+    while (!(v & 1)) { a = w8_times2(a, pp, vl); v >>= 1; }
+    prod = xor ? gf_rvv_xor_n(a, gf_rvv_le_n(d, vl), vl) : a;
+    for (v >>= 1; v; v >>= 1) {
+      a = w8_times2(a, pp, vl);
+      if (v & 1) prod = gf_rvv_xor_n(prod, a, vl);
+    }
+    gf_rvv_se_n(d, prod, vl);
+    s += vl;
+    d += vl;
+    n -= vl;
+  }
+}
+
+static
+void
+gf_w8_bytwo_b_multiply_region_rvv(gf_t *gf, void *src, void *dest, gf_val_32_t val, int bytes, int xor)
+{
+  gf_region_data rd;
+  uint8_t pp;
+
+  if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
+  if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
+
+  pp = (uint8_t) (((gf_internal_t *) gf->scratch)->prim_poly & 0xff);
+  gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 1);
+  if (xor)
+    w8_bytwo_b_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start, bytes, val, pp, 1);
+  else
+    w8_bytwo_b_region((const uint8_t *) rd.s_start, (uint8_t *) rd.d_start, bytes, val, pp, 0);
+}
+
+void gf_w8_rvv_bytwo_b_init(gf_t *gf)
+{
+  SET_FUNCTION(gf,multiply_region,w32,gf_w8_bytwo_b_multiply_region_rvv)
+}

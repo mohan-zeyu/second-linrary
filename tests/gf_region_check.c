@@ -113,7 +113,8 @@ int main(int argc, char **argv)
                      {"TABLE-NOSIMD", GF_MULT_TABLE, GF_REGION_NOSIMD, 0, 0} };
   method_t m8[]  = { {"DEFAULT", GF_MULT_DEFAULT, 0, 0, 0}, {"SPLIT-8-4", GF_MULT_SPLIT_TABLE, 0, 8, 4},
                      {"SPLIT-8-4-NOSIMD", GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, 8, 4},
-                     {"TABLE", GF_MULT_TABLE, 0, 0, 0}, {"LOG", GF_MULT_LOG_TABLE, 0, 0, 0} };
+                     {"TABLE", GF_MULT_TABLE, 0, 0, 0}, {"LOG", GF_MULT_LOG_TABLE, 0, 0, 0},
+                     {"BYTWO_b", GF_MULT_BYTWO_b, 0, 0, 0}, {"BYTWO_b-NOSIMD", GF_MULT_BYTWO_b, GF_REGION_NOSIMD, 0, 0} };
   method_t m16[] = { {"DEFAULT", GF_MULT_DEFAULT, 0, 0, 0}, {"SPLIT-16-4", GF_MULT_SPLIT_TABLE, 0, 16, 4},
                      {"SPLIT-16-4-NOSIMD", GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, 16, 4},
                      {"SPLIT-16-8", GF_MULT_SPLIT_TABLE, 0, 16, 8} };
@@ -176,7 +177,7 @@ int main(int argc, char **argv)
           int doff_list[2] = { off, (off + 5 * wb) & 15 };
           int ndoff = 1;
 #if !defined(INTEL_SSSE3) && !defined(ARM_NEON)
-          if (w == 8 && ms[mi].mult != GF_MULT_LOG_TABLE) ndoff = 2;
+          if (w == 8 && ms[mi].mult != GF_MULT_LOG_TABLE && ms[mi].mult != GF_MULT_BYTWO_b) ndoff = 2;
 #endif
           for (int di = 0; di < ndoff; di++) {
             int doff = doff_list[di];

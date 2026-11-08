@@ -25,6 +25,16 @@ AC_DEFUN([AX_EXT],
       fi
       ;;
 
+    riscv64*)
+      dnl RISC-V Vector: only src/rvv/*.c are compiled with RVV_FLAGS (the V -march); every other file
+      dnl keeps the baseline -march so the library stays loadable on cores without V.  SIMD_FLAGS only
+      dnl carries the define that enables the run-time dispatch hooks.
+      AC_CACHE_CHECK([whether RVV is enabled], [ax_cv_have_rvv_ext], [ax_cv_have_rvv_ext=yes])
+      if test "$ax_cv_have_rvv_ext" = yes; then
+        AX_CHECK_COMPILE_FLAG(-march=rv64gcv, [RVV_FLAGS="-march=rv64gcv"], [ax_cv_have_rvv_ext=no])
+      fi
+      ;;
+
     powerpc*)
       AC_CACHE_CHECK([whether altivec is enabled], [ax_cv_have_altivec_ext], [ax_cv_have_altivec_ext=yes])
       if test "$ax_cv_have_altivec_ext" = yes; then
@@ -72,4 +82,5 @@ AC_DEFUN([AX_EXT],
   esac
 
   AC_SUBST(SIMD_FLAGS)
+  AC_SUBST(RVV_FLAGS)
 ])
