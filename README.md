@@ -43,6 +43,23 @@ gives the procedure for silicon.
   architectures) and an off-by-one in jerasure's example decoder. A Ceph build issue was found and fixed by the
   Ceph patch: on riscv64 the V `-march` is applied to all of gf-complete, so the plugin faults on cores without V.
 
+## Execution against PLAN.md
+
+| Plan item | Status |
+|---|---|
+| S0–S2, A1–A2: detection, w=8 / XOR / w=4 / w=16 / w=32 kernels, all NEON selection sites mirrored | done; plus a w=8 BYTWO_b kernel the plan did not list (jerasure's RAID-6 multiply-by-2 has an SSE2 kernel but no NEON one) |
+| optional w=64 | not done: Ceph allows w ∈ {8,16,32}, and Swift uses 8/16/32 |
+| C1–C8 correctness matrix | done (C7 run by a helper session; `docs/sections/c7-*.md`) |
+| P1–P7 performance (counts, VLEN/LMUL sweeps, cross-ISA, rvvclass, native x86) | done; hardware numbers are a procedure, as planned |
+| Ceph patch + CMake emulation, liberasurecode/Swift | done; the emulation runs Ceph's own CMake code and exposed the riscv64 SIMDExt `-march` problem |
+| autotools integration | written and **executed** (the planning session expected it to be blocked), which found and fixed a `CFLAGS` ordering problem |
+
+Deviations from the plan's environment: the downloaded clang 23 and bootlin GCC 15.3 toolchains could not be
+used in this session (the permission classifier blocks running downloaded binaries), so everything was built
+with Ubuntu's clang 18 and GCC 14. Both support the RVV v0.12 intrinsics, including tuple types. The
+prototype's counts reproduce exactly with them. The scalar baseline is 10–12 instructions per byte with GCC 14,
+against the plan's 8.0 with GCC 15.3. QEMU 11.1.3 was built from source with plugins.
+
 ## Repository layout
 
 ```

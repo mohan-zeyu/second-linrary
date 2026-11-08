@@ -65,7 +65,7 @@ The DEFAULT path is the one Ceph, Swift and jerasure use, because `galois_init_d
 `gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon`, it now also tests `|| gf_cpu_supports_riscv_rvv`;
 wherever it has `#elif defined(ARM_NEON)` it gains `#elif defined(RISCV_RVV)` installing the RVV kernel. The
 same condition must hold in `gf_w*_scratch_size()` and `gf_w*_init()`. Otherwise the hybrid
-`gf_w8_default_data` (8.7 KiB more than the single table) would be written into a scratch buffer sized for the
+`gf_w8_default_data` (8 KiB more than the single table: 139,264 vs 131,072 bytes) would be written into a scratch buffer sized for the
 single table. `GF_REGION_NOSIMD` still selects the scalar kernels, and an explicit `GF_REGION_SIMD` request on
 a CPU without V still fails `gf_init_hard()`, exactly as on x86 without SSSE3.
 
