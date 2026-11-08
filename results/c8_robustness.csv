@@ -1,0 +1,12 @@
+check,build,cpu,result,detail
+ubsan-trap gf_region_check w=4,rv-rvv-gcc-ubsan,vlen=256,pass,rc=0
+RVV binary on CPU without V w=4,rv-rvv-gcc,v=false,pass,rc=0 rvv=0
+ubsan-trap gf_region_check w=8,rv-rvv-gcc-ubsan,vlen=256,pass,rc=0
+RVV binary on CPU without V w=8,rv-rvv-gcc,v=false,pass,rc=0 rvv=0
+ubsan-trap gf_region_check w=16,rv-rvv-gcc-ubsan,vlen=256,pass,rc=0
+RVV binary on CPU without V w=16,rv-rvv-gcc,v=false,pass,rc=0 rvv=0
+ubsan-trap gf_region_check w=32,rv-rvv-gcc-ubsan,vlen=256,pass,rc=0
+RVV binary on CPU without V w=32,rv-rvv-gcc,v=false,pass,rc=0 rvv=0
+ubsan-trap reed_sol_test_gf 7 3 8,rv-rvv-gcc-ubsan,vlen=256,pass,rc=0
+RVV binary on CPU without V: jerasure encode/decode,rv-rvv-gcc,v=false,pass,rc=0 verify=OK
+no V instructions outside src/rvv objects,rv-rvv-gcc,objdump,pass,none (positive control: 430 V instructions in src/rvv objects)

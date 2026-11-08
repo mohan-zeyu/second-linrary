@@ -1,0 +1,51 @@
+config,check,result,detail
+patched,build,pass,3 programs
+patched,RVV objects in jerasure_vendored,info,5
+patched,non-RVV gf-complete objects containing V instructions,info,0
+patched,reed_sol_test_gf 7 3 8 [vlen=128 default],pass,rc=0
+patched,jerasure_bench reed_sol_van 7+3 [vlen=128 default],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched,gf_unit 8 A [vlen=128 default],pass,rc=0
+patched,gf_unit 16 A [vlen=128 default],pass,rc=0
+patched,gf_unit 32 A [vlen=128 default],pass,rc=0
+patched,reed_sol_test_gf 7 3 8 [vlen=128 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,jerasure_bench reed_sol_van 7+3 [vlen=128 GF_COMPLETE_DISABLE_RVV=1],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched,gf_unit 8 A [vlen=128 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,gf_unit 16 A [vlen=128 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,gf_unit 32 A [vlen=128 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,reed_sol_test_gf 7 3 8 [vlen=256 default],pass,rc=0
+patched,jerasure_bench reed_sol_van 7+3 [vlen=256 default],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched,gf_unit 8 A [vlen=256 default],pass,rc=0
+patched,gf_unit 16 A [vlen=256 default],pass,rc=0
+patched,gf_unit 32 A [vlen=256 default],pass,rc=0
+patched,reed_sol_test_gf 7 3 8 [vlen=256 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,jerasure_bench reed_sol_van 7+3 [vlen=256 GF_COMPLETE_DISABLE_RVV=1],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched,gf_unit 8 A [vlen=256 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,gf_unit 16 A [vlen=256 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,gf_unit 32 A [vlen=256 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,reed_sol_test_gf 7 3 8 [vlen=512 default],pass,rc=0
+patched,jerasure_bench reed_sol_van 7+3 [vlen=512 default],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched,gf_unit 8 A [vlen=512 default],pass,rc=0
+patched,gf_unit 16 A [vlen=512 default],pass,rc=0
+patched,gf_unit 32 A [vlen=512 default],pass,rc=0
+patched,reed_sol_test_gf 7 3 8 [vlen=512 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,jerasure_bench reed_sol_van 7+3 [vlen=512 GF_COMPLETE_DISABLE_RVV=1],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched,gf_unit 8 A [vlen=512 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,gf_unit 16 A [vlen=512 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,gf_unit 32 A [vlen=512 GF_COMPLETE_DISABLE_RVV=1],pass,rc=0
+patched,reed_sol_test_gf 7 3 8 [v=false default],pass,rc=0
+patched,jerasure_bench reed_sol_van 7+3 [v=false default],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched,gf_unit 8 A [v=false default],pass,rc=0
+patched,gf_unit 16 A [v=false default],pass,rc=0
+patched,gf_unit 32 A [v=false default],pass,rc=0
+patched,gf_region_check 8 quick [vlen=256],pass,rvv=1 total mismatches=0
+unpatched,build,pass,3 programs
+unpatched,RVV objects in jerasure_vendored,info,0
+unpatched,non-RVV gf-complete objects containing V instructions,info,9:;gf_w4.c.o;gf_w64.c.o;gf.c.o;gf_w128.c.o;gf_wgen.c.o;gf_w32.c.o;gf_w16.c.o;gf_general.c.o;gf_w8.c.o
+unpatched,reed_sol_test_gf 7 3 8 (V cpu),pass,Encoding and decoding were both successful
+unpatched,gf_unit 8 A on CPU without V (current Ceph main),SIGILL-preexisting,rc=132: auto-vectorized scalar code
+patched-debug,build,pass,3 programs
+patched-debug,RVV objects in jerasure_vendored,info,5
+patched-debug,non-RVV gf-complete objects containing V instructions,info,0
+patched-debug,detected SIMD (v=true,vlen=256),info,#gf_cpu_supports_riscv_rvv (VLEN=256)
+patched-debug,detected SIMD (v=true,vlen=128),info,#gf_cpu_supports_riscv_rvv (VLEN=128)
+patched-debug,detected SIMD (v=false),info,none

@@ -1,0 +1,81 @@
+build,vlen,technique,k,m,w,packetsize,erased,restored_sha256_matches
+rv-scalar-gcc,-,reed_sol_van,7,3,8,0,k1 k2 k3,yes
+rv-scalar-gcc,-,reed_sol_van,7,3,8,0,k1 m1,yes
+rv-scalar-gcc,-,reed_sol_van,4,2,16,0,k1 k2,yes
+rv-scalar-gcc,-,reed_sol_van,4,2,16,0,k1 m1,yes
+rv-scalar-gcc,-,reed_sol_van,6,3,32,0,k1 k2 k3,yes
+rv-scalar-gcc,-,reed_sol_van,6,3,32,0,k1 m1,yes
+rv-scalar-gcc,-,reed_sol_r6_op,6,2,8,0,k1 k2,yes
+rv-scalar-gcc,-,reed_sol_r6_op,6,2,8,0,k1 m1,yes
+rv-scalar-gcc,-,cauchy_orig,7,3,8,2048,k1 k2 k3,yes
+rv-scalar-gcc,-,cauchy_orig,7,3,8,2048,k1 m1,yes
+rv-scalar-gcc,-,cauchy_good,7,3,8,2048,k1 k2 k3,yes
+rv-scalar-gcc,-,cauchy_good,7,3,8,2048,k1 m1,yes
+rv-scalar-gcc,-,cauchy_good,4,2,8,8,k1 k2,yes
+rv-scalar-gcc,-,cauchy_good,4,2,8,8,k1 m1,yes
+rv-scalar-gcc,-,liberation,7,2,7,2048,k1 k2,yes
+rv-scalar-gcc,-,liberation,7,2,7,2048,k1 m1,yes
+rv-scalar-gcc,-,blaum_roth,6,2,6,2048,k1 k2,yes
+rv-scalar-gcc,-,blaum_roth,6,2,6,2048,k1 m1,yes
+rv-scalar-gcc,-,liber8tion,6,2,8,2048,k1 k2,yes
+rv-scalar-gcc,-,liber8tion,6,2,8,2048,k1 m1,yes
+rv-rvv-gcc,128,reed_sol_van,7,3,8,0,k1 k2 k3,yes
+rv-rvv-gcc,128,reed_sol_van,7,3,8,0,k1 m1,yes
+rv-rvv-gcc,128,reed_sol_van,4,2,16,0,k1 k2,yes
+rv-rvv-gcc,128,reed_sol_van,4,2,16,0,k1 m1,yes
+rv-rvv-gcc,128,reed_sol_van,6,3,32,0,k1 k2 k3,yes
+rv-rvv-gcc,128,reed_sol_van,6,3,32,0,k1 m1,yes
+rv-rvv-gcc,128,reed_sol_r6_op,6,2,8,0,k1 k2,yes
+rv-rvv-gcc,128,reed_sol_r6_op,6,2,8,0,k1 m1,yes
+rv-rvv-gcc,128,cauchy_orig,7,3,8,2048,k1 k2 k3,yes
+rv-rvv-gcc,128,cauchy_orig,7,3,8,2048,k1 m1,yes
+rv-rvv-gcc,128,cauchy_good,7,3,8,2048,k1 k2 k3,yes
+rv-rvv-gcc,128,cauchy_good,7,3,8,2048,k1 m1,yes
+rv-rvv-gcc,128,cauchy_good,4,2,8,8,k1 k2,yes
+rv-rvv-gcc,128,cauchy_good,4,2,8,8,k1 m1,yes
+rv-rvv-gcc,128,liberation,7,2,7,2048,k1 k2,yes
+rv-rvv-gcc,128,liberation,7,2,7,2048,k1 m1,yes
+rv-rvv-gcc,128,blaum_roth,6,2,6,2048,k1 k2,yes
+rv-rvv-gcc,128,blaum_roth,6,2,6,2048,k1 m1,yes
+rv-rvv-gcc,128,liber8tion,6,2,8,2048,k1 k2,yes
+rv-rvv-gcc,128,liber8tion,6,2,8,2048,k1 m1,yes
+rv-rvv-gcc,256,reed_sol_van,7,3,8,0,k1 k2 k3,yes
+rv-rvv-gcc,256,reed_sol_van,7,3,8,0,k1 m1,yes
+rv-rvv-gcc,256,reed_sol_van,4,2,16,0,k1 k2,yes
+rv-rvv-gcc,256,reed_sol_van,4,2,16,0,k1 m1,yes
+rv-rvv-gcc,256,reed_sol_van,6,3,32,0,k1 k2 k3,yes
+rv-rvv-gcc,256,reed_sol_van,6,3,32,0,k1 m1,yes
+rv-rvv-gcc,256,reed_sol_r6_op,6,2,8,0,k1 k2,yes
+rv-rvv-gcc,256,reed_sol_r6_op,6,2,8,0,k1 m1,yes
+rv-rvv-gcc,256,cauchy_orig,7,3,8,2048,k1 k2 k3,yes
+rv-rvv-gcc,256,cauchy_orig,7,3,8,2048,k1 m1,yes
+rv-rvv-gcc,256,cauchy_good,7,3,8,2048,k1 k2 k3,yes
+rv-rvv-gcc,256,cauchy_good,7,3,8,2048,k1 m1,yes
+rv-rvv-gcc,256,cauchy_good,4,2,8,8,k1 k2,yes
+rv-rvv-gcc,256,cauchy_good,4,2,8,8,k1 m1,yes
+rv-rvv-gcc,256,liberation,7,2,7,2048,k1 k2,yes
+rv-rvv-gcc,256,liberation,7,2,7,2048,k1 m1,yes
+rv-rvv-gcc,256,blaum_roth,6,2,6,2048,k1 k2,yes
+rv-rvv-gcc,256,blaum_roth,6,2,6,2048,k1 m1,yes
+rv-rvv-gcc,256,liber8tion,6,2,8,2048,k1 k2,yes
+rv-rvv-gcc,256,liber8tion,6,2,8,2048,k1 m1,yes
+rv-rvv-clang,512,reed_sol_van,7,3,8,0,k1 k2 k3,yes
+rv-rvv-clang,512,reed_sol_van,7,3,8,0,k1 m1,yes
+rv-rvv-clang,512,reed_sol_van,4,2,16,0,k1 k2,yes
+rv-rvv-clang,512,reed_sol_van,4,2,16,0,k1 m1,yes
+rv-rvv-clang,512,reed_sol_van,6,3,32,0,k1 k2 k3,yes
+rv-rvv-clang,512,reed_sol_van,6,3,32,0,k1 m1,yes
+rv-rvv-clang,512,reed_sol_r6_op,6,2,8,0,k1 k2,yes
+rv-rvv-clang,512,reed_sol_r6_op,6,2,8,0,k1 m1,yes
+rv-rvv-clang,512,cauchy_orig,7,3,8,2048,k1 k2 k3,yes
+rv-rvv-clang,512,cauchy_orig,7,3,8,2048,k1 m1,yes
+rv-rvv-clang,512,cauchy_good,7,3,8,2048,k1 k2 k3,yes
+rv-rvv-clang,512,cauchy_good,7,3,8,2048,k1 m1,yes
+rv-rvv-clang,512,cauchy_good,4,2,8,8,k1 k2,yes
+rv-rvv-clang,512,cauchy_good,4,2,8,8,k1 m1,yes
+rv-rvv-clang,512,liberation,7,2,7,2048,k1 k2,yes
+rv-rvv-clang,512,liberation,7,2,7,2048,k1 m1,yes
+rv-rvv-clang,512,blaum_roth,6,2,6,2048,k1 k2,yes
+rv-rvv-clang,512,blaum_roth,6,2,6,2048,k1 m1,yes
+rv-rvv-clang,512,liber8tion,6,2,8,2048,k1 k2,yes
+rv-rvv-clang,512,liber8tion,6,2,8,2048,k1 m1,yes

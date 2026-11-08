@@ -1,0 +1,193 @@
+example,args,build,vlen,rc,stdout_sha256,identical_to_scalar,success_line
+jerasure_01,3 15 8,rv-scalar-gcc,-,0,d897f04b7790f19f,reference,
+jerasure_01,3 15 8,rv-rvv-gcc,128,0,d897f04b7790f19f,yes,0
+jerasure_01,3 15 8,rv-rvv-gcc,256,0,d897f04b7790f19f,yes,0
+jerasure_01,3 15 8,rv-rvv-gcc,512,0,d897f04b7790f19f,yes,0
+jerasure_01,3 15 8,rv-rvv-clang,256,0,d897f04b7790f19f,yes,0
+jerasure_01,3 15 8,rv-rvv-clang,1024,0,d897f04b7790f19f,yes,0
+jerasure_02,3 15 8,rv-scalar-gcc,-,0,d3e4056e38d1f81b,reference,
+jerasure_02,3 15 8,rv-rvv-gcc,128,0,d3e4056e38d1f81b,yes,0
+jerasure_02,3 15 8,rv-rvv-gcc,256,0,d3e4056e38d1f81b,yes,0
+jerasure_02,3 15 8,rv-rvv-gcc,512,0,d3e4056e38d1f81b,yes,0
+jerasure_02,3 15 8,rv-rvv-clang,256,0,d3e4056e38d1f81b,yes,0
+jerasure_02,3 15 8,rv-rvv-clang,1024,0,d3e4056e38d1f81b,yes,0
+jerasure_03,4 8,rv-scalar-gcc,-,0,01e35f0e0d060b3e,reference,
+jerasure_03,4 8,rv-rvv-gcc,128,0,01e35f0e0d060b3e,yes,0
+jerasure_03,4 8,rv-rvv-gcc,256,0,01e35f0e0d060b3e,yes,0
+jerasure_03,4 8,rv-rvv-gcc,512,0,01e35f0e0d060b3e,yes,0
+jerasure_03,4 8,rv-rvv-clang,256,0,01e35f0e0d060b3e,yes,0
+jerasure_03,4 8,rv-rvv-clang,1024,0,01e35f0e0d060b3e,yes,0
+jerasure_04,4 8,rv-scalar-gcc,-,0,cdb9e531ff450ccb,reference,
+jerasure_04,4 8,rv-rvv-gcc,128,0,cdb9e531ff450ccb,yes,0
+jerasure_04,4 8,rv-rvv-gcc,256,0,cdb9e531ff450ccb,yes,0
+jerasure_04,4 8,rv-rvv-gcc,512,0,cdb9e531ff450ccb,yes,0
+jerasure_04,4 8,rv-rvv-clang,256,0,cdb9e531ff450ccb,yes,0
+jerasure_04,4 8,rv-rvv-clang,1024,0,cdb9e531ff450ccb,yes,0
+jerasure_05,3 2 8 8 1,rv-scalar-gcc,-,0,d38a828bf8ca842a,reference,
+jerasure_05,3 2 8 8 1,rv-rvv-gcc,128,0,d38a828bf8ca842a,yes,0
+jerasure_05,3 2 8 8 1,rv-rvv-gcc,256,0,d38a828bf8ca842a,yes,0
+jerasure_05,3 2 8 8 1,rv-rvv-gcc,512,0,d38a828bf8ca842a,yes,0
+jerasure_05,3 2 8 8 1,rv-rvv-clang,256,0,d38a828bf8ca842a,yes,0
+jerasure_05,3 2 8 8 1,rv-rvv-clang,1024,0,d38a828bf8ca842a,yes,0
+jerasure_05,7 3 16 64 2,rv-scalar-gcc,-,0,f7bf39bfa32744b3,reference,
+jerasure_05,7 3 16 64 2,rv-rvv-gcc,128,0,f7bf39bfa32744b3,yes,0
+jerasure_05,7 3 16 64 2,rv-rvv-gcc,256,0,f7bf39bfa32744b3,yes,0
+jerasure_05,7 3 16 64 2,rv-rvv-gcc,512,0,f7bf39bfa32744b3,yes,0
+jerasure_05,7 3 16 64 2,rv-rvv-clang,256,0,f7bf39bfa32744b3,yes,0
+jerasure_05,7 3 16 64 2,rv-rvv-clang,1024,0,f7bf39bfa32744b3,yes,0
+jerasure_05,4 2 32 64 3,rv-scalar-gcc,-,0,4537836fea189dcc,reference,
+jerasure_05,4 2 32 64 3,rv-rvv-gcc,128,0,4537836fea189dcc,yes,0
+jerasure_05,4 2 32 64 3,rv-rvv-gcc,256,0,4537836fea189dcc,yes,0
+jerasure_05,4 2 32 64 3,rv-rvv-gcc,512,0,4537836fea189dcc,yes,0
+jerasure_05,4 2 32 64 3,rv-rvv-clang,256,0,4537836fea189dcc,yes,0
+jerasure_05,4 2 32 64 3,rv-rvv-clang,1024,0,4537836fea189dcc,yes,0
+jerasure_06,3 2 8 8 1,rv-scalar-gcc,-,0,81863deb638d5229,reference,
+jerasure_06,3 2 8 8 1,rv-rvv-gcc,128,0,81863deb638d5229,yes,0
+jerasure_06,3 2 8 8 1,rv-rvv-gcc,256,0,81863deb638d5229,yes,0
+jerasure_06,3 2 8 8 1,rv-rvv-gcc,512,0,81863deb638d5229,yes,0
+jerasure_06,3 2 8 8 1,rv-rvv-clang,256,0,81863deb638d5229,yes,0
+jerasure_06,3 2 8 8 1,rv-rvv-clang,1024,0,81863deb638d5229,yes,0
+jerasure_06,7 3 8 32 2,rv-scalar-gcc,-,0,f62a504e136579d7,reference,
+jerasure_06,7 3 8 32 2,rv-rvv-gcc,128,0,f62a504e136579d7,yes,0
+jerasure_06,7 3 8 32 2,rv-rvv-gcc,256,0,f62a504e136579d7,yes,0
+jerasure_06,7 3 8 32 2,rv-rvv-gcc,512,0,f62a504e136579d7,yes,0
+jerasure_06,7 3 8 32 2,rv-rvv-clang,256,0,f62a504e136579d7,yes,0
+jerasure_06,7 3 8 32 2,rv-rvv-clang,1024,0,f62a504e136579d7,yes,0
+jerasure_07,7 3 8 1,rv-scalar-gcc,-,0,05921f8f01090650,reference,
+jerasure_07,7 3 8 1,rv-rvv-gcc,128,0,05921f8f01090650,yes,0
+jerasure_07,7 3 8 1,rv-rvv-gcc,256,0,05921f8f01090650,yes,0
+jerasure_07,7 3 8 1,rv-rvv-gcc,512,0,05921f8f01090650,yes,0
+jerasure_07,7 3 8 1,rv-rvv-clang,256,0,05921f8f01090650,yes,0
+jerasure_07,7 3 8 1,rv-rvv-clang,1024,0,05921f8f01090650,yes,0
+jerasure_08,6 8 1,rv-scalar-gcc,-,0,06dde5709186efdf,reference,
+jerasure_08,6 8 1,rv-rvv-gcc,128,0,06dde5709186efdf,yes,0
+jerasure_08,6 8 1,rv-rvv-gcc,256,0,06dde5709186efdf,yes,0
+jerasure_08,6 8 1,rv-rvv-gcc,512,0,06dde5709186efdf,yes,0
+jerasure_08,6 8 1,rv-rvv-clang,256,0,06dde5709186efdf,yes,0
+jerasure_08,6 8 1,rv-rvv-clang,1024,0,06dde5709186efdf,yes,0
+reed_sol_01,7 7 8 1,rv-scalar-gcc,-,0,8e28dbf8206e1685,reference,
+reed_sol_01,7 7 8 1,rv-rvv-gcc,128,0,8e28dbf8206e1685,yes,0
+reed_sol_01,7 7 8 1,rv-rvv-gcc,256,0,8e28dbf8206e1685,yes,0
+reed_sol_01,7 7 8 1,rv-rvv-gcc,512,0,8e28dbf8206e1685,yes,0
+reed_sol_01,7 7 8 1,rv-rvv-clang,256,0,8e28dbf8206e1685,yes,0
+reed_sol_01,7 7 8 1,rv-rvv-clang,1024,0,8e28dbf8206e1685,yes,0
+reed_sol_01,6 4 16 2,rv-scalar-gcc,-,0,ec5fb42bfd8524d6,reference,
+reed_sol_01,6 4 16 2,rv-rvv-gcc,128,0,ec5fb42bfd8524d6,yes,0
+reed_sol_01,6 4 16 2,rv-rvv-gcc,256,0,ec5fb42bfd8524d6,yes,0
+reed_sol_01,6 4 16 2,rv-rvv-gcc,512,0,ec5fb42bfd8524d6,yes,0
+reed_sol_01,6 4 16 2,rv-rvv-clang,256,0,ec5fb42bfd8524d6,yes,0
+reed_sol_01,6 4 16 2,rv-rvv-clang,1024,0,ec5fb42bfd8524d6,yes,0
+reed_sol_01,6 4 32 3,rv-scalar-gcc,-,0,b41dceb4746cc5a3,reference,
+reed_sol_01,6 4 32 3,rv-rvv-gcc,128,0,b41dceb4746cc5a3,yes,0
+reed_sol_01,6 4 32 3,rv-rvv-gcc,256,0,b41dceb4746cc5a3,yes,0
+reed_sol_01,6 4 32 3,rv-rvv-gcc,512,0,b41dceb4746cc5a3,yes,0
+reed_sol_01,6 4 32 3,rv-rvv-clang,256,0,b41dceb4746cc5a3,yes,0
+reed_sol_01,6 4 32 3,rv-rvv-clang,1024,0,b41dceb4746cc5a3,yes,0
+reed_sol_02,6 4 8,rv-scalar-gcc,-,0,9399be493204c2cd,reference,
+reed_sol_02,6 4 8,rv-rvv-gcc,128,0,9399be493204c2cd,yes,0
+reed_sol_02,6 4 8,rv-rvv-gcc,256,0,9399be493204c2cd,yes,0
+reed_sol_02,6 4 8,rv-rvv-gcc,512,0,9399be493204c2cd,yes,0
+reed_sol_02,6 4 8,rv-rvv-clang,256,0,9399be493204c2cd,yes,0
+reed_sol_02,6 4 8,rv-rvv-clang,1024,0,9399be493204c2cd,yes,0
+reed_sol_03,7 8 1,rv-scalar-gcc,-,0,104844f943d9ba14,reference,
+reed_sol_03,7 8 1,rv-rvv-gcc,128,0,104844f943d9ba14,yes,0
+reed_sol_03,7 8 1,rv-rvv-gcc,256,0,104844f943d9ba14,yes,0
+reed_sol_03,7 8 1,rv-rvv-gcc,512,0,104844f943d9ba14,yes,0
+reed_sol_03,7 8 1,rv-rvv-clang,256,0,104844f943d9ba14,yes,0
+reed_sol_03,7 8 1,rv-rvv-clang,1024,0,104844f943d9ba14,yes,0
+reed_sol_03,7 16 2,rv-scalar-gcc,-,0,19f3d96b1cbc3a92,reference,
+reed_sol_03,7 16 2,rv-rvv-gcc,128,0,19f3d96b1cbc3a92,yes,0
+reed_sol_03,7 16 2,rv-rvv-gcc,256,0,19f3d96b1cbc3a92,yes,0
+reed_sol_03,7 16 2,rv-rvv-gcc,512,0,19f3d96b1cbc3a92,yes,0
+reed_sol_03,7 16 2,rv-rvv-clang,256,0,19f3d96b1cbc3a92,yes,0
+reed_sol_03,7 16 2,rv-rvv-clang,1024,0,19f3d96b1cbc3a92,yes,0
+reed_sol_04,8 1,rv-scalar-gcc,-,0,ba5baabbc0f97fb8,reference,
+reed_sol_04,8 1,rv-rvv-gcc,128,0,ba5baabbc0f97fb8,yes,0
+reed_sol_04,8 1,rv-rvv-gcc,256,0,ba5baabbc0f97fb8,yes,0
+reed_sol_04,8 1,rv-rvv-gcc,512,0,ba5baabbc0f97fb8,yes,0
+reed_sol_04,8 1,rv-rvv-clang,256,0,ba5baabbc0f97fb8,yes,0
+reed_sol_04,8 1,rv-rvv-clang,1024,0,ba5baabbc0f97fb8,yes,0
+reed_sol_04,16 2,rv-scalar-gcc,-,0,8d245fa92eb88c67,reference,
+reed_sol_04,16 2,rv-rvv-gcc,128,0,8d245fa92eb88c67,yes,0
+reed_sol_04,16 2,rv-rvv-gcc,256,0,8d245fa92eb88c67,yes,0
+reed_sol_04,16 2,rv-rvv-gcc,512,0,8d245fa92eb88c67,yes,0
+reed_sol_04,16 2,rv-rvv-clang,256,0,8d245fa92eb88c67,yes,0
+reed_sol_04,16 2,rv-rvv-clang,1024,0,8d245fa92eb88c67,yes,0
+reed_sol_04,32 3,rv-scalar-gcc,-,0,ef3ee223aab7520c,reference,
+reed_sol_04,32 3,rv-rvv-gcc,128,0,ef3ee223aab7520c,yes,0
+reed_sol_04,32 3,rv-rvv-gcc,256,0,ef3ee223aab7520c,yes,0
+reed_sol_04,32 3,rv-rvv-gcc,512,0,ef3ee223aab7520c,yes,0
+reed_sol_04,32 3,rv-rvv-clang,256,0,ef3ee223aab7520c,yes,0
+reed_sol_04,32 3,rv-rvv-clang,1024,0,ef3ee223aab7520c,yes,0
+cauchy_01,255 8,rv-scalar-gcc,-,0,ef694a9223749c04,reference,
+cauchy_01,255 8,rv-rvv-gcc,128,0,ef694a9223749c04,yes,0
+cauchy_01,255 8,rv-rvv-gcc,256,0,ef694a9223749c04,yes,0
+cauchy_01,255 8,rv-rvv-gcc,512,0,ef694a9223749c04,yes,0
+cauchy_01,255 8,rv-rvv-clang,256,0,ef694a9223749c04,yes,0
+cauchy_01,255 8,rv-rvv-clang,1024,0,ef694a9223749c04,yes,0
+cauchy_02,7 3 8 1,rv-scalar-gcc,-,0,b92526bbde557988,reference,
+cauchy_02,7 3 8 1,rv-rvv-gcc,128,0,b92526bbde557988,yes,0
+cauchy_02,7 3 8 1,rv-rvv-gcc,256,0,b92526bbde557988,yes,0
+cauchy_02,7 3 8 1,rv-rvv-gcc,512,0,b92526bbde557988,yes,0
+cauchy_02,7 3 8 1,rv-rvv-clang,256,0,b92526bbde557988,yes,0
+cauchy_02,7 3 8 1,rv-rvv-clang,1024,0,b92526bbde557988,yes,0
+cauchy_03,7 3 8 1,rv-scalar-gcc,-,0,494db58ec908031c,reference,
+cauchy_03,7 3 8 1,rv-rvv-gcc,128,0,494db58ec908031c,yes,0
+cauchy_03,7 3 8 1,rv-rvv-gcc,256,0,494db58ec908031c,yes,0
+cauchy_03,7 3 8 1,rv-rvv-gcc,512,0,494db58ec908031c,yes,0
+cauchy_03,7 3 8 1,rv-rvv-clang,256,0,494db58ec908031c,yes,0
+cauchy_03,7 3 8 1,rv-rvv-clang,1024,0,494db58ec908031c,yes,0
+cauchy_04,7 3 8 1,rv-scalar-gcc,-,0,4f3f239dd2dc647b,reference,
+cauchy_04,7 3 8 1,rv-rvv-gcc,128,0,4f3f239dd2dc647b,yes,0
+cauchy_04,7 3 8 1,rv-rvv-gcc,256,0,4f3f239dd2dc647b,yes,0
+cauchy_04,7 3 8 1,rv-rvv-gcc,512,0,4f3f239dd2dc647b,yes,0
+cauchy_04,7 3 8 1,rv-rvv-clang,256,0,4f3f239dd2dc647b,yes,0
+cauchy_04,7 3 8 1,rv-rvv-clang,1024,0,4f3f239dd2dc647b,yes,0
+liberation_01,7 7 1,rv-scalar-gcc,-,0,2f44e4ac5a8a36f6,reference,
+liberation_01,7 7 1,rv-rvv-gcc,128,0,2f44e4ac5a8a36f6,yes,0
+liberation_01,7 7 1,rv-rvv-gcc,256,0,2f44e4ac5a8a36f6,yes,0
+liberation_01,7 7 1,rv-rvv-gcc,512,0,2f44e4ac5a8a36f6,yes,0
+liberation_01,7 7 1,rv-rvv-clang,256,0,2f44e4ac5a8a36f6,yes,0
+liberation_01,7 7 1,rv-rvv-clang,1024,0,2f44e4ac5a8a36f6,yes,0
+reed_sol_test_gf,4 2 8 1 -,rv-scalar-gcc,-,0,25555803fdc0752e,reference,
+reed_sol_test_gf,4 2 8 1 -,rv-rvv-gcc,128,0,25555803fdc0752e,yes,1
+reed_sol_test_gf,4 2 8 1 -,rv-rvv-gcc,256,0,25555803fdc0752e,yes,1
+reed_sol_test_gf,4 2 8 1 -,rv-rvv-gcc,512,0,25555803fdc0752e,yes,1
+reed_sol_test_gf,4 2 8 1 -,rv-rvv-clang,256,0,25555803fdc0752e,yes,1
+reed_sol_test_gf,4 2 8 1 -,rv-rvv-clang,1024,0,25555803fdc0752e,yes,1
+reed_sol_test_gf,7 3 8 2 -,rv-scalar-gcc,-,0,f008a6f9a96649fa,reference,
+reed_sol_test_gf,7 3 8 2 -,rv-rvv-gcc,128,0,f008a6f9a96649fa,yes,1
+reed_sol_test_gf,7 3 8 2 -,rv-rvv-gcc,256,0,f008a6f9a96649fa,yes,1
+reed_sol_test_gf,7 3 8 2 -,rv-rvv-gcc,512,0,f008a6f9a96649fa,yes,1
+reed_sol_test_gf,7 3 8 2 -,rv-rvv-clang,256,0,f008a6f9a96649fa,yes,1
+reed_sol_test_gf,7 3 8 2 -,rv-rvv-clang,1024,0,f008a6f9a96649fa,yes,1
+reed_sol_test_gf,10 4 16 3 -,rv-scalar-gcc,-,0,82af072663987204,reference,
+reed_sol_test_gf,10 4 16 3 -,rv-rvv-gcc,128,0,82af072663987204,yes,1
+reed_sol_test_gf,10 4 16 3 -,rv-rvv-gcc,256,0,82af072663987204,yes,1
+reed_sol_test_gf,10 4 16 3 -,rv-rvv-gcc,512,0,82af072663987204,yes,1
+reed_sol_test_gf,10 4 16 3 -,rv-rvv-clang,256,0,82af072663987204,yes,1
+reed_sol_test_gf,10 4 16 3 -,rv-rvv-clang,1024,0,82af072663987204,yes,1
+reed_sol_test_gf,6 3 32 4 -,rv-scalar-gcc,-,0,2d2ee93f08cd4fb6,reference,
+reed_sol_test_gf,6 3 32 4 -,rv-rvv-gcc,128,0,2d2ee93f08cd4fb6,yes,1
+reed_sol_test_gf,6 3 32 4 -,rv-rvv-gcc,256,0,2d2ee93f08cd4fb6,yes,1
+reed_sol_test_gf,6 3 32 4 -,rv-rvv-gcc,512,0,2d2ee93f08cd4fb6,yes,1
+reed_sol_test_gf,6 3 32 4 -,rv-rvv-clang,256,0,2d2ee93f08cd4fb6,yes,1
+reed_sol_test_gf,6 3 32 4 -,rv-rvv-clang,1024,0,2d2ee93f08cd4fb6,yes,1
+reed_sol_test_gf,8 3 8 5 -m SPLIT 8 4 -,rv-scalar-gcc,-,0,0f10b11c7a32eafa,reference,
+reed_sol_test_gf,8 3 8 5 -m SPLIT 8 4 -,rv-rvv-gcc,128,0,0f10b11c7a32eafa,yes,1
+reed_sol_test_gf,8 3 8 5 -m SPLIT 8 4 -,rv-rvv-gcc,256,0,0f10b11c7a32eafa,yes,1
+reed_sol_test_gf,8 3 8 5 -m SPLIT 8 4 -,rv-rvv-gcc,512,0,0f10b11c7a32eafa,yes,1
+reed_sol_test_gf,8 3 8 5 -m SPLIT 8 4 -,rv-rvv-clang,256,0,0f10b11c7a32eafa,yes,1
+reed_sol_test_gf,8 3 8 5 -m SPLIT 8 4 -,rv-rvv-clang,1024,0,0f10b11c7a32eafa,yes,1
+reed_sol_test_gf,8 3 16 6 -m SPLIT 16 4 -,rv-scalar-gcc,-,0,61e0f97d55018684,reference,
+reed_sol_test_gf,8 3 16 6 -m SPLIT 16 4 -,rv-rvv-gcc,128,0,61e0f97d55018684,yes,1
+reed_sol_test_gf,8 3 16 6 -m SPLIT 16 4 -,rv-rvv-gcc,256,0,61e0f97d55018684,yes,1
+reed_sol_test_gf,8 3 16 6 -m SPLIT 16 4 -,rv-rvv-gcc,512,0,61e0f97d55018684,yes,1
+reed_sol_test_gf,8 3 16 6 -m SPLIT 16 4 -,rv-rvv-clang,256,0,61e0f97d55018684,yes,1
+reed_sol_test_gf,8 3 16 6 -m SPLIT 16 4 -,rv-rvv-clang,1024,0,61e0f97d55018684,yes,1
+reed_sol_test_gf,8 3 32 7 -m SPLIT 32 4 -,rv-scalar-gcc,-,0,63f3f19d4ac88691,reference,
+reed_sol_test_gf,8 3 32 7 -m SPLIT 32 4 -,rv-rvv-gcc,128,0,63f3f19d4ac88691,yes,1
+reed_sol_test_gf,8 3 32 7 -m SPLIT 32 4 -,rv-rvv-gcc,256,0,63f3f19d4ac88691,yes,1
+reed_sol_test_gf,8 3 32 7 -m SPLIT 32 4 -,rv-rvv-gcc,512,0,63f3f19d4ac88691,yes,1
+reed_sol_test_gf,8 3 32 7 -m SPLIT 32 4 -,rv-rvv-clang,256,0,63f3f19d4ac88691,yes,1
+reed_sol_test_gf,8 3 32 7 -m SPLIT 32 4 -,rv-rvv-clang,1024,0,63f3f19d4ac88691,yes,1

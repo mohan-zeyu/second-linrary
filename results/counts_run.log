@@ -1,0 +1,56 @@
+  region_counts.csv: 25/468
+  region_counts.csv: 50/468
+  region_counts.csv: 75/468
+  region_counts.csv: 100/468
+  region_counts.csv: 125/468
+  region_counts.csv: 150/468
+  region_counts.csv: 175/468
+  region_counts.csv: 200/468
+  region_counts.csv: 225/468
+  region_counts.csv: 250/468
+  region_counts.csv: 275/468
+  region_counts.csv: 300/468
+  region_counts.csv: 325/468
+  region_counts.csv: 350/468
+  region_counts.csv: 375/468
+  region_counts.csv: 400/468
+  region_counts.csv: 425/468
+  region_counts.csv: 450/468
+  region_counts.csv: 468/468
+wrote results/region_counts.csv (468 rows)
+  jerasure_counts.csv: 25/560
+  jerasure_counts.csv: 50/560
+  jerasure_counts.csv: 75/560
+  jerasure_counts.csv: 100/560
+  jerasure_counts.csv: 125/560
+  jerasure_counts.csv: 150/560
+  jerasure_counts.csv: 175/560
+  jerasure_counts.csv: 200/560
+  jerasure_counts.csv: 225/560
+  jerasure_counts.csv: 250/560
+  jerasure_counts.csv: 275/560
+  jerasure_counts.csv: 300/560
+  jerasure_counts.csv: 325/560
+  jerasure_counts.csv: 350/560
+  jerasure_counts.csv: 375/560
+  jerasure_counts.csv: 400/560
+  jerasure_counts.csv: 425/560
+  jerasure_counts.csv: 450/560
+  jerasure_counts.csv: 475/560
+  jerasure_counts.csv: 500/560
+  jerasure_counts.csv: 525/560
+  jerasure_counts.csv: 550/560
+  jerasure_counts.csv: 560/560
+wrote results/jerasure_counts.csv (560 rows)
+  xisa_region_counts.csv: 25/56
+  xisa_region_counts.csv: 50/56
+  xisa_region_counts.csv: 56/56
+wrote results/xisa_region_counts.csv (56 rows)
+  xisa_jerasure_counts.csv: 25/64
+  xisa_jerasure_counts.csv: 50/64
+  xisa_jerasure_counts.csv: 64/64
+wrote results/xisa_jerasure_counts.csv (64 rows)
+  rvvclass.csv: 25/54
+  rvvclass.csv: 50/54
+  rvvclass.csv: 54/54
+wrote results/rvvclass.csv (54 rows)

@@ -1,0 +1,11 @@
+build,cpu,check,cases,elements_compared,mismatches
+rv-rvv-gcc,vlen=128,single_multiply,1310720,1310720,0
+rv-rvv-gcc,vlen=128,region_multiply_w16,6144,36229120,0
+rv-rvv-gcc,vlen=256,single_multiply,1310720,1310720,0
+rv-rvv-gcc,vlen=256,region_multiply_w16,6144,36229120,0
+rv-rvv-gcc,vlen=512,single_multiply,1310720,1310720,0
+rv-rvv-gcc,vlen=512,region_multiply_w16,6144,36229120,0
+rv-scalar-gcc,vlen=256,single_multiply,1310720,1310720,0
+rv-scalar-gcc,vlen=256,region_multiply_w16,6144,36229120,0
+rv-scalar-gcc,no-V,single_multiply,1310720,1310720,0
+rv-scalar-gcc,no-V,region_multiply_w16,6144,36229120,0

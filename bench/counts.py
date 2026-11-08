@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Dynamic-instruction-count measurements under QEMU (the plan's P1-P3, P6 inputs).
+
+    bench/counts.py region    -> results/region_counts.csv    (T1, T3, T7, T8)
+    bench/counts.py jerasure  -> results/jerasure_counts.csv  (T2)
+    bench/counts.py xisa      -> results/xisa_counts.csv      (T4: x86 / aarch64 / riscv, same benches)
+    bench/counts.py rvvclass  -> results/rvvclass.csv         (T6)
+    bench/counts.py all
+
+Method: count(N) - count(1) over N-1 repetitions with QEMU's libinsn plugin (exact, deterministic),
+normalised per processed byte (region) or per data byte, i.e. k * chunk (jerasure).  Start-up,
+table construction done once and argument parsing cancel out.  Every job also records the program's
+output hash/verify line so a wrong result can never produce a "fast" number.
+Builds come from scripts/build.sh; QEMU paths from scripts/env.sh (read via a bash subshell).
+"""
+import concurrent.futures as cf
+import csv
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+JOBS = int(os.environ.get("JOBS", "3"))
+
+
+def env():
+    out = subprocess.run(["bash", "-c", f". {REPO}/scripts/env.sh; env"], capture_output=True, text=True, check=True).stdout
+    return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+
+
+E = env()
+QEMU = {"rv": E["Q_RV"], "a64": E["Q_A64"], "x86": E["Q_X86"]}
+
+
+def rv_cpu(vlen):
+    return f"rv64,v=true,vlen={vlen},elen=64,zba=true,zbb=true,zbs=true"
+
+
+def run_counted(isa, cpu, argv, plugin=None):
+    plugin = plugin or E["PL_INSN"]
+    with tempfile.NamedTemporaryFile("r", suffix=".txt") as t:
+        cmd = [QEMU[isa]] + (["-cpu", cpu] if cpu else []) + ["-plugin", plugin, "-d", "plugin", "-D", t.name] + argv
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        log = open(t.name).read()
+    if p.returncode != 0:
+        raise RuntimeError(f"{' '.join(cmd)} failed rc={p.returncode}: {p.stderr[-400:]}")
+    if "rvvclass" in plugin:
+        return dict((k, int(v)) for k, v in re.findall(r"(\w+)=(\d+)", log)), p.stdout.strip()
+    m = re.search(r"total insns: *(\d+)", log)
+    return int(m.group(1)), p.stdout.strip()
+
+
+def diff_count(isa, cpu, mk_argv, reps, norm, plugin=None):
+    a, out1 = run_counted(isa, cpu, mk_argv(1), plugin)
+    b, outn = run_counted(isa, cpu, mk_argv(reps), plugin)
+    if isinstance(a, dict):
+        return {k: (b[k] - a[k]) / ((reps - 1) * norm) for k in a}, outn
+    return (b - a) / ((reps - 1) * norm), outn
+
+
+def build_info(build):
+    isa = build.split("-")[0]
+    comp = "clang18" if "clang" in build else ("gcc13" if isa == "x86" else "gcc14")
+    lmul, unroll = "-", "-"
+    if "-rvv-" in build:
+        lmul, unroll = "1", "2"
+        for tag, (l, u) in {"-m1u1": ("1", "1"), "-m2": ("2", "1"), "-m4": ("4", "1")}.items():
+            if build.endswith(tag):
+                lmul, unroll = l, u
+    kind = {"rv-scalar": "scalar", "rv-rvv": "rvv", "x86-sse": "sse", "x86-scalar": "scalar",
+            "a64-neon": "neon", "a64-scalar": "scalar"}["-".join(build.split("-")[:2])]
+    return isa, comp, kind, lmul, unroll
+
+
+def reps_for(nbytes, target=8 << 20, lo=3, hi=4097):
+    return max(lo, min(hi, target // nbytes + 1))
+
+
+def run_jobs(jobs, out_csv, header):
+    rows = []
+    with cf.ThreadPoolExecutor(JOBS) as ex:
+        futs = {ex.submit(j[0]): j[1] for j in jobs}
+        for i, f in enumerate(cf.as_completed(futs), 1):
+            try:
+                rows.append(f.result())
+            except Exception as e:  # keep going, record the failure
+                print("FAILED", futs[f], e, file=sys.stderr)
+                rows.append(futs[f] + ["FAILED"])
+            if i % 25 == 0 or i == len(jobs):
+                print(f"  {out_csv}: {i}/{len(jobs)}", file=sys.stderr)
+    rows.sort(key=lambda r: [str(x) for x in r])
+    os.makedirs(os.path.join(REPO, "results"), exist_ok=True)
+    with open(os.path.join(REPO, "results", out_csv), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        w.writerows(rows)
+    print(f"wrote results/{out_csv} ({len(rows)} rows)", file=sys.stderr)
+
+
+REGION_HDR = ["build", "isa", "compiler", "kind", "lmul", "unroll", "vlen", "w", "method", "xor", "bytes", "reps",
+              "insns_per_byte", "output"]
+
+
+def region_job(build, vlen, w, method, xr, nbytes):
+    isa, comp, kind, lmul, unroll = build_info(build)
+    exe = f"{REPO}/build/{build}/bin/gf_region_bench"
+    reps = reps_for(nbytes)
+    cpu = rv_cpu(vlen) if isa == "rv" else "max"
+    key = [build, isa, comp, kind, lmul, unroll, vlen if isa == "rv" and kind == "rvv" else "-", w, method, xr, nbytes, reps]
+
+    def go():
+        v, out = diff_count(isa, cpu, lambda r: [exe, "count", str(w), method, str(nbytes), str(r), str(xr)], reps, nbytes)
+        return key + [f"{v:.4f}", out.split("hash=")[-1]]
+    return go, key
+
+
+def region_jobs():
+    jobs = []
+    sizes = [4096, 65536, 1 << 20]
+    rvv_builds = ["rv-rvv-clang", "rv-rvv-gcc", "rv-rvv-clang-m1u1", "rv-rvv-gcc-m1u1",
+                  "rv-rvv-clang-m2", "rv-rvv-gcc-m2", "rv-rvv-clang-m4", "rv-rvv-gcc-m4"]
+    for b in ["rv-scalar-gcc", "rv-scalar-clang"]:
+        for w in (4, 8, 16, 32):
+            for m in ("DEFAULT", "NOSIMD"):
+                if w == 4 and m == "NOSIMD":
+                    continue  # w=4 has no split method
+                for xr in (0, 1):
+                    for n in sizes:
+                        jobs.append(region_job(b, 128, w, m, xr, n))
+        for n in sizes:
+            jobs.append(region_job(b, 128, 8, "XOR", 1, n))
+    for b in rvv_builds:
+        default_build = b in ("rv-rvv-clang", "rv-rvv-gcc")
+        for vlen in (128, 256, 512) + ((1024,) if default_build else ()):
+            for w in (4, 8, 16, 32):
+                for xr in (0, 1):
+                    for n in (sizes if default_build else [1 << 20]):
+                        jobs.append(region_job(b, vlen, w, "DEFAULT", xr, n))
+            for n in (sizes if default_build else [1 << 20]):
+                jobs.append(region_job(b, vlen, 8, "XOR", 1, n))
+    return jobs
+
+
+JER_HDR = ["build", "isa", "compiler", "kind", "vlen", "technique", "k", "m", "w", "chunk", "packetsize", "phase",
+           "iters", "insns_per_data_byte", "output"]
+
+
+def jer_job(build, vlen, tech, k, m, w, chunk, phase, ps=2048):
+    isa, comp, kind, lmul, unroll = build_info(build)
+    exe = f"{REPO}/build/{build}/bin/jerasure_bench"
+    norm = k * chunk
+    reps = reps_for(norm, target=8 << 20, lo=3, hi=513)
+    cpu = rv_cpu(vlen) if isa == "rv" else "max"
+    if tech == "cauchy_good":
+        ps = min(ps, chunk // w)
+    key = [build, isa, comp, kind, vlen if isa == "rv" and kind == "rvv" else "-", tech, k, m, w, chunk,
+           ps if tech == "cauchy_good" else "-", phase, reps]
+
+    def go():
+        v, out = diff_count(isa, cpu, lambda r: [exe, "count", f"{tech}:{phase}", str(k), str(m), str(w), str(chunk), str(r), str(ps)], reps, norm)
+        if "verify=OK" not in out:
+            raise RuntimeError("verify failed: " + out)
+        return key + [f"{v:.4f}", out.split("coding_hash=")[-1]]
+    return go, key
+
+
+def jerasure_jobs():
+    jobs = []
+    shapes = [(2, 2), (4, 2), (7, 3), (8, 3), (10, 4)]
+    for b in ["rv-scalar-gcc", "rv-scalar-clang", "rv-rvv-gcc", "rv-rvv-clang"]:
+        vlens = (128, 256, 512) if "rvv" in b else (128,)
+        for vlen in vlens:
+            for (k, m) in shapes:
+                for chunk in (4096, 65536, 1 << 20):
+                    for phase in ("enc", "dec"):
+                        jobs.append(jer_job(b, vlen, "reed_sol_van", k, m, 8, chunk, phase))
+                        if chunk >= 8 * 512:
+                            jobs.append(jer_job(b, vlen, "cauchy_good", k, m, 8, chunk, phase))
+            for (k, m) in [(4, 2), (7, 3)]:
+                for w in (16, 32):
+                    for phase in ("enc", "dec"):
+                        jobs.append(jer_job(b, vlen, "reed_sol_van", k, m, w, 1 << 20, phase))
+            for phase in ("enc", "dec"):
+                jobs.append(jer_job(b, vlen, "reed_sol_r6_op", 4, 2, 8, 1 << 20, phase))
+    return jobs
+
+
+def xisa_jobs():
+    jobs = []
+    builds = ["x86-sse", "x86-scalar", "a64-neon", "a64-scalar", "rv-scalar-gcc", "rv-rvv-gcc"]
+    for b in builds:
+        vlens = (128, 256, 512) if "rvv" in b else (128,)
+        for vlen in vlens:
+            for w in (8, 16, 32):
+                for xr in (0, 1):
+                    jobs.append(region_job(b, vlen, w, "DEFAULT", xr, 1 << 20))
+            jobs.append(region_job(b, vlen, 8, "XOR", 1, 1 << 20))
+            for (k, m) in [(4, 2), (7, 3)]:
+                for phase in ("enc", "dec"):
+                    jobs.append(jer_job(b, vlen, "reed_sol_van", k, m, 8, 1 << 20, phase))
+                    jobs.append(jer_job(b, vlen, "cauchy_good", k, m, 8, 1 << 20, phase))
+    return jobs
+
+
+CLASS_HDR = ["build", "vlen", "bench", "bytes", "per_byte_total", "scalar", "vsetvl", "vload", "vstore", "vgather", "valu"]
+
+
+def class_jobs():
+    jobs = []
+    pl = E["PL_RVVCLASS"]
+    for b in ["rv-rvv-clang", "rv-rvv-gcc", "rv-rvv-clang-m1u1", "rv-rvv-clang-m2", "rv-rvv-clang-m4"]:
+        for vlen in (128, 256, 512):
+            for (w, meth, xr) in [(8, "DEFAULT", 0), (8, "DEFAULT", 1), (4, "DEFAULT", 1), (16, "DEFAULT", 1),
+                                  (32, "DEFAULT", 1), (8, "XOR", 1)]:
+                if b.endswith(("-m1u1", "-m2", "-m4")) and (w, meth) != (8, "DEFAULT"):
+                    continue
+                n = 1 << 20
+                exe = f"{REPO}/build/{b}/bin/gf_region_bench"
+                key = [b, vlen, f"w{w}-{meth}-xor{xr}", n]
+
+                def go(exe=exe, w=w, meth=meth, xr=xr, n=n, vlen=vlen, key=key):
+                    v, _ = diff_count("rv", rv_cpu(vlen), lambda r: [exe, "count", str(w), meth, str(n), str(r), str(xr)],
+                                      9, n, plugin=pl)
+                    return key + [f"{v['total']:.4f}"] + [f"{v[c]:.4f}" for c in CLASS_HDR[5:]]
+                jobs.append((go, key))
+    return jobs
+
+
+def main():
+    what = sys.argv[1:] or ["all"]
+    if "all" in what:
+        what = ["region", "jerasure", "xisa", "rvvclass"]
+    for w in what:
+        if w == "region":
+            run_jobs(region_jobs(), "region_counts.csv", REGION_HDR)
+        elif w == "jerasure":
+            run_jobs(jerasure_jobs(), "jerasure_counts.csv", JER_HDR)
+        elif w == "xisa":
+            jobs = xisa_jobs()
+            run_jobs([j for j in jobs if len(j[1]) == len(REGION_HDR) - 2], "xisa_region_counts.csv", REGION_HDR)
+            run_jobs([j for j in jobs if len(j[1]) == len(JER_HDR) - 2], "xisa_jerasure_counts.csv", JER_HDR)
+        elif w == "rvvclass":
+            run_jobs(class_jobs(), "rvvclass.csv", CLASS_HDR)
+        else:
+            sys.exit(f"unknown target {w}")
+
+
+if __name__ == "__main__":
+    main()
