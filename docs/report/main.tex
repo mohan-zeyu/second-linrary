@@ -277,7 +277,7 @@ tables do not fit beside the data in 32 registers, so the compilers spill part o
 
 \textbf{$w{=}8$ BYTWO\_b (RAID-6).} \texttt{reed\_sol\_r6\_encode()} computes $Q$ by repeated multiplication by 2 through a
 \texttt{GF\_MULT\_BYTWO\_b} field, which has an SSE2 kernel but none on NEON, so a NEON-mirroring port left Ceph's
-\texttt{reed\_sol\_r6\_op} encode at 1.7$\times$. The RVV kernel is shift-and-add on the source, with doubling
+\texttt{reed\_sol\_r6\_op} encode at 1.7$\times$ (with the kernel: 4.2$\times$ at \vlen{} 256, Figure~\ref{fig:jer} and text). The RVV kernel is shift-and-add on the source, with doubling
 $x\cdot2=(x\ll1)\oplus(\mathrm{poly}\,\&\,(x\gg_{\mathrm{arith}}7))$: four vector instructions, no masks, no branches.
 
 \textbf{Region XOR.} \texttt{dest \^{}= src} in an \lmul{}-8 strip-mined loop: 0.035 instructions/byte at \vlen{} 256
