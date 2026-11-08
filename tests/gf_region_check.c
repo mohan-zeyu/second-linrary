@@ -1,7 +1,12 @@
 /*
  * C1: region-multiply correctness through gf-complete's public API.
  *
- *   gf_region_check <w> [quick|full] [seed]
+ *   gf_region_check <w> [quick|full|exhaustive] [seed]
+ *
+ *   exhaustive (w=16/32, DEFAULT method only, PLAN.md section 7 C1 multiplier coverage):
+ *     w=16: all 65,536 multipliers at one length (1000 bytes, offset 0), then 4,096 random multipliers
+ *           at every length of the full list and every word offset
+ *     w=32: 65,536 random multipliers (+ the 8 edge values) at one length (1000 bytes, offset 0)
  *
  * For every method below (the DEFAULT path that jerasure/Ceph/Swift use plus the
  * explicit SIMD-capable methods), for a set of multipliers x lengths x src/dest
@@ -103,9 +108,10 @@ static const int lens_quick[] = { 1,2,3,4,7,8,15,16,17,31,32,33,63,64,65,127,128
 
 int main(int argc, char **argv)
 {
-  if (argc < 2) { fprintf(stderr, "usage: %s w [quick|full] [seed]\n", argv[0]); return 2; }
+  if (argc < 2) { fprintf(stderr, "usage: %s w [quick|full|exhaustive] [seed]\n", argv[0]); return 2; }
   int w = atoi(argv[1]);
-  int full = argc > 2 && !strcmp(argv[2], "full");
+  int exh = argc > 2 && !strcmp(argv[2], "exhaustive");
+  int full = exh || (argc > 2 && !strcmp(argv[2], "full"));
   rng_state = argc > 3 ? (uint32_t) strtoul(argv[3], 0, 0) : 12345u;
   int wb = w / 8 ? w / 8 : 1;
 
@@ -129,6 +135,8 @@ int main(int argc, char **argv)
     case 32: ms = m32; nm = sizeof m32 / sizeof *m32; break;
     default: fprintf(stderr, "w must be 4, 8, 16 or 32\n"); return 2;
   }
+  if (exh && w != 16 && w != 32) { fprintf(stderr, "exhaustive mode is for w=16 and w=32 (w<=8 is always exhaustive)\n"); return 2; }
+  if (exh) nm = 1;   /* DEFAULT: the path jerasure, Ceph and Swift use */
   const int *lens = full ? lens_full : lens_quick;
   int nlens = full ? (int) (sizeof lens_full / sizeof *lens_full) : (int) (sizeof lens_quick / sizeof *lens_quick);
 
@@ -144,6 +152,27 @@ int main(int argc, char **argv)
     for (int i = 8; i < nv; i++) vals[i] = rnd32() & fmask;
   }
 
+  /* phases: the normal modes have exactly one; exhaustive adds the PLAN section 7 multiplier sets */
+  struct phase { const char *tag; uint32_t *vals; int nv; const int *lens; int nlens; int offmax; } ph[2];
+  static const int len1000[] = { 1000 };
+  int nph = 1;
+  ph[0] = (struct phase) { "", vals, nv, lens, nlens, 16 };
+  if (exh) {
+    int na = (w == 16) ? 65536 : 8 + 65536;
+    uint32_t *va = malloc(sizeof(uint32_t) * na);
+    if (w == 16) for (int i = 0; i < na; i++) va[i] = (uint32_t) i;
+    else { for (int i = 0; i < 8; i++) va[i] = vals[i]; for (int i = 8; i < na; i++) va[i] = rnd32(); }
+    ph[0] = (struct phase) { w == 16 ? "/all-65536-multipliers" : "/65536-random-multipliers", va, na, len1000, 1, 1 };
+    if (w == 16) {
+      int nb = 8 + 4096;
+      uint32_t *vb = malloc(sizeof(uint32_t) * nb);
+      for (int i = 0; i < 8; i++) vb[i] = vals[i];
+      for (int i = 8; i < nb; i++) vb[i] = rnd32() & fmask;
+      ph[1] = (struct phase) { "/4096-random-all-lengths", vb, nb, lens_full, (int) (sizeof lens_full / sizeof *lens_full), 16 };
+      nph = 2;
+    }
+  }
+
   oracle_init(w);
   size_t cap = 65536 + 13 + 64 + 2 * GUARD;
   uint8_t *S = aligned_alloc(64, cap + 64), *D1 = aligned_alloc(64, cap + 64), *D2 = aligned_alloc(64, cap + 64);
@@ -151,10 +180,13 @@ int main(int argc, char **argv)
 
   int total_bad = 0;
   printf("w,method,region_fn,multipliers,cases,bytes_compared,mismatches,hash\n");
+  for (int pi = 0; pi < nph; pi++)
   for (int mi = 0; mi < nm; mi++) {
+    uint32_t *vals = ph[pi].vals; int nv = ph[pi].nv; const int *lens = ph[pi].lens; int nlens = ph[pi].nlens;
+    char mname[96]; snprintf(mname, sizeof mname, "%s%s", ms[mi].name, ph[pi].tag);
     gf_t gf;
     if (!gf_init_hard(&gf, w, ms[mi].mult, ms[mi].region, GF_DIVIDE_DEFAULT, 0, ms[mi].arg1, ms[mi].arg2, NULL, NULL)) {
-      printf("%d,%s,unavailable,0,0,0,0,0\n", w, ms[mi].name);
+      printf("%d,%s,unavailable,0,0,0,0,0\n", w, mname);
       continue;
     }
     const char *fn = "?";
@@ -170,7 +202,7 @@ int main(int argc, char **argv)
         if (n <= 0) continue;
         /* all large lengths only for a subset of multipliers, to bound run time */
         if (n > 4097 && (vi % 16) != 1) continue;
-        for (int off = 0; off < 16; off += wb) {
+        for (int off = 0; off < ph[pi].offmax; off += wb) {
           /* congruent src/dest; for w=8 also one non-congruent pair: the scalar
              w=8 paths do no alignment checks and the RVV kernel keeps that contract
              (SSE/NEON assert on it, so this is skipped on those builds) */
@@ -190,7 +222,7 @@ int main(int argc, char **argv)
               cases++; compared += span;
               if (memcmp(D1, D2, span)) {
                 if (bad < 5) fprintf(stderr, "MISMATCH w=%d %s val=%u n=%d soff=%d doff=%d xor=%d\n",
-                                     w, ms[mi].name, val, n, off, doff, xr);
+                                     w, mname, val, n, off, doff, xr);
                 bad++;
               }
               hash_bytes(D1 + GUARD + doff, n);
@@ -199,7 +231,7 @@ int main(int argc, char **argv)
         }
       }
     }
-    printf("%d,%s,%s,%d,%ld,%.0f,%ld,%016llx\n", w, ms[mi].name, fn, nv, cases, compared, bad, (unsigned long long) fnv);
+    printf("%d,%s,%s,%d,%ld,%.0f,%ld,%016llx\n", w, mname, fn, nv, cases, compared, bad, (unsigned long long) fnv);
     total_bad += bad;
     gf_free(&gf, 1);
   }

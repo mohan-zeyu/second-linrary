@@ -12,7 +12,7 @@ for s in $steps; do
   log "== $s"
   case $s in
     build)       scripts/build.sh all rv-rvv-gcc-dbg rv-scalar-gcc-dbg rv-rvv-gcc-ubsan && plugins/build.sh ;;
-    correctness) JOBS=${JOBS:-3} tests/run_correctness.sh c1 c2 c3 c4 c8 ;;
+    correctness) JOBS=${JOBS:-3} tests/run_correctness.sh c1 c1x c2 c3 c4 c8 ;;
     oracles)     tests/run_oracles.sh ;;
     ceph)        ceph/run_emulation.sh | tail -1 ;;
     autotools)   scripts/check_autotools.sh ;;

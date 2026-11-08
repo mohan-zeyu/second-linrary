@@ -6,6 +6,7 @@
 #   C1  tests/gf_region_check (full): every region method vs a GF_MULT_SHIFT oracle, guard bytes,
 #       for w = 4/8/16/32, RVV builds (clang 18, GCC 14) at VLEN 128/256/512/1024, the RVV build with
 #       GF_COMPLETE_DISABLE_RVV=1, and the scalar builds; output hashes must agree across all of them.
+#   C1x PLAN.md section 7 multiplier coverage for w=16/32 (all 65,536 / 65,536 random multipliers), same configurations.
 #   C2  gf-complete's own suite: every "gf_unit ..." line that gf_methods <w> -A -U generates
 #       (= upstream "make check"), w = 4..128, RVV builds at VLEN 128/256/512, scalar build.
 #   C3  jerasure Examples: stdout of the RVV build at VLEN 128/256/512 must be byte-identical to the
@@ -18,7 +19,7 @@ set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
 R=$REPO/results; L=$R/logs; mkdir -p "$L"
 JOBS=${JOBS:-2}
-what=${*:-c1 c2 c3 c4 c8}
+what=${*:-c1 c1x c2 c3 c4 c8}
 B=$REPO/build
 
 par() { xargs -P "$JOBS" -I{} bash -c '{}'; }
@@ -65,6 +66,39 @@ tot = sum(float(r["bytes_compared"]) for r in rows)
 print(f"C1: {len(rows)} rows, {len(bad)} with mismatches/rc!=0, {len(diverge)} (w,method) with diverging hashes, {tot:.3e} bytes compared")
 for k, v in diverge.items(): print("  DIVERGING", k, v)
 EOF
+}
+
+# ---------------------------------------------------------------- C1x
+# PLAN.md section 7 multiplier coverage for the wide fields (DEFAULT method): w=16 all 65,536 multipliers at one
+# length + 4,096 random at every length/offset; w=32 65,536 random multipliers at one length.
+c1x() {
+  local jobs=$L/c1x.jobs; : > "$jobs"
+  local cfgs="rv-rvv-gcc:128:on rv-rvv-gcc:256:on rv-rvv-gcc:512:on rv-rvv-gcc:1024:on rv-rvv-clang:128:on rv-rvv-clang:256:on
+              rv-rvv-clang:512:on rv-rvv-clang:1024:on rv-rvv-gcc:256:off rv-scalar-gcc:0:on"
+  for c in $cfgs; do
+    IFS=: read -r b v env <<< "$c"
+    local cpu pre=""; [ "$v" = 0 ] && cpu=$RV_CPU_NOV || cpu=$(rv_cpu $v); [ "$env" = off ] && pre="GF_COMPLETE_DISABLE_RVV=1"
+    for w in 16 32; do
+      local t=$L/c1x_${b}_v${v}_w${w}_${env}
+      echo "$pre $Q_RV -cpu $cpu $B/$b/bin/gf_region_check $w exhaustive > $t.csv 2> $t.err; echo \$? > $t.rc" >> "$jobs"
+    done
+  done
+  par < "$jobs"
+  { echo "build,vlen,rvv_env,rc,w,method,multipliers,cases,bytes_compared,mismatches,hash"
+    for f in "$L"/c1x_*.csv; do
+      local base=${f##*/}; base=${base#c1x_}; base=${base%.csv}
+      local b=${base%%_v*} rest=${base#*_v}; local v=${rest%%_*} env=${rest##*_}
+      tail -n +2 "$f" | awk -F, -v b="$b" -v v="$v" -v e="$env" -v rc="$(cat "${f%.csv}.rc")" 'BEGIN{OFS=","} {print b,(v==0?"-":v),(e=="off"?"GF_COMPLETE_DISABLE_RVV=1":"default"),rc,$1,$2,$4,$5,$6,$7,$8}'
+    done; } > "$R/c1x_exhaustive.csv"
+  python3 - "$R/c1x_exhaustive.csv" <<'PY'
+import csv, sys, collections
+rows = list(csv.DictReader(open(sys.argv[1])))
+h = collections.defaultdict(set)
+for r in rows: h[(r["w"], r["method"])].add(r["hash"])
+bad = [r for r in rows if r["mismatches"] != "0" or r["rc"] != "0"]
+print(f"C1x: {len(rows)} rows, {len(bad)} failing, {sum(len(v) > 1 for v in h.values())} diverging hashes, "
+      f"{sum(float(r['bytes_compared']) for r in rows):.3e} bytes compared")
+PY
 }
 
 # ---------------------------------------------------------------- C2
