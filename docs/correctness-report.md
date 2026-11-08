@@ -13,17 +13,11 @@ is `v=false`).
 
 ## Status of the final re-run (read this first)
 
-* **Measured on the final code** (commit 9711754, with the BYTWO_b kernel): C1 (`results/c1_region_check.csv`,
-  all 44 jobs = 11 configurations × w 4/8/16/32, 198 method runs, 7.1e10 bytes compared, 0 mismatches, 0 diverging hashes) and the
-  dispatch table (`results/c1_dispatch.csv`).
-* **Measured on the code before the BYTWO_b kernel** (cc12972 / 44f1e63): C2 (465/465 pass), C3, C4, C5, C6, C8,
-  the Ceph emulation, the autotools check and C7 (helper session, 17/17 runs). The BYTWO_b commit only adds the
-  RVV kernel for `GF_MULT_BYTWO_b` fields and their hook. All other kernels and hooks are byte-for-byte the same.
-* **Estimated (not measured): those items on the final code.** `scripts/run_all.sh correctness oracles ceph
-  autotools c7` re-runs them (about 1.5 h on 4 cores). Expected outcome: all pass. Basis: the unchanged kernels
-  produce identical results, the BYTWO_b kernel is bit-exact in C1 at VLEN 128–1024 with both compilers, and
-  C3/C4 exercise it through the RAID-6 examples and `reed_sol_r6_op` round trips. Uncertainty: C8's count of V
-  instructions in `src/rvv` objects (430) will grow with the new kernel; that is not a failure.
+Everything in this report except C7 was measured on the final code (commit 9711754, which includes the BYTWO_b
+kernel), with `scripts/run_all.sh`: C1 (44/44 jobs), C2, C3, C4, C5, C6, C8, the Ceph CMake emulation and the
+autotools check. The result files of C2–C6 came out byte-identical to the runs made before the BYTWO_b commit.
+C7 (helper session, 17/17 runs) was run on cc12972, before the BYTWO_b kernel. liberasurecode's jerasure
+backends never create a `GF_MULT_BYTWO_b` field, and every kernel they use is unchanged.
 
 ## Summary
 
@@ -154,7 +148,7 @@ disabled, and on a no-V CPU, plus cross-build fragment interoperability.
 * **No-V fallback:** the RVV binary on a CPU without V detects `rvv=0`, installs the scalar kernels and produces
   the same results (including a jerasure encode/decode). This is the case of a distro binary on a core without V.
 * **No vector instruction outside `src/rvv/`:** objdump of every other object of the RVV build finds none (0),
-  while the RVV objects contain 430 (positive control). The library therefore cannot trap on a core without V.
+  while the RVV objects contain 461 (positive control). The library therefore cannot trap on a core without V.
 * VLEN 1024 is part of C1 and C3.
 
 ## Ceph build integration (`ceph/run_emulation.sh`)

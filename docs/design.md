@@ -98,7 +98,7 @@ a CPU without V still fails `gf_init_hard()`, exactly as on x86 without SSSE3.
 **Build time.** `RISCV_RVV` enables the hooks. **Only `src/rvv/*.c` are compiled with a V-enabled `-march`**;
 every other object keeps the baseline (`rv64gc…`), so the library loads and runs on cores without V. The
 compiler cannot auto-vectorize the scalar fallback into code that faults. C8 checks this with objdump: 0 vector
-instructions outside the 5 RVV objects, against 430 inside them. Upstream gf-complete compiles the whole
+instructions outside the 5 RVV objects, against 461 inside them. Upstream gf-complete compiles the whole
 library with `$(SIMD_FLAGS)` on x86. That is harmless there, because the SIMD baseline is universal, but it
 would be wrong for V. The same mistake exists in Ceph today (section 8).
 
