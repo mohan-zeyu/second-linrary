@@ -1,7 +1,7 @@
 From b18f60cc810a84efd39eaf9bd51c624d7a8b281a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 8 Nov 2026 14:19:11 +0000
-Subject: [PATCH 2/4] gf-complete: RISC-V Vector (RVV 1.0) backend for region
+Subject: [PATCH 2/5] gf-complete: RISC-V Vector (RVV 1.0) backend for region
  multiply and XOR
 
 Adds src/rvv/ with vrgather.vv split-table kernels, the RVV twins of the

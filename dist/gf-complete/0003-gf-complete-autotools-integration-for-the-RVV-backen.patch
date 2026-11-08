@@ -1,7 +1,7 @@
 From 44f1e635c04cd89932bc08d33915f66ae9238df6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 8 Nov 2026 15:16:23 +0000
-Subject: [PATCH 3/4] gf-complete: autotools integration for the RVV backend;
+Subject: [PATCH 3/5] gf-complete: autotools integration for the RVV backend;
  fix XOR benchmark dispatch
 
 m4/ax_ext.m4 probes -march=rv64gcv on riscv64 (RVV_FLAGS), configure.ac adds

@@ -642,10 +642,10 @@ index 0000000..74b3530
 +#endif /* GF_COMPLETE_GF_RVV_COMMON_H */
 diff --git a/src/rvv/gf_w16_rvv.c b/src/rvv/gf_w16_rvv.c
 new file mode 100644
-index 0000000..5edcbb5
+index 0000000..490e758
 --- /dev/null
 +++ b/src/rvv/gf_w16_rvv.c
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,121 @@
 +/*
 + * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
 + *
@@ -668,6 +668,14 @@ index 0000000..5edcbb5
 +#include "gf_int.h"
 +#include "gf_w16.h"
 +#include "gf_rvv_common.h"
++
++/* GCC's pre-register-allocation scheduler hoists the many independent table gathers and raises register
++   pressure past the 32 vector registers, which turns into extra whole-register spills and reloads (each
++   reload also needs scalar address arithmetic).  Without it GCC 14 matches clang 18 (w=32: 1.59 -> 1.23
++   instructions/byte at VLEN 256, bit-identical output; see docs/performance-report.md T7). */
++#if defined(__GNUC__) && !defined(__clang__)
++#pragma GCC optimize ("no-schedule-insns")
++#endif
 +
 +/* Eight resident tables: LMUL 2 at most keeps them out of memory. */
 +#if GF_RVV_LMUL >= 2
@@ -761,10 +769,10 @@ index 0000000..5edcbb5
 +}
 diff --git a/src/rvv/gf_w32_rvv.c b/src/rvv/gf_w32_rvv.c
 new file mode 100644
-index 0000000..327c8c5
+index 0000000..26a258e
 --- /dev/null
 +++ b/src/rvv/gf_w32_rvv.c
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,140 @@
 +/*
 + * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
 + *
@@ -787,6 +795,14 @@ index 0000000..327c8c5
 +#include "gf_int.h"
 +#include "gf_w32.h"
 +#include "gf_rvv_common.h"
++
++/* GCC's pre-register-allocation scheduler hoists the many independent table gathers and raises register
++   pressure past the 32 vector registers, which turns into extra whole-register spills and reloads (each
++   reload also needs scalar address arithmetic).  Without it GCC 14 matches clang 18 (w=32: 1.59 -> 1.23
++   instructions/byte at VLEN 256, bit-identical output; see docs/performance-report.md T7). */
++#if defined(__GNUC__) && !defined(__clang__)
++#pragma GCC optimize ("no-schedule-insns")
++#endif
 +
 +/* Sizeless RVV types cannot form arrays (GCC), so the 32 tables and the
 +   per-nibble steps are spelled out with macros. */

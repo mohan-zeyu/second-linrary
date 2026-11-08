@@ -1,7 +1,7 @@
 From 97117546da1cef11408a59b75066afa58803059f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 8 Nov 2026 15:25:27 +0000
-Subject: [PATCH 4/4] gf-complete: RVV BYTWO_b region multiply for w=8
+Subject: [PATCH 4/5] gf-complete: RVV BYTWO_b region multiply for w=8
  (jerasure RAID-6 encode)
 
 reed_sol_r6_encode() multiplies by 2 through a GF_MULT_BYTWO_b field
