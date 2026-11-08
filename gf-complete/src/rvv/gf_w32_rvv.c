@@ -21,6 +21,14 @@
 #include "gf_w32.h"
 #include "gf_rvv_common.h"
 
+/* GCC's pre-register-allocation scheduler hoists the many independent table gathers and raises register
+   pressure past the 32 vector registers, which turns into extra whole-register spills and reloads (each
+   reload also needs scalar address arithmetic).  Without it GCC 14 matches clang 18 (w=32: 1.59 -> 1.23
+   instructions/byte at VLEN 256, bit-identical output; see docs/performance-report.md T7). */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("no-schedule-insns")
+#endif
+
 /* Sizeless RVV types cannot form arrays (GCC), so the 32 tables and the
    per-nibble steps are spelled out with macros. */
 #define W32_T(i, j)  vuint8m1_t t##i##j = __riscv_vle8_v_u8m1(btable[i][j], 16);

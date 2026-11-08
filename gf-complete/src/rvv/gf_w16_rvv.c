@@ -21,6 +21,14 @@
 #include "gf_w16.h"
 #include "gf_rvv_common.h"
 
+/* GCC's pre-register-allocation scheduler hoists the many independent table gathers and raises register
+   pressure past the 32 vector registers, which turns into extra whole-register spills and reloads (each
+   reload also needs scalar address arithmetic).  Without it GCC 14 matches clang 18 (w=32: 1.59 -> 1.23
+   instructions/byte at VLEN 256, bit-identical output; see docs/performance-report.md T7). */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("no-schedule-insns")
+#endif
+
 /* Eight resident tables: LMUL 2 at most keeps them out of memory. */
 #if GF_RVV_LMUL >= 2
 #define W16_LMUL 2
