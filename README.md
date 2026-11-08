@@ -60,7 +60,8 @@ gives the procedure for silicon.
 |---|---|
 | S0–S2, A1–A2: detection, w=8 / XOR / w=4 / w=16 / w=32 kernels, all NEON selection sites mirrored | done; plus a w=8 BYTWO_b kernel the plan did not list (jerasure's RAID-6 multiply-by-2 has an SSE2 kernel but no NEON one) |
 | optional w=64 | not done, by decision: jerasure rejects w > 32 and Ceph and liberasurecode accept only w ∈ {8,16,32}, so no framework can reach a w=64 kernel (design.md §7) |
-| C1–C8 correctness matrix | done (C7 run by a helper session; `docs/sections/c7-*.md`) |
+| C1–C8 correctness matrix | done, plus C1x: the §7 multiplier coverage (w=16 all 65,536, w=32 65,536 random), which C1's full mode did not reach (C7 built by a helper session; `docs/sections/c7-*.md`) |
+| buffer: GCC codegen fixes | done: a GCC-only `no-schedule-insns` pragma in the w=16/w=32 kernels removes GCC's extra spills (w=32 1.59 → 1.23 insns/byte, on par with clang) |
 | P1–P7 performance (counts, VLEN/LMUL sweeps, cross-ISA, rvvclass, native x86) | done; hardware numbers are a procedure, as planned |
 | Ceph patch + CMake emulation, liberasurecode/Swift | done; the emulation runs Ceph's own CMake code and exposed the riscv64 SIMDExt `-march` problem |
 | autotools integration | written and **executed** (the planning session expected it to be blocked), which found and fixed a `CFLAGS` ordering problem |

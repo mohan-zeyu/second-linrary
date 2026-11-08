@@ -109,7 +109,8 @@ precomputed tables and keeps its full advantage from 4 KiB up.
 Instruction count falls linearly with LMUL. The default (LMUL 1, 2 groups per iteration) deliberately does not
 take the LMUL 4 count, because `vrgather.vv` cost grows with LMUL on real cores (design.md §6). Which variant
 is fastest is a per-core hardware question, answered by the `-m1u1/-m2/-m4` builds in the hardware guide. The
-w=16 kernel caps its register groups at LMUL 2 (eight resident tables); GCC spills at LMUL 2 and clang does not.
+w=16 kernel caps its register groups at LMUL 2 (eight resident tables). The LMUL-2 rows include the GCC
+scheduling pragma: without it, GCC spilled at LMUL 2 (0.299 instead of 0.228 at VLEN 256).
 
 ### T7 Compiler comparison (multiply-XOR, 1 MiB)
 <!-- BEGIN T7 -->
@@ -122,8 +123,10 @@ w=16 kernel caps its register groups at LMUL 2 (eight resident tables); GCC spil
 | XOR | 0.875 | 0.875 | 0.070 | 0.070 | 0.035 | 0.035 | 0.018 | 0.018 |
 <!-- END T7 -->
 
-Both compilers produce the same w=4/8/16 inner loops. At w=32 clang 18 allocates the 32 tables better than
-GCC 14 (fewer reloads), and as a scalar compiler GCC is faster on w=32.
+With the scheduling pragma in the w=16/w=32 files (design.md §5.4), GCC 14 and clang 18 are within 2 % on every
+RVV kernel. Before it, GCC's w=32 kernel needed 1.59 instructions/byte at VLEN 256 (29 % more than clang),
+because its first scheduling pass doubled the table reloads. As a *scalar* compiler GCC is the better of the two
+on w=32 (7.7 vs 10.2).
 
 ### T6 Instruction classes (rvvclass plugin, 1 MiB)
 <!-- BEGIN T6 -->

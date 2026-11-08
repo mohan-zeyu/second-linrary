@@ -250,6 +250,15 @@ def t9():
                      f"{cfgs} build×VLEN×env configurations, {len(c1)} method runs",
                      f"{sum(float(r['bytes_compared']) for r in c1):.2e} bytes",
                      f"{bad} failing runs; {sum(len(v) > 1 for v in hashes.values())} diverging output hashes"])
+    c1x = load("c1x_exhaustive.csv")
+    if c1x:
+        hx = defaultdict(set)
+        for r in c1x:
+            hx[(r["w"], r["method"])].add(r["hash"])
+        rows.append(["C1x exhaustive multipliers, DEFAULT path (w=16: all 65,536; w=32: 65,536 random), PLAN §7",
+                     f"{len({(r['build'], r['vlen'], r['rvv_env']) for r in c1x})} configurations, {len(c1x)} runs",
+                     f"{sum(float(r['bytes_compared']) for r in c1x):.2e} bytes",
+                     f"{sum(r['mismatches'] != '0' or r['rc'] != '0' for r in c1x)} failing runs; {sum(len(v) > 1 for v in hx.values())} diverging output hashes"])
     c2 = load("c2_gf_unit.csv")
     if c2:
         rows.append(["C2 gf-complete's own suite (gf_methods -A -U lines = make check), w=4..128",
@@ -306,6 +315,20 @@ def t9b():
               ["---:", "---", "---:", "---:", "---:", "---"])
 
 
+def t9c():
+    """C1x per (w, multiplier set): one hash for all configurations"""
+    c1x = load("c1x_exhaustive.csv")
+    groups = defaultdict(list)
+    for r in c1x:
+        groups[(int(r["w"]), r["method"])].append(r)
+    rows = []
+    for (w, m), rs in sorted(groups.items()):
+        rows.append([w, m.replace("DEFAULT/", ""), rs[0]["multipliers"], len(rs), f"{sum(float(r['bytes_compared']) for r in rs):.2e}",
+                     sum(int(r["mismatches"]) for r in rs), ", ".join(sorted({r["hash"] for r in rs}))])
+    return md(["w", "multiplier set", "multipliers", "configurations", "bytes compared", "mismatches", "output hash (all configurations)"], rows,
+              ["---:", "---", "---:", "---:", "---:", "---:", "---"])
+
+
 def t10():
     """Ceph emulation summary"""
     ce = load("ceph_cmake_emulation.csv")
@@ -343,7 +366,7 @@ def th():
     return md(["QEMU dynamic instruction count (GCC 14)", "scalar (today)", "RVV VLEN 128", "RVV VLEN 256", "RVV VLEN 512", "fewer @256"], rows)
 
 
-TABLES = {"TH": th, "T1": t1, "T1b": t1b, "T2": t2, "T2b": t2b, "T4": t4, "T5": t5, "T6": t6, "T7": t7, "T8": t8, "T9": t9, "T9b": t9b, "T10": t10}
+TABLES = {"TH": th, "T1": t1, "T1b": t1b, "T2": t2, "T2b": t2b, "T4": t4, "T5": t5, "T6": t6, "T7": t7, "T8": t8, "T9": t9, "T9b": t9b, "T9c": t9c, "T10": t10}
 DOCS = ["docs/performance-report.md", "docs/correctness-report.md", "docs/integration.md", "README.md"]
 
 

@@ -1,0 +1,3 @@
+w,method,region_fn,multipliers,cases,bytes_compared,mismatches,hash
+16,DEFAULT/all-65536-multipliers,?,65536,131072,149946368,0,8d1536d504d928c3
+16,DEFAULT/4096-random-all-lengths,?,4104,3418640,1774619072,0,6d59affa80f5ae67

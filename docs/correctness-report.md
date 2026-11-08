@@ -25,6 +25,7 @@ backends never create a `GF_MULT_BYTWO_b` field, and every kernel they use is un
 | check | scope | compared | result |
 | --- | --- | ---: | --- |
 | C1 region multiply vs GF_MULT_SHIFT oracle (w=4/8/16/32, all methods) | 11 build×VLEN×env configurations, 198 method runs | 7.14e+10 bytes | 0 failing runs; 0 diverging output hashes |
+| C1x exhaustive multipliers, DEFAULT path (w=16: all 65,536; w=32: 65,536 random), PLAN §7 | 10 configurations, 30 runs | 2.07e+10 bytes | 0 failing runs; 0 diverging output hashes |
 | C2 gf-complete's own suite (gf_methods -A -U lines = make check), w=4..128 | 465 gf_unit runs | – | 0 failing |
 | C3 jerasure Examples, stdout vs scalar build | 160 runs (32 programs/args) | full stdout | 0 differing |
 | C4 encoder/decoder file round trip, 10 techniques, 2 erasure patterns | 80 round trips | 3,000,017-byte file | 0 failing |
@@ -82,6 +83,27 @@ configurations for every (w, method), so the RVV output equals the scalar output
 `results/c1_dispatch.csv` (from a `DEBUG_FUNCTIONS` build) proves which kernel ran. With V, DEFAULT and the split
 methods install the `*_rvv` functions. With `GF_COMPLETE_DISABLE_RVV=1`, and on a CPU without V, the same binary
 installs the scalar ones.
+
+## C1x Exhaustive multiplier coverage for the wide fields (`gf_region_check <w> exhaustive`, `tests/run_correctness.sh c1x`)
+
+PLAN.md §7 asks for more multipliers than C1's full mode uses for w=16/32, so C1x adds them for the DEFAULT method
+(the path jerasure, Ceph and Swift use), with the same oracle and guard bytes:
+
+* w=16: **all 65,536 multipliers** at one length (1,000 bytes, offset 0, xor on/off), then 4,096 random multipliers
+  (+ 8 edge values) at every length of the full list and every word offset
+* w=32: **65,536 random multipliers** (+ 8 edge values) at one length (1,000 bytes, offset 0, xor on/off)
+
+It runs in the same 10 configurations as C1, minus the second scalar compiler: RVV GCC/clang at VLEN
+128/256/512/1024, `GF_COMPLETE_DISABLE_RVV=1`, and the scalar build on a no-V CPU. Each multiplier set yields a
+single output hash across all configurations:
+
+<!-- BEGIN T9c -->
+| w | multiplier set | multipliers | configurations | bytes compared | mismatches | output hash (all configurations) |
+| ---: | --- | ---: | ---: | ---: | ---: | --- |
+| 16 | 4096-random-all-lengths | 4104 | 10 | 1.77e+10 | 0 | 6d59affa80f5ae67 |
+| 16 | all-65536-multipliers | 65536 | 10 | 1.50e+09 | 0 | 8d1536d504d928c3 |
+| 32 | 65536-random-multipliers | 65544 | 10 | 1.50e+09 | 0 | c442f35c61a9b4e3 |
+<!-- END T9c -->
 
 ## C2 gf-complete's own test suite (`tests/run_correctness.sh c2`)
 

@@ -163,7 +163,12 @@ Same idea with a 4-field segment load (byte k of every word in vector `b[k]`). O
 `p[j] = ⊕_i btable[i][j][nibble_i]` over the eight nibbles: 32 gathers per word vector, the same count as
 NEON. The table construction is copied from NEON. Thirty-two tables do not fit beside the data in 32 vector
 registers, so the compilers keep part of them on the stack and reload them with whole-register loads. This is
-why w=32 costs 1.2–1.6 instructions/byte at VLEN 256, with clang spilling less than GCC (T7). Arrays of RVV
+why w=32 costs about 1.2 instructions/byte at VLEN 256. Each reload also needs scalar address arithmetic,
+because RVV loads take no immediate offset and the spill slots are sized in multiples of `vlenb`. GCC's first
+(pre-register-allocation) scheduling pass hoists the independent gathers and roughly doubles the reloads. The
+file therefore disables that pass for GCC only (`#pragma GCC optimize ("no-schedule-insns")`), which takes GCC 14
+from 1.59 to 1.23 instructions/byte, on par with clang 18's 1.20, with bit-identical output. The w=16 file carries
+the same pragma, which matters for its LMUL-2 build (0.299 → 0.228). Arrays of RVV
 types are not allowed in GCC, so tables and steps are spelled out with macros.
 
 ### 5.5 w=8 BYTWO_b (`gf_w8_rvv.c`): jerasure's RAID-6 encoder
