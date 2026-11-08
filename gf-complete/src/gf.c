@@ -859,6 +859,12 @@ void gf_set_region_data(gf_region_data *rd,
 
   uls %= a;
   if (uls != 0) uls = (a-uls);
+  /* A region shorter than its alignment gap is all "initial alignment".  Without
+     this clamp s_start lies beyond src+bytes and the head/tail loops of every
+     caller (gf_multby_one, gf_unaligned_xor, the SSE/NEON/scalar split kernels)
+     read and write past the end of the region (out-of-bounds store, or an
+     endless tail loop in gf_multby_one). */
+  if (uls > (unsigned long) bytes) uls = bytes;
   rd->s_start = (uint8_t *)rd->src + uls;
   rd->d_start = (uint8_t *)rd->dest + uls;
   bytes -= uls;
