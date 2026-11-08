@@ -207,7 +207,7 @@ non-congruent `src`/`dest` alike, where the SSE2 and NEON versions need two code
 | Alignment | RVV kernels call `gf_set_region_data(…, align = w/8 or 1)`, i.e. the checks of the *scalar* kernels they replace, and process the whole region in the vector loop | NEON/SSE require src ≡ dest (mod 16) and assert otherwise. The scalar w=8 table path accepts any pointers, so requiring congruence on RISC-V would turn working callers into assertion failures. RVV loads need no alignment, and there are no scalar head/tail loops |
 | `multiply.w32` (single products) | unchanged, scalar | only region operations are vectorized |
 | ALTMAP (SIMD-shaped memory layouts of w=16/32/64) | not offered on RVV: `gf_error_check()` treats RVV as non-SIMD for ALTMAP; the w=16 ALTMAP layout keeps its scalar implementation | no caller uses it (jerasure, Ceph, liberasurecode request the standard layout); its 16/32-byte block layout is SSE-shaped |
-| w=64, w=128 | scalar | Ceph allows w ∈ {8, 16, 32}; Swift uses 8/16/32. NEON w=64 exists only for AArch64 |
+| w=64, w=128 | scalar (not ported, by decision) | no consumer can reach them: jerasure's field setup rejects w > 32 (`galois.c:80,132,199,248`) and its matrix code accepts only w ∈ {8,16,32} (`jerasure.c:175,313,591`), as do Ceph (`ErasureCodeJerasure.cc:421,482`) and liberasurecode (`jerasure_rs_vand.c:215`). NEON w=64 exists only for AArch64 |
 | Carry-less multiply (`GF_MULT_CARRY_FREE`) | not ported | would need Zvbc 64-bit clmul; no advantage over split tables |
 | Thread safety | per-call tables (w=16/32) live on the stack; no globals; the CPU flag is set once in `gf_cpu_identify()` (same pattern as SSE/NEON) | |
 

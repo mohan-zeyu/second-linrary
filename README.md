@@ -59,7 +59,7 @@ gives the procedure for silicon.
 | Plan item | Status |
 |---|---|
 | S0–S2, A1–A2: detection, w=8 / XOR / w=4 / w=16 / w=32 kernels, all NEON selection sites mirrored | done; plus a w=8 BYTWO_b kernel the plan did not list (jerasure's RAID-6 multiply-by-2 has an SSE2 kernel but no NEON one) |
-| optional w=64 | not done: Ceph allows w ∈ {8,16,32}, and Swift uses 8/16/32 |
+| optional w=64 | not done, by decision: jerasure rejects w > 32 and Ceph and liberasurecode accept only w ∈ {8,16,32}, so no framework can reach a w=64 kernel (design.md §7) |
 | C1–C8 correctness matrix | done (C7 run by a helper session; `docs/sections/c7-*.md`) |
 | P1–P7 performance (counts, VLEN/LMUL sweeps, cross-ISA, rvvclass, native x86) | done; hardware numbers are a procedure, as planned |
 | Ceph patch + CMake emulation, liberasurecode/Swift | done; the emulation runs Ceph's own CMake code and exposed the riscv64 SIMDExt `-march` problem |
