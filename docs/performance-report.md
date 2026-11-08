@@ -13,15 +13,12 @@ document matches the data).
 
 ## Status of the measurements (read this first)
 
-All counts in `results/*_counts.csv` and `results/rvvclass.csv` were measured on the code before the BYTWO_b
-kernel (commit 44f1e63, which already includes the XOR-benchmark fix). Only the `reed_sol_r6_op` *encode* rows are
-affected: they show 1.7× fewer instructions, from before the RVV BYTWO_b kernel existed.
-**Estimated (not measured):** with that kernel, RAID-6 encode should drop to roughly the region-XOR plus
-multiply-by-2 cost, which is well under 0.5 instructions per data byte at VLEN 256. Basis: P is region XOR
-(0.035/byte) and Q is k−1 multiply-by-2 passes at about 6 vector instructions per register group. Uncertainty:
-this has not been measured. To measure it, run `ONLY=reed_sol_r6_op python3 bench/counts.py jerasure` (about 5 min).
-Every other row is unaffected (same kernels, deterministic counts). Native x86 timing (T5) was not run before
-the deadline: `bench/run_native_x86.sh` (about 3 min).
+The region, cross-ISA and rvvclass counts were measured at commit 44f1e63 (after the XOR-benchmark fix). The
+final code adds only the BYTWO_b kernel, which none of those benchmarks uses, so they are unchanged. The
+`reed_sol_r6_op` rows of `results/jerasure_counts.csv` were re-measured on the final code (RVV BYTWO_b kernel):
+RAID-6 encode is 3.13 → 0.75 instructions per data byte at VLEN 256 (4.2×; it was 1.7× without the kernel). The
+two `memcpy` calls of `reed_sol_r6_encode` stay scalar. Native x86 timing (T5) was not run before the deadline:
+`bench/run_native_x86.sh` (about 3 min).
 
 ## 1. Method
 
@@ -194,7 +191,7 @@ w=16 and 32 at w=32.
 | RS-Vandermonde w=32 (4+2) | decode | 8.49 | 3.36 | 1.78 | 0.99 | 2.5× | 4.8× | 8.6× |
 | RS-Vandermonde w=32 (7+3) | encode | 14.24 | 5.69 | 2.95 | 1.57 | 2.5× | 4.8× | 9.1× |
 | RS-Vandermonde w=32 (7+3) | decode | 16.32 | 6.48 | 3.31 | 1.72 | 2.5× | 4.9× | 9.5× |
-| RAID-6 reed_sol_r6_op (4+2) | encode | 3.13 | 1.93 | 1.87 | 1.85 | 1.6× | 1.7× | 1.7× |
+| RAID-6 reed_sol_r6_op (4+2) | encode | 3.13 | 1.27 | 0.75 | 0.49 | 2.5× | 4.2× | 6.4× |
 | RAID-6 reed_sol_r6_op (4+2) | decode | 12.35 | 0.96 | 0.58 | 0.39 | 12.8× | 21.4× | 32.0× |
 | cauchy_good w=8 ps=2048 (2+2) | encode | 1.64 | 0.67 | 0.63 | 0.61 | 2.4× | 2.6× | 2.7× |
 | cauchy_good w=8 ps=2048 (2+2) | decode | 2.06 | 0.89 | 0.84 | 0.81 | 2.3× | 2.5× | 2.5× |
@@ -217,8 +214,8 @@ w=16 and 32 at w=32.
 * **w=16 and w=32 Reed-Solomon** gain 9–12× and 4.6–4.9× at VLEN 256 (5.5–6.4× and 2.5× at VLEN 128),
   following T1.
 * **RAID-6 (`reed_sol_r6_op`)** encode is P = XOR of the data plus Q by repeated multiply-by-2 through a
-  `GF_MULT_BYTWO_b` field, served by the RVV BYTWO_b kernel (design.md §5.5); decode is a matrix decode, i.e.
-  the split-table kernel.
+  `GF_MULT_BYTWO_b` field, served by the RVV BYTWO_b kernel (design.md §5.5); the two `memcpy` calls stay
+  scalar, so encode gains 4.2× at VLEN 256. Decode is a matrix decode, i.e. the split-table kernel.
 
 ### T2b Chunk size (k=7, m=3, VLEN 256)
 <!-- BEGIN T2b -->

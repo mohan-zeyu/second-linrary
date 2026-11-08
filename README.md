@@ -19,7 +19,7 @@ change to jerasure, Ceph, liberasurecode or Swift.
 | Ceph reed_sol_van w=8 10+4 decode, insns/data byte | 36.30 | 2.39 | 1.25 | 0.679 | 29.1× |
 | Swift jerasure_rs_vand w=16 (RS 7+3 encode), insns/data byte | 10.81 | 1.76 | 0.978 | 0.587 | 11.1× |
 | Ceph cauchy_good 7+3 encode, insns/data byte | 6.14 | 1.12 | 0.901 | 0.793 | 6.8× |
-| Ceph reed_sol_r6_op 4+2 encode, insns/data byte | 3.13 | 1.93 | 1.87 | 1.85 | 1.7× |
+| Ceph reed_sol_r6_op 4+2 encode, insns/data byte | 3.13 | 1.27 | 0.748 | 0.488 | 4.2× |
 <!-- END TH -->
 
 All numbers are dynamic instruction counts under QEMU (the emulator-admissible trend metric) from
