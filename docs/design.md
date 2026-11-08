@@ -85,7 +85,7 @@ a CPU without V still fails `gf_init_hard()`, exactly as on x86 without SSSE3.
 
 **Run time (`gf_cpu_identify`, riscv64 branch).**
 
-1. `GF_COMPLETE_DISABLE_RVV` set in the environment: stay scalar. This is the A/B switch used by every test and
+1. `GF_COMPLETE_DISABLE_RVV` present in the environment, **with any value including `0`** (a presence test, like upstream's `GF_COMPLETE_DISABLE_NEON`): stay scalar. This is the A/B switch used by every test and
    benchmark here, and the one to use on hardware, in Ceph OSDs and in Swift object servers.
 2. Ask the kernel whether user space may use V. `riscv_hwprobe(RISCV_HWPROBE_KEY_IMA_EXT_0) & RISCV_HWPROBE_IMA_V`
    is preferred (Linux ≥ 6.4): it only ever reports the ratified V 1.0, never the incompatible
