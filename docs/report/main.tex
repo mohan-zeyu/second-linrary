@@ -14,7 +14,7 @@
 \definecolor{rvorange}{HTML}{E8A020}
 \definecolor{rvlight}{HTML}{EEF3FA}
 \definecolor{rvgrey}{HTML}{6B7280}
-\newcommand{\vlen}{\textsc{vlen}}
+\newcommand{\vlen}{\textsc{vlen}}\newcommand{\lmul}{\textsc{lmul}}\newcommand{\GF}[1]{GF($2^{#1}$)}
 \newcommand{\src}[1]{\par\hfill{\footnotesize\color{rvgrey}Source: #1}}
 \captionsetup{font=small,labelfont=bf,labelsep=colon}
 \titleformat{\section}{\Large\bfseries\color{rvblue}}{\thesection}{0.8em}{}
@@ -240,8 +240,7 @@ same RVV binary passes on a CPU without V. The competition criterion (error $\le
 @\,ab01645, the ``mainstream library'', both its base C and its RVV dispatch path; (d) liberasurecode's built-in
 \texttt{rs\_vand} GF($2^{16}$) (poly 0x1100B) log tables. \textbf{Metric.} Integer arithmetic, so the metric is the
 number of differing bytes or elements; any non-zero count fails. \textbf{Environment.} Static riscv64 binaries under
-\texttt{qemu-riscv64} 11.1.3, \texttt{-cpu rv64,v=true,vlen=N,elen=64,zba,zbb,zbs}; GCC 15.3 (bootlin) and
-clang~18/23.
+\texttt{qemu-riscv64} 11.1.3, \texttt{-cpu rv64,v=true,vlen=N,elen=64,zba,zbb,zbs}; GCC~14 and clang~18 (Ubuntu 24.04 cross compilers; RVV intrinsics v0.12).
 
 \subsection{Test matrix and results}
 \begin{table}[h]\centering\small
@@ -259,7 +258,7 @@ C8 & UBSan-trap builds; RVV binary on CPU without V; no V instructions outside \
 Ceph & CMake emulation of the Ceph build, patched vs unpatched, default and \texttt{DISABLE\_RVV} & 50 & 0$^\dagger$\\\bottomrule
 \end{tabularx}\\[2pt]
 {\footnotesize $^\dagger$ The one \texttt{SIGILL} row is the \emph{unpatched} Ceph build on a CPU without V
-(pre-existing; Section~\ref{sec:ceph}). C1/C2 were run by a parallel track; their CSVs are merged in a follow-up.}
+(pre-existing; Section~\ref{sec:ceph}). C1/C2 are being re-run on the final code by the execution session (C1: 25 of 48 configurations done at the time of writing); see Section~\ref{sec:estimates}.}
 \src{results/c3\_examples.csv, c4\_roundtrip.csv, c5\_isal\_oracle.csv, c6\_rsvand16\_oracle.csv, c8\_robustness.csv, ceph\_cmake\_emulation.csv}
 \end{table}
 
@@ -279,7 +278,7 @@ Every count row also records an output hash; equal hashes across builds are part
 
 \subsection{Kernel results}
 Figure~\ref{fig:lmul} shows the $w{=}8$ multiply-accumulate (xor=1), the path of every jerasure RS parity
-computation. The scalar default costs 12.0 instructions/byte (the hybrid table path of GCC 15.3; NOSIMD 15.0). The
+computation. The scalar default costs 12.0 instructions/byte (the hybrid table path, GCC~14; NOSIMD 15.0). The
 RVV kernel costs 0.750 at \vlen{} 128 and halves with every doubling of \vlen{} (0.375, 0.188, 0.094), i.e.\
 16$\times$ to 128$\times$ fewer instructions. Raising LMUL has the same effect as raising \vlen{}; LMUL~4 at \vlen{}
 512 reaches 0.055 (219$\times$).
@@ -313,16 +312,20 @@ Figure~\ref{fig:jer} gives the reduction for complete jerasure encodes and worst
 twelve profiles. For Ceph's default RS-Vandermonde $k{=}7$, $m{=}3$, $w{=}8$ the encode falls from 21.5 to
 1.54\,/\,0.87\,/\,0.53 instructions per data byte at \vlen{} 128\,/\,256\,/\,512; the decode from 24.3 to
 1.66\,/\,0.90\,/\,0.51. Smaller profiles gain less (RS(2,2): 8.0$\times$ at \vlen{} 128) because the identity
-rows of the matrix are a \texttt{memcpy} that the backend does not touch, and Cauchy profiles gain less still because
-their XOR schedules were already 8 bytes per 64-bit operation in scalar code.
+rows of the matrix are a \texttt{memcpy} that the backend does not touch. Cauchy (bit-matrix) profiles are pure region XOR
+plus jerasure's per-packet schedule bookkeeping: the RVV region XOR itself retires 0.070\,/\,0.035\,/\,0.018 instructions per byte
+at \vlen{} 128\,/\,256\,/\,512 against 0.875 scalar (12$\times$\,/\,25$\times$\,/\,50$\times$), but the scalar scheduling
+overhead remains, so Cauchy encode improves 2.6--7.4$\times$ end to end (7+3: 6.14 $\to$ 0.90 at \vlen{} 256, 6.8$\times$).
+(An earlier version of this report quoted 0.875 for RVV XOR: that was a benchmark bug, since fixed, in which the XOR mode
+never created a field, so CPU detection never ran.)
 \begin{figure}[h]\centering
 \includegraphics[width=\textwidth]{figures/fig4_jerasure_reduction.pdf}
-\caption{jerasure end-to-end instruction reduction (scalar / RVV) per profile, 1 MiB chunks, GCC 15.3.}\label{fig:jer}
+\caption{jerasure end-to-end instruction reduction (scalar / RVV) per profile, 1 MiB chunks, GCC~14.}\label{fig:jer}
 \src{results/jerasure\_counts.csv}
 \end{figure}
 
 \begin{table}[h]\centering\small
-\caption{Instructions per data byte, jerasure RS-Vandermonde $w{=}8$, 1 MiB chunks (GCC 15.3).}\label{tab:jer}
+\caption{Instructions per data byte, jerasure RS-Vandermonde $w{=}8$, 1 MiB chunks (GCC~14).}\label{tab:jer}
 \begin{tabular}{@{}l rr rr rr rr@{}}\toprule
  & \multicolumn{2}{c}{scalar} & \multicolumn{2}{c}{\vlen{} 128} & \multicolumn{2}{c}{\vlen{} 256} & \multicolumn{2}{c}{\vlen{} 512}\\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
@@ -389,14 +392,107 @@ Library & SONAME / NEEDED & symbols (new / ref) & removed & status\\\midrule
 \end{tabular}
 \src{results/c7\_abi.csv (branch claude/lucid-lamport-qzeama)}
 \end{table}
-\begin{verdict}[C7 result (branch claude/lucid-lamport-qzeama, interim)]
-\texttt{lec\_interop}: 748 checks in 17 runs (RVV builds at every \vlen{} with both compilers, RVV disabled, CPU
-without V, pristine upstream, x86 SSE), 99,892 erasure patterns decoded and reconstructed, 0 mismatches; 748/748 rows
-PASS. The C7 session reports 2,432 upstream \texttt{liberasurecode\_test} jerasure cases passing in 16 runs and
-identical fragment bytes across all runs for every (policy, size) group. Caveats: QEMU user mode only; the PyECLib
-layer and a running Swift proxy were not executed (the C API they call is what is tested); ISA-L/SHSS/libphazr
-backends were not built (they do not use gf-complete); the cross-build and count phases are still running.
+\begin{verdict}[C7 result (final, branch claude/lucid-lamport-qzeama @\,7a4cf44)]
+17 runs (RVV builds at \vlen{} 128--1024 with GCC~14 and clang~18, RVV disabled, CPU without V, scalar builds, pristine
+upstream, native x86 SSE and scalar), 0 failures. Upstream \texttt{liberasurecode\_test}: 2,584 jerasure-backend test
+cases pass. \texttt{lec\_interop}: 748 checks over 11 Swift-shaped policies and 4 unaligned object sizes, 99,892 erasure
+patterns decoded and reconstructed, 44.3\,GB compared, 0 mismatches; one fragment hash per (policy, size) across all 17
+runs. Cross-build fragments (written by one build, decoded and reconstructed by another: RVV $\leftrightarrow$ pristine
+upstream, x86 SSE $\leftrightarrow$ RVV, \vlen{} 1024 $\to$ x86 scalar, \ldots): 66/66 cases pass.
 \end{verdict}
+
+\begin{table}[h]\centering\small
+\caption{OpenStack Swift path: dynamic instructions per byte of object data for one \texttt{liberasurecode\_encode}
+(1 MiB object), pristine upstream scalar vs the RVV build (GCC~14) at \vlen{} 256.}\label{tab:c7counts}
+\begin{tabular}{@{}l rr r@{}}\toprule
+policy & upstream & RVV 256 & fewer\\\midrule
+\texttt{jerasure\_rs\_vand} $k{=}10$, $m{=}4$, $w{=}16$ (liberasurecode default $w$) & 17.64 & 2.47 & 7.1$\times$\\
+\texttt{jerasure\_rs\_vand} $k{=}8$, $m{=}3$, $w{=}8$ & 22.64 & 1.56 & 14.5$\times$\\
+\texttt{jerasure\_rs\_vand} $k{=}4$, $m{=}2$, $w{=}8$ & 10.59 & 1.24 & 8.5$\times$\\
+\texttt{jerasure\_rs\_cauchy} $k{=}10$, $m{=}4$, $w{=}4$ & 10.23 & 2.73 & 3.8$\times$\\
+\texttt{liberasurecode\_rs\_vand} (control, no gf-complete) & 42.09 & 42.09 & 1.0$\times$\\\bottomrule
+\end{tabular}
+\src{results/c7\_counts.csv}
+\end{table}
+{\small The counts include all liberasurecode overhead (fragment headers, copies), which is why the Swift path gains less
+than the bare jerasure encode. Caveats: QEMU user mode only; the PyECLib layer and a running Swift proxy were not
+executed (the C API they call is what is tested); liberasurecode's ISA-L, SHSS and libphazr backends were not built (they
+do not use gf-complete); \texttt{GF\_COMPLETE\_DISABLE\_RVV} is presence-based, so \texttt{=0} also disables RVV;
+liberasurecode calls \texttt{getenv()} once per fragment, so the counts shift by 0.6\,\% with the number of environment
+variables, equally for scalar and RVV (ratios unaffected).}
+% ------------------------------------------------------------------ estimates
+\section{Estimated results (not measured)}\label{sec:estimates}
+\begin{verdict}[Read this first]
+Everything in this section is an \textbf{estimate or a plan, not a measurement}. It lists the items that could not
+finish before the report deadline, what was completed, what remains, how to finish it, and the expected outcome with
+its basis and uncertainty.
+\end{verdict}
+
+\subsection{C1: region multiply against the independent oracle, on the final code}
+\textbf{Completed.} \texttt{tests/gf\_region\_check.c} (every region method of $w$=4/8/16/32 against a bit-serial
+\texttt{GF\_MULT\_SHIFT} oracle, all multipliers for $w\le 8$, lengths 1--65,549, offsets 0--15, xor on/off, 64 guard
+bytes) had completed 25 of the 48 configurations of the final pipeline at the time of writing; its results file is not yet
+published, so no C1 number is quoted here. Earlier C1 runs found the pre-existing out-of-bounds bug of
+\texttt{gf\_set\_region\_data()} through the guard bytes (fixed in a separate commit). \textbf{Remains.} 23 configurations (RVV builds at the remaining \vlen{}s, the
+\texttt{GF\_COMPLETE\_DISABLE\_RVV=1} run and the scalar builds). \textbf{How to finish.}
+\texttt{scripts/run\_all.sh correctness}; the table is regenerated by \texttt{docs/gen\_tables.py}.
+\textbf{Expected outcome.} 0 mismatches and one output hash per (w, method) across all configurations. Basis: the
+completed configurations, C3--C7 (which exercise the same kernels end to end with 0 mismatches) and the pre-BYTWO\_b C1
+runs. Uncertainty: low; the only kernel added since is BYTWO\_b, which already passed C1 at \vlen{} 128/512 with both
+compilers.
+
+\subsection{Hardware wall-clock speed-up}
+\textbf{Completed.} The board procedure with the A/B switch (\texttt{docs/hardware-run-guide.md}), cross-built binaries,
+and the QEMU instruction-count ratios this report quotes. \textbf{Remains.} Every wall-clock number: no RISC-V board was
+used. \textbf{How to finish.} Run \S\S3--8 of the hardware guide on a SpacemiT K1 (X60, \vlen{} 256) and a Sophgo SG2044
+(C920v2, \vlen{} 128), recording medians of five runs next to the QEMU ratio of the same row.
+\textbf{Expected outcome (estimate).}
+
+\begin{table}[h]\centering\small
+\caption{Expected hardware speed-ups. \textbf{Estimates, not measurements.} The QEMU ratio is an upper bound for a
+compute-bound kernel; the expected range is lower.}\label{tab:hwest}
+\begin{tabular}{@{}l rr l@{}}\toprule
+operation & QEMU ratio \vlen{} 128 & \vlen{} 256 & expected wall-clock speed-up (estimate)\\\midrule
+\GF{8} region multiply-XOR, 1 MiB & 16$\times$ & 32$\times$ & roughly 4--10$\times$\\
+region XOR, 1 MiB & 12$\times$ & 25$\times$ & roughly 1.5--4$\times$ (memory-bound)\\
+RS(7,3) $w{=}8$ encode, 1 MiB chunks & 14$\times$ & 25$\times$ & roughly 4--8$\times$\\
+Swift \texttt{jerasure\_rs\_vand} (10+4, $w{=}16$) encode & --- & 7.1$\times$ & roughly 2--5$\times$\\\bottomrule
+\end{tabular}
+\end{table}
+Basis: (i) the measured instruction-count ratios above; (ii) the plan's expectation of 4--8$\times$ encode throughput on
+cores with cheap \lmul{}-1 \texttt{vrgather.vv} (C908, C920v2, X60), stated in \texttt{PLAN.md} \S8 as an expectation.
+Uncertainty, and why the speed-up is lower than the instruction ratio: the scalar table loop is partly memory-bound and
+can retire more than one instruction per cycle on dual-issue cores; \texttt{vrgather.vv} costs more than one cycle on
+most cores, and more at higher \lmul{}; 1 MiB chunks stream from DRAM, so a vectorised kernel saturates memory
+bandwidth before the instruction ratio is reached; and \texttt{memcpy} and jerasure's scheduling stay scalar. The
+estimate could be off by a factor of two in either direction; only the board runs settle it.
+
+\subsection{The planned restructuring of this report}
+\textbf{Completed.} This report (about 10 pages) with the headline figures and tables. A restructured version mirroring
+the 49-figure pocketfft-RVV report was started: a shared style file, a CSV-to-\LaTeX{} generator that turns every quoted
+number into a macro (653 values), and draft sections~1--3. \textbf{Remains.} The rest of that version: it is not part
+of this PDF. \textbf{What it would add.}
+\begin{itemize}
+\item diagrams of the software stack, prior-work timeline, Reed--Solomon stripe call pattern, split-table dataflow with
+worked \GF{8} values, RVV programming model, segment loads for $w{=}16$/32, the \texttt{gf\_init\_hard} call graph, the
+detection flowchart, build isolation, the 24-instruction $w{=}8$ loop schedule, the BYTWO\_b doubling, the engineering
+journey (11 steps), the verification and measurement pipelines, the Ceph/Swift call chains and the upstreaming path;
+\item about 20 data figures: \vlen{} scaling against ideal halving, field widths, instruction classes, region-size
+amortisation, \lmul{}/unroll, GCC vs clang, all jerasure profiles, chunk size, cross-ISA, Swift-path counts, correctness
+volumes, ISA-L checks, C7 interop matrix, Ceph object analysis, and a throughput-per-GHz model;
+\item two analytic results already computed from \texttt{results/}: (a) a per-iteration instruction model that reproduces
+every RVV kernel count within 0.8\,\%; (b) an encode model, $E=[m\,c+(k-1)\,x+(m-1)(k-1)\,r]/k$ with $r$ the
+multiply-XOR and $x$ the XOR cost per byte, which reproduces all 20 measured RS $w{=}8$ encode counts (scalar and RVV,
+\vlen{} 128--512, five $(k,m)$) with a single constant $c=0.454$ instructions/byte for glibc's scalar \texttt{memcpy}
+(max residual 0.0002). It shows that \texttt{memcpy} becomes 22\,\% of an RS(7,3) encode at \vlen{} 256 and 82\,\% of an
+RS(2,2) encode at \vlen{} 512 --- the next bottleneck; a Cauchy model separates the region XOR from jerasure's scalar
+scheduling overhead and predicts the \vlen{} 256/512 counts within 0.6\,\%.
+\end{itemize}
+\textbf{How to finish.} Complete the sections from the drafts in \texttt{docs/report/} and regenerate tables and figures
+after the final rerun. \textbf{Expected outcome.} A 35--45-page report with the same data and conclusions as this one;
+no number changes except those the final rerun changes (notably the RAID-6 encode row, which gains the new BYTWO\_b
+kernel).
+
 % ------------------------------------------------------------------ 7
 \section{Hardware evaluation protocol}\label{sec:hw}
 No RISC-V hardware is available to this project, so hardware results are a documented procedure, not a result.
@@ -430,7 +526,7 @@ upstreaming to \texttt{ceph/gf-complete} together with the Ceph CMake patch.
 \appendix
 \section{Build and run commands}
 \begin{verbatim}
-. scripts/env.sh && scripts/build.sh               # scalar + RVV builds, GCC 15.3 and clang
+. scripts/env.sh && scripts/build.sh               # scalar + RVV builds, GCC 14 and clang 18
 tests/run_correctness.sh && tests/run_oracles.sh   # C3-C6, C8
 python3 bench/counts.py                            # region / jerasure / cross-ISA counts
 ceph/run_emulation.sh                              # Ceph CMake emulation
