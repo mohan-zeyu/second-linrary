@@ -288,14 +288,14 @@ This is real silicon: the container's x86 host, one pinned thread. The two build
 drift on the shared cloud host affects both alike (`bench/run_native_x86.sh`). It is the only wall-clock evidence
 available here for what a `pshufb`/`vrgather`-class split-table kernel buys over gf-complete's scalar code, and
 the relationship it shows is the useful part. Where the SIMD kernel replaces table lookups (w=8, RS encode and
-decode), **the time ratio matches or exceeds the instruction-count ratio** (w=8: 12.4× in time against 7.5× in
+decode), **the time ratio matches or exceeds the instruction-count ratio** (w=8: about 12× in time against 7.5× in
 instructions). The scalar loop's dependent table loads cost more than one cycle each, while the SIMD kernel's
 instructions each do a register's worth of work. For w=16/32 the time ratio is somewhat below the instruction
 ratio. Region XOR and the Cauchy (pure XOR) techniques show 1.0× in both columns: on x86-64, SSE2 is part of the
 baseline ISA and GCC auto-vectorizes gf-complete's scalar XOR loop, so there is nothing to gain there. On riscv64
 the baseline has no vector unit, so the scalar XOR stays scalar (T1: 0.875 → 0.035 instructions per byte). This is a shared
 cloud VM. Single runs spread by ±15–25%, and medians moved by up to 25% between repetitions of the script (w=8
-SSSE3: 10.6 vs 13.3 GB/s), so read the time ratios as ±25%. The instruction ratios are exact. Whether
+SSSE3 medians of 10.6, 13.3 and 13.4 GB/s in three runs), so read the time ratios as ±25%. The instruction ratios are exact. Whether
 RISC-V cores show the same instruction-to-time relationship is the open hardware question: on cores with cheap
 LMUL-1 `vrgather.vv` it should look like x86's w=8 row. The hardware guide has the procedure.
 
@@ -306,7 +306,7 @@ LMUL-1 `vrgather.vv` it should look like x86's w=8 row. The hardware guide has t
 | region w=8: 8.0 → 0.875 / 0.437 / 0.218 insns/byte (VLEN 128/256/512, prototype, LMUL 1) | library scalar is 10.0 (multiply) / 12.0 (multiply-XOR) with GCC 14 (the prototype's 8.0 used GCC 15.3); RVV 0.625/0.313/0.156 (multiply) and 0.750/0.375/0.188 (multiply-XOR) with unroll 2; LMUL 1 without unroll reproduces the prototype exactly (T8) |
 | jerasure encode (4+2) ≈ 22 → ≈ 2.5–3.5 at VLEN 256 | the plan's 22 was encode+decode: measured 9.88 + 12.35 = 22.2 scalar → 0.53 + 0.58 = 1.11 at VLEN 256 (20×), better than expected |
 | Cauchy/XOR paths: ~0.6 → ~0.03 insns/byte | region XOR 0.875 → 0.035 at VLEN 256; Cauchy encode 4+2: 2.05 → 0.46 per data byte (scheduling overhead remains) |
-| hardware: 4–8× encode throughput on cores with cheap LMUL-1 `vrgather` | not measurable here; procedure in hardware-run-guide.md. The x86 analogue (T5): SSSE3 vs scalar RS(7,3) encode is 6.6× faster in time for 6.3× fewer instructions |
+| hardware: 4–8× encode throughput on cores with cheap LMUL-1 `vrgather` | not measurable here; procedure in hardware-run-guide.md. The x86 analogue (T5): SSSE3 vs scalar RS(7,3) encode is about 6–7× faster in time for 6.3× fewer instructions |
 
 ## 6. Reproduce
 
