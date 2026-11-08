@@ -1,0 +1,4 @@
+w,method,region_fn,multipliers,cases,bytes_compared,mismatches,hash
+4,DEFAULT,?,16,27168,13921184,0,4705e7acfe097379
+4,TABLE,?,16,27168,13921184,0,4705e7acfe097379
+4,TABLE-NOSIMD,?,16,27168,13921184,0,4705e7acfe097379

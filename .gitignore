@@ -3,3 +3,6 @@
 *.o
 *.a
 __pycache__/
+# per-command gf_unit outputs (summarised in results/c2_gf_unit.csv) and the live pipeline log
+/results/logs/c2_*
+/results/logs/run_all.log

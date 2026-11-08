@@ -1,0 +1,5 @@
+w,method,region_fn,multipliers,cases,bytes_compared,mismatches,hash
+16,DEFAULT,?,2056,1712656,889301440,0,d07fd3f1cebfc947
+16,SPLIT-16-4,?,2056,1712656,889301440,0,d07fd3f1cebfc947
+16,SPLIT-16-4-NOSIMD,?,2056,1712656,889301440,0,d07fd3f1cebfc947
+16,SPLIT-16-8,?,2056,1712656,889301440,0,d07fd3f1cebfc947
