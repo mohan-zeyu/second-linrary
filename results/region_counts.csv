@@ -23,9 +23,9 @@ rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,DEFAULT,0,65536,129,0.0800,4ff9f7442bd6d8
 rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,DEFAULT,1,1048576,9,0.0939,d0d57a0ced91ab75
 rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,DEFAULT,1,4096,2049,0.1240,66771419b950aea2
 rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,DEFAULT,1,65536,129,0.0956,10736749a889284c
-rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
-rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,XOR,1,4096,2049,0.8984,ea8d2f9159c29b98
-rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,XOR,1,65536,129,0.8765,1f0e9940750d47f7
+rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,XOR,1,1048576,9,0.0088,ac5b7102f3aba894
+rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,XOR,1,4096,2049,0.0154,ea8d2f9159c29b98
+rv-rvv-clang,rv,clang18,rvv,1,2,1024,8,XOR,1,65536,129,0.0092,1f0e9940750d47f7
 rv-rvv-clang,rv,clang18,rvv,1,2,128,16,DEFAULT,0,1048576,9,0.7829,36e3c3c4f09fc1ee
 rv-rvv-clang,rv,clang18,rvv,1,2,128,16,DEFAULT,0,4096,2049,1.1939,1d7af457a9b906b5
 rv-rvv-clang,rv,clang18,rvv,1,2,128,16,DEFAULT,0,65536,129,0.8070,ffd173b23d9dd19f
@@ -50,9 +50,9 @@ rv-rvv-clang,rv,clang18,rvv,1,2,128,8,DEFAULT,0,65536,129,0.6269,4ff9f7442bd6d88
 rv-rvv-clang,rv,clang18,rvv,1,2,128,8,DEFAULT,1,1048576,9,0.7501,d0d57a0ced91ab75
 rv-rvv-clang,rv,clang18,rvv,1,2,128,8,DEFAULT,1,4096,2049,0.7803,66771419b950aea2
 rv-rvv-clang,rv,clang18,rvv,1,2,128,8,DEFAULT,1,65536,129,0.7519,10736749a889284c
-rv-rvv-clang,rv,clang18,rvv,1,2,128,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
-rv-rvv-clang,rv,clang18,rvv,1,2,128,8,XOR,1,4096,2049,0.8984,ea8d2f9159c29b98
-rv-rvv-clang,rv,clang18,rvv,1,2,128,8,XOR,1,65536,129,0.8765,1f0e9940750d47f7
+rv-rvv-clang,rv,clang18,rvv,1,2,128,8,XOR,1,1048576,9,0.0703,ac5b7102f3aba894
+rv-rvv-clang,rv,clang18,rvv,1,2,128,8,XOR,1,4096,2049,0.0769,ea8d2f9159c29b98
+rv-rvv-clang,rv,clang18,rvv,1,2,128,8,XOR,1,65536,129,0.0707,1f0e9940750d47f7
 rv-rvv-clang,rv,clang18,rvv,1,2,256,16,DEFAULT,0,1048576,9,0.3922,36e3c3c4f09fc1ee
 rv-rvv-clang,rv,clang18,rvv,1,2,256,16,DEFAULT,0,4096,2049,0.8032,1d7af457a9b906b5
 rv-rvv-clang,rv,clang18,rvv,1,2,256,16,DEFAULT,0,65536,129,0.4164,ffd173b23d9dd19f
@@ -77,9 +77,9 @@ rv-rvv-clang,rv,clang18,rvv,1,2,256,8,DEFAULT,0,65536,129,0.3144,4ff9f7442bd6d88
 rv-rvv-clang,rv,clang18,rvv,1,2,256,8,DEFAULT,1,1048576,9,0.3751,d0d57a0ced91ab75
 rv-rvv-clang,rv,clang18,rvv,1,2,256,8,DEFAULT,1,4096,2049,0.4053,66771419b950aea2
 rv-rvv-clang,rv,clang18,rvv,1,2,256,8,DEFAULT,1,65536,129,0.3769,10736749a889284c
-rv-rvv-clang,rv,clang18,rvv,1,2,256,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
-rv-rvv-clang,rv,clang18,rvv,1,2,256,8,XOR,1,4096,2049,0.8984,ea8d2f9159c29b98
-rv-rvv-clang,rv,clang18,rvv,1,2,256,8,XOR,1,65536,129,0.8765,1f0e9940750d47f7
+rv-rvv-clang,rv,clang18,rvv,1,2,256,8,XOR,1,1048576,9,0.0352,ac5b7102f3aba894
+rv-rvv-clang,rv,clang18,rvv,1,2,256,8,XOR,1,4096,2049,0.0418,ea8d2f9159c29b98
+rv-rvv-clang,rv,clang18,rvv,1,2,256,8,XOR,1,65536,129,0.0356,1f0e9940750d47f7
 rv-rvv-clang,rv,clang18,rvv,1,2,512,16,DEFAULT,0,1048576,9,0.1969,36e3c3c4f09fc1ee
 rv-rvv-clang,rv,clang18,rvv,1,2,512,16,DEFAULT,0,4096,2049,0.6079,1d7af457a9b906b5
 rv-rvv-clang,rv,clang18,rvv,1,2,512,16,DEFAULT,0,65536,129,0.2211,ffd173b23d9dd19f
@@ -104,9 +104,9 @@ rv-rvv-clang,rv,clang18,rvv,1,2,512,8,DEFAULT,0,65536,129,0.1581,4ff9f7442bd6d88
 rv-rvv-clang,rv,clang18,rvv,1,2,512,8,DEFAULT,1,1048576,9,0.1876,d0d57a0ced91ab75
 rv-rvv-clang,rv,clang18,rvv,1,2,512,8,DEFAULT,1,4096,2049,0.2178,66771419b950aea2
 rv-rvv-clang,rv,clang18,rvv,1,2,512,8,DEFAULT,1,65536,129,0.1894,10736749a889284c
-rv-rvv-clang,rv,clang18,rvv,1,2,512,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
-rv-rvv-clang,rv,clang18,rvv,1,2,512,8,XOR,1,4096,2049,0.8984,ea8d2f9159c29b98
-rv-rvv-clang,rv,clang18,rvv,1,2,512,8,XOR,1,65536,129,0.8765,1f0e9940750d47f7
+rv-rvv-clang,rv,clang18,rvv,1,2,512,8,XOR,1,1048576,9,0.0176,ac5b7102f3aba894
+rv-rvv-clang,rv,clang18,rvv,1,2,512,8,XOR,1,4096,2049,0.0242,ea8d2f9159c29b98
+rv-rvv-clang,rv,clang18,rvv,1,2,512,8,XOR,1,65536,129,0.0180,1f0e9940750d47f7
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,128,16,DEFAULT,0,1048576,9,0.7829,36e3c3c4f09fc1ee
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,128,16,DEFAULT,1,1048576,9,0.8766,79ca6e13827ab78f
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,128,32,DEFAULT,0,1048576,9,2.4232,fab0b8574899116f
@@ -115,7 +115,7 @@ rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,128,4,DEFAULT,0,1048576,9,0.7501,6dbc27d777
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,128,4,DEFAULT,1,1048576,9,0.8751,9de07e3764d82cee
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,128,8,DEFAULT,0,1048576,9,0.7501,7f65ed13b6d1724
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,128,8,DEFAULT,1,1048576,9,0.8751,d0d57a0ced91ab75
-rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,128,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,128,8,XOR,1,1048576,9,0.0703,ac5b7102f3aba894
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,256,16,DEFAULT,0,1048576,9,0.3922,36e3c3c4f09fc1ee
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,256,16,DEFAULT,1,1048576,9,0.4391,79ca6e13827ab78f
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,256,32,DEFAULT,0,1048576,9,1.2123,fab0b8574899116f
@@ -124,7 +124,7 @@ rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,256,4,DEFAULT,0,1048576,9,0.3751,6dbc27d777
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,256,4,DEFAULT,1,1048576,9,0.4376,9de07e3764d82cee
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,256,8,DEFAULT,0,1048576,9,0.3751,7f65ed13b6d1724
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,256,8,DEFAULT,1,1048576,9,0.4376,d0d57a0ced91ab75
-rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,256,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,256,8,XOR,1,1048576,9,0.0352,ac5b7102f3aba894
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,512,16,DEFAULT,0,1048576,9,0.1969,36e3c3c4f09fc1ee
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,512,16,DEFAULT,1,1048576,9,0.2204,79ca6e13827ab78f
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,512,32,DEFAULT,0,1048576,9,0.6068,fab0b8574899116f
@@ -133,7 +133,7 @@ rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,512,4,DEFAULT,0,1048576,9,0.1876,6dbc27d777
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,512,4,DEFAULT,1,1048576,9,0.2189,9de07e3764d82cee
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,512,8,DEFAULT,0,1048576,9,0.1876,7f65ed13b6d1724
 rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,512,8,DEFAULT,1,1048576,9,0.2189,d0d57a0ced91ab75
-rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,512,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-clang-m1u1,rv,clang18,rvv,1,1,512,8,XOR,1,1048576,9,0.0176,ac5b7102f3aba894
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,128,16,DEFAULT,0,1048576,9,0.3922,36e3c3c4f09fc1ee
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,128,16,DEFAULT,1,1048576,9,0.4391,79ca6e13827ab78f
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,128,32,DEFAULT,0,1048576,9,2.4232,fab0b8574899116f
@@ -142,7 +142,7 @@ rv-rvv-clang-m2,rv,clang18,rvv,2,1,128,4,DEFAULT,0,1048576,9,0.3751,6dbc27d7777e
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,128,4,DEFAULT,1,1048576,9,0.4376,9de07e3764d82cee
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,128,8,DEFAULT,0,1048576,9,0.3751,7f65ed13b6d1724
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,128,8,DEFAULT,1,1048576,9,0.4376,d0d57a0ced91ab75
-rv-rvv-clang-m2,rv,clang18,rvv,2,1,128,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-clang-m2,rv,clang18,rvv,2,1,128,8,XOR,1,1048576,9,0.0703,ac5b7102f3aba894
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,256,16,DEFAULT,0,1048576,9,0.1969,36e3c3c4f09fc1ee
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,256,16,DEFAULT,1,1048576,9,0.2204,79ca6e13827ab78f
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,256,32,DEFAULT,0,1048576,9,1.2123,fab0b8574899116f
@@ -151,7 +151,7 @@ rv-rvv-clang-m2,rv,clang18,rvv,2,1,256,4,DEFAULT,0,1048576,9,0.1876,6dbc27d7777e
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,256,4,DEFAULT,1,1048576,9,0.2189,9de07e3764d82cee
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,256,8,DEFAULT,0,1048576,9,0.1876,7f65ed13b6d1724
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,256,8,DEFAULT,1,1048576,9,0.2189,d0d57a0ced91ab75
-rv-rvv-clang-m2,rv,clang18,rvv,2,1,256,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-clang-m2,rv,clang18,rvv,2,1,256,8,XOR,1,1048576,9,0.0352,ac5b7102f3aba894
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,512,16,DEFAULT,0,1048576,9,0.0993,36e3c3c4f09fc1ee
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,512,16,DEFAULT,1,1048576,9,0.1110,79ca6e13827ab78f
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,512,32,DEFAULT,0,1048576,9,0.6068,fab0b8574899116f
@@ -160,7 +160,7 @@ rv-rvv-clang-m2,rv,clang18,rvv,2,1,512,4,DEFAULT,0,1048576,9,0.0939,6dbc27d7777e
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,512,4,DEFAULT,1,1048576,9,0.1095,9de07e3764d82cee
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,512,8,DEFAULT,0,1048576,9,0.0939,7f65ed13b6d1724
 rv-rvv-clang-m2,rv,clang18,rvv,2,1,512,8,DEFAULT,1,1048576,9,0.1095,d0d57a0ced91ab75
-rv-rvv-clang-m2,rv,clang18,rvv,2,1,512,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-clang-m2,rv,clang18,rvv,2,1,512,8,XOR,1,1048576,9,0.0176,ac5b7102f3aba894
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,128,16,DEFAULT,0,1048576,9,0.3922,36e3c3c4f09fc1ee
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,128,16,DEFAULT,1,1048576,9,0.4391,79ca6e13827ab78f
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,128,32,DEFAULT,0,1048576,9,2.4232,fab0b8574899116f
@@ -169,7 +169,7 @@ rv-rvv-clang-m4,rv,clang18,rvv,4,1,128,4,DEFAULT,0,1048576,9,0.1876,6dbc27d7777e
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,128,4,DEFAULT,1,1048576,9,0.2189,9de07e3764d82cee
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,128,8,DEFAULT,0,1048576,9,0.1876,7f65ed13b6d1724
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,128,8,DEFAULT,1,1048576,9,0.2189,d0d57a0ced91ab75
-rv-rvv-clang-m4,rv,clang18,rvv,4,1,128,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-clang-m4,rv,clang18,rvv,4,1,128,8,XOR,1,1048576,9,0.0703,ac5b7102f3aba894
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,256,16,DEFAULT,0,1048576,9,0.1969,36e3c3c4f09fc1ee
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,256,16,DEFAULT,1,1048576,9,0.2204,79ca6e13827ab78f
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,256,32,DEFAULT,0,1048576,9,1.2123,fab0b8574899116f
@@ -178,7 +178,7 @@ rv-rvv-clang-m4,rv,clang18,rvv,4,1,256,4,DEFAULT,0,1048576,9,0.0939,6dbc27d7777e
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,256,4,DEFAULT,1,1048576,9,0.1095,9de07e3764d82cee
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,256,8,DEFAULT,0,1048576,9,0.0939,7f65ed13b6d1724
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,256,8,DEFAULT,1,1048576,9,0.1095,d0d57a0ced91ab75
-rv-rvv-clang-m4,rv,clang18,rvv,4,1,256,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-clang-m4,rv,clang18,rvv,4,1,256,8,XOR,1,1048576,9,0.0352,ac5b7102f3aba894
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,512,16,DEFAULT,0,1048576,9,0.0993,36e3c3c4f09fc1ee
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,512,16,DEFAULT,1,1048576,9,0.1110,79ca6e13827ab78f
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,512,32,DEFAULT,0,1048576,9,0.6068,fab0b8574899116f
@@ -187,7 +187,7 @@ rv-rvv-clang-m4,rv,clang18,rvv,4,1,512,4,DEFAULT,0,1048576,9,0.0470,6dbc27d7777e
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,512,4,DEFAULT,1,1048576,9,0.0548,9de07e3764d82cee
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,512,8,DEFAULT,0,1048576,9,0.0470,7f65ed13b6d1724
 rv-rvv-clang-m4,rv,clang18,rvv,4,1,512,8,DEFAULT,1,1048576,9,0.0548,d0d57a0ced91ab75
-rv-rvv-clang-m4,rv,clang18,rvv,4,1,512,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-clang-m4,rv,clang18,rvv,4,1,512,8,XOR,1,1048576,9,0.0176,ac5b7102f3aba894
 rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,16,DEFAULT,0,1048576,9,0.0994,36e3c3c4f09fc1ee
 rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,16,DEFAULT,0,4096,2049,0.5332,1d7af457a9b906b5
 rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,16,DEFAULT,0,65536,129,0.1249,ffd173b23d9dd19f
@@ -212,9 +212,9 @@ rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,DEFAULT,0,65536,129,0.0801,4ff9f7442bd6d888
 rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,DEFAULT,1,1048576,9,0.0939,d0d57a0ced91ab75
 rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,DEFAULT,1,4096,2049,0.1245,66771419b950aea2
 rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,DEFAULT,1,65536,129,0.0957,10736749a889284c
-rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
-rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,XOR,1,4096,2049,0.9004,ea8d2f9159c29b98
-rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,XOR,1,65536,129,0.8766,1f0e9940750d47f7
+rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,XOR,1,1048576,9,0.0088,ac5b7102f3aba894
+rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,XOR,1,4096,2049,0.0193,ea8d2f9159c29b98
+rv-rvv-gcc,rv,gcc14,rvv,1,2,1024,8,XOR,1,65536,129,0.0094,1f0e9940750d47f7
 rv-rvv-gcc,rv,gcc14,rvv,1,2,128,16,DEFAULT,0,1048576,9,0.7830,36e3c3c4f09fc1ee
 rv-rvv-gcc,rv,gcc14,rvv,1,2,128,16,DEFAULT,0,4096,2049,1.2168,1d7af457a9b906b5
 rv-rvv-gcc,rv,gcc14,rvv,1,2,128,16,DEFAULT,0,65536,129,0.8085,ffd173b23d9dd19f
@@ -239,9 +239,9 @@ rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,DEFAULT,0,65536,129,0.6269,4ff9f7442bd6d888
 rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,DEFAULT,1,1048576,9,0.7501,d0d57a0ced91ab75
 rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,DEFAULT,1,4096,2049,0.7808,66771419b950aea2
 rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,DEFAULT,1,65536,129,0.7519,10736749a889284c
-rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
-rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,XOR,1,4096,2049,0.9004,ea8d2f9159c29b98
-rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,XOR,1,65536,129,0.8766,1f0e9940750d47f7
+rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,XOR,1,1048576,9,0.0704,ac5b7102f3aba894
+rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,XOR,1,4096,2049,0.0808,ea8d2f9159c29b98
+rv-rvv-gcc,rv,gcc14,rvv,1,2,128,8,XOR,1,65536,129,0.0710,1f0e9940750d47f7
 rv-rvv-gcc,rv,gcc14,rvv,1,2,256,16,DEFAULT,0,1048576,9,0.3923,36e3c3c4f09fc1ee
 rv-rvv-gcc,rv,gcc14,rvv,1,2,256,16,DEFAULT,0,4096,2049,0.8262,1d7af457a9b906b5
 rv-rvv-gcc,rv,gcc14,rvv,1,2,256,16,DEFAULT,0,65536,129,0.4179,ffd173b23d9dd19f
@@ -266,9 +266,9 @@ rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,DEFAULT,0,65536,129,0.3144,4ff9f7442bd6d888
 rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,DEFAULT,1,1048576,9,0.3751,d0d57a0ced91ab75
 rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,DEFAULT,1,4096,2049,0.4058,66771419b950aea2
 rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,DEFAULT,1,65536,129,0.3769,10736749a889284c
-rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
-rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,XOR,1,4096,2049,0.9004,ea8d2f9159c29b98
-rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,XOR,1,65536,129,0.8766,1f0e9940750d47f7
+rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,XOR,1,1048576,9,0.0352,ac5b7102f3aba894
+rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,XOR,1,4096,2049,0.0457,ea8d2f9159c29b98
+rv-rvv-gcc,rv,gcc14,rvv,1,2,256,8,XOR,1,65536,129,0.0358,1f0e9940750d47f7
 rv-rvv-gcc,rv,gcc14,rvv,1,2,512,16,DEFAULT,0,1048576,9,0.1970,36e3c3c4f09fc1ee
 rv-rvv-gcc,rv,gcc14,rvv,1,2,512,16,DEFAULT,0,4096,2049,0.6309,1d7af457a9b906b5
 rv-rvv-gcc,rv,gcc14,rvv,1,2,512,16,DEFAULT,0,65536,129,0.2225,ffd173b23d9dd19f
@@ -293,9 +293,9 @@ rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,DEFAULT,0,65536,129,0.1582,4ff9f7442bd6d888
 rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,DEFAULT,1,1048576,9,0.1876,d0d57a0ced91ab75
 rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,DEFAULT,1,4096,2049,0.2183,66771419b950aea2
 rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,DEFAULT,1,65536,129,0.1894,10736749a889284c
-rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
-rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,XOR,1,4096,2049,0.9004,ea8d2f9159c29b98
-rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,XOR,1,65536,129,0.8766,1f0e9940750d47f7
+rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,XOR,1,1048576,9,0.0176,ac5b7102f3aba894
+rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,XOR,1,4096,2049,0.0281,ea8d2f9159c29b98
+rv-rvv-gcc,rv,gcc14,rvv,1,2,512,8,XOR,1,65536,129,0.0182,1f0e9940750d47f7
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,128,16,DEFAULT,0,1048576,9,0.7830,36e3c3c4f09fc1ee
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,128,16,DEFAULT,1,1048576,9,0.8767,79ca6e13827ab78f
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,128,32,DEFAULT,0,1048576,9,2.9390,fab0b8574899116f
@@ -304,7 +304,7 @@ rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,128,4,DEFAULT,0,1048576,9,0.8126,6dbc27d7777e9a
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,128,4,DEFAULT,1,1048576,9,0.8751,9de07e3764d82cee
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,128,8,DEFAULT,0,1048576,9,0.8126,7f65ed13b6d1724
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,128,8,DEFAULT,1,1048576,9,0.8751,d0d57a0ced91ab75
-rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,128,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,128,8,XOR,1,1048576,9,0.0704,ac5b7102f3aba894
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,256,16,DEFAULT,0,1048576,9,0.3923,36e3c3c4f09fc1ee
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,256,16,DEFAULT,1,1048576,9,0.4392,79ca6e13827ab78f
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,256,32,DEFAULT,0,1048576,9,1.4702,fab0b8574899116f
@@ -313,7 +313,7 @@ rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,256,4,DEFAULT,0,1048576,9,0.4064,6dbc27d7777e9a
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,256,4,DEFAULT,1,1048576,9,0.4376,9de07e3764d82cee
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,256,8,DEFAULT,0,1048576,9,0.4064,7f65ed13b6d1724
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,256,8,DEFAULT,1,1048576,9,0.4376,d0d57a0ced91ab75
-rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,256,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,256,8,XOR,1,1048576,9,0.0352,ac5b7102f3aba894
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,512,16,DEFAULT,0,1048576,9,0.1970,36e3c3c4f09fc1ee
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,512,16,DEFAULT,1,1048576,9,0.2205,79ca6e13827ab78f
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,512,32,DEFAULT,0,1048576,9,0.7359,fab0b8574899116f
@@ -322,7 +322,7 @@ rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,512,4,DEFAULT,0,1048576,9,0.2032,6dbc27d7777e9a
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,512,4,DEFAULT,1,1048576,9,0.2189,9de07e3764d82cee
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,512,8,DEFAULT,0,1048576,9,0.2032,7f65ed13b6d1724
 rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,512,8,DEFAULT,1,1048576,9,0.2189,d0d57a0ced91ab75
-rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,512,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-gcc-m1u1,rv,gcc14,rvv,1,1,512,8,XOR,1,1048576,9,0.0176,ac5b7102f3aba894
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,128,16,DEFAULT,0,1048576,9,0.5486,36e3c3c4f09fc1ee
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,128,16,DEFAULT,1,1048576,9,0.5955,79ca6e13827ab78f
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,128,32,DEFAULT,0,1048576,9,2.9390,fab0b8574899116f
@@ -331,7 +331,7 @@ rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,128,4,DEFAULT,0,1048576,9,0.4064,6dbc27d7777e9a17
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,128,4,DEFAULT,1,1048576,9,0.4376,9de07e3764d82cee
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,128,8,DEFAULT,0,1048576,9,0.4064,7f65ed13b6d1724
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,128,8,DEFAULT,1,1048576,9,0.4376,d0d57a0ced91ab75
-rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,128,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,128,8,XOR,1,1048576,9,0.0704,ac5b7102f3aba894
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,256,16,DEFAULT,0,1048576,9,0.2752,36e3c3c4f09fc1ee
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,256,16,DEFAULT,1,1048576,9,0.2986,79ca6e13827ab78f
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,256,32,DEFAULT,0,1048576,9,1.4702,fab0b8574899116f
@@ -340,7 +340,7 @@ rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,256,4,DEFAULT,0,1048576,9,0.2032,6dbc27d7777e9a17
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,256,4,DEFAULT,1,1048576,9,0.2189,9de07e3764d82cee
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,256,8,DEFAULT,0,1048576,9,0.2032,7f65ed13b6d1724
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,256,8,DEFAULT,1,1048576,9,0.2189,d0d57a0ced91ab75
-rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,256,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,256,8,XOR,1,1048576,9,0.0352,ac5b7102f3aba894
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,512,16,DEFAULT,0,1048576,9,0.1385,36e3c3c4f09fc1ee
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,512,16,DEFAULT,1,1048576,9,0.1502,79ca6e13827ab78f
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,512,32,DEFAULT,0,1048576,9,0.7359,fab0b8574899116f
@@ -349,7 +349,7 @@ rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,512,4,DEFAULT,0,1048576,9,0.1017,6dbc27d7777e9a17
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,512,4,DEFAULT,1,1048576,9,0.1095,9de07e3764d82cee
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,512,8,DEFAULT,0,1048576,9,0.1017,7f65ed13b6d1724
 rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,512,8,DEFAULT,1,1048576,9,0.1095,d0d57a0ced91ab75
-rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,512,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-gcc-m2,rv,gcc14,rvv,2,1,512,8,XOR,1,1048576,9,0.0176,ac5b7102f3aba894
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,128,16,DEFAULT,0,1048576,9,0.5486,36e3c3c4f09fc1ee
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,128,16,DEFAULT,1,1048576,9,0.5955,79ca6e13827ab78f
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,128,32,DEFAULT,0,1048576,9,2.9390,fab0b8574899116f
@@ -358,7 +358,7 @@ rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,128,4,DEFAULT,0,1048576,9,0.2032,6dbc27d7777e9a17
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,128,4,DEFAULT,1,1048576,9,0.2189,9de07e3764d82cee
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,128,8,DEFAULT,0,1048576,9,0.2032,7f65ed13b6d1724
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,128,8,DEFAULT,1,1048576,9,0.2189,d0d57a0ced91ab75
-rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,128,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,128,8,XOR,1,1048576,9,0.0704,ac5b7102f3aba894
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,256,16,DEFAULT,0,1048576,9,0.2752,36e3c3c4f09fc1ee
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,256,16,DEFAULT,1,1048576,9,0.2986,79ca6e13827ab78f
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,256,32,DEFAULT,0,1048576,9,1.4702,fab0b8574899116f
@@ -367,7 +367,7 @@ rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,256,4,DEFAULT,0,1048576,9,0.1017,6dbc27d7777e9a17
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,256,4,DEFAULT,1,1048576,9,0.1095,9de07e3764d82cee
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,256,8,DEFAULT,0,1048576,9,0.1017,7f65ed13b6d1724
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,256,8,DEFAULT,1,1048576,9,0.1095,d0d57a0ced91ab75
-rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,256,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,256,8,XOR,1,1048576,9,0.0352,ac5b7102f3aba894
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,512,16,DEFAULT,0,1048576,9,0.1385,36e3c3c4f09fc1ee
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,512,16,DEFAULT,1,1048576,9,0.1502,79ca6e13827ab78f
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,512,32,DEFAULT,0,1048576,9,0.7359,fab0b8574899116f
@@ -376,7 +376,7 @@ rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,512,4,DEFAULT,0,1048576,9,0.0509,6dbc27d7777e9a17
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,512,4,DEFAULT,1,1048576,9,0.0548,9de07e3764d82cee
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,512,8,DEFAULT,0,1048576,9,0.0509,7f65ed13b6d1724
 rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,512,8,DEFAULT,1,1048576,9,0.0548,d0d57a0ced91ab75
-rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,512,8,XOR,1,1048576,9,0.8751,ac5b7102f3aba894
+rv-rvv-gcc-m4,rv,gcc14,rvv,4,1,512,8,XOR,1,1048576,9,0.0176,ac5b7102f3aba894
 rv-scalar-clang,rv,clang18,scalar,-,-,-,16,DEFAULT,0,1048576,9,5.6285,36e3c3c4f09fc1ee
 rv-scalar-clang,rv,clang18,scalar,-,-,-,16,DEFAULT,0,4096,2049,6.5127,1d7af457a9b906b5
 rv-scalar-clang,rv,clang18,scalar,-,-,-,16,DEFAULT,0,65536,129,5.6805,ffd173b23d9dd19f

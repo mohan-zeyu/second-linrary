@@ -60,6 +60,29 @@ AS_IF([test "x$have_neon" = "xno"],
       ])
 AM_CONDITIONAL([HAVE_NEON], [test "x$have_neon" = "xyes"])
 
+AC_ARG_ENABLE([rvv],
+              AS_HELP_STRING([--disable-rvv], [Build without RISC-V Vector (RVV 1.0) optimizations]))
+
+AS_IF([test "x$enable_rvv" != "xno" && test "x$ax_cv_have_rvv_ext" = "xyes"],
+      [norvv_CFLAGS=$CFLAGS
+       CFLAGS="$CFLAGS $RVV_FLAGS"
+       AC_MSG_CHECKING([for RVV 1.0 intrinsics (riscv_vector.h, __riscv_ prefix)])
+       AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <riscv_vector.h>]],
+                           [[vuint8m1_t t = __riscv_vmv_v_x_u8m1(0, 16);
+                             t = __riscv_vrgather_vv_u8m1(t, t, __riscv_vsetvl_e8m1(16));
+                             return (int) __riscv_vmv_x_s_u8m1_u8(t);]])],
+                         [have_rvv=yes], [have_rvv=no])
+       AC_MSG_RESULT([$have_rvv])
+       CFLAGS=$norvv_CFLAGS],
+      [have_rvv=no])
+
+AS_IF([test "x$have_rvv" = "xyes"],
+      [SIMD_FLAGS="$SIMD_FLAGS -DRISCV_RVV"],
+      [RVV_FLAGS=""
+       AS_IF([test "x$enable_rvv" = "xyes"],
+             [AC_MSG_ERROR([rvv requested but the compiler has no RVV 1.0 intrinsics])])])
+AM_CONDITIONAL([HAVE_RVV], [test "x$have_rvv" = "xyes"])
+
 AC_ARG_ENABLE([sse],
               AS_HELP_STRING([--disable-sse], [Build without SSE optimizations]),
               [if   test "x$enableval" = "xno" ; then

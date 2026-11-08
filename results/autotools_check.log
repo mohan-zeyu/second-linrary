@@ -1,0 +1,652 @@
+libtoolize: putting auxiliary files in '.'.
+libtoolize: copying file './ltmain.sh'
+libtoolize: putting macros in AC_CONFIG_MACRO_DIRS, 'm4'.
+libtoolize: copying file 'm4/libtool.m4'
+libtoolize: copying file 'm4/ltoptions.m4'
+libtoolize: copying file 'm4/ltsugar.m4'
+libtoolize: copying file 'm4/ltversion.m4'
+libtoolize: copying file 'm4/lt~obsolete.m4'
+configure.ac:14: warning: The macro `AC_CONFIG_HEADER' is obsolete.
+configure.ac:14: You should run autoupdate.
+./lib/autoconf/status.m4:719: AC_CONFIG_HEADER is expanded from...
+configure.ac:14: the top level
+configure.ac:12: installing './compile'
+configure.ac:12: installing './config.guess'
+configure.ac:12: installing './config.sub'
+configure.ac:11: installing './install-sh'
+configure.ac:11: installing './missing'
+parallel-tests: installing './test-driver'
+checking for a BSD-compatible install... /usr/bin/install -c
+checking whether build environment is sane... yes
+checking for riscv64-linux-gnu-strip... riscv64-linux-gnu-strip
+checking for a race-free mkdir -p... /usr/bin/mkdir -p
+checking for gawk... no
+checking for mawk... mawk
+checking whether make sets $(MAKE)... yes
+checking whether make supports nested variables... yes
+checking build system type... x86_64-pc-linux-gnu
+checking host system type... riscv64-unknown-linux-gnu
+checking how to print strings... printf
+checking for riscv64-linux-gnu-gcc... riscv64-linux-gnu-gcc-14
+checking whether the C compiler works... yes
+checking for C compiler default output file name... a.out
+checking for suffix of executables... 
+checking whether we are cross compiling... yes
+checking for suffix of object files... o
+checking whether the compiler supports GNU C... yes
+checking whether riscv64-linux-gnu-gcc-14 accepts -g... yes
+checking for riscv64-linux-gnu-gcc-14 option to enable C11 features... none needed
+checking whether riscv64-linux-gnu-gcc-14 understands -c and -o together... yes
+checking for a sed that does not truncate output... /usr/bin/sed
+checking for grep that handles long lines and -e... /usr/bin/grep
+checking for egrep... /usr/bin/grep -E
+checking for fgrep... /usr/bin/grep -F
+checking for ld used by riscv64-linux-gnu-gcc-14... /usr/riscv64-linux-gnu/bin/ld
+checking if the linker (/usr/riscv64-linux-gnu/bin/ld) is GNU ld... yes
+checking for BSD- or MS-compatible name lister (nm)... /usr/bin/riscv64-linux-gnu-nm -B
+checking the name lister (/usr/bin/riscv64-linux-gnu-nm -B) interface... BSD nm
+checking whether ln -s works... yes
+checking the maximum length of command line arguments... 1572864
+checking how to convert x86_64-pc-linux-gnu file names to riscv64-unknown-linux-gnu format... func_convert_file_noop
+checking how to convert x86_64-pc-linux-gnu file names to toolchain format... func_convert_file_noop
+checking for /usr/riscv64-linux-gnu/bin/ld option to reload object files... -r
+checking for riscv64-linux-gnu-file... no
+checking for file... file
+configure: WARNING: using cross tools not prefixed with host triplet
+checking for riscv64-linux-gnu-objdump... riscv64-linux-gnu-objdump
+checking how to recognize dependent libraries... pass_all
+checking for riscv64-linux-gnu-dlltool... no
+checking for dlltool... no
+checking how to associate runtime and link libraries... printf %s\n
+checking for riscv64-linux-gnu-ar... riscv64-linux-gnu-ar
+checking for archiver @FILE support... @
+checking for riscv64-linux-gnu-strip... (cached) riscv64-linux-gnu-strip
+checking for riscv64-linux-gnu-ranlib... riscv64-linux-gnu-ranlib
+checking command to parse /usr/bin/riscv64-linux-gnu-nm -B output from riscv64-linux-gnu-gcc-14 object... ok
+checking for sysroot... no
+checking for a working dd... /usr/bin/dd
+checking how to truncate binary pipes... /usr/bin/dd bs=4096 count=1
+checking for riscv64-linux-gnu-mt... no
+checking for mt... no
+checking if : is a manifest tool... no
+checking for stdio.h... yes
+checking for stdlib.h... yes
+checking for string.h... yes
+checking for inttypes.h... yes
+checking for stdint.h... yes
+checking for strings.h... yes
+checking for sys/stat.h... yes
+checking for sys/types.h... yes
+checking for unistd.h... yes
+checking for dlfcn.h... yes
+checking for objdir... .libs
+checking if riscv64-linux-gnu-gcc-14 supports -fno-rtti -fno-exceptions... no
+checking for riscv64-linux-gnu-gcc-14 option to produce PIC... -fPIC -DPIC
+checking if riscv64-linux-gnu-gcc-14 PIC flag -fPIC -DPIC works... yes
+checking if riscv64-linux-gnu-gcc-14 static flag -static works... yes
+checking if riscv64-linux-gnu-gcc-14 supports -c -o file.o... yes
+checking if riscv64-linux-gnu-gcc-14 supports -c -o file.o... (cached) yes
+checking whether the riscv64-linux-gnu-gcc-14 linker (/usr/riscv64-linux-gnu/bin/ld) supports shared libraries... yes
+checking dynamic linker characteristics... GNU/Linux ld.so
+checking how to hardcode library paths into programs... immediate
+checking whether stripping libraries is possible... yes
+checking if libtool supports shared libraries... yes
+checking whether to build shared libraries... no
+checking whether to build static libraries... yes
+checking whether to enable maintainer-specific portions of Makefiles... no
+checking for riscv64-linux-gnu-gcc... (cached) riscv64-linux-gnu-gcc-14
+checking whether the compiler supports GNU C... (cached) yes
+checking whether riscv64-linux-gnu-gcc-14 accepts -g... (cached) yes
+checking for riscv64-linux-gnu-gcc-14 option to enable C11 features... (cached) none needed
+checking whether riscv64-linux-gnu-gcc-14 understands -c and -o together... (cached) yes
+checking for posix_memalign... yes
+checking whether RVV is enabled... yes
+checking whether C compiler accepts -march=rv64gcv... yes
+checking for arm_neon.h... no
+checking for RVV 1.0 intrinsics (riscv_vector.h, __riscv_ prefix)... yes
+checking whether C compiler accepts -mavx... no
+checking that generated files are newer than configure... done
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating src/Makefile
+config.status: creating tools/Makefile
+config.status: creating test/Makefile
+config.status: creating examples/Makefile
+config.status: creating include/config.h
+config.status: executing libtool commands
+Making all in src
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/default/src/src'
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf.lo `test -f 'gf.c' || echo './'`gf.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_wgen.lo `test -f 'gf_wgen.c' || echo './'`gf_wgen.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_wgen.c -o libgf_complete_la-gf_wgen.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf.c -o libgf_complete_la-gf.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_w4.lo `test -f 'gf_w4.c' || echo './'`gf_w4.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_w8.lo `test -f 'gf_w8.c' || echo './'`gf_w8.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_w4.c -o libgf_complete_la-gf_w4.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_w8.c -o libgf_complete_la-gf_w8.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_w16.lo `test -f 'gf_w16.c' || echo './'`gf_w16.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_w16.c -o libgf_complete_la-gf_w16.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_w32.lo `test -f 'gf_w32.c' || echo './'`gf_w32.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_w32.c -o libgf_complete_la-gf_w32.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_w64.lo `test -f 'gf_w64.c' || echo './'`gf_w64.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_w64.c -o libgf_complete_la-gf_w64.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_w128.lo `test -f 'gf_w128.c' || echo './'`gf_w128.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_w128.c -o libgf_complete_la-gf_w128.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_rand.lo `test -f 'gf_rand.c' || echo './'`gf_rand.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_rand.c -o libgf_complete_la-gf_rand.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_general.lo `test -f 'gf_general.c' || echo './'`gf_general.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_complete_la-gf_cpu.lo `test -f 'gf_cpu.c' || echo './'`gf_cpu.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_general.c -o libgf_complete_la-gf_general.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_cpu.c -o libgf_complete_la-gf_cpu.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c -o libgf_util_la-gf_method.lo `test -f 'gf_method.c' || echo './'`gf_method.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c -o rvv/gf_rvv.lo ./rvv/gf_rvv.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -c gf_method.c -o libgf_util_la-gf_method.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c ./rvv/gf_rvv.c -o rvv/gf_rvv.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c -o rvv/gf_w4_rvv.lo ./rvv/gf_w4_rvv.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c ./rvv/gf_w4_rvv.c -o rvv/gf_w4_rvv.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c -o rvv/gf_w8_rvv.lo ./rvv/gf_w8_rvv.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c -o rvv/gf_w16_rvv.lo ./rvv/gf_w16_rvv.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c ./rvv/gf_w8_rvv.c -o rvv/gf_w8_rvv.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c ./rvv/gf_w16_rvv.c -o rvv/gf_w16_rvv.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c -o rvv/gf_w32_rvv.lo ./rvv/gf_w32_rvv.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb   -o libgf_util.la  libgf_util_la-gf_method.lo  
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -march=rv64gcv -c ./rvv/gf_w32_rvv.c -o rvv/gf_w32_rvv.o
+libtool: link: riscv64-linux-gnu-ar cr .libs/libgf_util.a  libgf_util_la-gf_method.o
+libtool: link: riscv64-linux-gnu-ranlib .libs/libgf_util.a
+libtool: link: ( cd ".libs" && rm -f "libgf_util.la" && ln -s "../libgf_util.la" "libgf_util.la" )
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gc_zba_zbb -version-info 1:0:0  -o libgf_complete.la -rpath /usr/local/lib libgf_complete_la-gf.lo libgf_complete_la-gf_wgen.lo libgf_complete_la-gf_w4.lo libgf_complete_la-gf_w8.lo libgf_complete_la-gf_w16.lo libgf_complete_la-gf_w32.lo libgf_complete_la-gf_w64.lo libgf_complete_la-gf_w128.lo libgf_complete_la-gf_rand.lo libgf_complete_la-gf_general.lo libgf_complete_la-gf_cpu.lo  libgf_util.la rvv/gf_rvv.lo rvv/gf_w4_rvv.lo rvv/gf_w8_rvv.lo rvv/gf_w16_rvv.lo rvv/gf_w32_rvv.lo 
+libtool: link: (cd .libs/libgf_complete.lax/libgf_util.a && riscv64-linux-gnu-ar x "/home/user/second-linrary/build/autotools-check/default/src/src/./.libs/libgf_util.a")
+libtool: link: riscv64-linux-gnu-ar cr .libs/libgf_complete.a  libgf_complete_la-gf.o libgf_complete_la-gf_wgen.o libgf_complete_la-gf_w4.o libgf_complete_la-gf_w8.o libgf_complete_la-gf_w16.o libgf_complete_la-gf_w32.o libgf_complete_la-gf_w64.o libgf_complete_la-gf_w128.o libgf_complete_la-gf_rand.o libgf_complete_la-gf_general.o libgf_complete_la-gf_cpu.o rvv/gf_rvv.o rvv/gf_w4_rvv.o rvv/gf_w8_rvv.o rvv/gf_w16_rvv.o rvv/gf_w32_rvv.o  .libs/libgf_complete.lax/libgf_util.a/libgf_util_la-gf_method.o 
+libtool: link: riscv64-linux-gnu-ranlib .libs/libgf_complete.a
+libtool: link: rm -fr .libs/libgf_complete.lax
+libtool: link: ( cd ".libs" && rm -f "libgf_complete.la" && ln -s "../libgf_complete.la" "libgf_complete.la" )
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/default/src/src'
+Making all in tools
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/default/src/tools'
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_mult.o gf_mult.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_div.o gf_div.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_add.o gf_add.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_time.o gf_time.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_methods.o gf_methods.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_poly.o gf_poly.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_inline_time.o gf_inline_time.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_mult gf_mult.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_div gf_div.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb -o gf_div gf_div.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb -o gf_mult gf_mult.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_add gf_add.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_time gf_time.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb -o gf_add gf_add.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb -o gf_time gf_time.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_methods gf_methods.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_poly gf_poly.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb -o gf_methods gf_methods.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb -o gf_poly gf_poly.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_inline_time gf_inline_time.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb -o gf_inline_time gf_inline_time.o  ../src/.libs/libgf_complete.a
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/default/src/tools'
+Making all in test
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/default/src/test'
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_unit.o gf_unit.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_unit gf_unit.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -march=rv64gc_zba_zbb -o gf_unit gf_unit.o  ../src/.libs/libgf_complete.a
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/default/src/test'
+Making all in examples
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/default/src/examples'
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_example_1.o gf_example_1.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_example_2.o gf_example_2.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_example_3.o gf_example_3.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_example_4.o gf_example_4.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_example_5.o gf_example_5.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_example_6.o gf_example_6.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -c -o gf_example_7.o gf_example_7.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_example_1 gf_example_1.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_example_2 gf_example_2.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -o gf_example_1 gf_example_1.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_example_3 gf_example_3.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -o gf_example_2 gf_example_2.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_example_4 gf_example_4.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -o gf_example_3 gf_example_3.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_example_5 gf_example_5.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -o gf_example_5 gf_example_5.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -o gf_example_4 gf_example_4.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_example_6 gf_example_6.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb   -o gf_example_7 gf_example_7.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -o gf_example_6 gf_example_6.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -march=rv64gc_zba_zbb -o gf_example_7 gf_example_7.o  ../src/.libs/libgf_complete.a
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/default/src/examples'
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/default/src'
+make[1]: Nothing to be done for 'all-am'.
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/default/src'
+default: build ok; 5 RVV objects; 0 non-RVV objects with V instructions; gf_unit 8/8 pass (V and no-V CPU); RVV_FLAGS = -march=rv64gcv SIMD_FLAGS =  -DRISCV_RVV 
+libtoolize: putting auxiliary files in '.'.
+libtoolize: copying file './ltmain.sh'
+libtoolize: putting macros in AC_CONFIG_MACRO_DIRS, 'm4'.
+libtoolize: copying file 'm4/libtool.m4'
+libtoolize: copying file 'm4/ltoptions.m4'
+libtoolize: copying file 'm4/ltsugar.m4'
+libtoolize: copying file 'm4/ltversion.m4'
+libtoolize: copying file 'm4/lt~obsolete.m4'
+configure.ac:14: warning: The macro `AC_CONFIG_HEADER' is obsolete.
+configure.ac:14: You should run autoupdate.
+./lib/autoconf/status.m4:719: AC_CONFIG_HEADER is expanded from...
+configure.ac:14: the top level
+configure.ac:12: installing './compile'
+configure.ac:12: installing './config.guess'
+configure.ac:12: installing './config.sub'
+configure.ac:11: installing './install-sh'
+configure.ac:11: installing './missing'
+parallel-tests: installing './test-driver'
+checking for a BSD-compatible install... /usr/bin/install -c
+checking whether build environment is sane... yes
+checking for riscv64-linux-gnu-strip... riscv64-linux-gnu-strip
+checking for a race-free mkdir -p... /usr/bin/mkdir -p
+checking for gawk... no
+checking for mawk... mawk
+checking whether make sets $(MAKE)... yes
+checking whether make supports nested variables... yes
+checking build system type... x86_64-pc-linux-gnu
+checking host system type... riscv64-unknown-linux-gnu
+checking how to print strings... printf
+checking for riscv64-linux-gnu-gcc... riscv64-linux-gnu-gcc-14
+checking whether the C compiler works... yes
+checking for C compiler default output file name... a.out
+checking for suffix of executables... 
+checking whether we are cross compiling... yes
+checking for suffix of object files... o
+checking whether the compiler supports GNU C... yes
+checking whether riscv64-linux-gnu-gcc-14 accepts -g... yes
+checking for riscv64-linux-gnu-gcc-14 option to enable C11 features... none needed
+checking whether riscv64-linux-gnu-gcc-14 understands -c and -o together... yes
+checking for a sed that does not truncate output... /usr/bin/sed
+checking for grep that handles long lines and -e... /usr/bin/grep
+checking for egrep... /usr/bin/grep -E
+checking for fgrep... /usr/bin/grep -F
+checking for ld used by riscv64-linux-gnu-gcc-14... /usr/riscv64-linux-gnu/bin/ld
+checking if the linker (/usr/riscv64-linux-gnu/bin/ld) is GNU ld... yes
+checking for BSD- or MS-compatible name lister (nm)... /usr/bin/riscv64-linux-gnu-nm -B
+checking the name lister (/usr/bin/riscv64-linux-gnu-nm -B) interface... BSD nm
+checking whether ln -s works... yes
+checking the maximum length of command line arguments... 1572864
+checking how to convert x86_64-pc-linux-gnu file names to riscv64-unknown-linux-gnu format... func_convert_file_noop
+checking how to convert x86_64-pc-linux-gnu file names to toolchain format... func_convert_file_noop
+checking for /usr/riscv64-linux-gnu/bin/ld option to reload object files... -r
+checking for riscv64-linux-gnu-file... no
+checking for file... file
+configure: WARNING: using cross tools not prefixed with host triplet
+checking for riscv64-linux-gnu-objdump... riscv64-linux-gnu-objdump
+checking how to recognize dependent libraries... pass_all
+checking for riscv64-linux-gnu-dlltool... no
+checking for dlltool... no
+checking how to associate runtime and link libraries... printf %s\n
+checking for riscv64-linux-gnu-ar... riscv64-linux-gnu-ar
+checking for archiver @FILE support... @
+checking for riscv64-linux-gnu-strip... (cached) riscv64-linux-gnu-strip
+checking for riscv64-linux-gnu-ranlib... riscv64-linux-gnu-ranlib
+checking command to parse /usr/bin/riscv64-linux-gnu-nm -B output from riscv64-linux-gnu-gcc-14 object... ok
+checking for sysroot... no
+checking for a working dd... /usr/bin/dd
+checking how to truncate binary pipes... /usr/bin/dd bs=4096 count=1
+checking for riscv64-linux-gnu-mt... no
+checking for mt... no
+checking if : is a manifest tool... no
+checking for stdio.h... yes
+checking for stdlib.h... yes
+checking for string.h... yes
+checking for inttypes.h... yes
+checking for stdint.h... yes
+checking for strings.h... yes
+checking for sys/stat.h... yes
+checking for sys/types.h... yes
+checking for unistd.h... yes
+checking for dlfcn.h... yes
+checking for objdir... .libs
+checking if riscv64-linux-gnu-gcc-14 supports -fno-rtti -fno-exceptions... no
+checking for riscv64-linux-gnu-gcc-14 option to produce PIC... -fPIC -DPIC
+checking if riscv64-linux-gnu-gcc-14 PIC flag -fPIC -DPIC works... yes
+checking if riscv64-linux-gnu-gcc-14 static flag -static works... yes
+checking if riscv64-linux-gnu-gcc-14 supports -c -o file.o... yes
+checking if riscv64-linux-gnu-gcc-14 supports -c -o file.o... (cached) yes
+checking whether the riscv64-linux-gnu-gcc-14 linker (/usr/riscv64-linux-gnu/bin/ld) supports shared libraries... yes
+checking dynamic linker characteristics... GNU/Linux ld.so
+checking how to hardcode library paths into programs... immediate
+checking whether stripping libraries is possible... yes
+checking if libtool supports shared libraries... yes
+checking whether to build shared libraries... no
+checking whether to build static libraries... yes
+checking whether to enable maintainer-specific portions of Makefiles... no
+checking for riscv64-linux-gnu-gcc... (cached) riscv64-linux-gnu-gcc-14
+checking whether the compiler supports GNU C... (cached) yes
+checking whether riscv64-linux-gnu-gcc-14 accepts -g... (cached) yes
+checking for riscv64-linux-gnu-gcc-14 option to enable C11 features... (cached) none needed
+checking whether riscv64-linux-gnu-gcc-14 understands -c and -o together... (cached) yes
+checking for posix_memalign... yes
+checking whether RVV is enabled... yes
+checking whether C compiler accepts -march=rv64gcv... yes
+checking for arm_neon.h... no
+checking whether C compiler accepts -mavx... no
+checking that generated files are newer than configure... done
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating src/Makefile
+config.status: creating tools/Makefile
+config.status: creating test/Makefile
+config.status: creating examples/Makefile
+config.status: creating include/config.h
+config.status: executing libtool commands
+Making all in src
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src/src'
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf.lo `test -f 'gf.c' || echo './'`gf.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_wgen.lo `test -f 'gf_wgen.c' || echo './'`gf_wgen.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_wgen.c -o libgf_complete_la-gf_wgen.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf.c -o libgf_complete_la-gf.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w4.lo `test -f 'gf_w4.c' || echo './'`gf_w4.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w8.lo `test -f 'gf_w8.c' || echo './'`gf_w8.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_w4.c -o libgf_complete_la-gf_w4.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_w8.c -o libgf_complete_la-gf_w8.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w16.lo `test -f 'gf_w16.c' || echo './'`gf_w16.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w32.lo `test -f 'gf_w32.c' || echo './'`gf_w32.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_w16.c -o libgf_complete_la-gf_w16.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_w32.c -o libgf_complete_la-gf_w32.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w64.lo `test -f 'gf_w64.c' || echo './'`gf_w64.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w128.lo `test -f 'gf_w128.c' || echo './'`gf_w128.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_w128.c -o libgf_complete_la-gf_w128.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_w64.c -o libgf_complete_la-gf_w64.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_rand.lo `test -f 'gf_rand.c' || echo './'`gf_rand.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_general.lo `test -f 'gf_general.c' || echo './'`gf_general.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_rand.c -o libgf_complete_la-gf_rand.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_cpu.lo `test -f 'gf_cpu.c' || echo './'`gf_cpu.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_general.c -o libgf_complete_la-gf_general.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_cpu.c -o libgf_complete_la-gf_cpu.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -Wsign-compare -O2 -c -o libgf_util_la-gf_method.lo `test -f 'gf_method.c' || echo './'`gf_method.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include -I../include -I../include -O3 -fPIC -Wsign-compare -O2 -c gf_method.c -o libgf_util_la-gf_method.o
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -Wsign-compare -O2   -o libgf_util.la  libgf_util_la-gf_method.lo  
+libtool: link: riscv64-linux-gnu-ar cr .libs/libgf_util.a  libgf_util_la-gf_method.o
+libtool: link: riscv64-linux-gnu-ranlib .libs/libgf_util.a
+libtool: link: ( cd ".libs" && rm -f "libgf_util.la" && ln -s "../libgf_util.la" "libgf_util.la" )
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3  -fPIC -Wsign-compare -O2 -version-info 1:0:0  -o libgf_complete.la -rpath /usr/local/lib libgf_complete_la-gf.lo libgf_complete_la-gf_wgen.lo libgf_complete_la-gf_w4.lo libgf_complete_la-gf_w8.lo libgf_complete_la-gf_w16.lo libgf_complete_la-gf_w32.lo libgf_complete_la-gf_w64.lo libgf_complete_la-gf_w128.lo libgf_complete_la-gf_rand.lo libgf_complete_la-gf_general.lo libgf_complete_la-gf_cpu.lo  libgf_util.la  
+libtool: link: (cd .libs/libgf_complete.lax/libgf_util.a && riscv64-linux-gnu-ar x "/home/user/second-linrary/build/autotools-check/disable-rvv/src/src/./.libs/libgf_util.a")
+libtool: link: riscv64-linux-gnu-ar cr .libs/libgf_complete.a  libgf_complete_la-gf.o libgf_complete_la-gf_wgen.o libgf_complete_la-gf_w4.o libgf_complete_la-gf_w8.o libgf_complete_la-gf_w16.o libgf_complete_la-gf_w32.o libgf_complete_la-gf_w64.o libgf_complete_la-gf_w128.o libgf_complete_la-gf_rand.o libgf_complete_la-gf_general.o libgf_complete_la-gf_cpu.o  .libs/libgf_complete.lax/libgf_util.a/libgf_util_la-gf_method.o 
+libtool: link: riscv64-linux-gnu-ranlib .libs/libgf_complete.a
+libtool: link: rm -fr .libs/libgf_complete.lax
+libtool: link: ( cd ".libs" && rm -f "libgf_complete.la" && ln -s "../libgf_complete.la" "libgf_complete.la" )
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src/src'
+Making all in tools
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src/tools'
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -c -o gf_mult.o gf_mult.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -c -o gf_div.o gf_div.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -c -o gf_add.o gf_add.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -c -o gf_time.o gf_time.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -c -o gf_methods.o gf_methods.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -c -o gf_poly.o gf_poly.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -c -o gf_inline_time.o gf_inline_time.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_mult gf_mult.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_div gf_div.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_mult gf_mult.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_add gf_add.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_div gf_div.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_time gf_time.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_add gf_add.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_methods gf_methods.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_time gf_time.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_poly gf_poly.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_methods gf_methods.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_poly gf_poly.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_inline_time gf_inline_time.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_inline_time gf_inline_time.o  ../src/.libs/libgf_complete.a
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src/tools'
+Making all in test
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src/test'
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3 -fPIC -O2 -c -o gf_unit.o gf_unit.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_unit gf_unit.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_unit gf_unit.o  ../src/.libs/libgf_complete.a
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src/test'
+Making all in examples
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src/examples'
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -O2 -c -o gf_example_1.o gf_example_1.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -O2 -c -o gf_example_2.o gf_example_2.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -O2 -c -o gf_example_3.o gf_example_3.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -O2 -c -o gf_example_4.o gf_example_4.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -O2 -c -o gf_example_5.o gf_example_5.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -O2 -c -o gf_example_6.o gf_example_6.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I../include  -I../include -I../include  -O3  -fPIC -O2 -c -o gf_example_7.o gf_example_7.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3  -fPIC -O2   -o gf_example_1 gf_example_1.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3  -fPIC -O2   -o gf_example_2 gf_example_2.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_example_2 gf_example_2.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_example_1 gf_example_1.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3  -fPIC -O2   -o gf_example_3 gf_example_3.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3  -fPIC -O2   -o gf_example_4 gf_example_4.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_example_3 gf_example_3.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3  -fPIC -O2   -o gf_example_5 gf_example_5.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_example_4 gf_example_4.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3  -fPIC -O2   -o gf_example_6 gf_example_6.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_example_6 gf_example_6.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3  -fPIC -O2   -o gf_example_7 gf_example_7.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_example_5 gf_example_5.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_example_7 gf_example_7.o  ../src/.libs/libgf_complete.a
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src/examples'
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src'
+make[1]: Nothing to be done for 'all-am'.
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/disable-rvv/src'
+disable-rvv: build ok; 0 RVV objects; 0 non-RVV objects with V instructions; gf_unit 8/8 pass (V and no-V CPU); RVV_FLAGS =  SIMD_FLAGS =  
+libtoolize: putting auxiliary files in '.'.
+libtoolize: copying file './ltmain.sh'
+libtoolize: putting macros in AC_CONFIG_MACRO_DIRS, 'm4'.
+libtoolize: copying file 'm4/libtool.m4'
+libtoolize: copying file 'm4/ltoptions.m4'
+libtoolize: copying file 'm4/ltsugar.m4'
+libtoolize: copying file 'm4/ltversion.m4'
+libtoolize: copying file 'm4/lt~obsolete.m4'
+configure.ac:14: warning: The macro `AC_CONFIG_HEADER' is obsolete.
+configure.ac:14: You should run autoupdate.
+./lib/autoconf/status.m4:719: AC_CONFIG_HEADER is expanded from...
+configure.ac:14: the top level
+configure.ac:12: installing './compile'
+configure.ac:12: installing './config.guess'
+configure.ac:12: installing './config.sub'
+configure.ac:11: installing './install-sh'
+configure.ac:11: installing './missing'
+parallel-tests: installing './test-driver'
+checking for a BSD-compatible install... /usr/bin/install -c
+checking whether build environment is sane... yes
+checking for riscv64-linux-gnu-strip... riscv64-linux-gnu-strip
+checking for a race-free mkdir -p... /usr/bin/mkdir -p
+checking for gawk... no
+checking for mawk... mawk
+checking whether make sets $(MAKE)... yes
+checking whether make supports nested variables... yes
+checking build system type... x86_64-pc-linux-gnu
+checking host system type... riscv64-unknown-linux-gnu
+checking how to print strings... printf
+checking for riscv64-linux-gnu-gcc... riscv64-linux-gnu-gcc-14
+checking whether the C compiler works... yes
+checking for C compiler default output file name... a.out
+checking for suffix of executables... 
+checking whether we are cross compiling... yes
+checking for suffix of object files... o
+checking whether the compiler supports GNU C... yes
+checking whether riscv64-linux-gnu-gcc-14 accepts -g... yes
+checking for riscv64-linux-gnu-gcc-14 option to enable C11 features... none needed
+checking whether riscv64-linux-gnu-gcc-14 understands -c and -o together... yes
+checking for a sed that does not truncate output... /usr/bin/sed
+checking for grep that handles long lines and -e... /usr/bin/grep
+checking for egrep... /usr/bin/grep -E
+checking for fgrep... /usr/bin/grep -F
+checking for ld used by riscv64-linux-gnu-gcc-14... /usr/riscv64-linux-gnu/bin/ld
+checking if the linker (/usr/riscv64-linux-gnu/bin/ld) is GNU ld... yes
+checking for BSD- or MS-compatible name lister (nm)... /usr/bin/riscv64-linux-gnu-nm -B
+checking the name lister (/usr/bin/riscv64-linux-gnu-nm -B) interface... BSD nm
+checking whether ln -s works... yes
+checking the maximum length of command line arguments... 1572864
+checking how to convert x86_64-pc-linux-gnu file names to riscv64-unknown-linux-gnu format... func_convert_file_noop
+checking how to convert x86_64-pc-linux-gnu file names to toolchain format... func_convert_file_noop
+checking for /usr/riscv64-linux-gnu/bin/ld option to reload object files... -r
+checking for riscv64-linux-gnu-file... no
+checking for file... file
+configure: WARNING: using cross tools not prefixed with host triplet
+checking for riscv64-linux-gnu-objdump... riscv64-linux-gnu-objdump
+checking how to recognize dependent libraries... pass_all
+checking for riscv64-linux-gnu-dlltool... no
+checking for dlltool... no
+checking how to associate runtime and link libraries... printf %s\n
+checking for riscv64-linux-gnu-ar... riscv64-linux-gnu-ar
+checking for archiver @FILE support... @
+checking for riscv64-linux-gnu-strip... (cached) riscv64-linux-gnu-strip
+checking for riscv64-linux-gnu-ranlib... riscv64-linux-gnu-ranlib
+checking command to parse /usr/bin/riscv64-linux-gnu-nm -B output from riscv64-linux-gnu-gcc-14 object... ok
+checking for sysroot... no
+checking for a working dd... /usr/bin/dd
+checking how to truncate binary pipes... /usr/bin/dd bs=4096 count=1
+checking for riscv64-linux-gnu-mt... no
+checking for mt... no
+checking if : is a manifest tool... no
+checking for stdio.h... yes
+checking for stdlib.h... yes
+checking for string.h... yes
+checking for inttypes.h... yes
+checking for stdint.h... yes
+checking for strings.h... yes
+checking for sys/stat.h... yes
+checking for sys/types.h... yes
+checking for unistd.h... yes
+checking for dlfcn.h... yes
+checking for objdir... .libs
+checking if riscv64-linux-gnu-gcc-14 supports -fno-rtti -fno-exceptions... no
+checking for riscv64-linux-gnu-gcc-14 option to produce PIC... -fPIC -DPIC
+checking if riscv64-linux-gnu-gcc-14 PIC flag -fPIC -DPIC works... yes
+checking if riscv64-linux-gnu-gcc-14 static flag -static works... yes
+checking if riscv64-linux-gnu-gcc-14 supports -c -o file.o... yes
+checking if riscv64-linux-gnu-gcc-14 supports -c -o file.o... (cached) yes
+checking whether the riscv64-linux-gnu-gcc-14 linker (/usr/riscv64-linux-gnu/bin/ld) supports shared libraries... yes
+checking dynamic linker characteristics... GNU/Linux ld.so
+checking how to hardcode library paths into programs... immediate
+checking whether stripping libraries is possible... yes
+checking if libtool supports shared libraries... yes
+checking whether to build shared libraries... no
+checking whether to build static libraries... yes
+checking whether to enable maintainer-specific portions of Makefiles... no
+checking for riscv64-linux-gnu-gcc... (cached) riscv64-linux-gnu-gcc-14
+checking whether the compiler supports GNU C... (cached) yes
+checking whether riscv64-linux-gnu-gcc-14 accepts -g... (cached) yes
+checking for riscv64-linux-gnu-gcc-14 option to enable C11 features... (cached) none needed
+checking whether riscv64-linux-gnu-gcc-14 understands -c and -o together... (cached) yes
+checking for posix_memalign... yes
+checking whether RVV is enabled... yes
+checking whether C compiler accepts -march=rv64gcv... yes
+checking for arm_neon.h... no
+checking for RVV 1.0 intrinsics (riscv_vector.h, __riscv_ prefix)... yes
+checking whether C compiler accepts -mavx... no
+checking that generated files are newer than configure... done
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating src/Makefile
+config.status: creating tools/Makefile
+config.status: creating test/Makefile
+config.status: creating examples/Makefile
+config.status: creating include/config.h
+config.status: executing libtool commands
+Making all in src
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/vpath/obj/src'
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf.lo `test -f 'gf.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_wgen.lo `test -f 'gf_wgen.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_wgen.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_wgen.c -o libgf_complete_la-gf_wgen.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf.c -o libgf_complete_la-gf.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w4.lo `test -f 'gf_w4.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_w4.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w8.lo `test -f 'gf_w8.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_w8.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_w8.c -o libgf_complete_la-gf_w8.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_w4.c -o libgf_complete_la-gf_w4.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w16.lo `test -f 'gf_w16.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_w16.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w32.lo `test -f 'gf_w32.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_w32.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_w32.c -o libgf_complete_la-gf_w32.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_w16.c -o libgf_complete_la-gf_w16.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w64.lo `test -f 'gf_w64.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_w64.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_w64.c -o libgf_complete_la-gf_w64.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_w128.lo `test -f 'gf_w128.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_w128.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_w128.c -o libgf_complete_la-gf_w128.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_rand.lo `test -f 'gf_rand.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_rand.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_rand.c -o libgf_complete_la-gf_rand.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_general.lo `test -f 'gf_general.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_general.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c -o libgf_complete_la-gf_cpu.lo `test -f 'gf_cpu.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_cpu.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_cpu.c -o libgf_complete_la-gf_cpu.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_general.c -o libgf_complete_la-gf_general.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -fPIC -Wsign-compare -O2 -c -o libgf_util_la-gf_method.lo `test -f 'gf_method.c' || echo '/home/user/second-linrary/build/autotools-check/vpath/src/src/'`gf_method.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -fPIC -Wsign-compare -O2 -c /home/user/second-linrary/build/autotools-check/vpath/src/src/gf_method.c -o libgf_util_la-gf_method.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c -o rvv/gf_rvv.lo /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_rvv.c
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c -o rvv/gf_w4_rvv.lo /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_w4_rvv.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_rvv.c -o rvv/gf_rvv.o
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_w4_rvv.c -o rvv/gf_w4_rvv.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c -o rvv/gf_w8_rvv.lo /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_w8_rvv.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_w8_rvv.c -o rvv/gf_w8_rvv.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c -o rvv/gf_w16_rvv.lo /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_w16_rvv.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_w16_rvv.c -o rvv/gf_w16_rvv.o
+/bin/bash ../libtool  --tag=CC   --mode=compile riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c -o rvv/gf_w32_rvv.lo /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_w32_rvv.c
+libtool: compile:  riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/src -I../include -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -march=rv64gcv -c /home/user/second-linrary/build/autotools-check/vpath/src/src/rvv/gf_w32_rvv.c -o rvv/gf_w32_rvv.o
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -Wsign-compare -O2   -o libgf_util.la  libgf_util_la-gf_method.lo  
+libtool: link: riscv64-linux-gnu-ar cr .libs/libgf_util.a  libgf_util_la-gf_method.o
+libtool: link: riscv64-linux-gnu-ranlib .libs/libgf_util.a
+libtool: link: ( cd ".libs" && rm -f "libgf_util.la" && ln -s "../libgf_util.la" "libgf_util.la" )
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -Wsign-compare -O2 -version-info 1:0:0  -o libgf_complete.la -rpath /usr/local/lib libgf_complete_la-gf.lo libgf_complete_la-gf_wgen.lo libgf_complete_la-gf_w4.lo libgf_complete_la-gf_w8.lo libgf_complete_la-gf_w16.lo libgf_complete_la-gf_w32.lo libgf_complete_la-gf_w64.lo libgf_complete_la-gf_w128.lo libgf_complete_la-gf_rand.lo libgf_complete_la-gf_general.lo libgf_complete_la-gf_cpu.lo  libgf_util.la rvv/gf_rvv.lo rvv/gf_w4_rvv.lo rvv/gf_w8_rvv.lo rvv/gf_w16_rvv.lo rvv/gf_w32_rvv.lo 
+libtool: link: (cd .libs/libgf_complete.lax/libgf_util.a && riscv64-linux-gnu-ar x "/home/user/second-linrary/build/autotools-check/vpath/obj/src/./.libs/libgf_util.a")
+libtool: link: riscv64-linux-gnu-ar cr .libs/libgf_complete.a  libgf_complete_la-gf.o libgf_complete_la-gf_wgen.o libgf_complete_la-gf_w4.o libgf_complete_la-gf_w8.o libgf_complete_la-gf_w16.o libgf_complete_la-gf_w32.o libgf_complete_la-gf_w64.o libgf_complete_la-gf_w128.o libgf_complete_la-gf_rand.o libgf_complete_la-gf_general.o libgf_complete_la-gf_cpu.o rvv/gf_rvv.o rvv/gf_w4_rvv.o rvv/gf_w8_rvv.o rvv/gf_w16_rvv.o rvv/gf_w32_rvv.o  .libs/libgf_complete.lax/libgf_util.a/libgf_util_la-gf_method.o 
+libtool: link: riscv64-linux-gnu-ranlib .libs/libgf_complete.a
+libtool: link: rm -fr .libs/libgf_complete.lax
+libtool: link: ( cd ".libs" && rm -f "libgf_complete.la" && ln -s "../libgf_complete.la" "libgf_complete.la" )
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/vpath/obj/src'
+Making all in tools
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/vpath/obj/tools'
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/tools -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -fPIC -O2 -c -o gf_mult.o /home/user/second-linrary/build/autotools-check/vpath/src/tools/gf_mult.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/tools -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -fPIC -O2 -c -o gf_div.o /home/user/second-linrary/build/autotools-check/vpath/src/tools/gf_div.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/tools -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -fPIC -O2 -c -o gf_add.o /home/user/second-linrary/build/autotools-check/vpath/src/tools/gf_add.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/tools -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -fPIC -O2 -c -o gf_time.o /home/user/second-linrary/build/autotools-check/vpath/src/tools/gf_time.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/tools -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -fPIC -O2 -c -o gf_methods.o /home/user/second-linrary/build/autotools-check/vpath/src/tools/gf_methods.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/tools -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -fPIC -O2 -c -o gf_poly.o /home/user/second-linrary/build/autotools-check/vpath/src/tools/gf_poly.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/tools -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -fPIC -O2 -c -o gf_inline_time.o /home/user/second-linrary/build/autotools-check/vpath/src/tools/gf_inline_time.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_mult gf_mult.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_div gf_div.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_mult gf_mult.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_add gf_add.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_div gf_div.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_time gf_time.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_add gf_add.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_methods gf_methods.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_time gf_time.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_poly gf_poly.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_poly gf_poly.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_methods gf_methods.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_inline_time gf_inline_time.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_inline_time gf_inline_time.o  ../src/.libs/libgf_complete.a
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/vpath/obj/tools'
+Making all in test
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/vpath/obj/test'
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/test -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -fPIC -O2 -c -o gf_unit.o /home/user/second-linrary/build/autotools-check/vpath/src/test/gf_unit.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2   -o gf_unit gf_unit.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -fPIC -O2 -o gf_unit gf_unit.o  ../src/.libs/libgf_complete.a
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/vpath/obj/test'
+Making all in examples
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/vpath/obj/examples'
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/examples -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -O2 -c -o gf_example_1.o /home/user/second-linrary/build/autotools-check/vpath/src/examples/gf_example_1.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/examples -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -O2 -c -o gf_example_2.o /home/user/second-linrary/build/autotools-check/vpath/src/examples/gf_example_2.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/examples -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -O2 -c -o gf_example_3.o /home/user/second-linrary/build/autotools-check/vpath/src/examples/gf_example_3.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/examples -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -O2 -c -o gf_example_4.o /home/user/second-linrary/build/autotools-check/vpath/src/examples/gf_example_4.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/examples -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -O2 -c -o gf_example_5.o /home/user/second-linrary/build/autotools-check/vpath/src/examples/gf_example_5.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/examples -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -O2 -c -o gf_example_6.o /home/user/second-linrary/build/autotools-check/vpath/src/examples/gf_example_6.c
+riscv64-linux-gnu-gcc-14 -DHAVE_CONFIG_H -I. -I/home/user/second-linrary/build/autotools-check/vpath/src/examples -I../include  -I../include -I/home/user/second-linrary/build/autotools-check/vpath/src/include  -O3 -DRISCV_RVV -fPIC -O2 -c -o gf_example_7.o /home/user/second-linrary/build/autotools-check/vpath/src/examples/gf_example_7.c
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2   -o gf_example_1 gf_example_1.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2   -o gf_example_2 gf_example_2.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -o gf_example_1 gf_example_1.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -o gf_example_2 gf_example_2.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2   -o gf_example_3 gf_example_3.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2   -o gf_example_4 gf_example_4.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -o gf_example_3 gf_example_3.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -o gf_example_4 gf_example_4.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2   -o gf_example_5 gf_example_5.o ../src/libgf_complete.la 
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2   -o gf_example_6 gf_example_6.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -o gf_example_6 gf_example_6.o  ../src/.libs/libgf_complete.a
+/bin/bash ../libtool  --tag=CC   --mode=link riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2   -o gf_example_7 gf_example_7.o ../src/libgf_complete.la 
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -o gf_example_5 gf_example_5.o  ../src/.libs/libgf_complete.a
+libtool: link: riscv64-linux-gnu-gcc-14 -O3 -DRISCV_RVV -fPIC -O2 -o gf_example_7 gf_example_7.o  ../src/.libs/libgf_complete.a
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/vpath/obj/examples'
+make[1]: Entering directory '/home/user/second-linrary/build/autotools-check/vpath/obj'
+make[1]: Nothing to be done for 'all-am'.
+make[1]: Leaving directory '/home/user/second-linrary/build/autotools-check/vpath/obj'
+vpath: build ok; 5 RVV objects; 0 non-RVV objects with V instructions; gf_unit 8/8 pass (V and no-V CPU); RVV_FLAGS = -march=rv64gcv SIMD_FLAGS =  -DRISCV_RVV 
