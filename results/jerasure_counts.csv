@@ -30,7 +30,7 @@ rv-rvv-clang,rv,clang18,rvv,128,cauchy_good,8,3,8,4096,512,enc,257,2.1333,160d38
 rv-rvv-clang,rv,clang18,rvv,128,cauchy_good,8,3,8,65536,2048,dec,17,3.1549,bda3f32e0d57cfd0
 rv-rvv-clang,rv,clang18,rvv,128,cauchy_good,8,3,8,65536,2048,enc,17,0.9951,bda3f32e0d57cfd0
 rv-rvv-clang,rv,clang18,rvv,128,reed_sol_r6_op,4,2,8,1048576,-,dec,3,0.9640,2058a10d25242afa
-rv-rvv-clang,rv,clang18,rvv,128,reed_sol_r6_op,4,2,8,1048576,-,enc,3,1.8324,2058a10d25242afa
+rv-rvv-clang,rv,clang18,rvv,128,reed_sol_r6_op,4,2,8,1048576,-,enc,3,1.3167,2058a10d25242afa
 rv-rvv-clang,rv,clang18,rvv,128,reed_sol_van,10,4,8,1048576,-,dec,3,2.3862,d24f79c307488c16
 rv-rvv-clang,rv,clang18,rvv,128,reed_sol_van,10,4,8,1048576,-,enc,3,2.2701,d24f79c307488c16
 rv-rvv-clang,rv,clang18,rvv,128,reed_sol_van,10,4,8,4096,-,dec,205,3.0498,6e003233a6f679e3
@@ -100,7 +100,7 @@ rv-rvv-clang,rv,clang18,rvv,256,cauchy_good,8,3,8,4096,512,enc,257,1.9087,160d38
 rv-rvv-clang,rv,clang18,rvv,256,cauchy_good,8,3,8,65536,2048,dec,17,2.8280,bda3f32e0d57cfd0
 rv-rvv-clang,rv,clang18,rvv,256,cauchy_good,8,3,8,65536,2048,enc,17,0.7704,bda3f32e0d57cfd0
 rv-rvv-clang,rv,clang18,rvv,256,reed_sol_r6_op,4,2,8,1048576,-,dec,3,0.5783,2058a10d25242afa
-rv-rvv-clang,rv,clang18,rvv,256,reed_sol_r6_op,4,2,8,1048576,-,enc,3,1.7796,2058a10d25242afa
+rv-rvv-clang,rv,clang18,rvv,256,reed_sol_r6_op,4,2,8,1048576,-,enc,3,0.7718,2058a10d25242afa
 rv-rvv-clang,rv,clang18,rvv,256,reed_sol_van,10,4,8,1048576,-,dec,3,1.2483,d24f79c307488c16
 rv-rvv-clang,rv,clang18,rvv,256,reed_sol_van,10,4,8,1048576,-,enc,3,1.2260,d24f79c307488c16
 rv-rvv-clang,rv,clang18,rvv,256,reed_sol_van,10,4,8,4096,-,dec,205,1.9119,6e003233a6f679e3
@@ -170,7 +170,7 @@ rv-rvv-clang,rv,clang18,rvv,512,cauchy_good,8,3,8,4096,512,enc,257,1.7963,160d38
 rv-rvv-clang,rv,clang18,rvv,512,cauchy_good,8,3,8,65536,2048,dec,17,2.6646,bda3f32e0d57cfd0
 rv-rvv-clang,rv,clang18,rvv,512,cauchy_good,8,3,8,65536,2048,enc,17,0.6581,bda3f32e0d57cfd0
 rv-rvv-clang,rv,clang18,rvv,512,reed_sol_r6_op,4,2,8,1048576,-,dec,3,0.3854,2058a10d25242afa
-rv-rvv-clang,rv,clang18,rvv,512,reed_sol_r6_op,4,2,8,1048576,-,enc,3,1.7533,2058a10d25242afa
+rv-rvv-clang,rv,clang18,rvv,512,reed_sol_r6_op,4,2,8,1048576,-,enc,3,0.4993,2058a10d25242afa
 rv-rvv-clang,rv,clang18,rvv,512,reed_sol_van,10,4,8,1048576,-,dec,3,0.6794,d24f79c307488c16
 rv-rvv-clang,rv,clang18,rvv,512,reed_sol_van,10,4,8,1048576,-,enc,3,0.7039,d24f79c307488c16
 rv-rvv-clang,rv,clang18,rvv,512,reed_sol_van,10,4,8,4096,-,dec,205,1.3429,6e003233a6f679e3
@@ -240,7 +240,7 @@ rv-rvv-gcc,rv,gcc14,rvv,128,cauchy_good,8,3,8,4096,512,enc,257,2.6570,160d38eff8
 rv-rvv-gcc,rv,gcc14,rvv,128,cauchy_good,8,3,8,65536,2048,dec,17,2.9911,bda3f32e0d57cfd0
 rv-rvv-gcc,rv,gcc14,rvv,128,cauchy_good,8,3,8,65536,2048,enc,17,1.1261,bda3f32e0d57cfd0
 rv-rvv-gcc,rv,gcc14,rvv,128,reed_sol_r6_op,4,2,8,1048576,-,dec,3,0.9640,2058a10d25242afa
-rv-rvv-gcc,rv,gcc14,rvv,128,reed_sol_r6_op,4,2,8,1048576,-,enc,3,1.9262,2058a10d25242afa
+rv-rvv-gcc,rv,gcc14,rvv,128,reed_sol_r6_op,4,2,8,1048576,-,enc,3,1.2699,2058a10d25242afa
 rv-rvv-gcc,rv,gcc14,rvv,128,reed_sol_van,10,4,8,1048576,-,dec,3,2.3859,d24f79c307488c16
 rv-rvv-gcc,rv,gcc14,rvv,128,reed_sol_van,10,4,8,1048576,-,enc,3,2.2702,d24f79c307488c16
 rv-rvv-gcc,rv,gcc14,rvv,128,reed_sol_van,10,4,8,4096,-,dec,205,2.9626,6e003233a6f679e3
@@ -310,7 +310,7 @@ rv-rvv-gcc,rv,gcc14,rvv,256,cauchy_good,8,3,8,4096,512,enc,257,2.4323,160d38eff8
 rv-rvv-gcc,rv,gcc14,rvv,256,cauchy_good,8,3,8,65536,2048,dec,17,2.6643,bda3f32e0d57cfd0
 rv-rvv-gcc,rv,gcc14,rvv,256,cauchy_good,8,3,8,65536,2048,enc,17,0.9014,bda3f32e0d57cfd0
 rv-rvv-gcc,rv,gcc14,rvv,256,reed_sol_r6_op,4,2,8,1048576,-,dec,3,0.5782,2058a10d25242afa
-rv-rvv-gcc,rv,gcc14,rvv,256,reed_sol_r6_op,4,2,8,1048576,-,enc,3,1.8735,2058a10d25242afa
+rv-rvv-gcc,rv,gcc14,rvv,256,reed_sol_r6_op,4,2,8,1048576,-,enc,3,0.7484,2058a10d25242afa
 rv-rvv-gcc,rv,gcc14,rvv,256,reed_sol_van,10,4,8,1048576,-,dec,3,1.2480,d24f79c307488c16
 rv-rvv-gcc,rv,gcc14,rvv,256,reed_sol_van,10,4,8,1048576,-,enc,3,1.2260,d24f79c307488c16
 rv-rvv-gcc,rv,gcc14,rvv,256,reed_sol_van,10,4,8,4096,-,dec,205,1.8247,6e003233a6f679e3
@@ -380,7 +380,7 @@ rv-rvv-gcc,rv,gcc14,rvv,512,cauchy_good,8,3,8,4096,512,enc,257,2.3200,160d38eff8
 rv-rvv-gcc,rv,gcc14,rvv,512,cauchy_good,8,3,8,65536,2048,dec,17,2.5009,bda3f32e0d57cfd0
 rv-rvv-gcc,rv,gcc14,rvv,512,cauchy_good,8,3,8,65536,2048,enc,17,0.7891,bda3f32e0d57cfd0
 rv-rvv-gcc,rv,gcc14,rvv,512,reed_sol_r6_op,4,2,8,1048576,-,dec,3,0.3853,2058a10d25242afa
-rv-rvv-gcc,rv,gcc14,rvv,512,reed_sol_r6_op,4,2,8,1048576,-,enc,3,1.8471,2058a10d25242afa
+rv-rvv-gcc,rv,gcc14,rvv,512,reed_sol_r6_op,4,2,8,1048576,-,enc,3,0.4877,2058a10d25242afa
 rv-rvv-gcc,rv,gcc14,rvv,512,reed_sol_van,10,4,8,1048576,-,dec,3,0.6790,d24f79c307488c16
 rv-rvv-gcc,rv,gcc14,rvv,512,reed_sol_van,10,4,8,1048576,-,enc,3,0.7039,d24f79c307488c16
 rv-rvv-gcc,rv,gcc14,rvv,512,reed_sol_van,10,4,8,4096,-,dec,205,1.2558,6e003233a6f679e3

@@ -1,0 +1,466 @@
+build,vlen,w,gf_unit_args,rc,unexpected_output_lines
+rv-rvv-clang,256,128,128 A -1 -,0,0
+rv-rvv-clang,256,128,128 A -1 -m BYTWO_b -,0,0
+rv-rvv-clang,256,128,128 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-clang,256,128,128 A -1 -m BYTWO_p -,0,0
+rv-rvv-clang,256,128,128 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-clang,256,128,128 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-clang,256,128,128 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-clang,256,128,128 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-clang,256,128,128 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-clang,256,128,128 A -1 -m SHIFT -,0,0
+rv-rvv-clang,256,128,128 A -1 -m SPLIT 128 4 -,0,0
+rv-rvv-clang,256,128,128 A -1 -m SPLIT 128 4 -r NOSIMD -,0,0
+rv-rvv-clang,256,128,128 A -1 -m SPLIT 128 4 -r SIMD -,0,0
+rv-rvv-clang,256,128,128 A -1 -m SPLIT 128 8 -,0,0
+rv-rvv-clang,256,16,16 A -1 -,0,0
+rv-rvv-clang,256,16,16 A -1 -m BYTWO_b -,0,0
+rv-rvv-clang,256,16,16 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-clang,256,16,16 A -1 -m BYTWO_p -,0,0
+rv-rvv-clang,256,16,16 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-clang,256,16,16 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-clang,256,16,16 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-clang,256,16,16 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-clang,256,16,16 A -1 -m LOG -,0,0
+rv-rvv-clang,256,16,16 A -1 -m LOG_ZERO -,0,0
+rv-rvv-clang,256,16,16 A -1 -m SHIFT -,0,0
+rv-rvv-clang,256,16,16 A -1 -m SPLIT 16 4 -,0,0
+rv-rvv-clang,256,16,16 A -1 -m SPLIT 16 4 -r ALTMAP -,0,0
+rv-rvv-clang,256,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -,0,0
+rv-rvv-clang,256,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -r ALTMAP -,0,0
+rv-rvv-clang,256,16,16 A -1 -m SPLIT 16 4 -r SIMD -,0,0
+rv-rvv-clang,256,16,16 A -1 -m SPLIT 16 8 -,0,0
+rv-rvv-clang,256,16,16 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-clang,256,16,16 A -1 -m TABLE -,0,0
+rv-rvv-clang,256,32,32 A -1 -,0,0
+rv-rvv-clang,256,32,32 A -1 -m BYTWO_b -,0,0
+rv-rvv-clang,256,32,32 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-clang,256,32,32 A -1 -m BYTWO_p -,0,0
+rv-rvv-clang,256,32,32 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-clang,256,32,32 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-clang,256,32,32 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-clang,256,32,32 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-clang,256,32,32 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-clang,256,32,32 A -1 -m SHIFT -,0,0
+rv-rvv-clang,256,32,32 A -1 -m SPLIT 32 16 -,0,0
+rv-rvv-clang,256,32,32 A -1 -m SPLIT 32 4 -,0,0
+rv-rvv-clang,256,32,32 A -1 -m SPLIT 32 4 -r NOSIMD -,0,0
+rv-rvv-clang,256,32,32 A -1 -m SPLIT 32 4 -r SIMD -,0,0
+rv-rvv-clang,256,32,32 A -1 -m SPLIT 32 8 -,0,0
+rv-rvv-clang,256,32,32 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-clang,256,4,4 A -1 -,0,0
+rv-rvv-clang,256,4,4 A -1 -m BYTWO_b -,0,0
+rv-rvv-clang,256,4,4 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-clang,256,4,4 A -1 -m BYTWO_p -,0,0
+rv-rvv-clang,256,4,4 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-clang,256,4,4 A -1 -m LOG -,0,0
+rv-rvv-clang,256,4,4 A -1 -m SHIFT -,0,0
+rv-rvv-clang,256,4,4 A -1 -m TABLE -,0,0
+rv-rvv-clang,256,4,4 A -1 -m TABLE -r DOUBLE -,0,0
+rv-rvv-clang,256,4,4 A -1 -m TABLE -r NOSIMD -,0,0
+rv-rvv-clang,256,4,4 A -1 -m TABLE -r QUAD -,0,0
+rv-rvv-clang,256,4,4 A -1 -m TABLE -r QUAD -r LAZY -,0,0
+rv-rvv-clang,256,4,4 A -1 -m TABLE -r SIMD -,0,0
+rv-rvv-clang,256,64,64 A -1 -,0,0
+rv-rvv-clang,256,64,64 A -1 -m BYTWO_b -,0,0
+rv-rvv-clang,256,64,64 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-clang,256,64,64 A -1 -m BYTWO_p -,0,0
+rv-rvv-clang,256,64,64 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-clang,256,64,64 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-clang,256,64,64 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-clang,256,64,64 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-clang,256,64,64 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-clang,256,64,64 A -1 -m SHIFT -,0,0
+rv-rvv-clang,256,64,64 A -1 -m SPLIT 64 16 -,0,0
+rv-rvv-clang,256,64,64 A -1 -m SPLIT 64 4 -,0,0
+rv-rvv-clang,256,64,64 A -1 -m SPLIT 64 4 -r NOSIMD -,0,0
+rv-rvv-clang,256,64,64 A -1 -m SPLIT 64 8 -,0,0
+rv-rvv-clang,256,64,64 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-clang,256,8,8 A -1 -,0,0
+rv-rvv-clang,256,8,8 A -1 -m BYTWO_b -,0,0
+rv-rvv-clang,256,8,8 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-clang,256,8,8 A -1 -m BYTWO_p -,0,0
+rv-rvv-clang,256,8,8 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-clang,256,8,8 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-clang,256,8,8 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-clang,256,8,8 A -1 -m LOG -,0,0
+rv-rvv-clang,256,8,8 A -1 -m LOG_ZERO -,0,0
+rv-rvv-clang,256,8,8 A -1 -m LOG_ZERO_EXT -,0,0
+rv-rvv-clang,256,8,8 A -1 -m SHIFT -,0,0
+rv-rvv-clang,256,8,8 A -1 -m SPLIT 8 4 -,0,0
+rv-rvv-clang,256,8,8 A -1 -m SPLIT 8 4 -r NOSIMD -,0,0
+rv-rvv-clang,256,8,8 A -1 -m SPLIT 8 4 -r SIMD -,0,0
+rv-rvv-clang,256,8,8 A -1 -m TABLE -,0,0
+rv-rvv-clang,256,8,8 A -1 -m TABLE -r DOUBLE -,0,0
+rv-rvv-clang,256,8,8 A -1 -m TABLE -r DOUBLE -r LAZY -,0,0
+rv-rvv-gcc,128,128,128 A -1 -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m SPLIT 128 4 -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m SPLIT 128 4 -r NOSIMD -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m SPLIT 128 4 -r SIMD -,0,0
+rv-rvv-gcc,128,128,128 A -1 -m SPLIT 128 8 -,0,0
+rv-rvv-gcc,128,16,16 A -1 -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m LOG -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m LOG_ZERO -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m SPLIT 16 4 -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m SPLIT 16 4 -r ALTMAP -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -r ALTMAP -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m SPLIT 16 4 -r SIMD -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m SPLIT 16 8 -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-gcc,128,16,16 A -1 -m TABLE -,0,0
+rv-rvv-gcc,128,32,32 A -1 -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m SPLIT 32 16 -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m SPLIT 32 4 -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m SPLIT 32 4 -r NOSIMD -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m SPLIT 32 4 -r SIMD -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m SPLIT 32 8 -,0,0
+rv-rvv-gcc,128,32,32 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-gcc,128,4,4 A -1 -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m LOG -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m TABLE -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m TABLE -r DOUBLE -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m TABLE -r NOSIMD -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m TABLE -r QUAD -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m TABLE -r QUAD -r LAZY -,0,0
+rv-rvv-gcc,128,4,4 A -1 -m TABLE -r SIMD -,0,0
+rv-rvv-gcc,128,64,64 A -1 -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m SPLIT 64 16 -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m SPLIT 64 4 -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m SPLIT 64 4 -r NOSIMD -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m SPLIT 64 8 -,0,0
+rv-rvv-gcc,128,64,64 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-gcc,128,8,8 A -1 -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m LOG -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m LOG_ZERO -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m LOG_ZERO_EXT -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m SPLIT 8 4 -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m SPLIT 8 4 -r NOSIMD -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m SPLIT 8 4 -r SIMD -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m TABLE -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m TABLE -r DOUBLE -,0,0
+rv-rvv-gcc,128,8,8 A -1 -m TABLE -r DOUBLE -r LAZY -,0,0
+rv-rvv-gcc,256,128,128 A -1 -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m SPLIT 128 4 -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m SPLIT 128 4 -r NOSIMD -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m SPLIT 128 4 -r SIMD -,0,0
+rv-rvv-gcc,256,128,128 A -1 -m SPLIT 128 8 -,0,0
+rv-rvv-gcc,256,16,16 A -1 -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m LOG -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m LOG_ZERO -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m SPLIT 16 4 -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m SPLIT 16 4 -r ALTMAP -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -r ALTMAP -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m SPLIT 16 4 -r SIMD -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m SPLIT 16 8 -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-gcc,256,16,16 A -1 -m TABLE -,0,0
+rv-rvv-gcc,256,32,32 A -1 -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m SPLIT 32 16 -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m SPLIT 32 4 -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m SPLIT 32 4 -r NOSIMD -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m SPLIT 32 4 -r SIMD -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m SPLIT 32 8 -,0,0
+rv-rvv-gcc,256,32,32 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-gcc,256,4,4 A -1 -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m LOG -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m TABLE -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m TABLE -r DOUBLE -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m TABLE -r NOSIMD -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m TABLE -r QUAD -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m TABLE -r QUAD -r LAZY -,0,0
+rv-rvv-gcc,256,4,4 A -1 -m TABLE -r SIMD -,0,0
+rv-rvv-gcc,256,64,64 A -1 -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m SPLIT 64 16 -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m SPLIT 64 4 -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m SPLIT 64 4 -r NOSIMD -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m SPLIT 64 8 -,0,0
+rv-rvv-gcc,256,64,64 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-gcc,256,8,8 A -1 -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m LOG -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m LOG_ZERO -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m LOG_ZERO_EXT -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m SPLIT 8 4 -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m SPLIT 8 4 -r NOSIMD -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m SPLIT 8 4 -r SIMD -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m TABLE -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m TABLE -r DOUBLE -,0,0
+rv-rvv-gcc,256,8,8 A -1 -m TABLE -r DOUBLE -r LAZY -,0,0
+rv-rvv-gcc,512,128,128 A -1 -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m SPLIT 128 4 -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m SPLIT 128 4 -r NOSIMD -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m SPLIT 128 4 -r SIMD -,0,0
+rv-rvv-gcc,512,128,128 A -1 -m SPLIT 128 8 -,0,0
+rv-rvv-gcc,512,16,16 A -1 -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m LOG -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m LOG_ZERO -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m SPLIT 16 4 -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m SPLIT 16 4 -r ALTMAP -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -r ALTMAP -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m SPLIT 16 4 -r SIMD -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m SPLIT 16 8 -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-gcc,512,16,16 A -1 -m TABLE -,0,0
+rv-rvv-gcc,512,32,32 A -1 -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m SPLIT 32 16 -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m SPLIT 32 4 -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m SPLIT 32 4 -r NOSIMD -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m SPLIT 32 4 -r SIMD -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m SPLIT 32 8 -,0,0
+rv-rvv-gcc,512,32,32 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-gcc,512,4,4 A -1 -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m LOG -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m TABLE -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m TABLE -r DOUBLE -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m TABLE -r NOSIMD -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m TABLE -r QUAD -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m TABLE -r QUAD -r LAZY -,0,0
+rv-rvv-gcc,512,4,4 A -1 -m TABLE -r SIMD -,0,0
+rv-rvv-gcc,512,64,64 A -1 -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m GROUP 4 4 -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m GROUP 4 8 -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m SPLIT 64 16 -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m SPLIT 64 4 -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m SPLIT 64 4 -r NOSIMD -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m SPLIT 64 8 -,0,0
+rv-rvv-gcc,512,64,64 A -1 -m SPLIT 8 8 -,0,0
+rv-rvv-gcc,512,8,8 A -1 -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m BYTWO_b -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m BYTWO_p -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m COMPOSITE 2 - -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m LOG -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m LOG_ZERO -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m LOG_ZERO_EXT -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m SHIFT -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m SPLIT 8 4 -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m SPLIT 8 4 -r NOSIMD -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m SPLIT 8 4 -r SIMD -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m TABLE -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m TABLE -r DOUBLE -,0,0
+rv-rvv-gcc,512,8,8 A -1 -m TABLE -r DOUBLE -r LAZY -,0,0
+rv-scalar-gcc,0,128,128 A -1 -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m BYTWO_b -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m BYTWO_p -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m COMPOSITE 2 - -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m GROUP 4 4 -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m GROUP 4 8 -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m SHIFT -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m SPLIT 128 4 -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m SPLIT 128 4 -r NOSIMD -,0,0
+rv-scalar-gcc,0,128,128 A -1 -m SPLIT 128 8 -,0,0
+rv-scalar-gcc,0,16,16 A -1 -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m BYTWO_b -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m BYTWO_p -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m COMPOSITE 2 - -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m GROUP 4 4 -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m LOG -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m LOG_ZERO -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m SHIFT -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m SPLIT 16 4 -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m SPLIT 16 4 -r ALTMAP -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m SPLIT 16 4 -r NOSIMD -r ALTMAP -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m SPLIT 16 8 -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m SPLIT 8 8 -,0,0
+rv-scalar-gcc,0,16,16 A -1 -m TABLE -,0,0
+rv-scalar-gcc,0,32,32 A -1 -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m BYTWO_b -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m BYTWO_p -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m COMPOSITE 2 - -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m GROUP 4 4 -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m GROUP 4 8 -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m SHIFT -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m SPLIT 32 16 -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m SPLIT 32 4 -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m SPLIT 32 4 -r NOSIMD -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m SPLIT 32 8 -,0,0
+rv-scalar-gcc,0,32,32 A -1 -m SPLIT 8 8 -,0,0
+rv-scalar-gcc,0,4,4 A -1 -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m BYTWO_b -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m BYTWO_p -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m LOG -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m SHIFT -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m TABLE -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m TABLE -r DOUBLE -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m TABLE -r NOSIMD -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m TABLE -r QUAD -,0,0
+rv-scalar-gcc,0,4,4 A -1 -m TABLE -r QUAD -r LAZY -,0,0
+rv-scalar-gcc,0,64,64 A -1 -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m BYTWO_b -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m BYTWO_p -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m COMPOSITE 2 - -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m GROUP 4 4 -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m GROUP 4 8 -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m SHIFT -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m SPLIT 64 16 -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m SPLIT 64 4 -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m SPLIT 64 4 -r NOSIMD -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m SPLIT 64 8 -,0,0
+rv-scalar-gcc,0,64,64 A -1 -m SPLIT 8 8 -,0,0
+rv-scalar-gcc,0,8,8 A -1 -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m BYTWO_b -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m BYTWO_b -r NOSIMD -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m BYTWO_p -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m BYTWO_p -r NOSIMD -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m COMPOSITE 2 - -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m COMPOSITE 2 - -r ALTMAP -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m LOG -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m LOG_ZERO -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m LOG_ZERO_EXT -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m SHIFT -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m SPLIT 8 4 -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m SPLIT 8 4 -r NOSIMD -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m TABLE -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m TABLE -r DOUBLE -,0,0
+rv-scalar-gcc,0,8,8 A -1 -m TABLE -r DOUBLE -r LAZY -,0,0
