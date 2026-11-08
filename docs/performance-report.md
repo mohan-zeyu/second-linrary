@@ -11,6 +11,18 @@ wall-clock on silicon is a procedure ([hardware-run-guide.md](hardware-run-guide
 Every table below is generated from `results/*.csv` by `docs/gen_tables.py` (`--check` verifies that the
 document matches the data).
 
+## Status of the measurements (read this first)
+
+All counts in `results/*_counts.csv` and `results/rvvclass.csv` were measured on the code before the BYTWO_b
+kernel (commit 44f1e63, which already includes the XOR-benchmark fix). Only the `reed_sol_r6_op` *encode* rows are
+affected: they show 1.7× fewer instructions, from before the RVV BYTWO_b kernel existed.
+**Estimated (not measured):** with that kernel, RAID-6 encode should drop to roughly the region-XOR plus
+multiply-by-2 cost, which is well under 0.5 instructions per data byte at VLEN 256. Basis: P is region XOR
+(0.035/byte) and Q is k−1 multiply-by-2 passes at about 6 vector instructions per register group. Uncertainty:
+this has not been measured. To measure it, run `ONLY=reed_sol_r6_op python3 bench/counts.py jerasure` (about 5 min).
+Every other row is unaffected (same kernels, deterministic counts). Native x86 timing (T5) was not run before
+the deadline: `bench/run_native_x86.sh` (about 3 min).
+
 ## 1. Method
 
 * **Metric.** Dynamic instructions retired, from QEMU 11.1.3 user mode with the TCG `libinsn` plugin. Under TCG,

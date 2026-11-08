@@ -9,6 +9,17 @@ bit-exact against the scalar code, an independent oracle, Intel ISA-L and libera
 change to jerasure, Ceph, liberasurecode or Swift.
 
 <!-- BEGIN TH -->
+| QEMU dynamic instruction count (GCC 14) | scalar (today) | RVV VLEN 128 | RVV VLEN 256 | RVV VLEN 512 | fewer @256 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GF(2^8) region multiply-XOR (1 MiB), insns/byte | 12.00 | 0.750 | 0.375 | 0.188 | 32.0× |
+| region XOR (1 MiB), insns/byte | 0.875 | 0.070 | 0.035 | 0.018 | 24.9× |
+| Ceph reed_sol_van w=8 7+3 encode, insns/data byte | 21.52 | 1.54 | 0.868 | 0.531 | 24.8× |
+| Ceph reed_sol_van w=8 7+3 decode, insns/data byte | 24.31 | 1.66 | 0.896 | 0.514 | 27.1× |
+| Ceph reed_sol_van w=8 10+4 encode, insns/data byte | 33.37 | 2.27 | 1.23 | 0.704 | 27.2× |
+| Ceph reed_sol_van w=8 10+4 decode, insns/data byte | 36.30 | 2.39 | 1.25 | 0.679 | 29.1× |
+| Swift jerasure_rs_vand w=16 (RS 7+3 encode), insns/data byte | 10.81 | 1.76 | 0.978 | 0.587 | 11.1× |
+| Ceph cauchy_good 7+3 encode, insns/data byte | 6.14 | 1.12 | 0.901 | 0.793 | 6.8× |
+| Ceph reed_sol_r6_op 4+2 encode, insns/data byte | 3.13 | 1.93 | 1.87 | 1.85 | 1.7× |
 <!-- END TH -->
 
 All numbers are dynamic instruction counts under QEMU (the emulator-admissible trend metric) from

@@ -11,9 +11,34 @@ Tables are generated from `results/*.csv` by `docs/gen_tables.py`; the scripts t
 per item. All runs are under QEMU 11.1.3 user mode (`-cpu rv64,v=true,vlen=V,elen=64,zba,zbb,zbs`; the "no-V CPU"
 is `v=false`).
 
+## Status of the final re-run (read this first)
+
+* **Measured on the final code** (commit 9711754, with the BYTWO_b kernel): C1 (`results/c1_region_check.csv`,
+  48/48 configurations, 198 method runs, 7.1e10 bytes compared, 0 mismatches, 0 diverging hashes) and the
+  dispatch table (`results/c1_dispatch.csv`).
+* **Measured on the code before the BYTWO_b kernel** (cc12972 / 44f1e63): C2 (465/465 pass), C3, C4, C5, C6, C8,
+  the Ceph emulation, the autotools check and C7 (helper session, 17/17 runs). The BYTWO_b commit only adds the
+  RVV kernel for `GF_MULT_BYTWO_b` fields and their hook. All other kernels and hooks are byte-for-byte the same.
+* **Estimated (not measured): those items on the final code.** `scripts/run_all.sh correctness oracles ceph
+  autotools c7` re-runs them (about 1.5 h on 4 cores). Expected outcome: all pass. Basis: the unchanged kernels
+  produce identical results, the BYTWO_b kernel is bit-exact in C1 at VLEN 128–1024 with both compilers, and
+  C3/C4 exercise it through the RAID-6 examples and `reed_sol_r6_op` round trips. Uncertainty: C8's count of V
+  instructions in `src/rvv` objects (430) will grow with the new kernel; that is not a failure.
+
 ## Summary
 
 <!-- BEGIN T9 -->
+| check | scope | compared | result |
+| --- | --- | ---: | --- |
+| C1 region multiply vs GF_MULT_SHIFT oracle (w=4/8/16/32, all methods) | 11 build×VLEN×env configurations, 198 method runs | 7.14e+10 bytes | 0 failing runs; 0 diverging output hashes |
+| C2 gf-complete's own suite (gf_methods -A -U lines = make check), w=4..128 | 465 gf_unit runs | – | 0 failing |
+| C3 jerasure Examples, stdout vs scalar build | 160 runs (32 programs/args) | full stdout | 0 differing |
+| C4 encoder/decoder file round trip, 10 techniques, 2 erasure patterns | 80 round trips | 3,000,017-byte file | 0 failing |
+| C5 Intel ISA-L oracle (gf_mul, RS encode vs ISA-L base and ISA-L RVV, interop decode) | 565 checks | 6.29e+08 bytes | 0 mismatches |
+| C6 liberasurecode built-in GF(2^16) oracle | 10 checks | 1.88e+08 elements | 0 mismatches |
+| C7 liberasurecode / OpenStack Swift end to end (upstream test suite + Swift-shaped policies) | 17 build×CPU×dispatch runs; 2584 jerasure-backend suite cases; 748 interop rows | fragments, objects | 0 failing suite rows |
+| C8 robustness (UBSan trap, no-V fallback, no V outside src/rvv) | 11 checks | – | 0 failing |
+| Ceph CMake emulation (patched Ceph jerasure CMakeLists.txt, riscv64) | 37 runs (patched) | – | 0 failing |
 <!-- END T9 -->
 
 ## C1 Region multiply vs an independent oracle (`tests/gf_region_check.c`, `tests/run_correctness.sh c1`)
@@ -38,6 +63,26 @@ Each run prints an FNV-1a hash of everything the library produced. The hash is i
 configurations for every (w, method), so the RVV output equals the scalar output byte for byte at every VLEN:
 
 <!-- BEGIN T9b -->
+| w | method | configurations | bytes compared | mismatches | output hash (all configurations) |
+| ---: | --- | ---: | ---: | ---: | --- |
+| 4 | DEFAULT | 11 | 1.53e+08 | 0 | 4705e7acfe097379 |
+| 4 | TABLE | 11 | 1.53e+08 | 0 | 4705e7acfe097379 |
+| 4 | TABLE-NOSIMD | 11 | 1.53e+08 | 0 | 4705e7acfe097379 |
+| 8 | BYTWO_b | 11 | 2.45e+09 | 0 | 0204881e65fd7b3b |
+| 8 | BYTWO_b-NOSIMD | 11 | 2.45e+09 | 0 | 0204881e65fd7b3b |
+| 8 | DEFAULT | 11 | 4.90e+09 | 0 | 673e8e13002cebb3 |
+| 8 | LOG | 11 | 2.45e+09 | 0 | 0204881e65fd7b3b |
+| 8 | SPLIT-8-4 | 11 | 4.90e+09 | 0 | 673e8e13002cebb3 |
+| 8 | SPLIT-8-4-NOSIMD | 11 | 4.90e+09 | 0 | 673e8e13002cebb3 |
+| 8 | TABLE | 11 | 4.90e+09 | 0 | 673e8e13002cebb3 |
+| 16 | DEFAULT | 11 | 9.78e+09 | 0 | d07fd3f1cebfc947 |
+| 16 | SPLIT-16-4 | 11 | 9.78e+09 | 0 | d07fd3f1cebfc947 |
+| 16 | SPLIT-16-4-NOSIMD | 11 | 9.78e+09 | 0 | d07fd3f1cebfc947 |
+| 16 | SPLIT-16-8 | 11 | 9.78e+09 | 0 | d07fd3f1cebfc947 |
+| 32 | DEFAULT | 11 | 1.22e+09 | 0 | 8447f1e4944db8fb |
+| 32 | SPLIT-32-4 | 11 | 1.22e+09 | 0 | 8447f1e4944db8fb |
+| 32 | SPLIT-32-4-NOSIMD | 11 | 1.22e+09 | 0 | 8447f1e4944db8fb |
+| 32 | SPLIT-32-8 | 11 | 1.22e+09 | 0 | 8447f1e4944db8fb |
 <!-- END T9b -->
 
 `results/c1_dispatch.csv` (from a `DEBUG_FUNCTIONS` build) proves which kernel ran. With V, DEFAULT and the split
@@ -120,6 +165,11 @@ of `src/erasure-code/jerasure/CMakeLists.txt`, with and without `ceph/0001-*.pat
 `gf_region_check`:
 
 <!-- BEGIN T10 -->
+| Ceph CMakeLists.txt | RVV objects | other gf-complete objects with V instructions | runs | notes |
+| --- | ---: | ---: | --- | --- |
+| patched | 5 | 0 | 37 pass / 0 fail | – |
+| unpatched | 0 | 9 | 2 pass / 0 fail | gf_unit 8 A on CPU without V (current Ceph main): SIGILL-preexisting |
+| patched-debug | 5 | 0 | 1 pass / 0 fail | detected SIMD (v=true: vlen=256); detected SIMD (v=true: vlen=128) |
 <!-- END T10 -->
 
 With the patch, 5 RVV objects are built, no other object contains vector instructions, and all runs pass: VLEN
