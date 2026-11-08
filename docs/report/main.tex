@@ -81,7 +81,7 @@ Hardware timing on a board is the remaining step of the three-tier evaluation pr
 \tile{jerasure RS(7,3) encode}{24.8$\times$}{fewer instructions per data byte at \vlen{} 256 (40.5$\times$ at 512)}\hfill
 \tile{vs x86-64 SSSE3 build}{2.6$\times$}{fewer instructions than gf-complete's shipped SSSE3 path, RS(7,3) encode at \vlen{} 256}\\[14pt]
 \tile{Bit-exact vs ISA-L}{0}{mismatches in 628,853,760 bytes, 4 CPU configurations}\hfill
-\tile{Correctness rows}{929}{CSV rows in C3--C8 + Ceph emulation, 0 failures of the RVV code}\hfill
+\tile{Correctness rows}{914}{CSV rows in C3--C8 + Ceph emulation, 0 failures of the RVV code}\hfill
 \tile{Best kernel}{219$\times$}{LMUL 4 at \vlen{} 512: 0.055 vs 12.0 instructions/byte}
 \vspace{10pt}
 \begin{figure}[h]\centering
@@ -93,7 +93,7 @@ RVV rows use this work. QEMU instruction counts are a trend indicator, not time 
 \src{results/xisa\_jerasure\_counts.csv}
 \end{figure}
 
-{\footnotesize The 929 rows: C3 192 (jerasure \texttt{Examples/}), C4 80 (technique round trips), C5 565 (ISA-L oracle),
+{\footnotesize The 914 rows: C3 192 (jerasure \texttt{Examples/}), C4 80 (technique round trips), C5 565 (ISA-L oracle),
 C6 10 (GF($2^{16}$) oracle), C8 11 (robustness), Ceph CMake emulation 50, C7 ABI 6 plus the C7 liberasurecode
 matrix reported in Section~\ref{sec:c7}.}
 \newpage
@@ -157,8 +157,8 @@ one binary for all \vlen{}s and for cores without V; (G3) bit-exact output vs ma
 (G4) no change to callers or exported ABI. \textbf{Non-goals.} ALTMAP layouts, $w{=}64/128$ and
 \texttt{CARRY\_FREE} methods stay scalar on RISC-V (no consumer uses them); no rewrite of ISA-L.
 
-\textbf{Contributions.} (1) \texttt{gf-complete/src/rvv/}: five kernels plus dispatch, mirroring all 31 SIMD
-selection sites; (2) two upstream bug fixes found on the way (an out-of-bounds access for regions shorter than their
+\textbf{Contributions.} (1) \texttt{gf-complete/src/rvv/}: five kernels plus dispatch, mirroring every SSSE3/NEON
+selection site; (2) two upstream bug fixes found on the way (an out-of-bounds access for regions shorter than their
 alignment gap in gf-complete, and an off-by-one heap overflow in jerasure's \texttt{Examples/decoder});
 (3) a Ceph CMake patch that builds the backend and stops leaking V instructions into scalar objects;
 (4) a liberasurecode/Swift end-to-end recipe and A/B driver; (5) eight correctness checks (C1--C8) and a QEMU
