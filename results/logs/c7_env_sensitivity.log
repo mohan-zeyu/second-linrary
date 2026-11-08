@@ -1,0 +1,5 @@
+# C7 counts: sensitivity to the process environment size (liberasurecode getenv() per fragment)
+# 2026-11-08T15:28:48Z  build/lec/rv-rvv-gcc, VLEN 256, enc jerasure_rs_vand 10 4 16, 1 MiB, seed 20261108
+# results/c7_counts.csv (driver environment): 2.4738
+minimal environment: I(1)=15192544 I(4)=22930471 insns_per_data_byte=2.4598
+padded environment: I(1)=15193352 I(4)=22931767 insns_per_data_byte=2.4600

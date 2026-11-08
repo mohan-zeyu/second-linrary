@@ -20,7 +20,7 @@ liberasurecode/build.sh rv-rvv-gcc up-rv-scalar-gcc
 . scripts/env.sh; L=build/lec/rv-rvv-gcc
 $Q_RV -L /usr/riscv64-linux-gnu -E LD_LIBRARY_PATH=$PWD/$L/lib -cpu $(rv_cpu 256) \
       $L/bin/lec_interop check jerasure_rs_vand 10 4 16 1048579 7       # RESULT ...,0,0 = all patterns OK
-tests/run_c7_liberasurecode.sh                                         # full matrix (~1.5 h on 4 cores)
+tests/run_c7_liberasurecode.sh                                         # full matrix (~26 min on 4 cores)
 liberasurecode/abi_check.sh && liberasurecode/gen_c7_tables.py
 ```
 

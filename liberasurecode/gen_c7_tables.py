@@ -146,8 +146,22 @@ def t_counts():
     out.append('Dynamic instructions per byte of object data for one `liberasurecode_encode` (enc) or one '
                '`liberasurecode_decode` with the first m data fragments missing (dec), 1 MiB object, '
                '(I(4 reps) − I(1 rep)) / 3 with QEMU\'s libinsn plugin. Includes all liberasurecode overhead '
-               '(fragment headers, memcpy into fragments, checksums off). liberasurecode_rs_vand does not use gf-complete (control row).')
+               '(fragment headers, memcpy into fragments, checksums off). liberasurecode_rs_vand does not use gf-complete (control row). '
+               'liberasurecode calls getenv() once per fragment (src/erasurecode_helpers.c:481, src/erasurecode_postprocessing.c:61), '
+               'so its per-call overhead grows with the number of environment variables. These rows were taken in the driver\'s '
+               'environment; results/logs/c7_env_sensitivity.log measures the same row (enc jerasure_rs_vand 10 4 16, GCC V256) at '
+               + env_note() + '. The effect is liberasurecode\'s, the same for scalar and RVV builds, and below 1%.')
     return '\n'.join(out)
+
+
+def env_note():
+    p = os.path.join(R, 'logs', 'c7_env_sensitivity.log')
+    if not os.path.exists(p): return '(log missing)'
+    t = open(p).read()
+    drv = re.search(r'driver environment\): ([0-9.]+)', t); mn = re.search(r'minimal environment: .*=([0-9.]+)', t)
+    if not (drv and mn): return '(log unparsable)'
+    d, m = float(drv.group(1)), float(mn.group(1))
+    return f"{m:.4f} in a minimal environment versus {d:.4f} here ({(m - d) / d * 100:+.1f}%)"
 
 
 def t_abi():
