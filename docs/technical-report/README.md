@@ -18,4 +18,5 @@ Layout: `main.tex` + `style.tex`; `sections/` (text); `diagrams/` (TikZ, drawn f
 The "before" bars of the GCC scheduling-pragma figures come from `results/region_counts.csv` at commit a845e81,
 read with `git show`, so the figure generator needs the git history.
 
-`docs/report/` holds an earlier, shorter report and an unfinished draft; this report supersedes both.
+It replaces the earlier, shorter report and unfinished draft that lived in `docs/report/` (removed; still in the git
+history, e.g. at commit 413f69b).
