@@ -1,0 +1,36 @@
+% SIMD coverage of gf-complete's region operations per architecture, before and after this work.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  hc/.style={font=\sffamily\scriptsize\bfseries,text=rvnavy,align=center},
+  rc/.style={font=\sffamily\scriptsize,anchor=east,align=right},
+  yes/.style={draw=white,line width=1.2pt,fill=rvgreyfill,minimum width=2.75cm,minimum height=0.56cm,font=\sffamily\scriptsize,inner sep=1pt},
+  new/.style={yes,fill=rvblue,text=white},
+  no/.style={yes,fill=white,draw=rvlightgrey,line width=0.4pt,text=rvlightgrey},
+  dec/.style={yes,fill=white,draw=rvlightgrey,line width=0.4pt,text=rvgrey,font=\sffamily\tiny}]
+\def\splitcell#1:#2\relax{\def\cellstyle{#1}\def\celltext{#2}}
+\node[hc] at (4.6,0.55) {x86-64\\[-1pt]{\tiny\mdseries SSE2/SSSE3/SSE4/PCLMUL}};
+\node[hc] at (7.45,0.55) {ARM\\[-1pt]{\tiny\mdseries NEON (\file{src/neon})}};
+\node[hc] at (10.3,0.55) {riscv64 before\\[-1pt]{\tiny\mdseries ceph/gf-complete a6862d1}};
+\node[hc,text=rvblue] at (13.15,0.55) {riscv64, this work\\[-1pt]{\tiny\mdseries RVV 1.0 (\file{src/rvv})}};
+\foreach \lbl/\a/\b/\c/\d [count=\i from 0] in {
+  {$w{=}8$ split 8,4 \;(DEFAULT: jerasure, Ceph, Swift)}/yes:pshufb/yes:tbl/no:byte loop/new:vrgather.vv,
+  {region XOR \;(\code{gf\_multby\_one}: Cauchy, Liberation, RAID-6 P)}/yes:SSE2/yes:NEON/no:64-bit loop/new:LMUL 8 loop,
+  {$w{=}16$ split 4,16 \;(Swift \code{jerasure\_rs\_vand} default)}/yes:pshufb (+ALTMAP)/yes:tbl (+ALTMAP)/no:split {8,16} lazy/new:vlseg2e8 + 8 gathers,
+  {$w{=}32$ split 4,32}/yes:pshufb (+ALTMAP)/yes:tbl/no:split {8,32} lazy/new:vlseg4e8 + 32 gathers,
+  {$w{=}8$ BYTWO\_b \;(jerasure RAID-6 $\times2$)}/yes:SSE2/no:none/no:bit loop/new:shift-and-add,
+  {$w{=}4$ single table}/yes:pshufb/yes:tbl/no:double table/new:vrgather.vv,
+  {$w{=}64$ split 4,64}/yes:SSE4/yes:tbl (AArch64)/no:scalar/dec:not ported: no consumer,
+  {carry-free multiply (CFM)}/yes:PCLMUL/yes:vmull (w 4 and 8)/no:scalar/dec:not ported: needs Zvbc
+}{
+  \pgfmathsetmacro{\y}{-0.62*\i}
+  \node[rc] at (3.05,\y) {\lbl};
+  \expandafter\splitcell\a\relax \node[\cellstyle] at (4.6,\y) {\celltext};
+  \expandafter\splitcell\b\relax \node[\cellstyle] at (7.45,\y) {\celltext};
+  \expandafter\splitcell\c\relax \node[\cellstyle] at (10.3,\y) {\celltext};
+  \expandafter\splitcell\d\relax \node[\cellstyle] at (13.15,\y) {\celltext};
+}
+\draw[rvlightgrey,line width=0.4pt] (3.15,-4.6) -- (14.55,-4.6);
+\node[lab,anchor=north west,align=left,text width=11.3cm] at (3.15,-4.7)
+  {Rows are ordered by importance to Ceph and Swift. Filled = hand-written SIMD kernel selected at run time; white =
+   portable C only. ALTMAP (an SSE-shaped memory layout) is requested by none of jerasure, Ceph or liberasurecode and
+   keeps its scalar implementation on RISC-V.};
+\end{tikzpicture}

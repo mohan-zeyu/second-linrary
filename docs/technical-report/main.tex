@@ -1,0 +1,26 @@
+% gf-complete / jerasure for RISC-V Vector: technical report.
+% Build (from this directory):
+%   python3 tools/make_figures.py && python3 tools/make_tables.py     # figures/*.pdf, tables/*.tex from ../../results
+%   latexmk -xelatex main.tex
+% Every plotted or tabulated number comes from results/*.csv through tools/; diagrams are TikZ (diagrams/*.tex).
+\documentclass[10pt,a4paper]{article}
+\input{style.tex}
+\hypersetup{pdftitle={gf-complete RVV: a RISC-V Vector backend for the erasure coding of Ceph and OpenStack Swift},
+  pdfauthor={gf-complete-RVV project},pdfsubject={Technical report}}
+\begin{document}
+\sloppy
+\input{sections/00_front.tex}
+\input{sections/01_introduction.tex}
+\input{sections/02_background.tex}
+\input{sections/03_design.tex}
+\input{sections/04_kernels.tex}
+\input{sections/05_verification.tex}
+\input{sections/06_performance.tex}
+\input{sections/07_integration.tex}
+\input{sections/08_hardware.tex}
+\input{sections/09_limitations.tex}
+\input{sections/10_conclusion.tex}
+\clearpage
+\appendix
+\input{sections/11_appendix.tex}
+\end{document}

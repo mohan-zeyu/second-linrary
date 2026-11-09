@@ -1,0 +1,62 @@
+\section{Limitations, risks and deviations}\label{sec:limits}
+
+\subsection{Limitations}
+
+\begin{itemize}
+\item \textbf{No RISC-V hardware.} All RISC-V performance numbers are QEMU dynamic instruction counts; real-core time
+  is a documented procedure (\secref{sec:hardware}), not a result.
+\item \textbf{Cross-ISA counts compare work, not time.} x86 instructions are not RISC-V instructions, and SSE/NEON
+  registers are 128 bits while RVV here runs at 128--1024.
+\item \textbf{\lmul{} and unroll defaults} are argued from published \code{vrgather} behaviour and ISA-L's choice; they
+  should be confirmed on K1/X60 and SG2044/C920v2 with the \code{-m1u1}/\code{-m2}/\code{-m4} builds.
+\item \textbf{jerasure's own overheads stay scalar}: the \code{memcpy} of the first matrix-1 entry (glibc's riscv64
+  \code{memcpy}, up to 37\,\% of an RS(7,3) encode at \vlen{} 512, \secref{sec:anatomy}), matrix inversion, and the
+  per-call schedule construction in \code{jerasure\_schedule\_decode\_lazy}, which dominates Cauchy decodes of 4\,KiB
+  chunks.
+\item \textbf{Swift's Python layer} and a running proxy were not executed under qemu-user (the C API they call was).
+\item \textbf{Provenance gap}: the 22.9\,M ISA-L \code{vrgather} count quoted in C5 comes from the correctness report;
+  its plugin log is not among the committed result files.
+\end{itemize}
+
+\subsection{Risks and how they are mitigated}
+
+\begin{table}[!htbp]\centering\small
+\caption{Risks.}\label{tab:risks}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}X@{}}
+\toprule
+risk & mitigation\\\midrule
+``Ceph's default is ISA-L now'' & true and stated; jerasure remains the backend of existing pools, \code{shec},
+\code{lrc}/\code{clay} defaults, Swift and the Debian/Ubuntu packages, and gf-complete had no RVV at all\\
+\code{vrgather.vv} slow on some cores & \lmul{}-1 default with unrolling (ISA-L's choice), \lmul{}-2/4 builds, timing
+procedure per core\\
+\vlen{}-specific bugs (ISA-L had one) & one binary verified at \vlen{} 128/256/512/1024; strip-mining rules
+(\secref{sec:lmul})\\
+Pre-ratification vector units & hwprobe preferred (reports only ratified V); SG2042/TH1520/D1 as negative test\\
+Library loaded on a core without V & only \file{src/rvv} compiled for V (0 V instructions elsewhere, C8); no-V runs in
+C1, C5, C7, C8 and the Ceph emulation\\
+Misaligned vector access cost on hardware & byte (e8) accesses only; hwprobe's misaligned-vector-performance key can
+inform a future tuning\\
+Upstream dormant & target the \code{ceph/gf-complete} fork and distribution packages; Debian-style patches in
+\file{dist/}; the Ceph CMake patch is the upstream value\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Deviations from the plan}
+
+The plan's toolchains (clang~23, bootlin GCC~15.3) could not be run in the execution session, so everything was built
+with Ubuntu's clang~18 and GCC~14; the prototype's counts reproduce exactly, and the scalar baseline is 10--12
+instructions per byte with GCC~14 against the plan's 8.0 with GCC~15.3. The plan expected the autotools build to be
+blocked by the sandbox; it was executed and found the \code{CFLAGS} ordering problem. Additions beyond the plan: the
+BYTWO\_b kernel (the RAID-6 path has an SSE2 kernel but no NEON one, so mirroring NEON would have missed it), C1x, and
+the GCC scheduling pragma (the plan's ``GCC codegen fixes'' buffer item). The optional $w{=}64$ kernel was not
+implemented, by decision (\tabref{tab:contract}).
+
+\subsection{Open observations}
+
+\begin{itemize}
+\item Between two full rebuilds, instruction counts of unchanged kernels moved by up to 0.56\,\% with identical outputs
+  (a given binary is exactly repeatable); attributed to rebuilt code outside the kernels, not pinned down further.
+\item The hardware guide's expectation that silicon speed-ups fall below the instruction ratio is contradicted, for
+  x86 table-lookup kernels, by the native measurement (\secref{sec:native}); the report treats both outcomes as open.
+\end{itemize}

@@ -1,0 +1,271 @@
+\section{Performance evaluation}\label{sec:performance}
+
+\subsection{Method}\label{sec:method}
+
+\textbf{Metric.} Dynamic instructions retired, counted by QEMU~11.1.3 user mode with the TCG \code{libinsn} plugin.
+Under TCG the counts are exact and deterministic, while wall-clock time is meaningless; instruction count is the
+``optimisation trend'' metric the competition admits under emulation. \textbf{Differencing.} Each benchmark runs
+twice, with $N$ repetitions and with one, and the result is $(I_N - I_1)/((N-1)\cdot\text{bytes})$, so process
+start-up, argument parsing, field and table creation and buffer initialisation cancel exactly (\figref{fig:meas}).
+Bytes are region bytes (kernels) or data bytes $k\cdot\text{chunk}$ (jerasure encode/decode, the convention of
+\code{ceph\_erasure\_code\_benchmark}). Region benchmarks change the multiplier every repetition (never 0 or 1);
+jerasure benchmarks re-encode or re-decode the same stripe, with the first $m$ data chunks erased (full data
+reconstruction, the expensive case).
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{measurement}}
+\caption{Measurement pipeline. Every CSV row carries a hash of the produced output; the hashes are identical across
+scalar, RVV, every \vlen{}, x86 and AArch64, so a wrong result can never produce a fast number.}\label{fig:meas}
+\end{figure}
+
+\textbf{Benchmarks.} \file{bench/gf\_region\_bench.c} calls \code{gf->multiply\_region.w32} of \code{gf\_init\_easy(w)},
+exactly jerasure's field, and \code{gf\_multby\_one} for XOR. \file{bench/jerasure\_bench.c} reproduces Ceph's calls
+from \file{ErasureCodeJerasure.cc}: \code{jerasure\_matrix\_encode}/\code{jerasure\_matrix\_decode} with
+\code{reed\_sol\_vandermonde\_coding\_matrix}; \code{reed\_sol\_r6\_encode}; and the Cauchy path
+\code{cauchy\_good\_general\_coding\_matrix} $\rightarrow$ \code{jerasure\_smart\_bitmatrix\_to\_schedule}
+$\rightarrow$ \code{jerasure\_schedule\_encode}/\code{decode\_lazy}. Chunks are 64-byte aligned, as in Ceph.
+\textbf{Builds.} riscv64 GCC~14.2 and clang~18 at \code{-O3 -march=rv64gc\_zba\_zbb\_zbs}, plus
+\code{rv64gcv\_zba\_zbb\_zbs} for \file{src/rvv/*.c} only; ``scalar'' is the same source without \code{RISCV\_RVV},
+i.e.\ what riscv64 runs today. The default RVV build is \lmul{} 1, unroll 2. x86-64 (GCC, SSSE3/SSE4.2/PCLMUL with
+gf-complete's \code{INTEL\_*} defines) and AArch64 (GCC~14, \code{ARM\_NEON} with \file{src/neon}) builds of the same
+sources run under \code{qemu-x86\_64 -cpu max} and \code{qemu-aarch64}. In all, \file{bench/counts.py} took 1{,}202
+measurements on the final code, none failing.
+
+\subsection{Region kernels}
+
+\tabref{tab:region} and \figref{fig:vlen} give the region kernels at 1\,MiB. The $w{=}4$, $w{=}8$ and XOR kernels
+scale exactly with \vlen{}: the instruction sequence per register group is fixed, so doubling \vlen{} halves the
+count, from a 16\x{} reduction at \vlen{} 128 to 128\x{} at 1024 for the \GF{8} multiply-XOR. $w{=}16$ needs 8 gathers
+per 16-bit word vector (twice the gathers per byte of $w{=}8$) and $w{=}32$ needs 32 per 32-bit word vector (four
+times), plus the table reloads of \secref{sec:w32}, so their reductions are smaller (13\x{} and 6.3\x{} at \vlen{}
+256) but scale the same way. The scalar $w{=}8$ baseline is 10/12 instructions per byte: a byte load, a table load and
+a store per byte plus loop overhead, which neither compiler unrolls.
+
+\begin{table}[!htbp]\centering\small
+\caption{Region kernels, 1\,MiB, instructions per byte (GCC 14, DEFAULT path).}\label{tab:region}
+\resizebox{\textwidth}{!}{\tabin{t_region}}
+\src{\file{results/region\_counts.csv}}
+\end{table}
+
+\begin{figure}[!htbp]\centering
+\plot{fig_vlen_scaling}
+\caption{(a) Instructions per byte of the multiply-XOR kernels and region XOR against \vlen{} (log--log): straight
+lines of slope $-1$, i.e.\ exact halving per doubling. $w{=}4$ and $w{=}8$ coincide. (b) The same as reduction
+against the scalar library.}\label{fig:vlen}
+\src{\file{results/region\_counts.csv}}
+\end{figure}
+
+\textbf{Where the instructions go.} \figref{fig:rvvclass} classifies every executed instruction with the custom
+\code{rvvclass} plugin (\file{plugins/rvvclass.c}). In the default $w{=}8$ multiply-XOR a quarter of the instructions
+are scalar (pointer and length updates and the loop branch, amortised over two register groups) and \code{vsetvl}
+has left the main loop; without unrolling the scalar share is 29\,\% and every iteration carries a \code{vsetvl}. The
+class mix is identical at every \lmul{}; only the count per byte changes. Gathers are 2 per register group at
+$w{=}8$, 8 at $w{=}16$ and 32 at $w{=}32$; at $w{=}32$ the reloads show up as vector loads (12\,\%) and as address
+arithmetic in the scalar share (41\,\%).
+
+\begin{figure}[!htbp]\centering
+\plot{fig_rvvclass}
+\caption{Instruction classes at \vlen{} 256, 1\,MiB (GCC 14 default build unless noted): (a) per byte, (b) as shares.}
+\label{fig:rvvclass}
+\src{\file{results/rvvclass.csv}}
+\end{figure}
+
+\textbf{Region size.} At 4\,KiB, Ceph's stripe unit and Swift's smallest fragments, the $w{=}16$ and $w{=}32$ kernels
+pay their per-call table construction (64 and 256 single multiplies), which roughly halves their advantage
+(\figref{fig:size}). The $w{=}8$ kernel reads gf-complete's precomputed tables and keeps nearly its full advantage
+from 4\,KiB up (29.6\x{} at 4\,KiB, 32.0\x{} at 1\,MiB).
+
+\begin{figure}[!htbp]\centering
+\plot{fig_region_size}
+\caption{Region size at \vlen{} 256: (a) RVV instructions per byte, (b) reduction against scalar.}\label{fig:size}
+\src{\file{results/region\_counts.csv}}
+\end{figure}
+
+\textbf{\lmul{} and unrolling.} \figref{fig:lmul} shows the variants. Instruction count falls linearly with
+\lmul{}; the default (\lmul{} 1, two groups per iteration) deliberately does not take the \lmul{}-4 count, because
+\code{vrgather.vv} cost grows with \lmul{} on real cores (\secref{sec:lmul}). $w{=}16$ caps its groups at \lmul{} 2
+(eight resident tables), so its \lmul{}-2 and \lmul{}-4 builds are identical. clang gives the same counts within
+0.3\,\% for $w{=}8$ and within 4\,\% for $w{=}16$ (\tabref{tab:lmul}).
+
+\begin{figure}[!htbp]\centering
+\plot{fig_lmul}
+\caption{\lmul{} and unrolling variants of the $w{=}8$ and $w{=}16$ multiply-XOR kernels (GCC 14, 1\,MiB).}
+\label{fig:lmul}
+\src{\file{results/region\_counts.csv}}
+\end{figure}
+
+\textbf{Compilers.} With the scheduling pragma, GCC~14 and clang~18 are within 5\,\% on every RVV multiply kernel for
+regions of 64\,KiB--1\,MiB (at most 4.5\,\%, $w{=}32$ at \vlen{} 128; \figref{fig:compilers}). On 4\,KiB regions the
+per-call entry code differs more, up to 25\,\% for region XOR, whose total is tiny (0.019 against 0.015 instructions
+per byte at \vlen{} 1024). As a \emph{scalar} compiler GCC is the better of the two on $w{=}32$ (7.7 against 10.2).
+
+\begin{figure}[!htbp]\centering
+\plot{fig_compilers}
+\caption{GCC 14 relative to clang 18 per kernel, 1\,MiB multiply-XOR (negative: GCC needs fewer instructions). Hollow
+markers: GCC $w{=}32$ before the scheduling pragma.}\label{fig:compilers}
+\src{\file{results/region\_counts.csv} (current and at a845e81)}
+\end{figure}
+
+\subsection{jerasure encode and decode: what Ceph and Swift execute}\label{sec:jerasure}
+
+\figref{fig:jerasure} shows instructions per data byte for every technique and shape of the benchmark matrix at
+1\,MiB chunks (full numbers in \tabref{tab:jerasure}). Four patterns stand out.
+
+\begin{itemize}
+\item \textbf{Reed--Solomon $w{=}8$} (Ceph's default \code{reed\_sol\_van}) gains 10--29\x{} at \vlen{} 256, more
+  for larger $k$: each coding row is one \code{memcpy} of the first data chunk plus $k{-}1$ multiply-accumulates, and
+  only the latter are vectorised. glibc's riscv64 \code{memcpy} stays scalar, as the plan anticipated, which matters
+  most at $k{=}2$.
+\item \textbf{$w{=}16$ and $w{=}32$} gain 9--12\x{} and 5.7--6.3\x{} at \vlen{} 256, following the kernels.
+\item \textbf{RAID-6} encode gains 4.2\x{} (BYTWO\_b kernel, two scalar \code{memcpy} calls remain); its decode is a
+  matrix decode and gains like Reed--Solomon (21.4\x).
+\item \textbf{Cauchy} (pure region XOR) gains 2.5--7.5\x: the XOR itself drops 25\x{} but the per-packet call overhead
+  and schedule bookkeeping of jerasure remain.
+\end{itemize}
+
+\begin{figure}[!htbp]\centering
+\plot{fig_jerasure}
+\caption{jerasure encode and decode, instructions per data byte (log), 1\,MiB chunks, Ceph's call pattern. Grey:
+scalar riscv64; blue: RVV at \vlen{} 128/256/512.}\label{fig:jerasure}
+\src{\file{results/jerasure\_counts.csv}}
+\end{figure}
+
+\subsubsection{Anatomy of a Reed--Solomon encode}\label{sec:anatomy}
+
+The structure of \figref{fig:rs} predicts the encode cost exactly. With $c_{\otimes\oplus}$ and $c_{\oplus}$ the
+measured per-byte costs of the region multiply-XOR and XOR kernels and $c_{\mathrm{mc}}$ that of \code{memcpy},
+\[
+  \text{instructions per data byte} \;=\; \frac{m\,c_{\mathrm{mc}} + (k-1)\,c_{\oplus} + (m-1)(k-1)\,c_{\otimes\oplus}}{k}.
+\]
+Solving for $c_{\mathrm{mc}}$ in each of the 20 measured configurations (five shapes $\times$ scalar and three
+\vlen{}s) gives 0.453--0.454 instructions per byte in every one: a single constant, glibc's scalar \code{memcpy},
+explains everything that is not a gf-complete kernel. \figref{fig:anatomy} splits each encode accordingly. With the
+scalar library the multiply-XOR is 87--97\,\% of the work; with RVV the \code{memcpy} share grows to 22\,\% of
+RS(7,3) at \vlen{} 256, 37\,\% at 512, and 82\,\% of RS(2,2) at 512. Further encode gains on riscv64 therefore lie in
+vectorising glibc's \code{memcpy} (outside this library), not in the GF kernels.
+
+\begin{figure}[!htbp]\centering
+\plot{fig_encode_anatomy}
+\caption{Where the instructions of a Reed--Solomon encode go, from the model above with the fitted \code{memcpy}
+constant (0.454 instructions per byte); the right column is the measured total.}\label{fig:anatomy}
+\src{\file{results/jerasure\_counts.csv}, \file{results/region\_counts.csv}}
+\end{figure}
+
+\subsubsection{Chunk size}
+
+\figref{fig:chunk} repeats Ceph's default shape at 4\,KiB, 64\,KiB and 1\,MiB chunks. Reed--Solomon keeps 19--27\x{}
+from 4\,KiB up. Cauchy decode of 4\,KiB chunks (packet size 512) is dominated by
+\code{jerasure\_schedule\_decode\_lazy} rebuilding the decoding matrix and schedule on every call (scalar,
+$O(k^2w^2)$), which the RVV kernels do not touch: 1.3\x. Ceph uses it this way, so caching the decode schedule is a
+candidate optimisation on the Ceph side.
+
+\begin{figure}[!htbp]\centering
+\plot{fig_chunk_size}
+\caption{Chunk size, $k{=}7$, $m{=}3$, \vlen{} 256: (a) RVV instructions per data byte (Cauchy decode at 4\,KiB is
+24.8, clipped), (b) reduction. Cauchy uses packet size 512 at 4\,KiB and 2048 otherwise.}\label{fig:chunk}
+\src{\file{results/jerasure\_counts.csv}}
+\end{figure}
+
+\subsection{Cross-architecture comparison}\label{sec:xisa}
+
+The same sources and benchmarks were built for x86-64 (SSSE3/PCLMUL kernels) and AArch64 (NEON kernels) and counted
+under QEMU (\figref{fig:xisa}, \tabref{tab:xisa}). Without RVV, riscv64 needed the most instructions on every row.
+With RVV at \vlen{} 128, the register width of SSE and NEON, it needs fewer than both for Reed--Solomon encode and
+decode (1.54 against 2.24 and 1.66 for RS(7,3) encode); at \vlen{} 256 it needs 2.6\x{} fewer than x86 SSSE3. The
+x86 and AArch64 compilers auto-vectorise the ``scalar'' region XOR with their baseline SIMD (SSE2 and ASIMD are
+mandatory there), which is why their scalar and SIMD XOR and Cauchy rows are equal; riscv64 has no vector baseline,
+so the XOR kernel pays off there. Instruction counts compare work, not time: x86 instructions are not RISC-V
+instructions, and SSE/NEON registers are 128 bits wide.
+
+\begin{figure}[!htbp]\centering
+\plot{fig_xisa}
+\caption{The same library on three ISAs (GCC, 1\,MiB): grey scalar, dark grey the x86/ARM SIMD builds, blue RVV.}
+\label{fig:xisa}
+\src{\file{results/xisa\_region\_counts.csv}, \file{results/xisa\_jerasure\_counts.csv}}
+\end{figure}
+
+\begin{table}[!htbp]\centering\small
+\caption{Cross-ISA instructions per byte (region) and per data byte (RS and Cauchy 7+3), 1\,MiB.}\label{tab:xisa}
+\tabin{t_xisa}
+\end{table}
+
+\subsection{Native x86 wall-clock: what an instruction ratio is worth in time}\label{sec:native}
+
+QEMU cannot time RISC-V code, but the container's x86 host can time the \emph{same library} with and without its
+SSSE3 kernels, which are of the same \code{pshufb}/\code{vrgather} class. \file{bench/run\_native\_x86.sh} pins one
+thread and alternates the two builds (median of 9 interleaved runs each) so that drift of the shared cloud host
+affects both alike (\figref{fig:native}, \tabref{tab:native}). Where the SIMD kernel replaces table lookups ($w{=}8$,
+Reed--Solomon encode and decode) \textbf{the time ratio matches or exceeds the instruction ratio}: $w{=}8$ is about
+12\x{} faster for 7.5\x{} fewer instructions, because the scalar loop's dependent table loads cost more than a cycle
+each while every SIMD instruction does a register's worth of work. For $w{=}16/32$ the time ratio is somewhat below
+the instruction ratio, and region XOR and Cauchy show 1.0\x{} in both columns (auto-vectorised baseline). Single
+runs spread by $\pm$15--25\,\% and medians moved by up to 25\,\% between repetitions of the script, so the time ratios
+should be read as $\pm$25\,\%; the instruction ratios are exact. Whether RISC-V cores show the same relationship is
+the open hardware question; on cores with cheap \lmul{}-1 \code{vrgather.vv} it should resemble x86's $w{=}8$ point.
+
+\begin{figure}[!htbp]\centering
+\plot[0.62\textwidth]{fig_native_x86}
+\caption{Native x86-64: wall-clock ratio against instruction-count ratio, SSSE3 vs scalar build of the same library
+(log--log). Bars: min--max of 9 runs. Points on or above the diagonal gain at least as much in time as in
+instructions.}\label{fig:native}
+\src{\file{results/native\_x86\_timing.csv}, \file{results/xisa\_*\_counts.csv}}
+\end{figure}
+
+\begin{table}[!htbp]\centering\small
+\caption{Native x86-64 timing (Intel Xeon @ 2.10\,GHz, one pinned thread, median and range of 9 interleaved runs)
+next to the QEMU instruction ratio of the same benchmark.}\label{tab:native}
+\tabin{t_native}
+\src{\file{results/native\_x86\_timing.csv}}
+\end{table}
+
+\subsection{The Swift path end to end}\label{sec:c7perf}
+
+Counting whole \code{liberasurecode\_encode}/\code{decode} calls on a 1\,MiB object through the unmodified
+liberasurecode $\rightarrow$ \code{libJerasure.so.2} $\rightarrow$ \code{libgf\_complete.so.1} chain shows that the RVV
+kernels are actually executed on Swift's path and what they buy there, including liberasurecode's own overhead
+(fragment headers, copies into fragments). Swift's default \code{jerasure\_rs\_vand} 10+4 $w{=}16$ needs 17.64
+instructions per object byte to encode with the pristine library and 2.47 with RVV at \vlen{} 256 (7.1\x); $w{=}8$
+policies gain up to 14.5\x, Cauchy 2.8--3.8\x, and the control backend that does not use gf-complete is unchanged
+(\figref{fig:c7counts}, \tabref{tab:c7counts}). The ``RVV disabled'' column of the same binary equals the pristine
+library within 0.01\,\% for every Reed--Solomon row and within 0.4\,\% for Cauchy, so the RVV build costs nothing when V is absent.
+
+\begin{figure}[!htbp]\centering
+\plot{fig_c7_counts}
+\caption{Swift path: instructions per byte of object data for whole liberasurecode calls, pristine upstream library
+against the RVV build (GCC) at three \vlen{}s.}\label{fig:c7counts}
+\src{\file{results/c7\_counts.csv}}
+\end{figure}
+
+liberasurecode calls \code{getenv()} once per fragment, so its per-call overhead grows with the number of environment
+variables; the driver measured the Swift-default encode row at 2.4598 in a minimal environment against 2.4738 in its
+own ($-0.6\,\%$), the same for scalar and RVV builds.
+
+\subsection{Expectations against measurements}
+
+\figref{fig:planvs} compares the plan's expectations (\file{PLAN.md} §3, §8) with the measurements. The \lmul{}-1
+build without unrolling reproduces the feasibility prototype's counts exactly; the default unrolled build is 14\,\%
+better. The plan's ``jerasure 4+2 $\approx$ 22 instructions per data byte'' was encode plus decode: 9.88 + 12.35 =
+22.2 scalar against 0.53 + 0.58 = 1.11 at \vlen{} 256, i.e.\ 20\x{}, better than the expected 2.5--3.5. The plan's
+scalar baseline of 8.0 instructions per byte was measured with GCC~15.3; GCC~14 produces 10.0 (multiply) and 12.0
+(multiply-XOR).
+
+\begin{figure}[!htbp]\centering
+\plot{fig_plan_vs_measured}
+\caption{Plan against measurement: (a) the \GF{8} kernel, prototype vs library; (b) RS(4,2) encode+decode, the
+plan's expected range vs the measured value.}\label{fig:planvs}
+\src{\file{PLAN.md} §3, \file{results/region\_counts.csv}, \file{results/jerasure\_counts.csv}}
+\end{figure}
+
+\subsection{What an instruction count does and does not say}
+
+Instruction counts are exact, repeatable and monotone in \vlen{} and \lmul{}, which makes them a good trend metric and
+a good regression detector: the scheduling-pass spills of \secref{sec:w32} and the silently scalar
+\code{DISABLE\_RVV=0} smoke run of \secref{sec:detection} were both found this way. They are not time: they do not
+model memory bandwidth, cache misses, issue width, or the \lmul{}-dependent latency of \code{vrgather.vv}. The x86
+experiment of \secref{sec:native} suggests that for table-lookup kernels the time gain can match or exceed the
+instruction gain, but only silicon can settle this for RISC-V (\secref{sec:hardware}).
+
+\textbf{Measurement noise of the counts.} A given binary's counts are exactly repeatable. Between two full rebuilds,
+rows whose kernels did not change moved by up to 0.56\,\% (most by under 0.02\,\%) with identical output hashes; this
+residue comes from rebuilt code outside the kernels (benchmark loop and allocator paths) and is two orders of
+magnitude below every effect reported here.

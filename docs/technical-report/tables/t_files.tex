@@ -1,0 +1,29 @@
+\begin{tabular}{@{}lrr>{\raggedright\arraybackslash}p{8.2cm}@{}}
+\toprule
+file & + & $-$ & change \\
+\midrule
+\file{src/rvv/gf\_w8\_rvv.c} & 158 & 0 & \GF{8} split 8,4 (hot path) and BYTWO\_b (RAID-6 $\times 2$) \\
+\file{src/rvv/gf\_w32\_rvv.c} & 140 & 0 & \GF{32} split 4,32 lazy, \code{vlseg4e8} \\
+\file{src/rvv/gf\_w16\_rvv.c} & 121 & 0 & \GF{16} split 4,16 lazy, \code{vlseg2e8} \\
+\file{src/rvv/gf\_w4\_rvv.c} & 87 & 0 & \GF{4} single-table region multiply \\
+\file{src/rvv/gf\_rvv\_common.h} & 70 & 0 & LMUL/unroll knobs, macro layer over the intrinsics, design rules \\
+\file{src/rvv/gf\_rvv.c} & 36 & 0 & \code{gf\_rvv\_vlenb()}, \code{gf\_rvv\_region\_xor()} (LMUL 8) \\
+\midrule
+\file{src/gf\_cpu.c} & 69 & 1 & riscv64 branch of \code{gf\_cpu\_identify()}: hwprobe / \code{AT\_HWCAP}, \vlen{} check \\
+\file{src/Makefile.am} & 31 & 0 & explicit build rules: V \code{-march} after the user's \code{CFLAGS} \\
+\file{src/gf.c} & 26 & 0 & error check (RVV = split-table SIMD except ALTMAP), RVV XOR in \code{gf\_multby\_one}, OOB fix \\
+\file{configure.ac} & 23 & 0 & \code{--disable-rvv}, v0.12 intrinsics compile test \\
+\file{src/gf\_w8.c} & 21 & 8 & DEFAULT/SPLIT/BYTWO\_b selection sites, scratch size, default divide \\
+\file{src/gf\_w16.c} & 12 & 4 & split init sites (ALTMAP stays scalar) \\
+\file{m4/ax\_ext.m4} & 11 & 0 & \code{riscv64*)} case: \code{RVV\_FLAGS=-march=rv64gcv} \\
+\file{src/gf\_w32.c} & 8 & 3 & split init and scratch size sites \\
+\file{src/gf\_w4.c} & 7 & 3 & single-table and DEFAULT/double-table sites, scratch size \\
+\file{include/gf\_w8.h} & 4 & 0 & RVV init prototypes \\
+\file{include/gf\_w16.h} & 3 & 0 & RVV init prototype \\
+\file{include/gf\_w32.h} & 3 & 0 & RVV init prototype \\
+\file{include/gf\_w4.h} & 3 & 0 & RVV init prototype \\
+\file{include/gf\_cpu.h} & 1 & 0 & \code{gf\_cpu\_supports\_riscv\_rvv} \\
+\midrule
+\textbf{total} (20 files) & \textbf{834} & \textbf{19} & jerasure library: unchanged \\
+\bottomrule
+\end{tabular}

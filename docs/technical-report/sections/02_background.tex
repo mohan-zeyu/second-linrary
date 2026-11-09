@@ -1,0 +1,81 @@
+\section{Background}\label{sec:background}
+
+\subsection{Reed--Solomon codes as jerasure computes them}
+
+A systematic Reed--Solomon code over \GF{w} keeps the $k$ data chunks $D_0..D_{k-1}$ and computes $m$ coding chunks
+$P_i = \bigoplus_j a_{ij} \cdot D_j$, where the products are taken element by element (bytes for $w{=}8$, 16-bit
+words for $w{=}16$) and $\oplus$ is addition in \GF{w}, a bitwise XOR. jerasure computes each $P_i$ with
+\code{jerasure\_matrix\_dotprod}: it copies the first source whose coefficient is 1 (\code{memcpy}), XORs further
+sources with coefficient 1 (\code{galois\_region\_xor}), and multiply-accumulates every other source with
+\code{galois\_w08\_region\_multiply(src, a, n, dst, 1)}, which is \code{gf->multiply\_region.w32} with
+\code{xor = 1}. The Vandermonde coding matrix jerasure builds is normalised so that its first row and first column
+are all ones (\figref{fig:rs}). An encode therefore issues $m$ \code{memcpy} calls, $k{-}1$ region XORs and
+$(m{-}1)(k{-}1)$ region multiply-XORs per stripe. Decoding inverts a $k\times k$ submatrix (negligible for large
+chunks) and runs the same dot products. Ceph's jerasure plugin defaults to \code{reed\_sol\_van} with $k{=}7$,
+$m{=}3$, $w{=}8$; liberasurecode's \code{jerasure\_rs\_vand} defaults to $w{=}16$.
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{rs_stripe}}
+\caption{One Reed--Solomon encode ($k{=}4$, $m{=}2$) as \code{jerasure\_matrix\_dotprod} executes it. Blue cells
+become RVV kernels; the \code{memcpy} of the first chunk stays in glibc. \secref{sec:anatomy} shows that this
+formula, with a single fitted \code{memcpy} constant, reproduces all 20 measured encode configurations.}
+\label{fig:rs}
+\end{figure}
+
+\textbf{Bit-matrix codes} (\code{cauchy\_orig}, \code{cauchy\_good}, \code{liberation}, \code{blaum\_roth},
+\code{liber8tion}) expand each \GF{2^w} coefficient into a $w\times w$ binary matrix. Encoding then becomes a
+\emph{schedule} of XORs of packets (Ceph's default packet size is 2048 bytes): \code{jerasure\_schedule\_encode}
+calls \code{galois\_region\_xor} for every 1 bit, and \code{jerasure\_schedule\_decode\_lazy} first builds the
+decoding schedule. These techniques are 100\,\% region XOR plus scheduling overhead. RAID-6
+(\code{reed\_sol\_r6\_op}, $m{=}2$) computes $P$ as the XOR of the data and $Q$ by Horner's rule with repeated
+multiplication by 2 through a field created with \code{GF\_MULT\_BYTWO\_b}.
+
+\subsection{Region multiplication and split tables}
+
+Multiplication by a constant $a$ is linear over GF(2), so it distributes over any split of $x$ into bit fields. For
+$w{=}8$ and two nibbles,
+\[
+  a\cdot x \;=\; a\cdot(x \mathbin{\&} \mathtt{0x0f}) \;\oplus\; a\cdot(x \mathbin{\&} \mathtt{0xf0})
+          \;=\; T_{\mathrm{low}}[x \mathbin{\&} 15] \;\oplus\; T_{\mathrm{high}}[x \gg 4],
+\]
+where $T_{\mathrm{low}}[j] = a\cdot j$ and $T_{\mathrm{high}}[j] = a\cdot(j \ll 4)$ are two 16-entry tables. A 16-entry
+byte table fits in a 128-bit register, so one table-lookup instruction performs 16 multiplications at once: that is
+the ``screaming fast'' split-table method of Plank, Greenan and Miller (FAST'13), which gf-complete implements
+with SSSE3 \code{pshufb} and NEON \code{tbl}. Wider fields split into more nibbles: $w{=}16$ has 4 nibbles and 2
+output bytes (8 tables), $w{=}32$ has 8 nibbles and 4 output bytes (32 tables). \figref{fig:split} shows the $w{=}8$
+dataflow on concrete lanes.
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{split_table}}
+\caption{\GF{8} split-table multiply of one register by $a=2$ (polynomial 0x11D), as the RVV kernel executes it.
+Lane 0 is traced in orange. The table registers are loaded with $\vl{}=16$; lanes beyond 16 are never read.}
+\label{fig:split}
+\end{figure}
+
+\subsection{RISC-V Vector 1.0 in brief}
+
+RVV~1.0 has 32 vector registers of \vlen{} bits; \vlen{} is a property of the implementation (128 on SG2044/C920v2
+and K230/C908, 256 on SpacemiT K1/X60, up to 65{,}536 in the specification). Software does not hard-code it: a
+\code{vsetvl} instruction returns how many elements \vl{} the next instructions process, given the remaining count,
+the element width (SEW) and the register-group multiplier \lmul{} (1, 2, 4 or 8 registers per operand). Loops
+\emph{strip-mine}: each iteration asks for the remaining count and gets at most VLMAX $=$ \vlen{}$/$SEW$\cdot$\lmul{}
+elements, so the tail is just a shorter \vl{} and no scalar remainder loop is needed. Two instructions matter most
+here: \code{vrgather.vv vd, vs2, vs1}, which computes $vd[i] = vs2[vs1[i]]$ (16 nibble lookups per lane group in one
+instruction; indices $\ge$ VLMAX return 0), and segment loads \code{vlseg2e8}/\code{vlseg4e8}, which de-interleave
+2- or 4-byte records into one register per byte position. \figref{fig:rvv} summarises the model.
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{rvv_model}}
+\caption{The parts of the RVV~1.0 programming model the kernels use: (a) a register and its element views; (b)
+register groups selected by \lmul{}; (c) strip-mining with \code{vsetvl}; (d) \code{vrgather.vv}.}\label{fig:rvv}
+\end{figure}
+
+\textbf{Why \vlen{}-agnosticism matters.} One distribution binary must run on all of these cores. ISA-L's riscv64
+port needed a fix for a ``segmentation fault \dots{} when vlen $>$ 128'', so \vlen{}-specific bugs are a real failure
+mode; this work therefore tests one binary at \vlen{} 128, 256, 512 and 1024.
+
+\textbf{Cost of \code{vrgather.vv} on hardware.} An instruction-count model treats all instructions alike, but on
+many microarchitectures the cost of \code{vrgather.vv} grows with \lmul{}, often quadratically, because any
+destination element may come from any register of the source group. \lmul{}-1 gathers are cheap; \lmul{}-4 gathers
+may be slower per byte than \lmul{} 1. ISA-L's RVV erasure code uses \lmul{} 1 for this reason; so does the default
+build here (\secref{sec:lmul}).

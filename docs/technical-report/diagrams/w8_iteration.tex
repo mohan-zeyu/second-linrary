@@ -1,0 +1,59 @@
+% One iteration of the default GF(2^8) multiply-XOR loop (LMUL 1, GF_RVV_UNROLL = 2): 24 instructions.
+\begin{tikzpicture}[
+    ins/.style={draw=#1!80!black,rounded corners=1.5pt,minimum width=1.42cm,minimum height=0.86cm,
+                inner sep=1pt,align=center,font=\scriptsize},
+    cscalar/.style={ins=rvlightgrey,fill=rvgreyfill},
+    cload/.style={ins=rvblue,fill=rvlightblue},
+    cstore/.style={ins=rvblue,fill=rvblue!45},
+    cgather/.style={ins=rvblue,fill=rvblue,text=white},
+    cvalu/.style={ins=rvnavy,fill=rvnavy,text=white},
+    cvset/.style={ins=rvorange,fill=rvorange,text=white},
+    lane/.style={font=\scriptsize\bfseries,text=rvnavy,align=right,anchor=east},
+  ]
+  \def\dx{1.53}
+  % step headers
+  \foreach \t [count=\i from 0] in {load source,low nibble,high nibble,lookup low,lookup high,combine,load dest,accumulate,store}{
+    \node[lab] at ({\i*\dx},0.72) {\t};
+  }
+  % two register groups
+  \foreach \g/\y in {0/0,1/-1.05}{
+    \node[lane] at (-0.85,\y) {group \g\\[-1pt]{\normalfont\tiny bytes \ifnum\g=0 $0..v{-}1$\else $v..2v{-}1$\fi}};
+    \node[cload]   (l\g)  at (0*\dx,\y) {vle8.v\\[-1pt]{\tiny\ttfamily x\g\,$\leftarrow$\,s}};
+    \node[cvalu]   (a\g)  at (1*\dx,\y) {vand.vx\\[-1pt]{\tiny\ttfamily x\g\,\&\,0x0f}};
+    \node[cvalu]   (h\g)  at (2*\dx,\y) {vsrl.vx\\[-1pt]{\tiny\ttfamily x\g\,>\!>\,4}};
+    \node[cgather] (gl\g) at (3*\dx,\y) {vrgather.vv\\[-1pt]{\tiny\ttfamily T\_low[\,]}};
+    \node[cgather] (gh\g) at (4*\dx,\y) {vrgather.vv\\[-1pt]{\tiny\ttfamily T\_high[\,]}};
+    \node[cvalu]   (c\g)  at (5*\dx,\y) {vxor.vv\\[-1pt]{\tiny\ttfamily r\g\,=\,lo\,\^{}\,hi}};
+    \node[cload]   (d\g)  at (6*\dx,\y) {vle8.v\\[-1pt]{\tiny\ttfamily d\g\,$\leftarrow$\,d}};
+    \node[cvalu]   (x\g)  at (7*\dx,\y) {vxor.vv\\[-1pt]{\tiny\ttfamily r\g\,\^{}=\,d\g}};
+    \node[cstore]  (s\g)  at (8*\dx,\y) {vse8.v\\[-1pt]{\tiny\ttfamily d\,$\leftarrow$\,r\g}};
+  }
+  % scalar loop overhead
+  \node[lane] at (-0.85,-2.1) {loop\\[-1pt]{\normalfont\tiny overhead}};
+  \foreach \i in {0,...,5}{ \node[cscalar,minimum width=1.0cm] (sc\i) at ({-0.2+\i*1.12},-2.1) {scalar}; }
+  \node[lab,anchor=west,align=left,text width=5.6cm] at (6.6,-2.1)
+    {6 scalar instructions: pointer and length updates (\code{s}, \code{d}, \code{n} by $2v$), addresses of the
+     second group, loop compare-and-branch. \code{vsetvl} runs once, outside the loop ($v$ = VLMAX).};
+  % class tally bar (24 instructions)
+  \begin{scope}[yshift=-3.25cm]
+    \def\u{0.53}
+    \node[lane] at (-0.85,0) {24 per\\[-1pt]iteration};
+    \foreach \n/\s/\st/\lbl in {6/0/cscalar/scalar 6,4/6/cload/vector load 4,2/10/cstore/store 2,4/12/cgather/vrgather 4,8/16/cvalu/other vector 8}{
+      \node[\st,minimum width={\n*\u cm},minimum height=0.5cm,anchor=west,rounded corners=0pt] at ({-0.2+\s*\u},0) {\lbl};
+    }
+  \end{scope}
+  % formula
+  \node[box,anchor=north west,align=left,text width=15.0cm,font=\scriptsize] at (-2.35,-3.75)
+    {$\displaystyle\frac{24\ \text{instructions}}{2\cdot\vlen/8\ \text{bytes}}$ $=$
+     \textbf{0.750} instructions/byte at \vlen{}~128, \textbf{0.375} at 256, \textbf{0.188} at 512 (measured:
+     0.750 / 0.375 / 0.188).\quad Without unrolling: 14 instructions per $\vlen/8$ bytes, including one
+     \code{vsetvl} per iteration, $=$ \textbf{0.875} at \vlen{}~128.};
+  % legend
+  \begin{scope}[yshift=-5.3cm]
+    \foreach \st/\lbl/\x in {cscalar/scalar/-2.0,cvset/vsetvl/-0.4,cload/vector load/1.1,cstore/vector store/3.3,cgather/vrgather/5.5,cvalu/other vector/7.3}{
+      \node[\st,minimum width=0.45cm,minimum height=0.3cm] at (\x,0) {};
+      \node[lab,anchor=west] at (\x+0.3,0) {\lbl};
+    }
+    \node[lab,anchor=west] at (9.3,0) {(classes of the \code{librvvclass} plugin)};
+  \end{scope}
+\end{tikzpicture}

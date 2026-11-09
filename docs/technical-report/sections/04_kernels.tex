@@ -1,0 +1,157 @@
+\section{Kernels}\label{sec:kernels}
+
+All kernels share \file{src/rvv/gf\_rvv\_common.h}, a macro layer that maps type and intrinsic names to the configured
+\lmul{} (\code{GF\_RVV\_LMUL} = 1, 2 or 4; default 1) and unroll factor (\code{GF\_RVV\_UNROLL} = 1 or 2; default 2),
+so one source produces every build variant. Each kernel keeps gf-complete's region contract: \code{val = 0}
+$\rightarrow$ \code{gf\_multby\_zero} (memset or no-op), \code{val = 1} $\rightarrow$ \code{gf\_multby\_one} (copy or
+XOR), otherwise argument checks through \code{gf\_set\_region\_data} and the vector loop. The \code{xor} flag is a
+compile-time constant inside an always-inline body instantiated twice, so the loops carry no branch on it.
+
+\subsection{\GF{8} split 8,4: the hot path}\label{sec:w8}
+
+The two 16-entry rows $T_{\mathrm{low}}=$ \code{low[val]} and $T_{\mathrm{high}}=$ \code{high[val]} come from tables
+gf-complete already builds: \code{struct gf\_w8\_half\_table\_data} is the prefix of the hybrid
+\code{gf\_w8\_default\_data}, so one cast serves both DEFAULT and SPLIT 8 4. The core of
+\file{src/rvv/gf\_w8\_rvv.c}:
+
+\begin{lstlisting}
+GF_RVV_INLINE gf_rvv_u8n_t w8_mul(gf_rvv_u8n_t x, gf_rvv_u8n_t tl, gf_rvv_u8n_t th, size_t vl) {
+  gf_rvv_u8n_t il = gf_rvv_and_n(x, 0x0f, vl);           /* low nibble, 0..15  */
+  gf_rvv_u8n_t ih = gf_rvv_srl_n(x, 4, vl);              /* high nibble, 0..15 */
+  return gf_rvv_xor_n(gf_rvv_gather_n(tl, il, vl), gf_rvv_gather_n(th, ih, vl), vl);
+}
+  gf_rvv_u8n_t tl = gf_rvv_le_n(low, 16);                 /* lanes >= 16 are never indexed */
+  gf_rvv_u8n_t th = gf_rvv_le_n(high, 16);
+  size_t vlmax = gf_rvv_setvlmax_n();
+  while (n >= 2 * vlmax) {                                /* two independent register groups */
+    gf_rvv_u8n_t r0 = w8_mul(gf_rvv_le_n(s, vlmax), tl, th, vlmax);
+    gf_rvv_u8n_t r1 = w8_mul(gf_rvv_le_n(s + vlmax, vlmax), tl, th, vlmax);
+    if (xor) { r0 = gf_rvv_xor_n(r0, gf_rvv_le_n(d, vlmax), vlmax);
+               r1 = gf_rvv_xor_n(r1, gf_rvv_le_n(d + vlmax, vlmax), vlmax); }
+    gf_rvv_se_n(d, r0, vlmax); gf_rvv_se_n(d + vlmax, r1, vlmax);
+    s += 2 * vlmax; d += 2 * vlmax; n -= 2 * vlmax;
+  }
+  while (n > 0) { size_t vl = gf_rvv_setvl_n(n); /* strip-mined tail: same body, shorter vl */ ... }
+\end{lstlisting}
+
+Per register group the multiply-XOR costs one source load, \code{vand}, \code{vsrl}, two \code{vrgather}, one
+\code{vxor}, one destination load, one accumulating \code{vxor} and one store; with two groups per iteration and six
+scalar instructions of loop overhead that is 24 instructions per $2\cdot\vlen/8$ bytes (\figref{fig:w8iter}). The
+model predicts 0.750, 0.375 and 0.188 instructions per byte at \vlen{} 128, 256 and 512, and the measurement gives
+exactly these values; the instruction classes counted by the \code{rvvclass} plugin match the 6 / 4 / 2 / 4 / 8
+split of the diagram (\figref{fig:rvvclass}). Without the accumulate (multiply only) it is 20 instructions, 0.625
+per byte at \vlen{} 128.
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{w8_iteration}}
+\caption{One iteration of the default \GF{8} multiply-XOR loop (\lmul{} 1, two register groups). The instruction
+count per iteration is independent of \vlen{}, so the cost per byte halves with every doubling of \vlen{}.}
+\label{fig:w8iter}
+\end{figure}
+
+\subsection{\GF{4} single table}
+
+Each byte holds two \GF{16} elements. With $T=$ \code{mult[val]} (16 values below 16) the result is
+$T[x \mathbin{\&} 15] \oplus (T \ll 4)[x \gg 4]$: the same dataflow as $w{=}8$, with the second table derived by one
+\code{vsll} at setup. Ceph and Swift do not use $w{=}4$ region multiplication; the kernel (87 lines) completes the
+``every NEON site has an RVV twin'' mapping and has exactly the $w{=}8$ cost (\tabref{tab:region}).
+
+\subsection{\GF{16} and \GF{32}: segment loads}\label{sec:w16}
+
+For $w{=}16$ the kernel builds eight 16-byte tables per call, exactly as NEON does: $t_{l,i}[j]$ and $t_{h,i}[j]$ are
+the low and high bytes of $(j \ll 4i)\cdot$\code{val}, $i=0..3$. A two-field segment load \code{vlseg2e8} splits the
+little-endian 16-bit words into a low-byte and a high-byte vector, so each lane holds one whole word without any
+shuffle (NEON's \code{vld2q\_u8} does the same). The four nibbles index the eight tables, 8 gathers per word vector,
+and \code{vsseg2e8} re-interleaves the result (\figref{fig:seg}a). Register groups are \lmul{} 1, or \lmul{} 2 in the
+\lmul{}${}\ge 2$ builds, because eight resident tables at \lmul{} 4 would occupy all 32 registers. This kernel serves
+Swift's \code{jerasure\_rs\_vand}, which defaults to $w{=}16$.
+
+For $w{=}32$ a four-field segment load gives one vector per byte position; output byte $j$ is
+$p_j = \bigoplus_{i=0}^{7} T[i][j][\mathit{nib}_i]$, 32 gathers per word vector, the same count as NEON
+(\figref{fig:seg}b). GCC does not allow arrays of RVV types, so the 32 tables and the eight steps are spelled out with
+macros.
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{seg_load}}
+\caption{Segment loads turn interleaved multi-byte words into byte planes, so the split-table method of $w{=}8$
+extends to $w{=}16$ (8 gathers per word vector) and $w{=}32$ (32 gathers).}\label{fig:seg}
+\end{figure}
+
+\subsection{\GF{32} register pressure and the GCC scheduling pragma}\label{sec:w32}
+
+Thirty-two table registers do not fit beside the four byte planes, four accumulators and an index vector in 32
+architectural registers, so the compilers keep part of the tables on the stack and reload them with whole-register
+loads. Each reload also needs scalar address arithmetic, because RVV loads take no immediate offset and spill slots
+are sized in multiples of \code{vlenb}. That is why $w{=}32$ costs about 1.2 instructions per byte at \vlen{} 256 and
+why 41\,\% of its instructions are scalar (\figref{fig:rvvclass}).
+
+GCC~14 initially needed 29\,\% more instructions than clang~18 for this kernel (1.587 against 1.204 per byte at
+\vlen{} 256). The cause is GCC's first, pre-register-allocation scheduling pass: it hoists the many independent
+gathers, raises register pressure and roughly doubles the reloads. The $w{=}16$ and $w{=}32$ files therefore disable
+that pass for GCC only:
+\begin{lstlisting}[numbers=none]
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("no-schedule-insns")
+#endif
+\end{lstlisting}
+\figref{fig:pragma} shows the effect at every \vlen{}: $-22.6\,\%$ for $w{=}32$ (1.587 $\rightarrow$ 1.228 at
+\vlen{} 256, within 2\,\% of clang) and $-23.5\,\%$ for the \lmul{}-2 build of $w{=}16$ (0.299 $\rightarrow$ 0.228),
+with bit-identical output. The default \lmul{}-1 $w{=}16$ kernel did not spill and is unchanged.
+
+\begin{figure}[!htbp]\centering
+\plot{fig_pragma}
+\caption{GCC 14 before and after disabling its first scheduling pass in the $w{=}32$ and $w{=}16$ kernels, with clang
+18 for reference. ``Before'' is the last full measurement prior to the pragma (\file{results/region\_counts.csv} at
+commit a845e81); all other rows of that measurement moved by at most 0.24\,\% between the two runs.}\label{fig:pragma}
+\src{\file{results/region\_counts.csv} (current and at a845e81)}
+\end{figure}
+
+\subsection{\GF{8} BYTWO\_b: jerasure's RAID-6 encoder}\label{sec:bytwo}
+
+\code{reed\_sol\_r6\_encode()} computes the $Q$ parity by repeated multiplication by 2 through a field created with
+\code{GF\_MULT\_BYTWO\_b} (\code{reed\_sol\_galois\_w08\_region\_multby\_2}). That region path has an SSE2 kernel on x86
+but none on NEON, so a port that only mirrored NEON left Ceph's \code{reed\_sol\_r6\_op} encode at a 1.7\x{}
+reduction. The RVV kernel is a shift-and-add multiply on the source, $\mathit{prod} = \bigoplus_{b:\,\mathit{val}_b=1}
+x\cdot 2^b$, where the doubling $x\cdot 2 = (x \ll 1) \oplus (\mathit{poly} \mathbin{\&} (x \gg_{\mathrm{arith}} 7))$
+takes four vector instructions and no masks or branches (\figref{fig:bytwo}). With it, RAID-6 encode drops from 3.13
+to 0.75 instructions per data byte at \vlen{} 256 (4.2\x).
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{bytwo}}
+\caption{BYTWO\_b region multiply: (a) branch-free doubling; (b) shift-and-add over the bits of the multiplier.}
+\label{fig:bytwo}
+\end{figure}
+
+\subsection{Region XOR}
+
+\code{dest \^{}= src} in a strip-mined \lmul{}-8 loop: four instructions (two loads, \code{vxor}, store) plus loop
+overhead per eight registers' worth of bytes, 0.035 instructions per byte at \vlen{} 256 against 0.875 for the
+scalar 64-bit loop. Byte (e8) accesses are always element-aligned, so one loop handles congruent and non-congruent
+\code{src}/\code{dest} alike, where the SSE2 and NEON versions need two code paths. Every schedule-based technique,
+the $P$ parity of RAID-6, the first row of every Reed--Solomon encode and Ceph's parity-delta writes reduce to this
+function.
+
+\subsection{\vlen{}-agnosticism, \lmul{} and unrolling}\label{sec:lmul}
+
+\begin{rules}{Rules every kernel follows (review checklist)}
+\small
+\begin{enumerate}
+\item Every data loop strip-mines with \code{vsetvl(remaining)}; no \code{vsetivli 16} in a data loop. The only
+  fixed-length operations are the 16-byte table loads, legal because RVV is only enabled when VLMAX(e8, m1)~$\ge$~16.
+\item \code{vrgather} indices are \code{x \& 0x0f} or \code{x >> 4} on unsigned bytes: always 0..15, so always below
+  VLMAX. Table lanes $\ge 16$ are tail-agnostic garbage that is never read.
+\item Only \code{[dest, dest+bytes)} is written (C1 compares 64 guard bytes on both sides of every destination).
+\item \code{xor} semantics: \code{dest \^{}= product} when set, \code{dest = product} otherwise; both are tested.
+\item Per-call tables live on the stack; no global state beyond the CPU flag.
+\item The scalar fallback is in the same binary and is selected by \code{GF\_COMPLETE\_DISABLE\_RVV}; every test runs
+  both ways.
+\end{enumerate}
+\end{rules}
+
+Under QEMU, instruction count falls linearly with \lmul{}: the $w{=}8$ multiply-XOR costs 0.875, 0.438 and 0.219
+instructions per byte at \lmul{} 1, 2 and 4 (\vlen{} 128, no unrolling; \figref{fig:lmul}). Real cores differ:
+\code{vrgather.vv} cost grows with \lmul{}, so the default is \textbf{\lmul{} 1 with two independent register groups
+per iteration}. The unrolling recovers part of the gap (0.875 $\rightarrow$ 0.750 at \vlen{} 128), removes
+\code{vsetvl} from the main loop, and gives the core two independent gather chains without wider gathers. \lmul{} 2
+and 4 remain compile-time options (\code{-DGF\_RVV\_LMUL=2|4}, build variants \code{rv-rvv-*-m2|-m4}); which is
+fastest is a per-core question for the hardware procedure. The region XOR has no gathers and always uses \lmul{} 8.

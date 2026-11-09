@@ -1,0 +1,34 @@
+% gf_set_region_data(): a region shorter than its alignment gap (upstream bug, all architectures) and the fix.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  by/.style={draw=rvlightgrey,minimum width=0.78cm,minimum height=0.5cm,inner sep=0pt,font=\sffamily\tiny},
+  ttl/.style={anchor=west,font=\sffamily\scriptsize\bfseries,text=rvnavy},
+  note/.style={anchor=west,font=\sffamily\scriptsize,text=rvgrey,align=left}]
+\node[ttl] at (-0.5,1.05) {\code{gf\_multby\_one(src, dest, bytes = 1, xor = 1)} with \code{dest \% 8 == 1} (64-bit scalar XOR path, \code{align = 8})};
+% (a) upstream
+\node[ttl] at (-0.5,0.55) {(a) upstream a6862d1};
+\foreach \i in {0,...,10} {
+  \ifnum\i=0 \def\f{rvgreenfill}\else\ifnum\i<7 \def\f{rvredfill}\else\def\f{white}\fi\fi
+  \node[by,fill=\f] (u\i) at (0.4+0.8*\i,-0.2) {+\i};}
+\draw[rvnavy,line width=1pt] ([xshift=0.4cm,yshift=0.18cm]u6.north) -- ([xshift=0.4cm]u6.south) ; \node[font=\sffamily\tiny,text=rvnavy,anchor=south] at ([xshift=0.4cm,yshift=0.18cm]u6.north) {8-byte boundary (\code{d\_start})};
+\node[note] at (9.2,-0.2) {gap \code{uls} $=7 >$ \code{bytes} $=1$};
+\node[lab,anchor=north west,align=left,text width=13.2cm] at (-0.5,-0.6)
+  {\code{s\_start = src + 7}, \code{bytes = 1 - 7} $\rightarrow$ rounded to 0, \code{d\_top = dest + 7}.\\
+   head loop \code{while (d8 != d\_start)} XORs \textbf{dest+0 \dots{} dest+6}: 6 bytes past the region (red);\\
+   tail loop \code{while (d8 != dest + bytes)} starts at \code{dest + 7} and never meets \code{dest + 1}: it runs until it faults.};
+% (b) fix
+\begin{scope}[yshift=-2.85cm]
+\node[ttl] at (-0.5,0.45) {(b) with the clamp \code{if (uls > bytes) uls = bytes;} (commit 3a28dfd, \file{dist/gf-complete/0001})};
+\foreach \i in {0,...,10} {
+  \ifnum\i=0 \def\f{rvgreenfill}\else\def\f{white}\fi
+  \node[by,fill=\f] (f\i) at (0.4+0.8*\i,-0.2) {+\i};}
+\node[note] at (9.2,-0.2) {gap clamped to 1};
+\node[lab,anchor=north west,align=left,text width=13.2cm] at (-0.5,-0.6)
+  {\code{d\_start = d\_top = dest + 1}: the head loop touches \code{dest+0} only, the tail loop ends at once.
+   Found by the 64 guard bytes around every destination in C1, reproduced on the pristine sources
+   (\code{up-rv-scalar-gcc}); jerasure itself is not affected because it byte-loops regions under 16 bytes.};
+\end{scope}
+\node[by,fill=rvgreenfill,minimum width=0.45cm,minimum height=0.3cm] at (0.0,-4.75) {};
+\node[note] at (0.3,-4.75) {the 1-byte region};
+\node[by,fill=rvredfill,minimum width=0.45cm,minimum height=0.3cm] at (3.0,-4.75) {};
+\node[note] at (3.3,-4.75) {out-of-bounds read-modify-write};
+\end{tikzpicture}

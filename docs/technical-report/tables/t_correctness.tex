@@ -1,0 +1,16 @@
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.4cm}lll@{}}
+\toprule
+ & check & scope & compared & mismatches \\
+\midrule
+C1 & region multiply vs \code{GF\_MULT\_SHIFT} oracle, $w$ = 4/8/16/32, every region method & 11 configs, 198 runs & $7.14\times10^{10}$ B & 0, 1 hash/method \\
+C1x & all 65{,}536 $w{=}16$ and 65{,}536 random $w{=}32$ multipliers (DEFAULT) & 10 configs, 30 runs & $2.07\times10^{10}$ B & 0, 1 hash/set \\
+C2 & gf-complete's own suite (\code{gf\_methods -A -U} = \code{make check}), $w$ = 4..128 & 465 \code{gf\_unit} runs & -- & 0 failing \\
+C3 & jerasure example programs, stdout vs scalar build & 160 runs & full stdout & 0 differing \\
+C4 & encoder/decoder file round trip, 10 techniques, 2 erasure patterns & 80 round trips & 3{,}000{,}017-B file & 0 failing \\
+C5 & Intel ISA-L oracle: \code{gf\_mul}, RS encode vs ISA-L C and RVV asm, interop decode & 565 checks & $6.29\times10^{8}$ B & 0 \\
+C6 & liberasurecode built-in \GF{16} (\code{rs\_galois}) oracle & 10 checks & $1.88\times10^{8}$ el. & 0 \\
+C7 & liberasurecode / Swift: upstream suite, 11 policies, cross-build fragments & 17 runs; 2{,}584 cases; 748 + 66 checks & $4.43\times10^{10}$ B & 0 \\
+C8 & UBSan trap build, no-V fallback, no V outside \file{src/rvv} & 11 checks & -- & 0 failing \\
+Ceph & Ceph's own CMake for riscv64, with the patch & 37 runs (patched) & -- & 0 failing \\
+\bottomrule
+\end{tabular}

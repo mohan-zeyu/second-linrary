@@ -1,0 +1,40 @@
+% How gf-complete selects a region kernel for the DEFAULT w=8 field, and the four places RVV plugs in.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  st/.style={oldbox,text width=5.6cm,font=\sffamily\scriptsize,minimum height=0.74cm,align=left},
+  nw/.style={newbox,text width=6.3cm,font=\sffamily\scriptsize,align=left,minimum height=0.6cm},
+  kn/.style={box,font=\sffamily\scriptsize,text width=3.45cm,minimum height=0.62cm},
+  num/.style={step=rvblue}]
+\def\dy{1.08}
+\node[inbox,text width=5.6cm,font=\sffamily\scriptsize,align=left] (j) at (0,0)
+  {\textbf{jerasure} \code{galois\_init\_default\_field(8)}\\ (once per process, on first use)};
+\node[st] (e) at (0,-1*\dy) {\code{gf\_init\_easy(gf, 8)}};
+\node[st] (h) at (0,-2*\dy) {\code{gf\_init\_hard(gf, 8, GF\_MULT\_DEFAULT,}\\\code{  GF\_REGION\_DEFAULT, GF\_DIVIDE\_DEFAULT, ...)}};
+\node[st] (c) at (0,-3*\dy) {\code{gf\_cpu\_identify()}\quad sets \code{gf\_cpu\_supports\_*} once};
+\node[st] (k) at (0,-4*\dy) {\code{gf\_error\_check()}\quad is the method legal here?};
+\node[st] (s) at (0,-5*\dy) {\code{gf\_scratch\_size()} $\rightarrow$ \code{gf\_w8\_scratch\_size()}\\ allocates \code{gf->scratch}};
+\node[st] (i) at (0,-6*\dy) {\code{gf\_w8\_init()} $\rightarrow$ \code{gf\_w8\_table\_init()}\\ builds tables, then \code{SET\_FUNCTION(gf, multiply\_region, w32, ...)}};
+\foreach \a/\b in {j/e,e/h,h/c,c/k,k/s,s/i} \draw[flow] (\a) -- (\b);
+% insertion points
+\node[nw] (n1) at (7.15,-3*\dy) {\textbf{riscv64 branch}: \code{GF\_COMPLETE\_DISABLE\_RVV} unset, kernel reports V (hwprobe / \code{AT\_HWCAP}), \vlen{}~$\ge$~128 $\Rightarrow$ \code{gf\_cpu\_supports\_riscv\_rvv = 1}};
+\node[nw] (n2) at (7.15,-4*\dy) {RVV counts as split-table SIMD (\code{sse3 = !raltmap}): \code{GF\_REGION\_SIMD} is legal, ALTMAP is not};
+\node[nw] (n3) at (7.15,-5*\dy) {DEFAULT + RVV $\Rightarrow$ hybrid \code{gf\_w8\_default\_data} (139{,}264 B instead of 131{,}072 B): the \emph{same} condition as in init};
+\node[nw] (n4) at (7.15,-6*\dy) {DEFAULT + RVV $\Rightarrow$ nibble tables \code{low[256][16]}, \code{high[256][16]} and \code{gf\_w8\_rvv\_split\_init()}};
+\foreach \a/\b/\n in {c/n1/1,k/n2/2,s/n3/3,i/n4/4} {
+  \draw[newflow,-] (\a.east) -- (\b.west);
+  \node[num] at ($(\a.east)!0.5!(\b.west)$) {\n};}
+% kernels installed
+\node[kn,oldbox] (sse) at (-1.95,-7.85) {SSSE3: \code{gf\_w8\_split\_}\\\code{multiply\_region\_sse}};
+\node[kn,oldbox] (neon) at (1.75,-7.85) {NEON: \code{gf\_w8\_neon\_split\_init()}};
+\node[kn,newbox,text width=4.4cm] (rvv) at (6.0,-7.85) {\textbf{RVV}: \code{gf\_w8\_split\_}\\\code{multiply\_region\_rvv}};
+\node[kn,oldbox,text width=3.2cm] (sc) at (9.95,-7.85) {otherwise: \code{gf\_w8\_table\_}\\\code{multiply\_region} (byte loop)};
+\draw[flow] (i.south) -- ++(0,-0.3) -| (sse.north);
+\draw[flow] (i.south) -- ++(0,-0.3) -| (neon.north);
+\draw[newflow] (i.south) -- ++(0,-0.3) -| (rvv.north);
+\draw[flow] (i.south) -- ++(0,-0.3) -| (sc.north);
+% call path
+\node[box,text width=14.3cm,font=\sffamily\scriptsize,align=left,anchor=north west,draw=rvlightblue] at (-3.05,-8.5)
+  {\textbf{Every later call}: \code{jerasure\_matrix\_dotprod} $\rightarrow$ \code{galois\_w08\_region\_multiply(src, c, n, dst, add)}
+   $\rightarrow$ \code{gfp\_array[8]->multiply\_region.w32(...)} $\rightarrow$ the function pointer installed above. No caller knows or
+   cares which kernel it is; the same holds for $w=4$, 16, 32, for the RAID-6 \code{GF\_MULT\_BYTWO\_b} field and for
+   \code{gf\_multby\_one} (region XOR), which tests \code{gf\_cpu\_supports\_riscv\_rvv} directly.};
+\end{tikzpicture}

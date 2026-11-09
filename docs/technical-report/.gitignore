@@ -1,0 +1,10 @@
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.xdv
+*.lof
+*.lot
+__pycache__/

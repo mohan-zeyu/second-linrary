@@ -1,0 +1,31 @@
+% Run-time detection in gf_cpu_identify() (riscv64 branch, built with RISCV_RVV).
+\begin{tikzpicture}[x=1cm,y=1cm,
+  q/.style={decision,text width=3.1cm},
+  note/.style={box,font=\sffamily\scriptsize,align=left,draw=rvlightblue}]
+\node[inbox,font=\sffamily\scriptsize,text width=3.4cm] (start) at (0,0) {\code{gf\_cpu\_identify()}\\{\tiny first \code{gf\_init\_*} call; once per process}};
+\node[q] (env) at (0,-1.8) {\code{GF\_COMPLETE\_DISABLE\_RVV}\\present in the environment?};
+\node[q] (kv) at (0,-4.0) {does the kernel let user\\space use ratified V?};
+\node[q] (vl) at (0,-6.2) {\code{vlenb} $\ge 16$\\i.e.\ \vlen{} $\ge 128$?};
+\node[newbox,font=\sffamily\scriptsize,text width=3.6cm] (yes) at (0,-7.9) {\code{gf\_cpu\_supports\_riscv\_rvv = 1}\\{\tiny RVV kernels installed by every \code{*\_init}}};
+\node[oldbox,font=\sffamily\scriptsize,text width=2.8cm] (no) at (5.2,-7.9) {flag stays 0:\\scalar kernels of the same binary};
+\draw[flow] (start) -- (env);
+\draw[flow] (env) -- node[lab,right]{no} (kv);
+\draw[flow] (kv) -- node[lab,right]{yes} (vl);
+\draw[flow] (vl) -- node[lab,right]{yes} (yes);
+\draw[rvgrey,line width=0.6pt] (env.east) -- node[lab,above]{yes (any value, even \code{0})} (5.2,-1.8);
+\draw[rvgrey,line width=0.6pt] (kv.east) -- node[lab,above]{no} (5.2,-4.0);
+\draw[rvgrey,line width=0.6pt] (vl.east) -- node[lab,above]{no} (5.2,-6.2);
+\draw[flow] (5.2,-1.8) -- (no.north);
+% how the kernel is asked
+\node[note,text width=5.3cm,anchor=west] (k) at (7.0,-3.7)
+  {\textbf{Kernel query} (\code{gf\_cpu\_riscv\_kernel\_has\_v}):\\[2pt]
+   1.\ \code{riscv\_hwprobe(RISCV\_HWPROBE\_KEY\_IMA\_EXT\_0)} and test \code{RISCV\_HWPROBE\_IMA\_V} (Linux $\ge$ 6.4).
+   hwprobe reports only the ratified V 1.0, never the pre-ratification 0.7.1 unit of SG2042 / TH1520 / D1 vendor kernels.\\[2pt]
+   2.\ If the syscall does not exist: \code{getauxval(AT\_HWCAP)} bit \code{'V'-'A'}, the test ISA-L uses.};
+\draw[dashedflow,-] (kv.east) ++(1.9,0) -- (k.west);
+\node[note,text width=5.3cm,anchor=north west] at (7.0,-5.55)
+  {\textbf{First vector instruction.} Only after the kernel has said yes does the library read \code{vlenb} (\code{csrr} in
+   \file{src/rvv/gf\_rvv.c}, the only V-compiled object it calls here), so the probe cannot trap on a core without V.
+   \vlen{} $\ge 128$ is mandated by V (Zvl128b); the check guards against mis-reported Zve* parts, because the kernels
+   keep each 16-entry table in one register.};
+\end{tikzpicture}

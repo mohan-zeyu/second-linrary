@@ -1,0 +1,134 @@
+\section{Design}\label{sec:design}
+
+\subsection{What changed}
+
+The backend adds six files under \file{gf-complete/src/rvv/} and touches 14 existing gf-complete files; jerasure's
+library is unchanged (one off-by-one fix in an example program). \tabref{tab:files} lists every file of the
+cumulative patch \file{dist/gf-complete-rvv.patch} against \code{ceph/gf-complete} a6862d1. The patch is split into
+five commits for review: the out-of-bounds fix (0001), the backend (0002), autotools integration (0003), the
+BYTWO\_b kernel (0004) and the GCC scheduling pragma (0005); \file{scripts/make\_patches.sh} verifies that they
+apply to the pinned commit and reproduce the tree.
+
+\begin{table}[!htbp]\centering\small
+\caption{Every file of the cumulative gf-complete patch, lines added and removed.}\label{tab:files}
+\tabin{t_files}
+\src{\file{dist/gf-complete-rvv.patch}}
+\end{table}
+
+\subsection{How gf-complete selects a kernel}\label{sec:selection}
+
+jerasure's \code{galois\_init\_default\_field(w)} is exactly \code{gf\_init\_easy(gf, w)}, which calls
+\code{gf\_init\_hard} with \code{GF\_MULT\_DEFAULT} and \code{GF\_REGION\_DEFAULT}; the DEFAULT paths are therefore
+the ones Ceph, Swift and jerasure execute. \figref{fig:init} follows the $w{=}8$ case and marks the four places where
+RVV plugs in. The rule applied at every selection site is mechanical: wherever the code tests
+\code{gf\_cpu\_supports\_intel\_ssse3 || gf\_cpu\_supports\_arm\_neon} it also tests
+\code{gf\_cpu\_supports\_riscv\_rvv}, and wherever it has \code{\#elif defined(ARM\_NEON)} it gains
+\code{\#elif defined(RISCV\_RVV)} installing the RVV kernel. The flag is consulted in 16 places across \file{gf.c}
+and \file{gf\_w\{4,8,16,32\}.c}.
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{init_flow}}
+\caption{Kernel selection for the DEFAULT \GF{8} field and the four RVV insertion points. Point 3 is the subtle
+one: the hybrid table structure is 8\,KiB larger, so \code{gf\_w8\_scratch\_size()} must use exactly the condition
+that \code{gf\_w8\_table\_init()} uses, or the tables overflow the scratch buffer.}\label{fig:init}
+\end{figure}
+
+Two behaviours of upstream are preserved: \code{GF\_REGION\_NOSIMD} still selects the scalar kernels, and an explicit
+\code{GF\_REGION\_SIMD} request on a CPU without V still makes \code{gf\_init\_hard()} fail, exactly as on x86 without
+SSSE3. \tabref{tab:sites} maps methods to kernels, and \figref{fig:dispatch} shows the function each method actually
+installs, read from a \code{DEBUG\_FUNCTIONS} build in three situations.
+
+\begin{table}[!htbp]\centering\small
+\caption{Methods served by the RVV kernels and the scalar kernels they replace.}\label{tab:sites}
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.2cm}X@{}}
+\toprule
+$w$ & method $\rightarrow$ RVV kernel & scalar kernel it replaces (DEFAULT) & selection sites\\\midrule
+4 & DEFAULT, TABLE $\rightarrow$ \code{gf\_w4\_single\_table\_multiply\_region\_rvv} & double table & \code{gf\_w4\_single\_table\_init}, \code{gf\_w4\_table\_init}, \code{gf\_w4\_scratch\_size}\\
+8 & DEFAULT, SPLIT 8 4 $\rightarrow$ \code{gf\_w8\_split\_multiply\_region\_rvv} & single table (byte loop) & \code{gf\_w8\_table\_init} (hybrid), \code{gf\_w8\_split\_init}, \code{gf\_w8\_scratch\_size}\\
+8 & BYTWO\_b $\rightarrow$ \code{gf\_w8\_bytwo\_b\_multiply\_region\_rvv} & \code{gf\_w8\_bytwo\_b\_nosse\_multiply\_region} & \code{gf\_w8\_bytwo\_init} (the SSE2 site)\\
+16 & DEFAULT, SPLIT 16 4 $\rightarrow$ \code{gf\_w16\_split\_4\_16\_lazy\_multiply\_region\_rvv} & split 8,16 lazy & \code{gf\_w16\_split\_init}\\
+32 & DEFAULT, SPLIT 32 4 $\rightarrow$ \code{gf\_w32\_split\_4\_32\_lazy\_multiply\_region\_rvv} & split 8,32 lazy & \code{gf\_w32\_split\_init}, \code{gf\_w32\_scratch\_size}\\
+-- & region XOR $\rightarrow$ \code{gf\_rvv\_region\_xor} & 64-bit word loop & \code{gf\_multby\_one}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]\centering
+\plot[0.95\textwidth]{fig_dispatch}
+\caption{The region kernel each method installs, recorded from the \code{DEBUG\_FUNCTIONS} build of the RVV binary:
+on a V CPU, on the same CPU with \code{GF\_COMPLETE\_DISABLE\_RVV=1}, and on a CPU without V. The RVV kernels appear
+only where intended (DEFAULT, SPLIT and BYTWO\_b methods), the \code{-NOSIMD} variants and the TABLE/LOG controls
+stay scalar, and both fall-back situations install exactly the scalar kernels of upstream.}\label{fig:dispatch}
+\src{\file{results/c1\_dispatch.csv}}
+\end{figure}
+
+\subsection{Run-time detection}\label{sec:detection}
+
+\figref{fig:detect} shows the riscv64 branch added to \code{gf\_cpu\_identify()}. Three design points matter. First,
+the environment switch is checked before anything else and is a \emph{presence} test, matching upstream's
+\code{GF\_COMPLETE\_DISABLE\_NEON}; any value, including \code{0} or an empty string, disables RVV. (A first C7 smoke
+run passed \code{GF\_COMPLETE\_DISABLE\_RVV=0} and was silently scalar; identical instruction counts with RVV
+``on'' and ``off'' exposed it.) Second, the kernel is asked before any vector instruction executes, preferring
+\code{riscv\_hwprobe}, which never reports the incompatible pre-ratification 0.7.1 vector unit. Third, \vlen{}~$\ge$~128
+is required because the kernels hold each 16-entry table in one register; the V extension mandates it (Zvl128b), so
+the check only guards against mis-reported parts. The flag is set once per process, as for SSE and NEON.
+
+\begin{figure}[!htbp]\centering
+\resizebox{0.97\textwidth}{!}{\diagram{detection}}
+\caption{Run-time detection in \code{gf\_cpu\_identify()}. Every ``no'' leaves the flag at 0 and the same binary
+runs its scalar kernels.}\label{fig:detect}
+\end{figure}
+
+\subsection{Build isolation: only the kernels are compiled for V}\label{sec:build}
+
+RVV must not leak into objects that run before (or without) the detection. \textbf{Only \file{src/rvv/*.c} are
+compiled with a V-enabled \code{-march}}; every other object keeps the baseline \code{rv64gc\_zba\_zbb\_zbs}, so the
+compiler cannot auto-vectorise the scalar fallback into code that faults on a core without V. \code{riscv\_vector.h}
+is included only by \file{src/rvv/gf\_rvv\_common.h}, not by the public \file{gf\_complete.h} (the NEON port includes
+\code{arm\_neon.h} there). Check C8 confirms the result with \code{objdump}: zero vector instructions outside the
+five RVV objects and 434 inside them. Upstream gf-complete compiles the whole library with \code{\$(SIMD\_FLAGS)} on
+x86, which is harmless there (SSE2 is part of the x86-64 baseline) but would be wrong for V. Ceph's riscv64 build has
+exactly that problem today (\figref{fig:build}b, \secref{sec:ceph}).
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{build_isolation}}
+\caption{(a) The library built here: two kinds of objects, one dispatch decision. (b) Ceph \code{main} today
+applies \code{-march=rv64gcv\_zbc\_zvbc} to all of gf-complete; 9 of 11 objects get auto-vectorised and the plugin
+dies with SIGILL on a core without V, although it contains no RVV kernels.}\label{fig:build}
+\end{figure}
+
+Three build systems carry the rule:
+\begin{itemize}
+\item \textbf{autotools}: \file{m4/ax\_ext.m4} probes \code{-march=rv64gcv} into \code{RVV\_FLAGS};
+  \file{configure.ac} adds \code{--disable-rvv} and a compile test of the v0.12 intrinsics; \file{src/Makefile.am}
+  builds the five files with explicit rules that place \code{RVV\_FLAGS} \emph{after} the user's \code{CFLAGS}.
+  With a per-target \code{\_CFLAGS}, automake puts the user's flags last, so a user \code{-march=rv64gc\_zba\_zbb}
+  would silently override the V \code{-march}. \file{scripts/check\_autotools.sh} found this and verifies the fix.
+\item \textbf{Ceph CMake}: \code{set\_source\_files\_properties(<rvv sources> COMPILE\_OPTIONS -march=rv64gcv)}
+  in \file{ceph/0001-*.patch} (\secref{sec:ceph}).
+\item \textbf{The repository's direct-compile build} \file{scripts/build.sh}: 14 variants (RVV and scalar with both
+  compilers, \lmul{}/unroll variants, UBSan, debug, pristine upstream, x86 SSE and scalar, AArch64 NEON and scalar).
+\end{itemize}
+
+\subsection{Contract decisions}\label{sec:contract}
+
+\begin{table}[!htbp]\centering\small
+\caption{Contract decisions of the backend.}\label{tab:contract}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.9cm}X@{}}
+\toprule
+topic & decision & reason\\\midrule
+Alignment & RVV kernels call \code{gf\_set\_region\_data(\dots, align = 1 or $w/8$)}, the checks of the \emph{scalar}
+kernels they replace, and process the whole region in the vector loop & SSE/NEON require src $\equiv$ dest (mod 16)
+and assert otherwise; the scalar $w{=}8$ path accepts any pointers, so requiring congruence would turn working callers
+into assertion failures. RVV loads need no alignment, so there are no scalar head/tail loops.\\
+Single products & \code{multiply.w32} unchanged, scalar & only region operations are vectorised\\
+ALTMAP layouts & not offered on RVV (\code{gf\_error\_check} treats RVV as non-SIMD for ALTMAP; $w{=}16$ ALTMAP
+keeps its scalar code) & no caller requests them; their 16/32-byte block layout is SSE-shaped\\
+$w{=}64$, $w{=}128$ & scalar, not ported (by decision) & no consumer can reach them: jerasure's field setup rejects
+$w>32$ (\file{galois.c}:80,132,199,248) and its matrix code accepts only $w\in\{8,16,32\}$ (\file{jerasure.c}:175,
+313,591), as do Ceph (\file{ErasureCodeJerasure.cc}:421,482) and liberasurecode (\file{jerasure\_rs\_vand.c}:215)\\
+Carry-free multiply & not ported & would need Zvbc 64-bit carry-less multiply; no advantage over split tables\\
+Thread safety & per-call tables ($w{=}16/32$) on the stack, no globals; CPU flag set once & same pattern as SSE/NEON\\
+\bottomrule
+\end{tabularx}
+\end{table}

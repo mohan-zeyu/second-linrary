@@ -1,0 +1,109 @@
+\section{Framework integration: Ceph and OpenStack Swift}\label{sec:integration}
+
+The backend changes no API and no ABI. \code{gf\_init\_easy()} and \code{galois\_init\_default\_field()} pick it at run
+time, so every caller of the existing symbols gets it. \figref{fig:chains} shows the two call chains converging on the
+one component that changes.
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{swift_chain}}
+\caption{Ceph and OpenStack Swift call chains. Only gf-complete changes; Ceph reaches it as a vendored submodule
+linked statically into the plugin, Swift as the distribution's \code{libgf\_complete.so.1}.}\label{fig:chains}
+\end{figure}
+
+\subsection{Ceph}\label{sec:ceph}
+
+\begin{table}[!htbp]\centering\small
+\caption{What Ceph executes and which RVV kernel serves it.}\label{tab:cephuse}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.0cm}X@{}}
+\toprule
+Ceph technique / plugin & jerasure call & gf-complete work\\\midrule
+\code{jerasure} \code{reed\_sol\_van} (defaults $k{=}7$, $m{=}3$, $w{=}8$; $w\in\{8,16,32\}$) & \code{jerasure\_matrix\_encode}, \code{jerasure\_matrix\_decode} & $w$ = 8/16/32 split-table kernel, region XOR\\
+\code{jerasure} \code{reed\_sol\_r6\_op} & \code{reed\_sol\_r6\_encode}, \code{jerasure\_matrix\_decode} & region XOR, BYTWO\_b $\times 2$, split table\\
+\code{jerasure} \code{cauchy\_orig}, \code{cauchy\_good}, \code{liberation}, \code{blaum\_roth}, \code{liber8tion} & \code{jerasure\_schedule\_encode}, \code{jerasure\_schedule\_decode\_lazy} & region XOR\\
+parity-delta writes (\file{ErasureCodeJerasure.cc}) & \code{galois\_region\_xor}, \code{galois\_w08\_region\_multiply} & both\\
+\code{shec} & \code{jerasure\_matrix\_encode}, \code{jerasure\_matrix\_dotprod}, \code{galois\_region\_xor} & both\\
+\code{lrc}, \code{clay} & instantiate the \code{jerasure} plugin as default sub-plugin & as above\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ceph \code{main} now defaults new pools to \code{plugin=isa} (ISA-L has RVV) and its documentation calls jerasure
+unmaintained and deprecates all its techniques except \code{reed\_sol\_van}. jerasure nevertheless remains the plugin of
+every pool created before that change (a pool's plugin cannot be changed), of \code{shec}, and of the \code{lrc} and
+\code{clay} defaults; the documentation's ``not updated to support modern CPU instructions'' is precisely what this
+work addresses for RISC-V.
+
+\textbf{The patch} (\file{ceph/0001-erasure-code-jerasure-build-gf-complete-RVV-on-riscv64.patch}, against
+\file{src/erasure-code/jerasure/CMakeLists.txt} of \code{ceph/ceph} \code{main} 08f4d0f, applied with
+\code{patch -p1}) does four things:
+\begin{enumerate}
+\item \code{if(HAVE\_RISCV\_RVV) list(APPEND GF\_COMPILE\_FLAGS RISCV\_RVV)}; \code{HAVE\_RISCV\_RVV} is already set by
+  Ceph's \file{cmake/modules/SIMDExt.cmake} when the compiler accepts \code{-march=rv64gcv};
+\item adds \file{gf-complete/src/rvv/\{gf\_rvv, gf\_w4\_rvv, gf\_w8\_rvv, gf\_w16\_rvv, gf\_w32\_rvv\}.c} and gives
+  \emph{only these} the V \code{-march} through \code{set\_source\_files\_properties(\dots COMPILE\_OPTIONS
+  "-march=rv64gcv")};
+\item on riscv64 stops applying \code{SIMD\_COMPILE\_FLAGS} (\code{-march=rv64gcv[\_zbc\_zvbc]}) to all of
+  gf-complete, which otherwise lets the compiler auto-vectorise the scalar code (\secref{sec:cephemu});
+\item requires the \file{src/erasure-code/jerasure/gf-complete} submodule to be bumped to a commit containing
+  \file{src/rvv/} (this repository's \file{gf-complete/}, or the patches in \file{dist/}).
+\end{enumerate}
+No new plugin flavour is needed: Ceph's legacy \code{ec\_jerasure\_\{generic,neon,sse3,sse4\}} libraries are aliases of
+one build, and the selection happens inside gf-complete at run time. Nothing changes in the plugin's C++ code:
+\code{jerasure\_init()} $\rightarrow$ \code{galois\_init\_default\_field()} $\rightarrow$ \code{gf\_cpu\_identify()}
+selects RVV. The CMake emulation of \secref{sec:cephemu} validates the patch with Ceph's own CMake code. On a cluster,
+\code{GF\_COMPLETE\_DISABLE\_RVV=1} in the environment of \code{ceph-osd} or \code{ceph\_erasure\_code\_benchmark} is
+the A/B switch.
+
+\subsection{OpenStack Swift via PyECLib and liberasurecode}\label{sec:swift}
+
+Swift's EC storage policies (\code{ec\_type = jerasure\_rs\_vand} or \code{jerasure\_rs\_cauchy}) go through PyECLib
+into liberasurecode, which \code{dlopen()}s \code{libJerasure.so.2} and \code{dlsym()}s
+\code{jerasure\_matrix\_encode/decode/dotprod}, \code{jerasure\_make\_decoding\_matrix} and
+\code{jerasure\_erasures\_to\_erased}; \code{libJerasure.so.2} has a \code{DT\_NEEDED} on \code{libgf\_complete.so.1}.
+liberasurecode's \code{jerasure\_rs\_vand} defaults to $w{=}16$ (\code{DEFAULT\_W 16}), so Swift's usual policy runs
+the RVV $w{=}16$ kernel; \code{jerasure\_rs\_cauchy} defaults to $w{=}4$ bit-matrix schedules, i.e.\ the RVV XOR.
+
+\textbf{Packaging} (verified on Ubuntu 24.04): \code{python3-swift} 2.33.0 depends on \code{libjerasure2} and
+\code{python3-pyeclib}; \code{python3-pyeclib} depends on \code{liberasurecode1} 1.6.2. \code{libjerasure2} is
+\code{2.0.0+2017.04.10.git.de1739cc84}, built from the very jerasure commit vendored here, and depends on
+\code{libgf-complete1} (\code{1.0.2+2017.04.10.git.ea75cdf}, upstream gf-complete of the same date as the Ceph fork's
+a6862d1). Rebuilding the gf-complete package with the \file{dist/} patches therefore delivers the RVV kernels to Swift
+with no change to Swift, PyECLib, liberasurecode or jerasure; for an A/B test \code{LD\_LIBRARY\_PATH} suffices.
+
+\textbf{ABI.} \file{liberasurecode/abi\_check.sh} compares SONAMEs, \code{DT\_NEEDED} and exported dynamic symbols of
+the six shared libraries of the RVV build with the pristine build (\figref{fig:abi}). No symbol is removed; the only
+additions are the eight RVV entry points of \code{libgf\_complete.so.1} (\code{gf\_cpu\_supports\_riscv\_rvv},
+\code{gf\_rvv\_region\_xor}, \code{gf\_rvv\_vlenb} and the five \code{gf\_w*\_rvv\_*\_init} functions).
+
+\begin{figure}[!htbp]\centering
+\begin{minipage}[t]{0.5\textwidth}\vspace{0pt}\centering
+\plot[\linewidth]{fig_abi}
+\captionof{figure}{Exported dynamic symbols, pristine upstream against the RVV build: a drop-in replacement.}
+\label{fig:abi}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\textwidth}\vspace{4pt}\small
+\textbf{Evidence (C7).} Swift's exact library chain loads the RVV code through \code{dlopen}; the unmodified upstream
+liberasurecode test suite passes for both jerasure backends; fragments are bit-identical to the pristine library and
+to x86 SSE; fragments written by any build decode and reconstruct on any other; and whole-call instruction counts
+show the kernels executing (\secref{sec:c7}, \secref{sec:c7perf}).
+\end{minipage}
+\end{figure}
+
+\subsection{Other users and switches}
+
+Anything that links gf-complete or jerasure and uses region operations gets the same speed-up without change:
+Debian/Ubuntu's \code{libjerasure2} reverse dependencies, Quantcast QFS (jerasure Reed--Solomon) and research storage
+systems built on jerasure.
+
+\begin{table}[!htbp]\centering\small
+\caption{Switches.}\label{tab:switches}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.0cm}X@{}}
+\toprule
+switch & effect\\\midrule
+\code{GF\_COMPLETE\_DISABLE\_RVV} (environment; any value, even \code{0}, disables; unset it to enable) & scalar paths, same binary: the A/B switch on hardware, and a workaround if a core misbehaves\\
+\code{--disable-rvv} (gf-complete \code{configure}) & build without the RVV objects\\
+\code{-DDEBUG\_CPU\_DETECTION} & \code{gf\_cpu\_identify()} prints \code{\#gf\_cpu\_supports\_riscv\_rvv (VLEN=\dots)}\\
+\code{-DGF\_RVV\_LMUL=1/2/4}, \code{-DGF\_RVV\_UNROLL=1/2} (only for \file{src/rvv/*.c}) & kernel shape (default \lmul{} 1, unroll 2)\\
+\bottomrule
+\end{tabularx}
+\end{table}

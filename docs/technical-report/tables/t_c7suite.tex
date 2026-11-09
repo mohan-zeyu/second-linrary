@@ -1,0 +1,23 @@
+\begin{tabular}{lllrrrl}
+\toprule
+build & CPU & dispatch & rs\_vand & rs\_cauchy & builtin (control) & status \\
+\midrule
+\code{rv-rvv-clang} & rv64 V, \vlen{} 1024 & RVV & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-clang} & rv64 V, \vlen{} 128 & RVV & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-clang} & rv64 V, \vlen{} 256 & \code{DISABLE\_RVV=1} & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-clang} & rv64 V, \vlen{} 256 & RVV & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-clang} & rv64 V, \vlen{} 512 & RVV & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-gcc} & rv64 V, \vlen{} 1024 & RVV & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-gcc} & rv64 V, \vlen{} 128 & RVV & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-gcc} & rv64 V, \vlen{} 256 & \code{DISABLE\_RVV=1} & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-gcc} & rv64 V, \vlen{} 256 & RVV & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-gcc} & rv64 V, \vlen{} 512 & RVV & 76 & 76 & 76 & PASS \\
+\code{rv-rvv-gcc} & rv64, no V & no V $\rightarrow$ scalar & 76 & 76 & 76 & PASS \\
+\code{rv-scalar-clang} & rv64, no V & scalar build & 76 & 76 & 76 & PASS \\
+\code{rv-scalar-gcc} & rv64, no V & scalar build & 76 & 76 & 76 & PASS \\
+\code{up-rv-scalar-gcc} & rv64 V, \vlen{} 256 & pristine upstream & 76 & 76 & 76 & PASS \\
+\code{up-rv-scalar-gcc} & rv64, no V & pristine upstream & 76 & 76 & 76 & PASS \\
+\code{x86-scalar} & x86-64 native & scalar build & 76 & 76 & 76 & PASS \\
+\code{x86-sse} & x86-64 native & SSE & 76 & 76 & 76 & PASS \\
+\bottomrule
+\end{tabular}

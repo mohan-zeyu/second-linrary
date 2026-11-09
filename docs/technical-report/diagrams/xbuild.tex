@@ -1,0 +1,25 @@
+% C7c: fragments written by one build are read by another (results/c7_xbuild.csv: 6 pairs x 11 policies).
+\begin{tikzpicture}[x=1cm,y=1cm,
+  w/.style={box,font=\sffamily\scriptsize,text width=4.3cm,minimum height=0.6cm},
+  rvv/.style={w,newbox,text width=4.3cm,font=\sffamily\scriptsize},
+  x86/.style={w,vbox,text width=4.3cm,font=\sffamily\scriptsize},
+  sc/.style={w,oldbox,text width=4.3cm,font=\sffamily\scriptsize}]
+\node[font=\sffamily\scriptsize\bfseries,text=rvnavy] at (0,0.6) {fragments written by};
+\node[font=\sffamily\scriptsize\bfseries,text=rvnavy] at (8.6,0.6) {decoded and reconstructed by};
+\foreach \wa/\ws/\ra/\rs [count=\i from 0] in {
+  rvv/{\code{rv-rvv-gcc}, \vlen{} 256, RVV}/sc/{pristine upstream, CPU without V},
+  sc/{pristine upstream, CPU without V}/rvv/{\code{rv-rvv-clang}, \vlen{} 128, RVV},
+  x86/{x86-64 native, SSE}/rvv/{\code{rv-rvv-gcc}, \vlen{} 512, RVV},
+  rvv/{\code{rv-rvv-gcc}, \vlen{} 1024, RVV}/x86/{x86-64 native, scalar build},
+  rvv/{\code{rv-rvv-clang}, \vlen{} 256, RVV}/sc/{\code{rv-rvv-gcc}, \vlen{} 256, \code{DISABLE\_RVV=1}},
+  x86/{x86-64 native, scalar build}/rvv/{\code{rv-rvv-clang}, \vlen{} 1024, RVV}} {
+  \pgfmathsetmacro{\y}{-0.78*\i}
+  \node[\wa] (W\i) at (0,\y) {\ws};
+  \node[\ra] (R\i) at (8.6,\y) {\rs};
+  \draw[flow] (W\i) -- node[lab,above,font=\sffamily\tiny]{11/11 policies, 1{,}469 erasure patterns} (R\i);
+}
+\node[lab,anchor=north,text width=12.8cm] at (4.3,-4.55)
+  {Each pair covers all eleven policies of C7b at the $\approx$1\,MiB segment size: the reader checks the stored fragments against
+   its own encoding, decodes under every erasure pattern and reconstructs every missing fragment. 66 cases, 0 failures.
+   This is the property a Swift cluster upgraded node by node, or mixing x86 and RISC-V proxies, depends on.};
+\end{tikzpicture}

@@ -1,0 +1,23 @@
+\section{Conclusions and future work}\label{sec:conclusion}
+
+gf-complete now has a RISC-V Vector backend for every region kernel that Ceph and OpenStack Swift can reach. The
+\code{vrgather.vv} split-table kernels are the RVV twins of gf-complete's SSSE3 and NEON kernels, written once for
+every vector length; segment loads extend the method to \GF{16} and \GF{32}; a branch-free shift-and-add kernel covers
+jerasure's RAID-6 path; and an \lmul{}-8 loop covers region XOR. Run-time detection through \code{riscv\_hwprobe}, an
+environment switch, and a build that compiles only the kernels for V keep one library correct on every riscv64 core,
+with or without V.
+
+The backend is bit-exact against an independent oracle, against the scalar code at four vector lengths and with two
+compilers, against Intel ISA-L including its own RVV assembly, against liberasurecode's \GF{16} and through Swift's
+complete library chain. It cuts the dynamic instruction count of Ceph's default Reed--Solomon encode by 14\x, 25\x{}
+and 41\x{} at \vlen{} 128, 256 and 512, and of Swift's default policy by 7.1\x{} at \vlen{} 256, putting riscv64 below
+x86 SSSE3 and AArch64 NEON on the same benchmarks. Along the way it fixed an out-of-bounds bug present in gf-complete
+on all architectures, an overflow in a jerasure example, and a Ceph build defect that makes today's riscv64 jerasure
+plugin fault on cores without V.
+
+\textbf{Future work}, in order of value: (1) run the hardware procedure on K1/X60 and SG2044/C920v2 and choose \lmul{}
+per core; (2) upstream the Ceph CMake patch and the gf-complete commits to \code{ceph/gf-complete}, and offer the
+patches to the Debian/Ubuntu packages so that Swift receives them without configuration; (3) outside this library,
+vectorise glibc's riscv64 \code{memcpy} (now up to 37\,\% of a Reed--Solomon encode) and cache Cauchy decode schedules in
+Ceph; (4) if a consumer ever needs them, the $w{=}64$ split kernel (\code{vlseg8e8}, 128 gathers) and a Zvbc
+carry-less path.

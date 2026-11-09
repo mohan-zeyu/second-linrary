@@ -1,0 +1,30 @@
+% scripts/run_all.sh: every step and the result files it writes (about 1.5-2.5 hours on 4 cores).
+\begin{tikzpicture}[x=1cm,y=1cm,
+  st/.style={box,font=\sffamily\scriptsize,text width=2.55cm,minimum height=1.0cm,fill=rvfill,draw=rvblue},
+  res/.style={box,font=\sffamily\tiny,text width=2.55cm,minimum height=0.62cm,fill=rvgreenfill,draw=rvgreen,align=left}]
+\def\dx{3.05}
+\foreach \name/\desc/\outs [count=\i from 0] in {
+  build/{\code{scripts/build.sh all} + dbg, ubsan; QEMU plugins}/{\code{build/<variant>/}, 14+ variants},
+  correctness/{\code{tests/run\_correctness.sh} c1 c1x c2 c3 c4 c8}/{\code{c1\_*.csv c1x\_*.csv c2..c4\_*.csv c8\_*.csv}},
+  oracles/{\code{tests/run\_oracles.sh}: ISA-L, liberasurecode}/{\code{c5\_isal\_oracle.csv c6\_rsvand16\_oracle.csv}},
+  ceph/{\code{ceph/run\_emulation.sh}: Ceph's own CMake}/{\code{ceph\_cmake\_emulation.csv}},
+  autotools/{\code{scripts/check\_autotools.sh}}/{\code{autotools\_check.log}}} {
+  \node[st] (s\i) at (\i*\dx,0) {\textbf{\name}\\ \desc};
+  \node[res] (o\i) at (\i*\dx,-1.3) {\outs};
+  \draw[flow] (s\i) -- (o\i);
+}
+\foreach \name/\desc/\outs [count=\i from 0] in {
+  c7/{\code{tests/run\_c7\_liberasurecode.sh}, ABI check}/{\code{c7\_suite, c7\_interop, c7\_xbuild, c7\_counts, c7\_abi .csv}},
+  counts/{\code{bench/counts.py all} (QEMU, 1{,}202 jobs)}/{\code{region\_counts.csv jerasure\_counts.csv xisa\_*.csv rvvclass.csv}},
+  native/{\code{bench/run\_native\_x86.sh}}/{\code{native\_x86\_timing.csv}},
+  tables/{\code{docs/gen\_tables.py}}/{tables in \code{docs/*.md}},
+  report/{(separate) \code{tools/make\_figures.py}, \code{make\_tables.py}}/{figures and tables of this report}} {
+  \node[st] (t\i) at (\i*\dx,-3.0) {\textbf{\name}\\ \desc};
+  \node[res] (p\i) at (\i*\dx,-4.3) {\outs};
+  \draw[flow] (t\i) -- (p\i);
+}
+\foreach \i [evaluate=\i as \j using int(\i+1)] in {0,1,2,3} {
+  \draw[flow] (s\i) -- (s\j); \draw[flow] (t\i) -- (t\j);}
+\draw[flow] (s4.east) -- ++(0.3,0) |- ++(0,-2.15) -| ([xshift=-0.3cm]t0.west) -- (t0.west);
+\node[lab,anchor=west] at (12.55,-3.0) {};
+\end{tikzpicture}

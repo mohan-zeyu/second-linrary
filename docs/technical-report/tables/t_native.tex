@@ -1,0 +1,14 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+benchmark (1 MiB) & scalar MB/s & range & SSSE3 MB/s & range & time ratio & insn ratio \\
+\midrule
+region multiply-xor w=8 & 1,110 & 790--1,233 & 13,430 & 5,830--15,734 & 12.1\x & 7.5\x \\
+region multiply-xor w=16 & 2,384 & 2,036--2,523 & 6,023 & 4,914--7,682 & 2.5\x & 3.1\x \\
+region multiply-xor w=32 & 2,296 & 1,528--2,543 & 3,979 & 2,930--4,519 & 1.7\x & 2.2\x \\
+region XOR & 20,698 & 12,733--25,008 & 18,214 & 12,239--25,174 & 0.9\x & 1.0\x \\
+reed\_sol\_van 7+3 encode & 524 & 389--679 & 3,323 & 3,043--3,887 & 6.3\x & 6.3\x \\
+reed\_sol\_van 7+3 decode & 531 & 324--591 & 3,700 & 1,959--4,256 & 7.0\x & 6.6\x \\
+cauchy\_good 7+3 encode & 3,641 & 2,673--4,039 & 3,802 & 2,617--4,630 & 1.0\x & 1.0\x \\
+cauchy\_good 7+3 decode & 2,587 & 1,568--2,785 & 2,639 & 1,604--2,730 & 1.0\x & 1.0\x \\
+\bottomrule
+\end{tabular}

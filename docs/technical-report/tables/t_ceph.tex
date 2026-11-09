@@ -1,0 +1,9 @@
+\begin{tabular}{lrrll}
+\toprule
+Ceph \code{CMakeLists.txt} & RVV objects & other V objects & runs & notes \\
+\midrule
+patched & 5 & 0 & 37 pass / 0 fail & -- \\
+unpatched & 0 & 9 & 2 pass / 0 fail & \code{gf\_unit}: SIGILL without V \\
+patched-debug & 5 & 0 & 1 pass / 0 fail & detects \vlen{} 256/128; none without V \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,43 @@
+\section{Hardware evaluation protocol}\label{sec:hardware}
+
+Nothing in this report was measured on RISC-V silicon; the competition's three-tier evaluation (QEMU for
+correctness and trend, hardware for final numbers) leaves the last tier as a procedure, \file{docs/hardware-run-guide.md},
+summarised in \figref{fig:hw}. Its central device is the A/B switch: one binary contains both the RVV kernels and the
+original scalar code, and \code{GF\_COMPLETE\_DISABLE\_RVV} selects between them, so every measurement can be repeated
+with everything else held equal, on the same core, back to back.
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{hw_ab}}
+\caption{The hardware procedure: build once, confirm the dispatch decision, re-establish correctness on silicon,
+time with the switch, record next to the QEMU ratio.}\label{fig:hw}
+\end{figure}
+
+\textbf{Prerequisites.} Linux $\ge$ 6.5 (user-space V and the hwprobe \code{IMA\_V} bit), \code{v} in the ISA string
+of \file{/proc/cpuinfo}, performance governor, one pinned core, a quiet machine. Static binaries from the container run
+on any riscv64 Linux; the shared Swift stack needs a board glibc no older than the build sysroot's (2.39).
+
+\textbf{Correctness first.} \code{gf\_region\_check} for $w$ = 4/8/16/32 with and without the switch must produce the
+same output hashes as in \file{results/}, and the liberasurecode suite plus a cross-build fragment read against the
+pristine library must pass. On an RVV~0.7.1 board (SG2042, TH1520, D1) the dispatch must print nothing and every test
+must still pass: that run shows the library is safe in a generic riscv64 distribution build.
+
+\textbf{Timing.} Kernel level (\code{gf\_region\_bench time} at 4\,KiB to 16\,MiB, \code{gf\_time}), jerasure level
+(\code{jerasure\_bench time} for the Ceph shapes and chunk sizes, \code{reed\_sol\_time\_gf}), Swift level
+(\code{lec\_interop enc/dec}, a PyECLib \code{ECDriver} script, a proxy with an \code{ec\_type = jerasure\_rs\_vand}
+storage policy) and Ceph level (\code{ceph\_erasure\_code\_benchmark}, Ceph QA's \code{bench.sh}, \code{rados bench} on
+an EC pool), each A/B, five repetitions, median. Ceph links its vendored gf-complete statically, so Ceph must be built
+with the patch; Swift only needs \code{LD\_LIBRARY\_PATH} or a rebuilt package. The \lmul{} variants
+(\code{-m1u1}, \code{-m2}, \code{-m4}) are timed as well: on hardware the fastest variant is the right default, which
+QEMU counts cannot decide. Where the kernel exposes the PMU, \code{perf stat -e cycles,instructions} checks the
+hardware instruction counts against the QEMU tables directly.
+
+\textbf{What to expect.} The plan expected 4--8\x{} encode throughput over the scalar table path on cores with
+single-digit-cycle \lmul{}-1 \code{vrgather.vv} (C908, C920v2, X60). The guide also says that a speed-up below the
+instruction ratio ``is expected''; the native x86 experiment (\secref{sec:native}) shows that for table-lookup kernels
+the time ratio can as well \emph{exceed} the instruction ratio, so both outcomes are plausible and the measurement,
+not the QEMU table, decides.
+
+\textbf{What to record.} One row per measurement in \file{results/hw\_<board>.csv} (board, SoC, kernel version, core,
+\vlen{}, build, RVV on/off, tool, arguments, metric, value), with \code{uname -a}, \code{lscpu} and
+\file{/proc/cpuinfo} under \file{results/logs/hw\_<board>/}; report medians, the RVV/scalar speed-up per row and next
+to it the QEMU instruction ratio of the same row, without tuning either to match the other.

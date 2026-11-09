@@ -1,0 +1,105 @@
+\section{Introduction}\label{sec:intro}
+
+\subsection{Erasure coding in Ceph and Swift, and where gf-complete sits}
+
+Distributed object stores protect data with erasure codes. A stripe of $k$ data chunks is extended with $m$ coding
+chunks so that any $k$ of the $k{+}m$ chunks recover the data; every write, degraded read and repair of an
+erasure-coded pool computes such codes. In Ceph and OpenStack Swift a large share of that arithmetic goes through two
+small C libraries by James Plank and colleagues: \textbf{gf-complete} (arithmetic in the Galois fields \GF{w}) and
+\textbf{jerasure} (Reed--Solomon and bit-matrix codes built on it). \figref{fig:stack} shows the call chains.
+
+\begin{itemize}
+\item \textbf{Ceph}: the \code{jerasure} and \code{shec} erasure-code plugins call jerasure directly; \code{lrc} and
+  \code{clay} instantiate the jerasure plugin as their default sub-plugin. Ceph vendors the \code{ceph/gf-complete}
+  and \code{ceph/jerasure} forks as submodules and links them statically into the plugin.
+\item \textbf{OpenStack Swift}: EC storage policies go through PyECLib into liberasurecode, whose
+  \code{jerasure\_rs\_vand} and \code{jerasure\_rs\_cauchy} backends \code{dlopen("libJerasure.so.2")}, which in
+  turn loads \code{libgf\_complete.so.1}. On Debian and Ubuntu these are the distribution packages
+  \code{libjerasure2} and \code{libgf-complete1}.
+\end{itemize}
+
+Everything those consumers do with data reaches gf-complete through two entry points:
+\code{gf->multiply\_region.w32(gf, src, dest, val, bytes, xor)}, which multiplies a buffer by a constant in \GF{w}
+and optionally XOR-accumulates into \code{dest} (the inner loop of every Reed--Solomon encode and decode), and
+\code{gf\_multby\_one(src, dest, bytes, 1)}, the region XOR that bit-matrix techniques (Cauchy, Liberation,
+Blaum--Roth, Liber8tion, RAID-6) reduce to.
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{stack}}
+\caption{Software stack. Ceph and OpenStack Swift reach gf-complete through jerasure; only the bottom (RVV kernels in
+gf-complete) is new. Ceph's newer default profile uses Intel ISA-L, which already has RVV; jerasure remains the
+plugin of pools created before that change (a pool's plugin cannot be changed), of \code{shec}, and of the
+\code{lrc}/\code{clay} defaults, and is the only RISC-V-portable choice of Debian- and Ubuntu-packaged Swift.}
+\label{fig:stack}
+\end{figure}
+
+\subsection{The gap on RISC-V}
+
+gf-complete selects its kernels at run time. On x86 it uses SSSE3 \code{pshufb} split tables, SSE2 XOR and PCLMUL;
+on ARM, five NEON files (1{,}427 lines in \file{src/neon/}) built on \code{tbl}. For RISC-V it had nothing: on
+riscv64 every \GF{8} region multiply ran the byte-at-a-time single-table loop, 10 instructions per byte (12 with
+XOR accumulation) with GCC~14, and the region XOR a 64-bit word loop. \figref{fig:coverage} summarises the
+coverage per architecture before and after this work. Of the three architectures, riscv64 needed the most
+instructions on every benchmark row of the same source code (\secref{sec:xisa}).
+
+\begin{figure}[!htbp]\centering
+\resizebox{\textwidth}{!}{\diagram{coverage}}
+\caption{Hand-written SIMD coverage of gf-complete's region operations. Before this work riscv64 had none; it
+now has an RVV twin for every kernel that a consumer can reach. $w{=}64$ and carry-free multiply are deliberately
+not ported (\secref{sec:contract}).}\label{fig:coverage}
+\end{figure}
+
+The RVV equivalent of \code{pshufb} and \code{tbl} is \code{vrgather.vv}: a table lookup in every lane of a
+register group. The field around this library is otherwise covered on RISC-V. Intel ISA-L has a complete RVV
+erasure-code port (in ISA-L master since 2025, with QEMU CI), so this work does not redo ISA-L. It uses ISA-L
+instead as a mainstream-library correctness oracle (same field, \GF{8} with polynomial 0x11D) and as prior art for
+the technique. The gf-complete/jerasure part of the Ceph and Swift erasure-coding surface is the part nobody had
+touched. A web search found no other gf-complete or jerasure RVV port; GitHub search was blocked, so this is ``none
+found'', not ``proven absent''.
+
+\subsection{Goals, non-goals and constraints}
+
+\textbf{Goals.} (1) An RVV~1.0 backend for every gf-complete region kernel that Ceph and Swift can reach, selected
+at run time, vector-length agnostic, bit-exact. (2) No change of API, ABI or caller: Ceph's plugin code,
+jerasure, liberasurecode, PyECLib and Swift stay byte-for-byte upstream. (3) A library that still loads and runs on
+riscv64 cores without V. (4) Evidence: bit-exact comparison against mainstream libraries (the competition's
+``error $\le 10^{-5}$'' becomes exact equality for integer arithmetic), instruction-count trends under QEMU, and the
+interfaces of two frameworks.
+
+\textbf{Non-goals.} Redoing ISA-L; changing jerasure's own overheads (\code{memcpy}, matrix inversion, schedule
+construction); kernels no consumer can call ($w{=}64$, $w{=}128$, the ALTMAP layouts, carry-free multiply).
+
+\textbf{Constraints.} No RISC-V hardware: correctness and the optimisation trend were established under QEMU~11.1.3
+user mode (dynamic instruction counts with TCG plugins), and real-silicon timing is a documented procedure. The
+planned toolchains (clang~23, bootlin GCC~15.3) could not be run in the execution session (the permission
+classifier blocks downloaded binaries), so everything was built with Ubuntu's clang~18 and GCC~14, which both
+support the RVV v0.12 intrinsics including tuple types. The planning prototype's instruction counts reproduce
+exactly with them.
+
+\subsection{Contributions}
+
+\begin{enumerate}
+\item \textbf{Kernels} (\file{src/rvv/}, 612 lines): \GF{8} split 8,4 (the jerasure/Ceph/Swift hot path), \GF{8}
+  BYTWO\_b (jerasure's RAID-6 multiply-by-2, which has an SSE2 kernel but no NEON one), \GF{16} split 4,16 with
+  2-field segment loads, \GF{32} split 4,32 with 4-field segment loads, \GF{4} single table, and region XOR.
+\item \textbf{Dispatch}: \code{gf\_cpu\_identify()} enables RVV when \code{riscv\_hwprobe} (or \code{AT\_HWCAP})
+  reports ratified V and \vlen{}~$\ge$~128; every SSSE3/NEON selection site also consults the RVV flag (16 sites);
+  \code{GF\_COMPLETE\_DISABLE\_RVV} forces scalar in the same binary.
+\item \textbf{Build integration}: only \file{src/rvv/*.c} get the V \code{-march} in all three builds (autotools,
+  Ceph CMake, the repository's direct-compile scripts).
+\item \textbf{Verification}: checks C1--C8 and C1x, a Ceph CMake emulation, an executed autotools build; all pass.
+\item \textbf{Measurements}: 1{,}202 QEMU instruction-count measurements across kernels, \vlen{}s, \lmul{}s,
+  compilers, chunk sizes and three ISAs, plus native x86 wall-clock.
+\item \textbf{Three pre-existing defects found and fixed}: an out-of-bounds access in gf-complete's
+  \code{gf\_set\_region\_data()} on all architectures, an off-by-one heap overflow in jerasure's example decoder,
+  and Ceph's riscv64 build applying the V \code{-march} to all of gf-complete (the plugin faults on cores without
+  V).
+\end{enumerate}
+
+\subsection{Sources of this report}
+
+This report consolidates the repository's documents and data: \file{PLAN.md} (the execution plan and the feasibility
+prototype), \file{docs/design.md}, \file{docs/correctness-report.md}, \file{docs/performance-report.md},
+\file{docs/integration.md}, \file{docs/hardware-run-guide.md}, the C7 sections in \file{docs/sections/}, and every
+result file in \file{results/}. All plots and tables are generated from \file{results/*.csv} by the scripts in
+\file{docs/technical-report/tools/}; the diagrams are drawn from the code.

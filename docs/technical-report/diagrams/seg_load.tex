@@ -1,0 +1,67 @@
+% Segment loads split little-endian words into byte planes; the w=16 and w=32 split-table kernels.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  mc/.style={draw=rvlightgrey,minimum width=0.6cm,minimum height=0.42cm,inner sep=0pt,font=\tiny\ttfamily},
+  lo/.style={mc,fill=rvfill},
+  hi/.style={mc,fill=rvyellow},
+  rc/.style={draw=rvgrey,minimum width=0.62cm,minimum height=0.42cm,inner sep=0pt,font=\tiny\ttfamily},
+  st/.style={box,font=\scriptsize,inner sep=2.5pt,align=center},
+  ptitle/.style={anchor=west,font=\scriptsize\bfseries,text=rvnavy},
+  note/.style={font=\scriptsize,text=rvgrey,align=left}]
+% ================================================================ (a) w = 16
+\node[ptitle] at (-0.1,0.65) {(a) $w=16$: \code{vlseg2e8} splits 16-bit words into a low-byte and a high-byte vector (lane $i$ = word $i$)};
+\node[note,anchor=east] at (0.58,0) {mem.};
+\foreach \i in {0,...,3} {
+  \node[lo] (ml\i) at (0.9+1.2*\i,0) {lo\i};
+  \node[hi] (mh\i) at (1.5+1.2*\i,0) {hi\i};}
+\foreach \i in {0,...,3} {
+  \node[rc,fill=rvfill] (vl\i) at (1.35+0.66*\i,-1.15) {lo\i};
+  \node[rc,fill=rvyellow] (vh\i) at (1.35+0.66*\i,-1.85) {hi\i};}
+\node[note,anchor=east] at (0.95,-1.15) {\code{v\_lo}};
+\node[note,anchor=east] at (0.95,-1.85) {\code{v\_hi}};
+\begin{scope}[on background layer]
+  \foreach \i in {0,...,3} {
+    \draw[->,rvblue,line width=0.5pt] (ml\i.south) -- (vl\i.north);
+    \draw[->,rvorange,line width=0.5pt] (mh\i.south) -- (vh\i.north);}
+\end{scope}
+\node[note,anchor=west] at (4.15,-1.5) {\code{vlseg2e8.v}};
+% index vectors
+\node[st,fill=white,draw=rvlightgrey,minimum width=2.6cm,align=left] (idx) at (7.0,-0.95) {%
+  $a = lo \,\&\, 15$\quad \code{vand.vx}\\ $b = lo \gg 4$\quad \code{vsrl.vx}\\ $c = hi \,\&\, 15$\quad \code{vand.vx}\\ $e = hi \gg 4$\quad \code{vsrl.vx}};
+\draw[flow] (5.25,-1.5) -- (idx.west |- 0,-1.5);
+% gathers
+\node[st,fill=rvfill,draw=rvblue,minimum width=4.1cm] (rl) at (10.85,-0.6) {$r_l = t_{l0}[a] \oplus t_{l1}[b] \oplus t_{l2}[c] \oplus t_{l3}[e]$};
+\node[st,fill=rvfill,draw=rvblue,minimum width=4.1cm] (rh) at (10.85,-1.35) {$r_h = t_{h0}[a] \oplus t_{h1}[b] \oplus t_{h2}[c] \oplus t_{h3}[e]$};
+\node[note,anchor=north,text width=4.8cm,align=center] at (10.85,-1.7) {8 \code{vrgather.vv} + 6 \code{vxor.vv} per word vector;\\ 8 table registers, built once per call};
+\draw[flow] (idx.east) -- (rl.west);
+\draw[flow] (idx.east) -- (rh.west);
+% store
+\node[st,fill=rvgreenfill,draw=rvgreen,minimum width=2.25cm] (sst) at (14.6,-0.95) {xor=1: $\oplus$ dest (\code{vlseg2e8})\\[1pt]\code{vsseg2e8.v}:\\{\tiny re-interleaves the words}};
+\draw[flow] (rl.east) -- (sst.west);
+\draw[flow] (rh.east) -- (sst.west);
+\foreach \i in {0,...,3} {
+  \node[mc,fill=rvfill,minimum width=0.27cm,font={\fontsize{4}{4}\selectfont\ttfamily}] (ol\i) at (13.7+0.56*\i,0) {};
+  \node[mc,fill=rvyellow,minimum width=0.27cm] (oh\i) at (13.98+0.56*\i,0) {};}
+\node[note,anchor=south] at (14.64,0.18) {dest: $r_{l0}\,r_{h0}\,r_{l1}\,r_{h1}\dots$};
+\draw[flow] (sst.north) -- (14.6,-0.22);
+% ================================================================ (b) w = 32
+\begin{scope}[yshift=-3.75cm]
+\node[ptitle] at (-0.1,0.95) {(b) $w=32$: \code{vlseg4e8} gives one vector per byte position; 8 nibbles $\times$ 4 output bytes = 32 gathers};
+\node[note,anchor=east] at (0.58,0) {mem.};
+\foreach \i in {0,1} {
+  \node[mc,fill=rvfill] at (0.9+2.4*\i,0) {b0};
+  \node[mc,fill=rvyellow] at (1.5+2.4*\i,0) {b1};
+  \node[mc,fill=rvgreenfill] at (2.1+2.4*\i,0) {b2};
+  \node[mc,fill=rvvioletfill] at (2.7+2.4*\i,0) {b3};}
+\node[note,anchor=north] at (3.0,-0.25) {word 0 \hspace{1.75cm} word 1};
+\draw[flow] (5.25,0) -- (6.0,0) node[midway,below=1pt,font=\tiny\ttfamily,text=rvgrey] {vlseg4e8};
+\foreach \k/\f [count=\i from 0] in {0/rvfill,1/rvyellow,2/rvgreenfill,3/rvvioletfill} \node[rc,fill=\f] at (6.4,0.63-0.42*\i) {b\k};
+\node[st,fill=white,draw=rvlightgrey,minimum width=2.3cm] (n32) at (8.3,0) {8 nibble indices\\$b_k\,\&\,15$, \ $b_k \gg 4$};
+\draw[flow] (6.75,0) -- (n32.west);
+\node[st,fill=rvfill,draw=rvblue,minimum width=3.3cm] (g32) at (11.3,0) {$p_j = \bigoplus_{i=0}^{7} T[i][j][\mathit{nib}_i]$\\32 \code{vrgather.vv}, $j = 0..3$};
+\draw[flow] (n32) -- (g32);
+\node[st,fill=rvgreenfill,draw=rvgreen,minimum width=1.7cm] (s32) at (14.6,0) {\code{vsseg4e8.v}};
+\draw[flow] (g32) -- (s32);
+\node[box,badbox,anchor=north,text width=9.4cm,align=left,font=\scriptsize] at (10.25,-0.68) {%
+  register pressure: 32 table registers + 4 byte planes + 4 accumulators + an index vector $>$ 32 architectural registers, so the compiler keeps part of the tables on the stack and reloads them with whole-register loads. This is why $w=32$ costs about $3.3\times$ the instructions per byte of $w=8$; GCC needs a scheduling pragma to keep the reloads as few as clang does (\secref{sec:w32}).};
+\end{scope}
+\end{tikzpicture}

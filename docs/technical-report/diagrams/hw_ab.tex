@@ -1,0 +1,31 @@
+% Hardware evaluation protocol (docs/hardware-run-guide.md): one binary, an environment switch, four levels.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  st/.style={box,font=\sffamily\scriptsize,text width=2.85cm,minimum height=1.75cm,align=left,anchor=north},
+  lv/.style={box,font=\sffamily\scriptsize,text width=2.9cm,minimum height=0.9cm,align=left},
+  num/.style={step=rvblue}]
+\node[st,oldbox] (b) at (0,0) {\textbf{Build once}\\ cross-build in the container; copy static binaries and the shared Swift stack};
+\node[st,inbox] (d) at (3.4,0) {\textbf{Confirm dispatch}\\ the \code{-dbg} build prints \code{riscv\_rvv (VLEN=256)}; nothing with the switch set};
+\node[st,okbox] (c) at (6.8,0) {\textbf{Correctness}\\ region-check hashes $=$ QEMU hashes; liberasurecode suite; interop with the pristine library};
+\node[st,newbox] (t) at (10.2,0) {\textbf{Timing A/B}\\ same binary; switch unset vs.\ \code{=1}; pinned core; median of 5};
+\node[st,oldbox] (r) at (13.6,0) {\textbf{Record}\\ \code{results/hw\_<board>.csv}, speed-up beside the QEMU ratio};
+\foreach \a/\bb in {b/d,d/c,c/t,t/r} \draw[flow] (\a.east|-0,-0.88) -- (\bb.west|-0,-0.88);
+\foreach \a/\n in {b/1,d/2,c/3,t/4,r/5} \node[num] at ([yshift=1mm]\a.north west) {\n};
+% boards
+\node[box,font=\sffamily\scriptsize,text width=4.1cm,align=left,anchor=north west] at (-1.5,-2.2)
+  {\textbf{Target boards}\\[1pt]
+   SpacemiT K1 / X60: \vlen{} 256\\
+   Sophgo SG2044 / C920v2: \vlen{} 128\\
+   Canaan K230 / C908: \vlen{} 128\\
+   SpacemiT K3 / X100: check \code{vlenb}\\[2pt]
+   {\color{rvred}negative test}: SG2042, TH1520, D1 (RVV 0.7.1) must fall back to scalar and still pass};
+% levels
+\node[font=\sffamily\scriptsize\bfseries,text=rvnavy,anchor=north west] at (3.15,-2.2) {timing levels, each A/B, 4 KiB \dots{} 16 MiB};
+\node[lv] at (4.75,-3.2) {\textbf{kernel}: \code{gf\_region\_bench time}, \code{gf\_time}};
+\node[lv] at (7.85,-3.2) {\textbf{jerasure}: \code{jerasure\_bench time}, \code{reed\_sol\_time\_gf}};
+\node[lv] at (4.75,-4.25) {\textbf{Swift}: \code{lec\_interop}, pyeclib \code{ECDriver}, proxy PUT/GET};
+\node[lv] at (7.85,-4.25) {\textbf{Ceph}: \code{ceph\_erasure\_code\_benchmark}, \code{rados bench}};
+\node[lv,vbox,text width=3.35cm,anchor=north west,minimum height=1.9cm] at (9.75,-2.65) {\textbf{\lmul{} choice}\\ repeat with the \code{-m1u1}, \code{-m2}, \code{-m4} builds; keep the fastest per core (QEMU counts cannot decide this)};
+\node[inbox,font=\sffamily\scriptsize,text width=14.4cm,anchor=north west,align=left] at (-1.5,-5.0)
+  {\textbf{Not run}: no RISC-V hardware was available. Every speed number in this report is a QEMU instruction count or a native
+   x86 time; this protocol turns the instruction-count trend into silicon wall-clock with everything else held equal.};
+\end{tikzpicture}

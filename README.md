@@ -36,6 +36,7 @@ gives the procedure for silicon.
 | Performance report | [docs/performance-report.md](docs/performance-report.md): region kernels by w/VLEN/size/LMUL/compiler, jerasure encode/decode for Ceph shapes, cross-ISA (x86 SSSE3, AArch64 NEON), instruction classes, native x86 wall-clock |
 | Framework integration | [docs/integration.md](docs/integration.md): Ceph CMake patch + emulation, Swift/liberasurecode chain and packaging |
 | Hardware procedure | [docs/hardware-run-guide.md](docs/hardware-run-guide.md) |
+| Technical report (LaTeX/PDF) | [docs/technical-report/main.pdf](docs/technical-report/main.pdf): all of the above in one 39-page report with 40 figures (22 plots generated from `results/*.csv`, 18 TikZ diagrams) and 17 generated tables; sources and generators in [`docs/technical-report/`](docs/technical-report) |
 | Plan this work executed | [PLAN.md](PLAN.md) (written 2026-11-08), feasibility prototype in [`prototype/`](prototype) |
 
 ## What changed in gf-complete
