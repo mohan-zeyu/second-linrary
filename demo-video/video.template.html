@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>RVV demo</title>
+<style>
+:root{
+  --navy:#104281; --navy2:#0b2f5e; --blue:#2a78d6; --fill:#e8f1fc; --lblue:#cde2fb; --orange:#eb6834;
+  --green:#148a5f; --gfill:#e2f5ec; --red:#d03b3b; --rfill:#fbe4e4; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --gfill2:#f0efec; --scalar:#a8a69e; --v128:#86b6ef; --v256:#3987e5; --v512:#1c5cab; --yellow:#fff2d1;
+  --term:#101826; --termfg:#d7dde8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#f6f7f9;overflow:hidden}
+body{width:1920px;height:1080px;font-family:"Inter",sans-serif;color:var(--ink);font-size:32px;line-height:1.3}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#f6f7f9}
+.scene{position:absolute;left:0;top:0;width:1920px;height:920px;padding:64px 92px 0 92px;opacity:0}
+.scene.dark{background:var(--navy);color:#fff;height:1080px}
+.kicker{font-size:24px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin-bottom:10px}
+h1{font-size:60px;line-height:1.1;margin:0 0 28px 0;font-weight:700;color:var(--navy);letter-spacing:-.01em}
+h2{font-size:34px;margin:0 0 14px 0;font-weight:650;color:var(--navy)}
+.mono,code{font-family:"Inconsolata",monospace}
+code{font-size:1.02em;color:var(--navy)}
+.row{display:flex;gap:36px}
+.col{flex:1;min-width:0}
+.card{background:#fff;border:2px solid var(--grid);border-radius:14px;padding:26px 30px}
+.card.new{border-color:var(--blue);background:var(--fill)}
+.card.ok{border-color:var(--green);background:var(--gfill)}
+.card.bad{border-color:var(--red);background:var(--rfill)}
+.card.warn{border-color:var(--orange);background:var(--yellow)}
+.chip{display:inline-block;background:#fff;border:2px solid var(--grid);border-radius:999px;padding:6px 18px;margin:5px 8px 5px 0;font-size:26px}
+.chip.b{border-color:var(--blue);background:var(--fill);color:var(--navy);font-weight:600}
+.chip.g{background:var(--gfill2)}
+.small{font-size:26px;color:var(--ink2)}
+.tiny{font-size:22px;color:var(--muted)}
+.big{font-size:84px;font-weight:700;color:var(--blue);line-height:1;letter-spacing:-.02em}
+.tile{background:#fff;border:2px solid var(--grid);border-radius:14px;padding:24px 28px}
+.tile .lab{font-size:24px;color:var(--ink2);margin-top:10px}
+.src{position:absolute;right:92px;bottom:14px;font-size:20px;color:var(--muted)}
+.arrow{color:var(--muted);font-size:34px;text-align:center;line-height:1}
+/* caption band, scene indicator */
+#band{position:absolute;left:0;top:920px;width:1920px;height:160px;background:var(--navy2);z-index:50}
+.cap{position:absolute;left:110px;right:110px;top:0;height:140px;display:flex;align-items:center;justify-content:center;
+  text-align:center;color:#fff;font-size:28px;line-height:1.3;font-weight:450;opacity:0}
+#dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:10px}
+#dots i{display:block;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+#tag{position:absolute;right:92px;top:26px;font-size:22px;color:var(--muted);z-index:40}
+/* terminal */
+.term{background:var(--term);border-radius:14px;color:var(--termfg);font-family:"Inconsolata",monospace;font-size:25px;line-height:1.42;
+  padding:54px 26px 22px 26px;position:relative;height:742px;overflow:hidden;box-shadow:0 10px 30px rgba(16,24,38,.25)}
+.term::before{content:"";position:absolute;left:24px;top:20px;width:14px;height:14px;border-radius:50%;background:#e0625b;
+  box-shadow:24px 0 0 #e5b545,48px 0 0 #58b367}
+.term .ttl{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:21px;color:#7f8ba0;font-family:"Inter",sans-serif}
+.tpage{position:absolute;left:26px;right:26px;top:56px}
+.tl{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.42em}
+.tl .p{color:#58b367}
+.tl.cmd{color:#fff}
+.tl.out{color:#c3cad8}
+.tl .hi{color:#ffd166;font-weight:700}
+.tl .ok{color:#6ee7a8;font-weight:700}
+.cursor{display:inline-block;width:.55em;height:1.05em;background:#d7dde8;vertical-align:-0.16em;margin-left:1px}
+.note{background:#fff;border:2px solid var(--grid);border-left:8px solid var(--blue);border-radius:10px;padding:18px 22px;margin-bottom:18px;font-size:27px;position:absolute;left:0;right:0;top:0}
+.note b{color:var(--navy)}
+.notes{position:relative;height:742px}
+/* bars */
+.bars{display:grid;grid-template-columns:auto 1fr;column-gap:20px;row-gap:12px;align-items:center}
+.bars .bl{font-size:26px;text-align:right;white-space:nowrap;color:var(--ink)}
+.bars .bt{position:relative;height:34px}
+.bars .bb{position:absolute;left:0;top:5px;height:24px;border-radius:0 5px 5px 0;transform-origin:left center}
+.bars .bv{position:absolute;top:0;height:34px;line-height:34px;font-size:25px;color:var(--ink2);white-space:nowrap;padding-left:12px}
+.bars .bv b{color:var(--ink);font-weight:700}
+.bars.compact{row-gap:2px}.bars.compact .bl{font-size:23px}.bars.compact .bt{height:28px}.bars.compact .bb{top:4px;height:20px}.bars.compact .bv{height:28px;line-height:28px;font-size:23px}
+.lg{display:flex;gap:26px;font-size:23px;color:var(--ink2);margin:6px 0 16px}
+.lg span::before{content:"";display:inline-block;width:20px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-1px;background:var(--c)}
+/* memory cells */
+.cells{display:flex;gap:4px}
+.cell{width:86px;height:58px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:"Inconsolata",monospace;font-size:26px;border:2px solid var(--grid);background:#fff}
+.cell.re{background:var(--fill);border-color:var(--blue)}
+.cell.im{background:var(--yellow);border-color:var(--orange)}
+.cell.t{width:62px;height:50px;font-size:23px;background:var(--gfill2)}
+.cell.hl{outline:5px solid var(--orange);outline-offset:1px;background:#fff}
+.stack .box{border:2px solid var(--grid);background:#fff;border-radius:10px;padding:12px 18px;text-align:center;font-size:27px}
+.stack .box.app{background:var(--yellow);border-color:var(--orange)}
+.stack .box.new{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:650}
+.stack .box.lib{background:var(--gfill2)}
+table.d{border-collapse:collapse;width:100%;font-size:27px}
+table.d td,table.d th{padding:10px 14px;border-bottom:2px solid var(--grid);text-align:left;vertical-align:top}
+table.d th{color:var(--navy);font-size:25px}
+</style></head>
+<body><div id="stage">
+<div id="tag">RISC-V Vector 1.0 · measured under QEMU 11.1.3</div>
+
+<!-- ===================================================== TITLE -->
+<div class="scene dark" data-scene="title" style="padding:150px 120px 0 120px">
+  <div style="font-size:26px;font-weight:600;letter-spacing:.12em;color:#cde2fb" data-in="0.3">RISC-V VECTOR 1.0 · DEMO</div>
+  <div style="font-size:92px;font-weight:700;line-height:1.05;margin:26px 0 20px;letter-spacing:-.02em" data-in="0.5">Vector acceleration for<br>two foundation libraries</div>
+  <div style="font-size:32px;color:#cde2fb;margin-bottom:56px" data-in="0.9">one binary for every vector length · run-time dispatch · no API change</div>
+  <div class="row">
+    <div class="col" data-in="@1+0.2" style="background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);border-radius:16px;padding:30px 34px">
+      <div style="font-size:24px;color:#cde2fb;font-weight:600;letter-spacing:.08em">LIBRARY 1</div>
+      <div style="font-size:54px;font-weight:700;margin:6px 0 10px">pocketfft</div>
+      <div style="font-size:30px;color:#e8f1fc">Fast Fourier Transform inside<br><b>NumPy · PyTorch (CPU) · ITK</b></div>
+    </div>
+    <div class="col" data-in="@1~G F complete" style="background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);border-radius:16px;padding:30px 34px">
+      <div style="font-size:24px;color:#cde2fb;font-weight:600;letter-spacing:.08em">LIBRARY 2</div>
+      <div style="font-size:54px;font-weight:700;margin:6px 0 10px">gf-complete + jerasure</div>
+      <div style="font-size:30px;color:#e8f1fc">Erasure-coding arithmetic under<br><b>Ceph · OpenStack Swift</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================== PROBLEM -->
+<div class="scene" data-scene="problem">
+  <div class="kicker">Starting point</div><h1>On RISC-V, both libraries ran scalar code</h1>
+  <div class="row" style="margin-bottom:30px">
+    <div class="col card" data-in="@0+0.4">
+      <h2>pocketfft</h2>
+      <div><span class="chip g">NumPy</span><span class="chip g">PyTorch CPU</span><span class="chip g">ITK</span></div>
+      <div class="small" style="margin-top:10px">Every single 1-D transform is scalar. Upstream only vectorises batched lines, through a compiler-generated 256-bit type.</div>
+    </div>
+    <div class="col card" data-in="@0~and G F complete">
+      <h2>gf-complete / jerasure</h2>
+      <div><span class="chip g">Ceph jerasure · shec · lrc · clay</span><span class="chip g">OpenStack Swift</span></div>
+      <div class="small" style="margin-top:10px">SSSE3 and NEON kernels exist; nothing for RISC-V. Each GF(2<sup>8</sup>) multiply was a byte-at-a-time table loop: 12 instructions per byte.</div>
+    </div>
+  </div>
+  <div class="row" style="margin-bottom:28px">
+    <div class="col card new" data-in="@1~vector length agnostic"><b>Vector-length agnostic</b><div class="small">one binary, VLEN 128 to 1024</div></div>
+    <div class="col card new" data-in="@1~selected at run time"><b>Selected at run time</b><div class="small">safe on cores without V</div></div>
+    <div class="col card new" data-in="@1~no API change"><b>No API change</b><div class="small">frameworks pick it up unmodified</div></div>
+    <div class="col card new" data-in="@1~and results verified"><b>Verified</b><div class="small">against NumPy, FFTW, Intel ISA-L</div></div>
+  </div>
+  <div class="card warn" data-in="@2+0.3" style="font-size:29px"><b>No RISC-V hardware was available.</b> Everything shown runs under QEMU 11.1.3 user mode; performance = exact dynamic instruction counts (a trend, not a time).</div>
+</div>
+
+<!-- ===================================================== FFT WHAT -->
+<div class="scene" data-scene="fft_what">
+  <div class="kicker">Part 1 · pocketfft</div><h1>An RVV backend inside one header</h1>
+  <div class="row">
+    <div class="col stack" style="flex:.8">
+      <div class="row" style="gap:10px" data-in="@0~Num pie"><div class="box app col">NumPy<br><span class="tiny">numpy.fft</span></div><div class="box app col">PyTorch<br><span class="tiny">torch.fft (CPU)</span></div><div class="box app col">ITK<br><span class="tiny">FFT filters</span></div></div>
+      <div class="arrow" data-in="@0~all vendor">↓</div>
+      <div class="box lib" data-in="@0~all vendor"><code>pocketfft_hdronly.h</code><br><span class="tiny">c2c · r2c · c2r, plan per call</span></div>
+      <div class="arrow" data-in="@1+0.2">↓</div>
+      <div class="box new" data-in="@1+0.2">RVV passes · <span class="mono">pocketfft_rvv.h</span>, <span class="mono">pocketfft_rvv_real.h</span></div>
+      <div class="tiny" style="margin-top:12px;text-align:center" data-in="@1+0.6">1,220 lines · dispatch by overload on float / double lines</div>
+    </div>
+    <div class="col">
+      <h2 data-in="@1+1.0">Vectorised</h2>
+      <div data-in="@1~the complex passes"><span class="chip b">complex radix 2 · 3 · 4 · 5 · 8</span></div>
+      <div data-in="@1~the real passes"><span class="chip b">real radix 2 · 3 · 4 · 5</span></div>
+      <div data-in="@1~twiddle generation"><span class="chip b">twiddle generation</span><span class="chip b">buffer copies</span></div>
+      <div style="margin-top:26px" data-in="@2+0.2"><h2>Interleaved in memory, split in registers</h2>
+        <div class="cells" data-in="@2+0.6"><div class="cell re">re0</div><div class="cell im">im0</div><div class="cell re">re1</div><div class="cell im">im1</div><div class="cell re">re2</div><div class="cell im">im2</div><div class="cell re">re3</div><div class="cell im">im3</div></div>
+        <div class="small mono" style="margin:8px 0 8px 250px" data-in="@2~A two field">↓ vlseg2e64</div>
+        <div class="cells" data-in="@2~splits real"><div class="cell re">re0</div><div class="cell re">re1</div><div class="cell re">re2</div><div class="cell re">re3</div><div style="width:40px"></div><div class="cell im">im0</div><div class="cell im">im1</div><div class="cell im">im2</div><div class="cell im">im3</div></div>
+        <div class="small" style="margin-top:14px" data-in="@2~and the butterflies">butterflies across lanes · complex multiply = <span class="mono">vfmul + vfnmsac / vfmacc</span> · no <span class="mono">vrgather</span>, no shuffles</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================== FFT DEMO -->
+<div class="scene" data-scene="fft_demo">
+  <div class="kicker">Part 1 · pocketfft · live run</div>
+  <div class="row" style="gap:28px">
+    <div style="flex:2.6;min-width:0"><div class="term" data-session="fft" data-pages='[
+      {"in":"0.2","out":"@2-0.3","steps":[{"key":"build","at":"@0+0.6"},{"key":"numpy","at":"@1+0.4"},{"key":"numpy2","at":"@1+11.5"}]},
+      {"in":"@2-0.1","steps":[{"key":"kernel","at":"@2+0.4"},{"key":"r2c","at":"@3+0.2"}]}]'>
+      <div class="ttl">pocketfft-rvv — real output, recorded under qemu-riscv64 (waiting time cut)</div></div></div>
+    <div class="col notes">
+      <div class="note" data-in="@0+0.3" data-out="@1-0.2"><b>Build.</b> clang 18, <span class="mono">-march=rv64gcv</span>, static riscv64 binary. No VLEN is fixed at compile time.</div>
+      <div class="note" data-in="@1+0.2" data-out="@2-0.3"><b>rv &lt;vlen&gt;</b> = <span class="mono">qemu-riscv64 -cpu rv64,v=true,vlen=…</span><br><br><b>One binary, three vector lengths.</b> Output dumped and compared with NumPy 2.5.3 on the host.<br><br><span class="mono">rel_to_scale ≈ 7.5e-18</span> (double), <span class="mono">7.4e-8</span> (float): rounding only.</div>
+      <div class="note" data-in="@2+0.2" data-out="@3-0.2"><b>Kernel = </b><span class="mono">plan-&gt;exec</span>, what NumPy runs per row.<br><br>Count = (11 runs − 1 run) / 10 with QEMU's <span class="mono">libinsn</span> plugin: exact and repeatable.<br><br>Scalar baseline: same source, <span class="mono">-DPOCKETFFT_NO_RVV</span>.</div>
+      <div class="note" data-in="@3+0.1"><b>Real transforms gain more:</b> the real passes plus vectorised half-complex pack / unpack.<br><br><span class="mono">np.fft.rfft</span> path, n = 65,536.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================== FFT RESULTS -->
+<div class="scene" data-scene="fft_results">
+  <div class="kicker">Part 1 · pocketfft · results</div><h1>Up to 10× fewer instructions per transform</h1>
+  <div class="row">
+    <div class="col card" data-in="@0+0.2">
+      <h2>Kernel, double c2c, n = 65,536</h2><div class="tiny" style="margin-bottom:12px">dynamic instructions per transform, clang 23</div>
+      <div class="bars" id="fftKernel" data-at="@0+1.0"></div>
+      <div class="small" style="margin-top:18px" data-in="@0~two point two to">Range over n = 256 … 2<sup>20</sup>: <b>2.2–2.6×</b> at VLEN 128 · <b>4–5×</b> at 256 · <b>6.5–10×</b> at 512</div>
+    </div>
+    <div class="col card" data-in="@1+0.2">
+      <h2>Same library on three ISAs, n = 4,096</h2><div class="tiny" style="margin-bottom:12px">x86 and ARM builds still run pocketfft's scalar 1-D path</div>
+      <div class="bars" id="fftXisa" data-at="@1+1.0"></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:26px">
+    <div class="col tile" data-in="@2~one point five"><div class="big">1.5e-16</div><div class="lab">max relative error vs NumPy 2.5.3 (double)</div></div>
+    <div class="col tile" data-in="@2~and one point three"><div class="big">1.3e-15</div><div class="lab">max relative error vs FFTW 3.3.11 (double)</div></div>
+    <div class="col tile" data-in="@2~over one thousand"><div class="big">1,080</div><div class="lab">cases per configuration · VLEN 128 / 256 / 512 · clang and GCC</div></div>
+  </div>
+  <div class="src">pocketfft-rvv/results/final_insns.csv, xisa_insns.txt · docs/correctness-report.md</div>
+</div>
+
+<!-- ===================================================== EC WHAT -->
+<div class="scene" data-scene="ec_what">
+  <div class="kicker">Part 2 · gf-complete / jerasure</div><h1>Split tables with <span class="mono">vrgather.vv</span></h1>
+  <div class="row">
+    <div class="col stack" style="flex:.72">
+      <div class="row" style="gap:10px" data-in="@0~Seff's jay erasure"><div class="box app col">Ceph<br><span class="tiny">jerasure · shec · lrc · clay</span></div><div class="box app col">OpenStack Swift<br><span class="tiny">liberasurecode</span></div></div>
+      <div class="arrow" data-in="@0~through lib erasure">↓</div>
+      <div class="box lib" data-in="@0~through lib erasure">jerasure <span class="tiny">(unchanged)</span></div>
+      <div class="arrow" data-in="@0~all end in two">↓</div>
+      <div class="box lib" data-in="@0~all end in two">gf-complete<br><span class="mono" style="font-size:23px">multiply_region.w32()</span> · <span class="mono" style="font-size:23px">gf_multby_one()</span></div>
+      <div class="arrow" data-in="@2+0.3">↓</div>
+      <div class="box new" data-in="@2+0.3">RVV kernels · <span class="mono">src/rvv/</span> · 612 lines</div>
+      <div data-in="@2~field widths" style="margin-top:14px"><span class="chip b">w = 4</span><span class="chip b">w = 8</span><span class="chip b">w = 16</span><span class="chip b">w = 32</span><span class="chip b">RAID-6 ×2</span><span class="chip b">region XOR</span></div>
+      <div class="small" style="margin-top:8px" data-in="@2~Only these five">Only <span class="mono">src/rvv/*.c</span> get <span class="mono">-march=rv64gcv</span>: 434 vector instructions there, 0 elsewhere.</div>
+    </div>
+    <div class="col card" data-in="@1+0.2" style="padding-bottom:18px">
+      <h2>a · x = T<sub>low</sub>[x &amp; 15] ⊕ T<sub>high</sub>[x ≫ 4] &nbsp;<span class="tiny">in GF(2<sup>8</sup>), a = 2</span></h2>
+      <div class="small" style="margin:6px 0 4px" data-in="@1~Multiplying a byte">T<sub>low</sub> — 16 entries, one vector register</div>
+      <div class="cells" id="tlow" data-in="@1~Multiplying a byte"></div>
+      <div class="small" style="margin:10px 0 4px" data-in="@1~becomes two sixteen">T<sub>high</sub></div>
+      <div class="cells" id="thigh" data-in="@1~becomes two sixteen"></div>
+      <div class="row" style="margin-top:22px;gap:18px;align-items:center">
+        <div data-in="@1~table lookups"><div class="tiny" style="margin-bottom:8px">source byte</div><div class="cell hl" style="width:110px">0x53</div></div>
+        <div class="small mono" data-in="@1~one per nibble">low nibble 3 → <b>06</b><br>high nibble 5 → <b>A0</b></div>
+        <div class="small" data-in="@1~The R V V instruction" style="font-size:40px">⊕</div>
+        <div data-in="@1~The R V V instruction"><div class="tiny" style="margin-bottom:8px">product</div><div class="cell" style="width:110px;background:var(--gfill);border-color:var(--green)">0xA6</div></div>
+      </div>
+      <div class="small" style="margin-top:18px" data-in="@1~performs that lookup"><span class="mono">vrgather.vv</span> does both lookups for every byte of a register group at once — the RVV twin of <span class="mono">pshufb</span> and <span class="mono">tbl</span>. Wider fields use segment loads: 8 gathers (w = 16), 32 gathers (w = 32).</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================== EC DEMO -->
+<div class="scene" data-scene="ec_demo">
+  <div class="kicker">Part 2 · gf-complete / jerasure · live run</div>
+  <div class="row" style="gap:28px">
+    <div style="flex:2.6;min-width:0"><div class="term" data-session="ec" data-pages='[
+      {"in":"0.2","out":"@1-0.3","steps":[{"key":"detect","at":"@0+1.0"},{"key":"detect_off","at":"@0~With the environment switch"},{"key":"detect_nov","at":"@0~or on a C P U without"}]},
+      {"in":"@1-0.1","out":"@2-0.3","steps":[{"key":"check","at":"@1+0.4"}]},
+      {"in":"@2-0.1","out":"@3-0.3","steps":[{"key":"ab","at":"@2+0.4"}]},
+      {"in":"@3-0.1","steps":[{"key":"swift","at":"@3+0.4"},{"key":"swift_up","at":"@3~and from the pristine"}]}]'>
+      <div class="ttl">second-linrary (gf-complete-rvv) — real output, recorded under qemu-riscv64 (waiting time cut)</div></div></div>
+    <div class="col notes">
+      <div class="note" data-in="@0+0.3" data-out="@1-0.3"><b>Run-time detection</b> in <span class="mono">gf_cpu_identify()</span>: <span class="mono">riscv_hwprobe</span> / <span class="mono">AT_HWCAP</span>, then VLEN ≥ 128.<br><br><b>GF_COMPLETE_DISABLE_RVV</b>: scalar paths in the same binary (A/B switch).<br><br><b>norv</b> = a riscv64 CPU without V.</div>
+      <div class="note" data-in="@1+0.2" data-out="@2-0.3"><b>gf_region_check</b>: every multiplier, lengths 1 … 4,097, offsets 0–15, xor on / off, guard bytes.<br><br>Oracle: bit-serial <span class="mono">GF_MULT_SHIFT</span>, independent of all tables and SIMD.<br><br><b>Same hash in all 7 rows</b> = byte-identical output.</div>
+      <div class="note" data-in="@2+0.2" data-out="@3-0.3"><b>jerasure_bench</b> reproduces Ceph's calls: <span class="mono">jerasure_matrix_encode</span>, k = 7, m = 3, w = 8, 1 MiB chunks.<br><br>(count 9 iterations − count 1) / 8 / data bytes.</div>
+      <div class="note" data-in="@3+0.2"><b>Swift's chain:</b> liberasurecode → <span class="mono">dlopen("libJerasure.so.2")</span> → <span class="mono">libgf_complete.so.1</span>.<br><br><span class="mono">jerasure_rs_vand</span> 10+4, w = 16, 1 MiB + 3 bytes.<br><br>RESULT … fragment hash, patterns, decode failures, reconstruct failures.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================== EC RESULTS -->
+<div class="scene" data-scene="ec_results">
+  <div class="kicker">Part 2 · gf-complete / jerasure · results</div><h1>25× fewer instructions for Ceph's default encode</h1>
+  <div class="row">
+    <div class="col card" data-in="@0+0.2" style="flex:1.12">
+      <div class="lg" style="margin:0 0 10px"><span style="--c:var(--scalar)">scalar (today)</span><span style="--c:var(--v128)">RVV, VLEN 128</span><span style="--c:var(--v256)">VLEN 256</span><span style="--c:var(--v512)">VLEN 512</span></div>
+      <div class="small" style="font-weight:650;color:var(--navy)" data-in="@0~The eight bit">GF(2<sup>8</sup>) region multiply-XOR · instructions per byte</div>
+      <div class="bars compact" id="ecW8" data-at="@0~The eight bit+0.2" style="margin:2px 0 12px"></div>
+      <div class="small" style="font-weight:650;color:var(--navy)" data-in="@0~Seff's Reed Solomon">Ceph reed_sol_van 7+3 encode · per data byte</div>
+      <div class="bars compact" id="ecRS" data-at="@0~Seff's Reed Solomon+0.2" style="margin:2px 0 12px"></div>
+      <div class="small" style="font-weight:650;color:var(--navy)" data-in="@0~and swift's default">Swift jerasure_rs_vand 10+4, w = 16 · whole liberasurecode call</div>
+      <div class="bars compact" id="ecSwift" data-at="@0~and swift's default+0.2" style="margin-top:6px"></div>
+    </div>
+    <div class="col card" data-in="@1+0.2">
+      <h2>RS(7,3) encode on three ISAs</h2><div class="tiny" style="margin-bottom:12px">same sources, same benchmark, instructions per data byte</div>
+      <div class="bars" id="ecXisa" data-at="@1+0.8"></div>
+    </div>
+  </div>
+  <div class="src">second-linrary/results/region_counts.csv, jerasure_counts.csv, c7_counts.csv, xisa_jerasure_counts.csv</div>
+</div>
+
+<!-- ===================================================== VERIFY -->
+<div class="scene" data-scene="verify">
+  <div class="kicker">Part 2 · verification and integration</div><h1>Bit-exact, and no caller changes</h1>
+  <div class="row" style="margin-bottom:24px">
+    <div class="col tile" data-in="@0~more than a hundred"><div class="big" id="vBytes"></div><div class="lab">bytes compared, 0 mismatches · 4 vector lengths, 2 compilers</div></div>
+    <div class="col tile" data-in="@0~including Intel"><div class="big" id="vIsal"></div><div class="lab">checks against Intel ISA-L, including ISA-L's own RVV assembly</div></div>
+    <div class="col tile" data-in="@0~together with+1.2"><div class="big" id="vSwift"></div><div class="lab">Swift erasure patterns decoded and reconstructed</div></div>
+  </div>
+  <div class="row" style="margin-bottom:24px">
+    <div class="col card new" data-in="@1~For seff"><b>Ceph</b><div class="small">CMake patch: 5 RVV files, V <span class="mono">-march</span> only on them. Validated with Ceph's own <span class="mono">SIMDExt.cmake</span> + <span class="mono">CMakeLists.txt</span>: 37 runs pass.</div></div>
+    <div class="col card new" data-in="@1~For swift"><b>OpenStack Swift</b><div class="small">Drop-in <span class="mono">libgf_complete.so.1</span>: <span id="vAbi"></span>. PyECLib, liberasurecode and jerasure untouched.</div></div>
+  </div>
+  <div class="row">
+    <div class="col card ok" data-in="@2~an out of bounds"><b>Fixed: gf-complete</b><div class="small">out-of-bounds access in <span class="mono">gf_set_region_data()</span>, all architectures</div></div>
+    <div class="col card ok" data-in="@2~a heap overflow"><b>Fixed: jerasure example</b><div class="small">off-by-one heap overflow in <span class="mono">decoder.c</span></div></div>
+    <div class="col card ok" data-in="@2~and a seff build"><b>Fixed: Ceph riscv64 build</b><div class="small">global V <span class="mono">-march</span>: SIGILL on cores without V</div></div>
+  </div>
+  <div class="src">second-linrary/results/c1…c8_*.csv, ceph_cmake_emulation.csv, c7_abi.csv</div>
+</div>
+
+<!-- ===================================================== LIMITS -->
+<div class="scene" data-scene="limits">
+  <div class="kicker">What this demo does not show</div><h1>Instruction counts are a trend, not a time</h1>
+  <div class="row">
+    <div class="col card warn" data-in="@0+0.3">
+      <h2>Not measured: RISC-V silicon</h2>
+      <div class="small">QEMU counts are exact, repeatable and monotone in VLEN, but say nothing about memory bandwidth, issue width, or the latency of <span class="mono">vrgather.vv</span> on a given core.</div>
+    </div>
+    <div class="col card" data-in="@1+0.3">
+      <h2>Native x86 check, same library</h2>
+      <div class="row" style="align-items:flex-end;gap:30px;margin-top:6px">
+        <div><div class="big" style="font-size:72px">7.5×</div><div class="lab small">fewer instructions<br>(SSSE3 vs scalar, w = 8)</div></div>
+        <div class="small" style="font-size:44px;padding-bottom:50px">→</div>
+        <div><div class="big" style="font-size:72px;color:var(--green)">≈ 12×</div><div class="lab small">faster in wall-clock<br>(± 25 %, shared VM)</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card new" style="margin-top:26px" data-in="@1~Both repositories">
+    <b>Board procedure in both repositories</b> (<span class="mono">docs/hardware-run-guide.md</span>): SpacemiT K1 / X60 (VLEN 256) · Sophgo SG2044 / C920v2 (VLEN 128) · Canaan K230 / C908 — same binaries, A/B against the scalar path, correctness first, then timing.
+  </div>
+</div>
+
+<!-- ===================================================== CLOSE -->
+<div class="scene" data-scene="close">
+  <div class="kicker">Deliverables</div><h1>Two libraries, each with the four required items</h1>
+  <table class="d" data-in="0.5">
+    <tr><th style="width:21%"></th><th style="width:39.5%">pocketfft-rvv</th><th>gf-complete / jerasure RVV</th></tr>
+    <tr><td><b>Source</b></td><td>3 headers, single-file form and patch in <span class="mono">dist/</span></td><td><span class="mono">src/rvv/</span> + 16 hook sites, patches for gf-complete, jerasure, Ceph</td></tr>
+    <tr><td><b>Design document</b></td><td><span class="mono">docs/design.md</span></td><td><span class="mono">docs/design.md</span> + 39-page technical report</td></tr>
+    <tr><td><b>Correctness report</b></td><td>NumPy and FFTW oracles, 1e-16</td><td>bit-exact: oracle, ISA-L, liberasurecode</td></tr>
+    <tr><td><b>Performance report</b></td><td>2–10× fewer instructions, cross-ISA</td><td>up to 32× (kernel), 25× (Ceph encode), cross-ISA</td></tr>
+    <tr><td><b>Frameworks</b></td><td>NumPy · PyTorch · ITK</td><td>Ceph · OpenStack Swift</td></tr>
+  </table>
+  <div style="margin-top:34px;font-size:40px;font-weight:700;color:var(--navy)" data-in="@0~Thank you">Thank you for watching.</div>
+</div>
+
+<div id="band"><div id="caps"></div><div id="dots"></div></div>
+</div>
+<script>
+/*__DATA__*/
+const TL = DATA.timeline, SC = {}; TL.scenes.forEach(s => SC[s.id] = s);
+const anims = [], seekers = [], spans = [];
+const EASE = 'cubic-bezier(.2,.7,.2,1)';
+const KF = {
+  up:   [{opacity:0, transform:'translateY(22px)'}, {opacity:1, transform:'translateY(0)'}],
+  fade: [{opacity:0}, {opacity:1}],
+  line: [{opacity:0}, {opacity:1}],
+  grow: [{transform:'scaleX(0)'}, {transform:'scaleX(1)'}],
+};
+function cue(sc, e) {
+  e = String(e).trim(); let m;
+  if ((m = /^@(\d+)~(.+?)([+-][\d.]+)?$/.exec(e))) { const g = sc.segs[+m[1]], i = g.say.toLowerCase().indexOf(m[2].toLowerCase());
+    if (i < 0) throw new Error('cue phrase not in narration: ' + e);
+    return g.start + i / g.say.length * (g.end - g.start) - 0.15 + (m[3] ? parseFloat(m[3]) : 0); }
+  if ((m = /^@(\d+)(e)?([+-][\d.]+)?$/.exec(e))) { const g = sc.segs[+m[1]]; return (m[2] ? g.end : g.start) + (m[3] ? parseFloat(m[3]) : 0); }
+  if ((m = /^end([+-][\d.]+)?$/.exec(e))) return sc.end + (m[1] ? parseFloat(m[1]) : 0);
+  return sc.start + parseFloat(e);
+}
+function anim(el, kf, t, dur, opt) {
+  const a = el.animate(kf, Object.assign({delay: t * 1000, duration: dur * 1000, fill: 'both', easing: EASE}, opt || {}));
+  a.pause(); anims.push(a); spans.push([t, t + dur]); return a;
+}
+function fmt(v) { return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3); }
+function big(v) { return v >= 1e6 ? (v / 1e6).toFixed(2) + ' M' : Math.round(v).toLocaleString('en-US'); }
+function times(a, b) { const r = a / b; return (r >= 10 ? r.toFixed(0) : r.toFixed(1)) + '×'; }
+
+// ---------- bars: rows = [label, value, colour, valueText, noteHtml]
+function bars(id, rows, stagger) {
+  const el = document.getElementById(id), max = Math.max(...rows.map(r => r[1]));
+  el.dataset.rows = JSON.stringify(rows.map((r, i) => i));
+  rows.forEach((r, i) => {
+    const l = document.createElement('div'); l.className = 'bl'; l.innerHTML = r[0];
+    const t = document.createElement('div'); t.className = 'bt';
+    const pct = Math.max(0.35, r[1] / max * 62);
+    t.innerHTML = `<div class="bb" style="width:${pct}%;background:${r[2]}"></div><div class="bv" style="left:${pct}%">${r[3]}${r[4] ? ' &nbsp;<b>' + r[4] + '</b>' : ''}</div>`;
+    l.dataset.barIn = t.dataset.barIn = String(i * (stagger || 0.45));
+    el.appendChild(l); el.appendChild(t);
+  });
+}
+const C = {s: 'var(--scalar)', a: 'var(--v128)', b: 'var(--v256)', c: 'var(--v512)', d: '#6f6d67'};
+(function charts() {
+  const fk = DATA.fft.kernel['65536'];
+  bars('fftKernel', [['scalar riscv64', fk[0], C.s, big(fk[0]), ''], ['RVV, VLEN 128', fk[1], C.a, big(fk[1]), times(fk[0], fk[1])],
+                     ['RVV, VLEN 256', fk[2], C.b, big(fk[2]), times(fk[0], fk[2])], ['RVV, VLEN 512', fk[3], C.c, big(fk[3]), times(fk[0], fk[3])]], 1.4);
+  const fx = DATA.fft.xisa4096, x86 = fx['x86-64 AVX2 build (scalar 1-D path)'];
+  bars('fftXisa', Object.entries(fx).map(([k, v]) => [k.replace(' (scalar 1-D path)', ''), v,
+       k.includes('RVV 128') ? C.a : k.includes('RVV 256') ? C.b : k.includes('RVV 512') ? C.c : k.includes('riscv64') ? C.s : C.d, big(v),
+       k.includes('RVV 256') ? times(x86, v) + ' fewer than x86' : '']), 0.9);
+  const e = DATA.ec, lab = ['scalar', 'VLEN 128', 'VLEN 256', 'VLEN 512'], col = [C.s, C.a, C.b, C.c];
+  for (const [id, arr] of [['ecW8', e.w8], ['ecRS', e.rs73], ['ecSwift', e.swift]])
+    bars(id, arr.map((v, i) => [lab[i], v, col[i], fmt(v), i === 2 ? times(arr[0], v) + ' fewer' : '']), 0.35);
+  bars('ecXisa', Object.entries(e.xisa_rs73).map(([k, v]) => [k, v,
+       k.includes('RVV 128') ? C.a : k.includes('RVV 256') ? C.b : k.includes('RVV 512') ? C.c : (k.includes('SSSE3') || k.includes('NEON')) ? C.d : C.s,
+       fmt(v), '']), 0.55);
+  const exp = Math.floor(Math.log10(e.bytes_compared));
+  document.getElementById('vBytes').innerHTML = (e.bytes_compared / 10 ** exp).toFixed(1) + '×10<sup>' + exp + '</sup>';
+  document.getElementById('vIsal').textContent = e.isal_checks;
+  document.getElementById('vSwift').textContent = e.swift_patterns.toLocaleString('en-US');
+  document.getElementById('vAbi').textContent = `${e.abi_new} exported symbols vs ${e.abi_ref}, ${e.abi_removed} removed`;
+  // split tables for a = 2 in GF(2^8), polynomial 0x11D
+  const mul2 = x => { let r = x << 1; if (r & 0x100) r ^= 0x11D; return r & 0xff; };
+  const hex = v => v.toString(16).toUpperCase().padStart(2, '0');
+  for (const [id, f, hl] of [['tlow', j => mul2(j), 3], ['thigh', j => mul2(j << 4), 5]]) {
+    const el = document.getElementById(id);
+    for (let j = 0; j < 16; j++) { const c = document.createElement('div'); c.className = 'cell t' + (j === hl ? ' hlc' : ''); c.textContent = hex(f(j)); el.appendChild(c); }
+  }
+})();
+
+// ---------- terminals from the recorded sessions
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function colour(s) {
+  return esc(s).replace(/\bPASS\b/g, '<span class="ok">PASS</span>')
+    .replace(/(\d+(?:\.\d+)?x fewer)/g, '<span class="hi">$1</span>')
+    .replace(/(#gf_cpu_supports_riscv_rvv \(VLEN=\d+\))/g, '<span class="ok">$1</span>')
+    .replace(/\b([0-9a-f]{16})\b/g, '<span class="hi">$1</span>')
+    .replace(/(rel_to_scale=[0-9.e-]+)/g, '<span class="hi">$1</span>');
+}
+document.querySelectorAll('.term').forEach(term => {
+  const sc = SC[term.closest('.scene').dataset.scene], ses = DATA.sessions[term.dataset.session];
+  JSON.parse(term.dataset.pages).forEach(pg => {
+    const page = document.createElement('div'); page.className = 'tpage'; term.appendChild(page);
+    page.dataset.in = pg.in; page.dataset.fx = 'fade'; page.dataset.dur = '0.2'; if (pg.out) page.dataset.out = pg.out;
+    pg.steps.forEach(st => {
+      const rec = ses.steps.find(s => s.key === st.key), t0 = cue(sc, st.at);
+      const cmd = document.createElement('div'); cmd.className = 'tl cmd';
+      cmd.innerHTML = '<span class="p">$ </span><span class="ty"></span><span class="cursor"></span>';
+      page.appendChild(cmd);
+      const dur = Math.min(2.4, Math.max(0.7, rec.cmd.length / 45)), ty = cmd.querySelector('.ty'), cur = cmd.querySelector('.cursor');
+      cmd.style.opacity = 0;
+      seekers.push(t => { const k = t < t0 ? 0 : Math.min(rec.cmd.length, Math.ceil((t - t0) / dur * rec.cmd.length));
+        cmd.style.opacity = t >= t0 - 0.25 ? 1 : 0; ty.textContent = rec.cmd.slice(0, k);
+        cur.style.visibility = (t >= t0 - 0.25 && t < t0 + dur + 0.45) ? 'visible' : 'hidden'; });
+      spans.push([t0 - 0.3, t0 + dur + 0.5]);
+      rec.output.forEach((ln, i) => { const o = document.createElement('div'); o.className = 'tl out'; o.innerHTML = colour(ln) || '&nbsp;';
+        page.appendChild(o); anim(o, KF.line, t0 + dur + 0.55 + i * (st.gap || 0.16), 0.08); });
+      const sp = document.createElement('div'); sp.className = 'tl'; sp.innerHTML = '&nbsp;'; page.appendChild(sp);
+    });
+  });
+});
+
+// ---------- generic cues, bars, scenes, captions
+document.querySelectorAll('.scene').forEach(se => {
+  const sc = SC[se.dataset.scene];
+  anim(se, KF.fade, sc.start, 0.45, {easing: 'linear'});
+  if (sc.end < TL.total - 0.01) anim(se, [{opacity: 1}, {opacity: 0}], sc.end - 0.35, 0.35, {fill: 'forwards', easing: 'linear'});
+  se.querySelectorAll('[data-in]').forEach(el => {
+    const t = cue(sc, el.dataset.in);
+    anim(el, KF[el.dataset.fx || 'up'], t, parseFloat(el.dataset.dur || 0.6));
+    if (el.dataset.out) anim(el, [{opacity: 1}, {opacity: 0}], cue(sc, el.dataset.out), 0.3, {fill: 'forwards', easing: 'linear'});
+  });
+  se.querySelectorAll('.bars').forEach(b => {
+    const t0 = cue(sc, b.dataset.at);
+    b.querySelectorAll('.bl').forEach(l => anim(l, KF.fade, t0 + parseFloat(l.dataset.barIn), 0.4));
+    b.querySelectorAll('.bt').forEach(tr => { const t = t0 + parseFloat(tr.dataset.barIn);
+      anim(tr.querySelector('.bb'), KF.grow, t, 0.9); anim(tr.querySelector('.bv'), KF.fade, t + 0.7, 0.4); });
+  });
+  se.querySelectorAll('.hlc').forEach(c => { const t = cue(sc, c.parentElement.id === 'tlow' ? '@1~one per nibble+0.2' : '@1~one per nibble+0.8');
+    anim(c, [{outline: '0px solid #eb6834', background: '#f0efec'}, {outline: '5px solid #eb6834', background: '#fff'}], t, 0.4); });
+});
+const caps = document.getElementById('caps'), dots = document.getElementById('dots');
+TL.scenes.forEach((sc, si) => {
+  sc.segs.forEach(g => { const c = document.createElement('div'); c.className = 'cap'; c.textContent = g.cap; caps.appendChild(c);
+    anim(c, KF.fade, g.start - 0.12, 0.22, {easing: 'linear'}); anim(c, [{opacity: 1}, {opacity: 0}], g.end + 0.18, 0.2, {fill: 'forwards', easing: 'linear'}); });
+  const d = document.createElement('i'); dots.appendChild(d);
+  anim(d, [{background: 'rgba(255,255,255,.22)'}, {background: '#86b6ef'}], sc.start, 0.3);
+  if (si < TL.scenes.length - 1) anim(d, [{background: '#86b6ef'}, {background: 'rgba(255,255,255,.6)'}], sc.end - 0.3, 0.3, {fill: 'forwards'});
+});
+const tag = document.getElementById('tag');
+window.seek = t => {
+  for (const a of anims) a.currentTime = t * 1000;
+  for (const f of seekers) f(t);
+  tag.style.opacity = (t > SC.title.end - 0.2) ? 1 : 0;
+};
+window.SPANS = spans; window.TOTAL = TL.total;
+seek(0);
+</script></body></html>
