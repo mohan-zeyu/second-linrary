@@ -123,7 +123,7 @@ SCENES = [
                  "eight erasure patterns decode.", hold=0.8),
     ]),
     ("ec_results", [
-        dict(cap="The headline numbers. The GF(2^8) multiply drops from 12 instructions per byte to 0.375 at 256 bits: "
+        dict(cap="The headline numbers. The GF(2⁸) multiply drops from 12 instructions per byte to 0.375 at 256 bits: "
                  "32 times fewer. Ceph's Reed-Solomon encode drops 25 times, and Swift's default policy 7 times "
                  "through the whole library stack.",
              say="The headline numbers. The eight bit Galois field multiply drops from twelve instructions per byte to "
