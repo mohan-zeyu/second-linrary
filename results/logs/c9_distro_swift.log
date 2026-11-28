@@ -1,0 +1,756 @@
+# C9 distro drop-in run, 2026-11-28T07:42:20Z
+# host: Linux 6.18.44-fc-v880 x86_64; qemu: qemu-riscv64 version 11.1.3; insn plugin: /home/user/env/qemu-11.1.3/build/tests/tcg/plugins/libinsn.so
+# sysroot: /home/user/env/distro/plucky-riscv64 (42 packages in MANIFEST.csv); ASLR control: setarch x86_64 -R
+integrity OK   libgf-complete1t64 usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 263250265ebaf33636d2d578350fc487e05b97ae7a3b6cc4f91c6b06d1681713
+integrity OK   libjerasure2 usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+integrity OK   liberasurecode1 usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+integrity OK   python3-pyeclib usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+integrity OK   python3-pyeclib usr/lib/python3/dist-packages/pyeclib/ec_iface.py 1945eced90296bfe81024fd102875a26aba0543c050e81ba7ce19848420ab8d6
+integrity OK   python3.13-minimal usr/bin/python3.13 9df11e61818f4a341c09d499369c8aedf6291f9e1f18c0c62b98e584ff68ab2a
+integrity OK   libc6 usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+integrity OK   libc6 usr/lib/riscv64-linux-gnu/ld-linux-riscv64-lp64d.so.1 bb2c0f84bad3d00cd79331ff5e5348c38216bbd60fe7727d60f4031788c1e672
+integrity OK   python3-swift usr/lib/python3/dist-packages/swift/proxy/controllers/obj.py 6061ee00350b1270fb2313a267e43e3de34af1cfaab0e28e424029989fc9c489
+integrity OK   python3-swift usr/lib/python3/dist-packages/swift/obj/reconstructor.py e0304136616e2919c54e55f81fe128e47cb6fd9d00f06506102176b6e1bb8263
+integrity OK   python3-swift usr/lib/python3/dist-packages/swift/common/storage_policy.py 5a563662dd22d75a07d182d1371de17cd43eff3e2434be395252d987a9d72a3d
+
+## ABI: Ubuntu libgf_complete.so.1 vs ours
+library,new,ref,max_glibc_new,max_glibc_ref,symbols_new,symbols_ref,removed,added,jerasure_imports,jerasure_imports_missing,status
+libgf_complete.so.1,dropin-rv64gc,ubuntu-plucky,GLIBC_2.27,GLIBC_2.27,95,87,0,8,4,0,PASS
+libgf_complete.so.1,dropin-debO1,ubuntu-plucky,GLIBC_2.27,GLIBC_2.27,95,87,0,8,4,0,PASS
+libgf_complete.so.1,dropin-zb,ubuntu-plucky,GLIBC_2.27,GLIBC_2.27,95,87,0,8,4,0,PASS
+
+## LD_DEBUG=libs excerpt (lines naming libgf_complete or libJerasure)
+# ubuntu-v256
+find library=libJerasure.so.2 [0]; searching
+trying file=/lib/riscv64-linux-gnu/libJerasure.so.2
+find library=libgf_complete.so.1 [0]; searching
+trying file=/lib/riscv64-linux-gnu/libgf_complete.so.1
+calling init: /lib/riscv64-linux-gnu/libgf_complete.so.1
+calling init: /lib/riscv64-linux-gnu/libJerasure.so.2
+calling fini: /lib/riscv64-linux-gnu/libJerasure.so.2 [0]
+calling fini: /lib/riscv64-linux-gnu/libgf_complete.so.1 [0]
+find library=libJerasure.so.2 [0]; searching
+trying file=/lib/riscv64-linux-gnu/libJerasure.so.2
+find library=libgf_complete.so.1 [0]; searching
+trying file=/lib/riscv64-linux-gnu/libgf_complete.so.1
+calling init: /lib/riscv64-linux-gnu/libgf_complete.so.1
+calling init: /lib/riscv64-linux-gnu/libJerasure.so.2
+calling fini: /lib/riscv64-linux-gnu/libJerasure.so.2 [0]
+calling fini: /lib/riscv64-linux-gnu/libgf_complete.so.1 [0]
+find library=libJerasure.so.2 [0]; searching
+trying file=/lib/riscv64-linux-gnu/libJerasure.so.2
+find library=libgf_complete.so.1 [0]; searching
+trying file=/lib/riscv64-linux-gnu/libgf_complete.so.1
+calling init: /lib/riscv64-linux-gnu/libgf_complete.so.1
+calling init: /lib/riscv64-linux-gnu/libJerasure.so.2
+LIB libgf_complete <sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 263250265ebaf33636d2d578350fc487e05b97ae7a3b6cc4f91c6b06d1681713
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+/lib/riscv64-linux-gnu/libgf_complete.so.1: error: symbol lookup error: undefined symbol: gf_cpu_supports_riscv_rvv (fatal)
+calling fini: /lib/riscv64-linux-gnu/libJerasure.so.2 [0]
+calling fini: /lib/riscv64-linux-gnu/libgf_complete.so.1 [0]
+# rvv-v256
+find library=libJerasure.so.2 [0]; searching
+trying file=build/distro/dropin-rv64gc/libJerasure.so.2
+trying file=/lib/riscv64-linux-gnu/libJerasure.so.2
+find library=libgf_complete.so.1 [0]; searching
+trying file=build/distro/dropin-rv64gc/libgf_complete.so.1
+calling init: build/distro/dropin-rv64gc/libgf_complete.so.1
+calling init: /lib/riscv64-linux-gnu/libJerasure.so.2
+calling fini: /lib/riscv64-linux-gnu/libJerasure.so.2 [0]
+calling fini: build/distro/dropin-rv64gc/libgf_complete.so.1 [0]
+find library=libJerasure.so.2 [0]; searching
+trying file=build/distro/dropin-rv64gc/libJerasure.so.2
+trying file=/lib/riscv64-linux-gnu/libJerasure.so.2
+find library=libgf_complete.so.1 [0]; searching
+trying file=build/distro/dropin-rv64gc/libgf_complete.so.1
+calling init: build/distro/dropin-rv64gc/libgf_complete.so.1
+calling init: /lib/riscv64-linux-gnu/libJerasure.so.2
+calling fini: /lib/riscv64-linux-gnu/libJerasure.so.2 [0]
+calling fini: build/distro/dropin-rv64gc/libgf_complete.so.1 [0]
+find library=libJerasure.so.2 [0]; searching
+trying file=build/distro/dropin-rv64gc/libJerasure.so.2
+trying file=/lib/riscv64-linux-gnu/libJerasure.so.2
+find library=libgf_complete.so.1 [0]; searching
+trying file=build/distro/dropin-rv64gc/libgf_complete.so.1
+calling init: build/distro/dropin-rv64gc/libgf_complete.so.1
+calling init: /lib/riscv64-linux-gnu/libJerasure.so.2
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+calling fini: /lib/riscv64-linux-gnu/libJerasure.so.2 [0]
+calling fini: build/distro/dropin-rv64gc/libgf_complete.so.1 [0]
+
+## per-situation outputs (pyeclib)
+# ubuntu-nov info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete <sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 263250265ebaf33636d2d578350fc487e05b97ae7a3b6cc4f91c6b06d1681713
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=n/a vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# ubuntu-nov check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=n/a vlen=- libgf=<sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0
+EXIT 0
+# ubuntu-v256 info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete <sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 263250265ebaf33636d2d578350fc487e05b97ae7a3b6cc4f91c6b06d1681713
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=n/a vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# ubuntu-v256 check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=n/a vlen=- libgf=<sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0
+EXIT 0
+# rvv-v128 info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=128 GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# rvv-v128 check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=1 vlen=128 libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-v256 info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=256 GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# rvv-v256 check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=1 vlen=256 libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-v512 info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=512 GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# rvv-v512 check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=1 vlen=512 libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-v1024 info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=1024 GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# rvv-v1024 check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=1 vlen=1024 libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-nov info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=0 vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# rvv-nov check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=0 vlen=- libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-nov-nozb info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=0 vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# rvv-nov-nozb check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=0 vlen=- libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-v256-disabled info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=0 vlen=- GF_COMPLETE_DISABLE_RVV=set
+EXIT 0
+# rvv-v256-disabled check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=0 vlen=- libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvvO1-v256 info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-debO1/libgf_complete.so.1 00855c181453389e0a9e5761c3de63670915a8a023650f4168351328529056ad
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=256 GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# rvvO1-v256 check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=1 vlen=256 libgf=build/distro/dropin-debO1/libgf_complete.so.1
+EXIT 0
+# rvvO1-nov info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-debO1/libgf_complete.so.1 00855c181453389e0a9e5761c3de63670915a8a023650f4168351328529056ad
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=0 vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# rvvO1-nov check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=0 vlen=- libgf=build/distro/dropin-debO1/libgf_complete.so.1
+EXIT 0
+# rvvzb-v256 info
+liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete build/distro/dropin-zb/libgf_complete.so.1 4d101fa337670e5c532092a54cc5bad22b32aabe4249ef6d1406eafe79c1aa8c
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=256 GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+# rvvzb-v256 check
+liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=k, m=m, ec_type=ec_type)
+RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,4096,490,80,f3b55a64f2212519dd0e058770db53ead077229207ce666dd0b02b1acd604e27,f9fe0105550e50f7f810e0596df373693ae6e33091ae676e3dd35dbd3da540a9,209,4,0,0,0
+RESULT jerasure_rs_vand,10,4,1,82,80,3a55176545ad8fad8a03be8ac00f27cc356399cfb9dc277c10487f88aec8ae02,c52ebf3a2a1324f12aa15cd3d543f603d9d4b7900478527993f0004f4d6dcbcf,209,4,0,0,0
+RESULT jerasure_rs_vand,4,2,1048576,262224,80,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,2c616e93e6c3bc9ef306ea4b9e9cec4c2e152392be38a623ec24e9c6f6256aa8,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,65543,16466,80,7f832f209eaebf7da16bf2a25ae8c590223516926965ac535adb712bd02e3782,e8ec515a2fb433bfafbac6a6ad403bbca8e4a8c51e6407a1e7e9554a56f5a661,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,4096,1104,80,2b7ab79d617cb9219efbcfaf07218deb2ea0d5b51c28d6cde86e6e623dbde066,01c4ff2d4db7ef1a003e9bdaa9bc68f955f276c95709faefe1d77d93b041d749,21,2,0,0,0
+RESULT jerasure_rs_vand,4,2,1,82,80,f6a34d13c2871734d4c441e2d3718678d4ce94d84760ff489f2e58e029e1a570,ba43843cc72faecf34b8da34cbe072063ebc6a2f91ef68ff45f420fec3b14f99,21,2,0,0,0
+RESULT jerasure_rs_vand,8,4,1048576,131152,80,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,f3219f50d97dbc258934832f80decc87012065b6c4ccfa128c21fa5fa703db07,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,65543,8274,80,fbe35da1eff014928e807f56859dc2c776b1c2d6c156b5dda9ab365a71912d43,d77e1f5723aa44768493bd801241465781dc63a4c706ff26ef1a02693a8c44ac,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,4096,592,80,4389d9d5f0fbdfe167d17dc1532009d2dcb0416f7818955c65b11c974a9c65f2,9fe19baef35ddf2d9ad67fe133bcb38a502690ad9bf746d6ca2bb2f546592707,185,4,0,0,0
+RESULT jerasure_rs_vand,8,4,1,82,80,1dd8b13a2bb708748249709a3358a4a80e8b9f91e8ab2cf071e04fbc178b609b,f7bc5e478036f7374795136b834bedafe4038cadc0885c7001b51793ff114fb3,185,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1048576,106576,80,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,ce1695ed47794ff96049d15c81b899bcb925521bb215b68687bb7ccb308b528a,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,65543,8272,80,78ab7fd11e2f4a8d2b62a26fd75853cf557a2ce22f8a7e20d6290fc2635f20b1,f0d189620a32cbc6799ab7ab7c37b1abc0b1e182626b9dc315c5aeebfe11cc2f,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,4096,4176,80,0ff66a8cff2f3d183b5014d4ddc9ce9e096887696f57faf396b000be1c42a710,8846438c0dc75bd63465512a325a29066fbadac208a6dddfc2d33d954cc508e7,209,4,0,0,0
+RESULT jerasure_rs_cauchy,10,4,1,4176,80,41f95e5d758ae906d2666bd84ae50554507c4f94d109810e6782b735f3819624,25ca02d38392de8ed24f0a706eb874cb9968f874232ff78b7f688c59d4559917,209,4,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1048576,262224,80,b2980c5398819502bba7ca684061ed8c068fc3d6b125b394a82c4559bed6ff38,3011cfc5a7299107be582d2810b6f574af7631c86b56717eb780eea7a2818b16,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,65543,20560,80,ee6dc7ee2fadd002c50cd587da3af0079b313b32c007a55adbd6b2e9126b0774,16f9eb71a4e14e59de57c497cb569a02528bba4348db55dd9885170441d60a43,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,4096,4176,80,f425e0fc24e6461dc4309b1d15de0bc35a41a62a3040a5af08aca6d4eec837fb,25b4b2409265d7227b4ef7bbb0e2d0937daacce8fb4975b1aa907f2392f92d33,21,2,0,0,0
+RESULT jerasure_rs_cauchy,4,2,1,4176,80,03d7c5f057c473501bf9b797da93f76ebef63e56e977c07dcc8d8bb610ae696d,6f2d301a1128384549a1b76c148142861bacba0543c1cdf986dc41797343b08c,21,2,0,0,0
+SUMMARY cases=20 patterns=2580 max_erasures=4 decode_bad=0 recon_bad=0 meta_bad=0 bytes_encoded=5591080 fragments_sha256=a9f2bb355b6618dc6dd717980029ab5f795d5af7fb258c2d38068a50ab339c7d payloads_sha256=2a176b031b6c6fee9b06914a25faada699925d3947a84f6e462b45aaa134b2b0 rvv=1 vlen=256 libgf=build/distro/dropin-zb/libgf_complete.so.1
+EXIT 0
+
+## raw instruction counts: situation op ec_type k m bytes reps total_insns COUNT-line
+rvv-nov dec jerasure_rs_cauchy 10 4 1048576 1 395086898 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov dec jerasure_rs_cauchy 10 4 1048576 17 555518894 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov dec jerasure_rs_cauchy 10 4 1048576 33 715978175 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov dec jerasure_rs_vand 10 4 1048576 1 415442124 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov dec jerasure_rs_vand 10 4 1048576 17 762871280 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov dec jerasure_rs_vand 10 4 1048576 33 1110357784 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov enc jerasure_rs_cauchy 10 4 1048576 1 385050153 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov enc jerasure_rs_cauchy 10 4 1048576 17 560632063 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov enc jerasure_rs_cauchy 10 4 1048576 33 736197655 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov enc jerasure_rs_vand 10 4 1048576 1 393737757 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov enc jerasure_rs_vand 10 4 1048576 17 704169655 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov enc jerasure_rs_vand 10 4 1048576 33 1014585343 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov enc jerasure_rs_vand 4 2 1048576 1 388202125 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-nov enc jerasure_rs_vand 4 2 1048576 17 494677875 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-nov enc jerasure_rs_vand 4 2 1048576 33 601180758 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-nov enc jerasure_rs_vand 8 4 1048576 1 400531101 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-nov enc jerasure_rs_vand 8 4 1048576 17 703404769 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-nov enc jerasure_rs_vand 8 4 1048576 33 1006258049 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-nov-nozb dec jerasure_rs_cauchy 10 4 1048576 1 395068110 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov-nozb dec jerasure_rs_cauchy 10 4 1048576 17 555567447 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov-nozb dec jerasure_rs_cauchy 10 4 1048576 33 716026632 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov-nozb dec jerasure_rs_vand 10 4 1048576 1 415460846 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov-nozb dec jerasure_rs_vand 10 4 1048576 17 762919830 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov-nozb dec jerasure_rs_vand 10 4 1048576 33 1110309264 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov-nozb enc jerasure_rs_cauchy 10 4 1048576 1 385031341 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov-nozb enc jerasure_rs_cauchy 10 4 1048576 17 560583342 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov-nozb enc jerasure_rs_cauchy 10 4 1048576 33 736148934 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-nov-nozb enc jerasure_rs_vand 10 4 1048576 1 393737724 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov-nozb enc jerasure_rs_vand 10 4 1048576 17 704169622 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov-nozb enc jerasure_rs_vand 10 4 1048576 33 1014585310 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-nov-nozb enc jerasure_rs_vand 4 2 1048576 1 388190293 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-nov-nozb enc jerasure_rs_vand 4 2 1048576 17 494677842 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-nov-nozb enc jerasure_rs_vand 4 2 1048576 33 601180725 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-nov-nozb enc jerasure_rs_vand 8 4 1048576 1 400542864 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-nov-nozb enc jerasure_rs_vand 8 4 1048576 17 703404736 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-nov-nozb enc jerasure_rs_vand 8 4 1048576 33 1006239336 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v1024 dec jerasure_rs_cauchy 10 4 1048576 1 380207829 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v1024 dec jerasure_rs_cauchy 10 4 1048576 17 433670036 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v1024 dec jerasure_rs_cauchy 10 4 1048576 33 487189263 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v1024 dec jerasure_rs_vand 10 4 1048576 1 377803713 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v1024 dec jerasure_rs_vand 10 4 1048576 17 409392329 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v1024 dec jerasure_rs_vand 10 4 1048576 33 440959882 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v1024 enc jerasure_rs_cauchy 10 4 1048576 1 376857900 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v1024 enc jerasure_rs_cauchy 10 4 1048576 17 421948773 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v1024 enc jerasure_rs_cauchy 10 4 1048576 33 467004549 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v1024 enc jerasure_rs_vand 10 4 1048576 1 375803710 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v1024 enc jerasure_rs_vand 10 4 1048576 17 399581419 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v1024 enc jerasure_rs_vand 10 4 1048576 33 423324139 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v1024 enc jerasure_rs_vand 4 2 1048576 1 382774162 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v1024 enc jerasure_rs_vand 4 2 1048576 17 402577423 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v1024 enc jerasure_rs_vand 4 2 1048576 33 422396018 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v1024 enc jerasure_rs_vand 8 4 1048576 1 383141401 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v1024 enc jerasure_rs_vand 8 4 1048576 17 407537798 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v1024 enc jerasure_rs_vand 8 4 1048576 33 431963254 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v128 dec jerasure_rs_cauchy 10 4 1048576 1 381251972 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v128 dec jerasure_rs_cauchy 10 4 1048576 17 442086080 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v128 dec jerasure_rs_cauchy 10 4 1048576 33 502947473 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v128 dec jerasure_rs_vand 10 4 1048576 1 382614460 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v128 dec jerasure_rs_vand 10 4 1048576 17 454598272 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v128 dec jerasure_rs_vand 10 4 1048576 33 526590945 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v128 enc jerasure_rs_cauchy 10 4 1048576 1 377421372 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v128 enc jerasure_rs_cauchy 10 4 1048576 17 431527797 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v128 enc jerasure_rs_cauchy 10 4 1048576 33 485550437 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v128 enc jerasure_rs_vand 10 4 1048576 1 378106648 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v128 enc jerasure_rs_vand 10 4 1048576 17 438731365 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v128 enc jerasure_rs_vand 10 4 1048576 33 499321093 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v128 enc jerasure_rs_vand 4 2 1048576 1 383457961 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v128 enc jerasure_rs_vand 4 2 1048576 17 414001423 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v128 enc jerasure_rs_vand 4 2 1048576 33 444572018 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v128 enc jerasure_rs_vand 8 4 1048576 1 385368709 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v128 enc jerasure_rs_vand 8 4 1048576 17 445621294 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v128 enc jerasure_rs_vand 8 4 1048576 33 505853686 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v256 dec jerasure_rs_cauchy 10 4 1048576 1 380647281 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256 dec jerasure_rs_cauchy 10 4 1048576 17 437325498 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256 dec jerasure_rs_cauchy 10 4 1048576 33 493915073 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256 dec jerasure_rs_vand 10 4 1048576 1 379855168 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256 dec jerasure_rs_vand 10 4 1048576 17 428742532 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256 dec jerasure_rs_vand 10 4 1048576 33 477638757 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256 enc jerasure_rs_cauchy 10 4 1048576 1 377118167 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256 enc jerasure_rs_cauchy 10 4 1048576 17 426054069 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256 enc jerasure_rs_cauchy 10 4 1048576 33 474973653 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256 enc jerasure_rs_vand 10 4 1048576 1 376790884 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256 enc jerasure_rs_vand 10 4 1048576 17 416314692 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256 enc jerasure_rs_vand 10 4 1048576 33 455852196 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256 enc jerasure_rs_vand 4 2 1048576 1 383073961 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v256 enc jerasure_rs_vand 4 2 1048576 17 407492202 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v256 enc jerasure_rs_vand 4 2 1048576 33 431881239 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v256 enc jerasure_rs_vand 8 4 1048576 1 384101017 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v256 enc jerasure_rs_vand 8 4 1048576 17 423851270 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v256 enc jerasure_rs_vand 8 4 1048576 33 463630582 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v256-disabled dec jerasure_rs_cauchy 10 4 1048576 1 395098446 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256-disabled dec jerasure_rs_cauchy 10 4 1048576 17 555525839 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256-disabled dec jerasure_rs_cauchy 10 4 1048576 33 715984607 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256-disabled dec jerasure_rs_vand 10 4 1048576 1 415472386 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256-disabled dec jerasure_rs_vand 10 4 1048576 17 762877723 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256-disabled dec jerasure_rs_vand 10 4 1048576 33 1110316060 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256-disabled enc jerasure_rs_cauchy 10 4 1048576 1 385022806 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256-disabled enc jerasure_rs_cauchy 10 4 1048576 17 560591202 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256-disabled enc jerasure_rs_cauchy 10 4 1048576 33 736156971 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v256-disabled enc jerasure_rs_vand 10 4 1048576 1 393710369 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256-disabled enc jerasure_rs_vand 10 4 1048576 17 704128518 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256-disabled enc jerasure_rs_vand 10 4 1048576 33 1014545326 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v256-disabled enc jerasure_rs_vand 4 2 1048576 1 388224426 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v256-disabled enc jerasure_rs_vand 4 2 1048576 17 494669714 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v256-disabled enc jerasure_rs_vand 4 2 1048576 33 601193155 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v256-disabled enc jerasure_rs_vand 8 4 1048576 1 400565228 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v256-disabled enc jerasure_rs_vand 8 4 1048576 17 703417196 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v256-disabled enc jerasure_rs_vand 8 4 1048576 33 1006271436 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v512 dec jerasure_rs_cauchy 10 4 1048576 1 380373068 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v512 dec jerasure_rs_cauchy 10 4 1048576 17 434920914 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v512 dec jerasure_rs_cauchy 10 4 1048576 33 489398873 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v512 dec jerasure_rs_vand 10 4 1048576 1 378494277 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v512 dec jerasure_rs_vand 10 4 1048576 17 415863245 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v512 dec jerasure_rs_vand 10 4 1048576 33 453162663 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v512 enc jerasure_rs_cauchy 10 4 1048576 1 376957175 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v512 enc jerasure_rs_cauchy 10 4 1048576 17 423317205 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v512 enc jerasure_rs_cauchy 10 4 1048576 33 469612229 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvv-v512 enc jerasure_rs_vand 10 4 1048576 1 376151781 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v512 enc jerasure_rs_vand 10 4 1048576 17 405179383 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v512 enc jerasure_rs_vand 10 4 1048576 33 434190775 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvv-v512 enc jerasure_rs_vand 4 2 1048576 1 382881961 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v512 enc jerasure_rs_vand 4 2 1048576 17 404209423 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v512 enc jerasure_rs_vand 4 2 1048576 33 425564018 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvv-v512 enc jerasure_rs_vand 8 4 1048576 1 383461273 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v512 enc jerasure_rs_vand 8 4 1048576 17 412994350 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvv-v512 enc jerasure_rs_vand 8 4 1048576 33 442519030 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvvO1-nov dec jerasure_rs_cauchy 10 4 1048576 1 395296276 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-nov dec jerasure_rs_cauchy 10 4 1048576 17 557203426 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-nov dec jerasure_rs_cauchy 10 4 1048576 33 719070355 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-nov dec jerasure_rs_vand 10 4 1048576 1 429187850 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-nov dec jerasure_rs_vand 10 4 1048576 17 889905531 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-nov dec jerasure_rs_vand 10 4 1048576 33 1350553621 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-nov enc jerasure_rs_cauchy 10 4 1048576 1 385171464 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-nov enc jerasure_rs_cauchy 10 4 1048576 17 562440782 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-nov enc jerasure_rs_cauchy 10 4 1048576 33 739723622 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-nov enc jerasure_rs_vand 10 4 1048576 1 400386073 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-nov enc jerasure_rs_vand 10 4 1048576 17 812701359 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-nov enc jerasure_rs_vand 10 4 1048576 33 1225097764 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-nov enc jerasure_rs_vand 4 2 1048576 1 390248340 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvvO1-nov enc jerasure_rs_vand 4 2 1048576 17 525055830 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvvO1-nov enc jerasure_rs_vand 4 2 1048576 33 659852750 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvvO1-nov enc jerasure_rs_vand 8 4 1048576 1 407013602 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvvO1-nov enc jerasure_rs_vand 8 4 1048576 17 808954779 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvvO1-nov enc jerasure_rs_vand 8 4 1048576 33 1210905995 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvvO1-v256 dec jerasure_rs_cauchy 10 4 1048576 1 380545556 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-v256 dec jerasure_rs_cauchy 10 4 1048576 17 436402658 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-v256 dec jerasure_rs_cauchy 10 4 1048576 33 492219539 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-v256 dec jerasure_rs_vand 10 4 1048576 1 380155323 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-v256 dec jerasure_rs_vand 10 4 1048576 17 429057525 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-v256 dec jerasure_rs_vand 10 4 1048576 33 478035789 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-v256 enc jerasure_rs_cauchy 10 4 1048576 1 377067651 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-v256 enc jerasure_rs_cauchy 10 4 1048576 17 425001894 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-v256 enc jerasure_rs_cauchy 10 4 1048576 33 472919750 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvO1-v256 enc jerasure_rs_vand 10 4 1048576 1 377088977 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-v256 enc jerasure_rs_vand 10 4 1048576 17 416621983 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-v256 enc jerasure_rs_vand 10 4 1048576 33 456236108 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvO1-v256 enc jerasure_rs_vand 4 2 1048576 1 383350809 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvvO1-v256 enc jerasure_rs_vand 4 2 1048576 17 407753296 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvvO1-v256 enc jerasure_rs_vand 4 2 1048576 33 432182771 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvvO1-v256 enc jerasure_rs_vand 8 4 1048576 1 384379466 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvvO1-v256 enc jerasure_rs_vand 8 4 1048576 17 424170320 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvvO1-v256 enc jerasure_rs_vand 8 4 1048576 33 463952632 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvvzb-v256 dec jerasure_rs_cauchy 10 4 1048576 1 380665539 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvzb-v256 dec jerasure_rs_cauchy 10 4 1048576 17 437324919 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvzb-v256 dec jerasure_rs_cauchy 10 4 1048576 33 493914494 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvzb-v256 dec jerasure_rs_vand 10 4 1048576 1 379542951 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvzb-v256 dec jerasure_rs_vand 10 4 1048576 17 427533960 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvzb-v256 dec jerasure_rs_vand 10 4 1048576 33 475485209 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvzb-v256 enc jerasure_rs_cauchy 10 4 1048576 1 377117555 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvzb-v256 enc jerasure_rs_cauchy 10 4 1048576 17 426004687 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvzb-v256 enc jerasure_rs_cauchy 10 4 1048576 33 474972959 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+rvvzb-v256 enc jerasure_rs_vand 10 4 1048576 1 376556512 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvzb-v256 enc jerasure_rs_vand 10 4 1048576 17 415270792 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvzb-v256 enc jerasure_rs_vand 10 4 1048576 33 453968920 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+rvvzb-v256 enc jerasure_rs_vand 4 2 1048576 1 382852203 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvvzb-v256 enc jerasure_rs_vand 4 2 1048576 17 407052378 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvvzb-v256 enc jerasure_rs_vand 4 2 1048576 33 431267773 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+rvvzb-v256 enc jerasure_rs_vand 8 4 1048576 1 383852515 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvvzb-v256 enc jerasure_rs_vand 8 4 1048576 17 422812610 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+rvvzb-v256 enc jerasure_rs_vand 8 4 1048576 33 461801650 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+ubuntu-nov dec jerasure_rs_cauchy 10 4 1048576 1 395246534 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-nov dec jerasure_rs_cauchy 10 4 1048576 17 556531069 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-nov dec jerasure_rs_cauchy 10 4 1048576 33 717798332 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-nov dec jerasure_rs_vand 10 4 1048576 1 428971452 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-nov dec jerasure_rs_vand 10 4 1048576 17 889675365 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-nov dec jerasure_rs_vand 10 4 1048576 33 1350402405 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-nov enc jerasure_rs_cauchy 10 4 1048576 1 385178482 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-nov enc jerasure_rs_cauchy 10 4 1048576 17 561702637 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-nov enc jerasure_rs_cauchy 10 4 1048576 33 738255058 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-nov enc jerasure_rs_vand 10 4 1048576 1 400168307 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-nov enc jerasure_rs_vand 10 4 1048576 17 812491404 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-nov enc jerasure_rs_vand 10 4 1048576 33 1224821546 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-nov enc jerasure_rs_vand 4 2 1048576 1 390085383 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+ubuntu-nov enc jerasure_rs_vand 4 2 1048576 17 524876613 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+ubuntu-nov enc jerasure_rs_vand 4 2 1048576 33 659685056 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+ubuntu-nov enc jerasure_rs_vand 8 4 1048576 1 406781252 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+ubuntu-nov enc jerasure_rs_vand 8 4 1048576 17 808742340 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+ubuntu-nov enc jerasure_rs_vand 8 4 1048576 33 1210682532 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+ubuntu-v256 dec jerasure_rs_cauchy 10 4 1048576 1 395246551 COUNT dec,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-v256 dec jerasure_rs_cauchy 10 4 1048576 17 556524156 COUNT dec,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-v256 dec jerasure_rs_cauchy 10 4 1048576 33 717805183 COUNT dec,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-v256 dec jerasure_rs_vand 10 4 1048576 1 428971469 COUNT dec,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-v256 dec jerasure_rs_vand 10 4 1048576 17 889682309 COUNT dec,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-v256 dec jerasure_rs_vand 10 4 1048576 33 1350395591 COUNT dec,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-v256 enc jerasure_rs_cauchy 10 4 1048576 1 385178499 COUNT enc,jerasure_rs_cauchy,10,4,1048576,1,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-v256 enc jerasure_rs_cauchy 10 4 1048576 17 561709707 COUNT enc,jerasure_rs_cauchy,10,4,1048576,17,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-v256 enc jerasure_rs_cauchy 10 4 1048576 33 738255075 COUNT enc,jerasure_rs_cauchy,10,4,1048576,33,25aa634aca02fb0dff6f57988ba33456259f879e7076e7ad72426ecf8ac6b51d,OK
+ubuntu-v256 enc jerasure_rs_vand 10 4 1048576 1 400148353 COUNT enc,jerasure_rs_vand,10,4,1048576,1,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-v256 enc jerasure_rs_vand 10 4 1048576 17 812491421 COUNT enc,jerasure_rs_vand,10,4,1048576,17,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-v256 enc jerasure_rs_vand 10 4 1048576 33 1224828613 COUNT enc,jerasure_rs_vand,10,4,1048576,33,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,OK
+ubuntu-v256 enc jerasure_rs_vand 4 2 1048576 1 390083762 COUNT enc,jerasure_rs_vand,4,2,1048576,1,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+ubuntu-v256 enc jerasure_rs_vand 4 2 1048576 17 524876630 COUNT enc,jerasure_rs_vand,4,2,1048576,17,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+ubuntu-v256 enc jerasure_rs_vand 4 2 1048576 33 659665102 COUNT enc,jerasure_rs_vand,4,2,1048576,33,9c69f8dcdf49acf425ddaeac59cd6b398c6dacc28076483fb6164c5c190489dd,OK
+ubuntu-v256 enc jerasure_rs_vand 8 4 1048576 1 406779634 COUNT enc,jerasure_rs_vand,8,4,1048576,1,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+ubuntu-v256 enc jerasure_rs_vand 8 4 1048576 17 808742357 COUNT enc,jerasure_rs_vand,8,4,1048576,17,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK
+ubuntu-v256 enc jerasure_rs_vand 8 4 1048576 33 1210662677 COUNT enc,jerasure_rs_vand,8,4,1048576,33,0617e8f97f271da53f25fdaa30f705d0616ea7f6bb9bcf69d159b16c05a3755a,OK

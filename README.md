@@ -26,6 +26,18 @@ All numbers are dynamic instruction counts under QEMU (the emulator-admissible t
 `results/*.csv`. No RISC-V hardware was available; [docs/hardware-run-guide.md](docs/hardware-run-guide.md)
 gives the procedure for silicon.
 
+Second round (2026-11-28), added after the first submission:
+
+* **Against ISA-L's RVV assembly** (performance report, T11): on the same Reed-Solomon shapes jerasure on this
+  gf-complete executes 1.1 to 2.5 times fewer instructions per data byte than ISA-L's hand-written RVV code at
+  VLEN 128, between as many and 1.75 times fewer at VLEN 256, and within 25 % either way at VLEN 512
+  (`results/isal_compare.csv`; the report states why this is not a like-for-like comparison).
+* **Distribution binaries** (C9, `docs/sections/c9-distro-swift.md`): the unmodified Ubuntu 25.04 riscv64
+  packages of PyECLib, liberasurecode and libJerasure with only `libgf_complete.so.1` replaced by this build.
+* **CI** (`.github/workflows/ci.yml`): the quick tier of the correctness matrix under QEMU on every push
+  (both compilers, VLEN 128 to 1024, RVV disabled, a CPU without V), plus the x86-64 SSE and AArch64 NEON builds.
+* Four stale statements in the documents corrected, and the ISA-L `vrgather` evidence of C5 now has a results file.
+
 ## Deliverables
 
 | Item | Where |

@@ -1,0 +1,15 @@
+# C9 PyECLib unit tests, 2026-11-28T10:34:27Z; sdist pyeclib-1.6.1.tar.gz sha256 3a364cefb59c06d0b57e87f0ab7a184b28828220d1c218c4c1c594d5af6ceb9d
+
+## rangeprobe: a byte range ending at the last byte, and one byte past it
+# ubuntu-v256
+RANGEPROBE object=101000 range=(0,100999) last_byte -> returned 101000 bytes, equal to object: True
+RANGEPROBE object=101000 range=(0,101000) one_past_last_byte -> raised ECInvalidParameter: pyeclib_c_decode invalid range ERROR: Invalid arguments. Please inspect syslog for liberasurecode error report.
+RANGEPROBE libgf=<sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 rvv=n/a
+# rvv-v256
+RANGEPROBE object=101000 range=(0,100999) last_byte -> returned 101000 bytes, equal to object: True
+RANGEPROBE object=101000 range=(0,101000) one_past_last_byte -> raised ECInvalidParameter: pyeclib_c_decode invalid range ERROR: Invalid arguments. Please inspect syslog for liberasurecode error report.
+RANGEPROBE libgf=build/distro/dropin-rv64gc/libgf_complete.so.1 rvv=1
+# rvv-nov
+RANGEPROBE object=101000 range=(0,100999) last_byte -> returned 101000 bytes, equal to object: True
+RANGEPROBE object=101000 range=(0,101000) one_past_last_byte -> raised ECInvalidParameter: pyeclib_c_decode invalid range ERROR: Invalid arguments. Please inspect syslog for liberasurecode error report.
+RANGEPROBE libgf=build/distro/dropin-rv64gc/libgf_complete.so.1 rvv=0
