@@ -144,8 +144,10 @@ riscv64 RVV assembly and run-time dispatcher:
 * ISA-L's own Cauchy matrix (`gf_gen_cauchy1_matrix`) through `jerasure_matrix_encode` equals ISA-L's encode
 
 Runs: RVV build at VLEN 128/256/512, scalar build on a V CPU and on a no-V CPU. The rvvclass plugin confirms that
-ISA-L really ran its RVV code on the V CPU (22.9 M `vrgather` instructions, against 0 on the no-V CPU), so two
-independent RVV implementations agree byte for byte.
+ISA-L really ran its RVV code on the V CPU: with gf-complete's own RVV switched off (`GF_COMPLETE_DISABLE_RVV`)
+the oracle program still executes 45.7 M / 22.9 M / 11.4 M `vrgather` instructions at VLEN 128 / 256 / 512, all of
+them ISA-L's, against 0 on the no-V CPU (`results/c5_isal_rvvclass.csv`). So two independent RVV implementations
+agree byte for byte.
 
 ## C6 liberasurecode's GF(2^16) as oracle (`tests/rsvand16_oracle.c`, `tests/run_oracles.sh`)
 
@@ -169,7 +171,7 @@ disabled, and on a no-V CPU, plus cross-build fragment interoperability.
 * **No-V fallback:** the RVV binary on a CPU without V detects `rvv=0`, installs the scalar kernels and produces
   the same results (including a jerasure encode/decode). This is the case of a distro binary on a core without V.
 * **No vector instruction outside `src/rvv/`:** objdump of every other object of the RVV build finds none (0),
-  while the RVV objects contain 461 (positive control). The library therefore cannot trap on a core without V.
+  while the RVV objects contain 434 (positive control; `results/c8_robustness.csv`). The library therefore cannot trap on a core without V.
 * VLEN 1024 is part of C1 and C3.
 
 ## Ceph build integration (`ceph/run_emulation.sh`)

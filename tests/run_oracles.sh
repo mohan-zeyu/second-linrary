@@ -30,5 +30,16 @@ for cfg in "rv-rvv-gcc 128" "rv-rvv-gcc 256" "rv-rvv-gcc 512" "rv-scalar-gcc 256
   $Q_RV -cpu $cpu $O/isal_oracle.$b 2> $R/logs/c5_${b}_$2.err | tail -n +2 | sed "s/^/$tag,/" >> $c5
   $Q_RV -cpu $cpu $O/rsvand16_oracle.$b 2> $R/logs/c6_${b}_$2.err | tail -n +2 | sed "s/^/$tag,/" >> $c6
 done
+# Evidence that ISA-L executed its own RVV code: instruction classes of the oracle run with gf-complete's RVV
+# switched off, so that every vrgather counted is ISA-L's (needs plugins/build.sh; skipped without the plugin).
+if [ -e "$PL_RVVCLASS" ]; then
+  cls=$R/c5_isal_rvvclass.csv
+  echo "cpu,gf_complete_rvv,total,scalar,vsetvl,vload,vstore,vgather,valu" > $cls
+  for v in 128 256 512 nov; do
+    [ $v = nov ] && cpu=$RV_CPU_NOV || cpu=$(rv_cpu $v)
+    t=$(mktemp); $Q_RV -E GF_COMPLETE_DISABLE_RVV=1 -cpu $cpu -plugin $PL_RVVCLASS -d plugin -D $t $O/isal_oracle.rv-rvv-gcc >/dev/null 2>&1
+    echo "$( [ $v = nov ] && echo no-V || echo vlen=$v ),disabled,$(sed -E 's/[a-z]+=//g; s/ +/,/g' $t)" >> $cls; rm -f $t
+  done
+fi
 awk -F, 'NR>1{n++; b+=$8; s+=$7} END{printf "C5: %d rows, %.3e bytes compared, %d mismatches\n", n, s, b}' $c5
 awk -F, 'NR>1{n++; b+=$6; s+=$5} END{printf "C6: %d rows, %.3e elements compared, %d mismatches\n", n, s, b}' $c6

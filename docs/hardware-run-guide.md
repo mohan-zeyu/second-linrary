@@ -200,6 +200,9 @@ bpi-f3,K1,6.6.36,2,256,rv-rvv-gcc,on,reed_sol_time_gf,"4 2 8 1 50 1048576 -",enc
 
 Include `uname -a`, `lscpu` and `/proc/cpuinfo` in `results/logs/hw_<board>/`. Report medians of five runs,
 the RVV/scalar speedup per row, and next to it the QEMU instruction-count ratio for the same row from
-`results/`. Speedup lower than the instruction ratio is expected: the scalar table loop is partly
-memory-bound, and `vrgather.vv` costs more than one cycle on most cores. Report both, and do not tune the
-QEMU tables to match.
+`results/`. Do not expect the two ratios to agree, and do not assume a direction. Arguments for a speedup
+below the instruction ratio: `vrgather.vv` costs more than one cycle on most cores, and large chunks are
+memory-bound for both codes. Argument for a speedup above it: the scalar table loop is a chain of dependent
+byte loads, slower per instruction than the average; on the x86 build host the SSSE3 twin of the w=8 kernel is
+about 12 times faster for 7.5 times fewer instructions (performance report, T5). Report both ratios, and do
+not tune the QEMU tables to match.
