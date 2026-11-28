@@ -58,7 +58,7 @@ gf-complete-rvv/          Library 2 (commit @EC_COMMIT@)
 | Required item | pocketfft-rvv | gf-complete-rvv |
 |---|---|---|
 | Source code | `pocketfft_hdronly.h` (upstream + dispatch hooks), `pocketfft_rvv.h`, `pocketfft_rvv_real.h`; single-file header and patch in `dist/` | `gf-complete/src/rvv/` plus the hook sites, `jerasure/`; patches against the pinned upstream commits in `dist/` (gf-complete, jerasure, Ceph) |
-| Design document | `docs/design.md` | `docs/design.md`; the consolidated report `docs/technical-report/main.pdf` (41 pages, 42 figures) |
+| Design document | `docs/design.md`; the consolidated report `docs/technical-report/main.pdf` (65 pages, 60 figures) | `docs/design.md`; the consolidated report `docs/technical-report/main.pdf` (41 pages, 42 figures) |
 | Functional correctness report | `docs/correctness-report.md` | `docs/correctness-report.md`, `docs/sections/c7-correctness.md` |
 | Performance report | `docs/performance-report.md` | `docs/performance-report.md` |
 | Framework integration | `docs/integration.md` (NumPy, PyTorch, ITK) | `docs/integration.md`, `docs/sections/c7-integration.md` (Ceph, OpenStack Swift); Ceph CMake patch in `ceph/` |
