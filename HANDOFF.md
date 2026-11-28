@@ -333,8 +333,15 @@ pushed on `claude/magical-lamport-poy2p4` in both repositories.
   `docs/numpy-distro.md`. `docs/gen_tables.py` now also fills blocks in the correctness report and keeps a
   table whose raw file is not in the repository (the first round's `work-real/` files).
 * **NumPy from Ubuntu** (`scripts/numpy_distro/`, `docs/numpy-distro.md`): Ubuntu 25.04's riscv64
-  `python3-numpy` with only `_pocketfft_umath` rebuilt on this header, NumPy's own FFT tests and instruction
-  counts of real `numpy.fft` calls, under qemu-user. Written by a sub-agent; see the document for its results.
+  `python3-numpy` with only `_pocketfft_umath` rebuilt on this header (GCC 14.2, the distribution's `-O2`), under
+  qemu-user. NumPy's 156 FFT tests pass for the rv64gc module with run-time dispatch at VLEN 128 to 1024 and
+  without V; whole `numpy.fft` calls need 1.69x / 2.42x / 3.23x fewer instructions than the distribution module
+  (geometric mean of 19 calls, VLEN 128 / 256 / 512). Written by a sub-agent.
+* **Batch routing**, found through that test: in a unit compiled with V, upstream's `VLEN<double> = 4` sent
+  batched calls (and NumPy's batched branch) through 256-bit compiler-generated vectors, past the kernels; with
+  GCC 14 that was no faster than scalar. The header now defines `POCKETFFT_NO_VECTORS` on RISC-V when the
+  kernels are compiled in (`POCKETFFT_RVV_KEEP_GENERIC_VECTORS` undoes it). `scripts/check_batch.py`,
+  `results/batch_insns.csv`: per-row RVV is 1.5x to 5.1x ahead of the generic path in all 24 cases.
 * Known weak points left: GCC 14 spills the radix-11 butterfly (1.8x where clang gets 5.0x); GCC's dispatch
   build is 0.9 to 4.8 % slower than a no-RVV build in the public `c2c` call on a CPU without V, cause not
   isolated; plan construction (Bluestein chirp table) is scalar; the second round's numbers come from clang
