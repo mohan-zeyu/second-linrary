@@ -411,8 +411,14 @@ for the pull requests to be merged.
 
 ### 12.7 pocketfft technical report
 
-`pocketfft-rvv/docs/technical-report/` (`main.pdf`: 65 pages, 60 figures, 33 tables), written by a sub-agent at the
-user's request after both pull requests had been merged. The user supplied the first-round pocketfft report (its
+`pocketfft-rvv/docs/technical-report/` (`main.pdf`: 30 pages, 34 figures, 8 tables), written by a sub-agent at the
+user's request after both pull requests had been merged. A first version had 65 pages and was organised by
+round; the user rejected that. Their three instructions, which also hold for any later edit of either report:
+it is ONE report of one piece of work (no "first round" / "second round" anywhere; name the compilers instead);
+the headline tiles, abstract and conclusion state results, not numbers of tests or "0 failures" (passing tests
+is a basic requirement; such counts belong in the verification chapter); shorter, organised by topic, few
+tables, development history in one short chapter. The gf-complete report's "Mismatches: 0" tile was replaced
+for the same reason. The user supplied the first-round pocketfft report (its
 LaTeX source is on branch `technical-report` of pocketfft-rvv, directory `report/`, Libertinus style, built with
 tectonic) as the source of text and asked that the new report match the style of the gf-complete report: it
 uses copies of that report's `style.tex` and `tools/style.py`. Build:
