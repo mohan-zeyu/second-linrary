@@ -43,10 +43,8 @@ Under QEMU, the default \GF{8} multiply-accumulate retires 12.0 instructions per
 jerasure profile, Reed--Solomon $k{=}7$, $m{=}3$, $w{=}8$, drops from 21.5 to 1.54\,/\,0.87\,/\,0.53 instructions
 per data byte for an encode (14\x\,/\,25\x\,/\,41\x), below the SSSE3 build on x86-64 (2.24) and the NEON build on
 AArch64 (1.66) of the same library. Swift's default policy (\code{jerasure\_rs\_vand}, $w{=}16$, 10+4) needs 7.1\x\
-fewer instructions per object byte at \vlen{} 256 through the unmodified liberasurecode stack. Correctness is exact:
-$9.2\times10^{10}$ bytes of region output against an independent oracle, 629\,MB against Intel ISA-L (including
-ISA-L's own RVV assembly), 188\,M \GF{16} elements against liberasurecode, and 99{,}892 Swift erasure patterns, at
-four \vlen{}s and with two compilers, with zero mismatches. No RISC-V hardware was available: wall-clock timing on a
+fewer instructions per object byte at \vlen{} 256 through the unmodified liberasurecode stack. The output is bit-identical to the scalar code, to an independent oracle, to Intel ISA-L (including its own RVV
+assembly) and to liberasurecode, at four \vlen{}s and with two compilers. No RISC-V hardware was available: wall-clock timing on a
 board is the documented next step.
 \end{keybox}
 \newpage
@@ -58,7 +56,7 @@ board is the documented next step.
 \noindent\tile{GF($2^8$) multiply-XOR, 1\,MiB}{32\x}{fewer instructions at \vlen{} 256; 16\x\ at 128, 64\x\ at 512, 128\x\ at 1024}\hfill
 \tile{Ceph RS(7,3) encode}{24.8\x}{21.52 $\rightarrow$ 0.87 instructions per data byte at \vlen{} 256}\hfill
 \tile{Swift default policy}{7.1\x}{\code{jerasure\_rs\_vand} 10+4 $w{=}16$, whole liberasurecode path}\hfill
-\tile{Mismatches}{0}{in more than $10^{11}$ compared bytes, at 4 \vlen{}s, with 2 compilers}
+\tile{Against x86-64 SSSE3}{2.6\x}{fewer instructions for the same RS(7,3) encode at \vlen{} 256 (0.87 against 2.24); 1.9\x\ fewer than AArch64 NEON}
 
 \vspace{6pt}
 \begin{figure}[!htbp]\centering
