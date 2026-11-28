@@ -17,7 +17,7 @@ jobs:
       - name: Install compilers and emulator
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-14-riscv64-linux-gnu clang-18 lld-18 qemu-user
+          sudo apt-get install -y --no-install-recommends gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross clang-18 lld-18 qemu-user
       - name: Build (only src/rvv/*.c is compiled with V)
         run: QEMU_PREFIX=/usr scripts/build.sh rv-rvv-gcc rv-rvv-clang rv-scalar-gcc rv-rvv-gcc-dbg
       - name: Region kernels against the bit-serial oracle, detection, unit tests, jerasure round trips
@@ -32,7 +32,7 @@ jobs:
       - name: Install compilers and emulator
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-14-aarch64-linux-gnu qemu-user
+          sudo apt-get install -y --no-install-recommends gcc-14-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
       - name: Build
         run: QEMU_PREFIX=/usr scripts/build.sh x86-sse x86-scalar a64-neon
       - name: Region kernels against the bit-serial oracle
