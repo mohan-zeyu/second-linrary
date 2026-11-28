@@ -327,7 +327,28 @@ def t_c7counts():
                                                "V512", "fewer @256"], rows))
 
 
+# ---------------------------------------------------------------------------- T11 ISA-L
+def t_isal():
+    ic = load("isal_compare.csv")
+
+    def g(lib, k, m, chunk, cpu):
+        return next(float(r["insns_per_data_byte"]) for r in ic if (r["library"], r["k"], r["m"], r["chunk"], r["cpu"])
+                    == (lib, str(k), str(m), str(chunk), str(cpu)))
+    rows = []
+    for chunk, lab in ((MiB, "1 MiB"), (4096, "4 KiB")):
+        for k, m in [(2, 2), (4, 2), (7, 3), (8, 3), (10, 4)]:
+            a = [g("isa-l", k, m, chunk, c) for c in ("nov", 128, 256, 512)]
+            b = [g("jerasure+gf-complete", k, m, chunk, c) for c in ("nov", 128, 256, 512)]
+            rows.append([f"{k}+{m}, {lab}", f2(a[0])] + [f3(x) for x in a[1:]] + [f2(b[0])] + [f3(x) for x in b[1:]] +
+                        [f2(x / y) for x, y in zip(a[1:], b[1:])])
+    body = tabular("lrrrrrrrrrrr", ["shape, chunk", "no V", "V128", "V256", "V512", "no V", "V128", "V256", "V512",
+                                    "@128", "@256", "@512"], rows, (5,))
+    group = (" & \\multicolumn{4}{c}{ISA-L} & \\multicolumn{4}{c}{jerasure + this work} & "
+             "\\multicolumn{3}{c}{ISA-L / this work} \\\\\n\\cmidrule(lr){2-5}\\cmidrule(lr){6-9}\\cmidrule(lr){10-12}\n")
+    write("t_isal", body.replace("\\toprule\n", "\\toprule\n" + group, 1))
+
+
 if __name__ == "__main__":
     for f in (t_region, t_jerasure, t_xisa, t_native, t_correctness, t_c1x, t_ceph, t_files, t_c7suite, t_lmul,
-              t_compilers, t_c7counts):
+              t_compilers, t_c7counts, t_isal):
         f()

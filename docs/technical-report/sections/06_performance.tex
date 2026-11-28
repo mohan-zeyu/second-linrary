@@ -189,6 +189,43 @@ instructions, and SSE/NEON registers are 128 bits wide.
 \tabin{t_xisa}
 \end{table}
 
+\subsection{Against ISA-L's RVV assembly}\label{sec:isal}
+
+ISA-L is the erasure-code library with a finished RVV port (hand-written assembly) and the plugin Ceph now
+selects by default for new pools. It is the natural yardstick, so the same encode was counted with both
+libraries: \file{bench/isal\_bench.c} calls ISA-L the way Ceph's \code{isa} plugin does for
+\code{reed\_sol\_van} (\code{gf\_gen\_rs\_matrix}, \code{ec\_init\_tables}, \code{ec\_encode\_data}), and
+\file{bench/jerasure\_bench.c} calls jerasure the way the \code{jerasure} plugin does
+(\figref{fig:isal}, \tabref{tab:isal}).
+
+\begin{figure}[!htbp]\centering
+\plot{fig_isal}
+\caption{Reed--Solomon encode, 1\,MiB chunks: ISA-L's RVV assembly against jerasure on the RVV gf-complete.}
+\label{fig:isal}
+\src{\file{results/isal\_compare.csv}}
+\end{figure}
+
+\begin{table}[!htbp]\centering\small
+\caption{Reed--Solomon encode, instructions per data byte. ``No V'' is what each library runs on a CPU without
+the vector extension: ISA-L its C base code, this work the scalar gf-complete.}\label{tab:isal}
+\resizebox{\textwidth}{!}{\tabin{t_isal}}
+\end{table}
+
+At \vlen{} 128 jerasure on the RVV gf-complete executes 1.1 to 2.5 times fewer instructions than ISA-L's assembly
+in every shape measured; at \vlen{} 256 between the same number (10+4 with 4\,KiB chunks) and 1.75 times fewer;
+at \vlen{} 512 the two are within 25\,\% of each other, in either direction. ISA-L's cost halves exactly with
+\vlen{}, because its loop is all vector code; ours contains the scalar \code{memcpy} of \secref{sec:anatomy},
+which does not shrink.
+
+The comparison is not like for like in two respects, and they point in opposite directions.
+jerasure's Vandermonde matrix has a first row and a first column of ones, so $m+k-1$ of the $k\,m$ products are
+a copy or an XOR, while ISA-L's kernels multiply every product; this favours the count of this work.
+ISA-L's kernels read each data chunk once and write each coding chunk once, while jerasure passes over the
+coding chunk once per data chunk; for chunks larger than the cache that memory traffic, which an instruction
+count cannot show, sets the speed, and it favours ISA-L. What the table establishes is therefore limited: a
+pool or a Swift policy that has to stay on jerasure now executes about as many instructions per byte on RISC-V
+as it would with ISA-L's RVV code, or fewer. Which of the two is faster on a board is open.
+
 \subsection{Native x86 wall-clock: what an instruction ratio is worth in time}\label{sec:native}
 
 QEMU cannot time RISC-V code, but the container's x86 host can time the \emph{same library} with and without its

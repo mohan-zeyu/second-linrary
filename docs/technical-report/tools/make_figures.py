@@ -883,7 +883,40 @@ def fig_c2():
     save(fig, "fig_c2")
 
 
-FIGS = [fig_headline, fig_vlen_scaling, fig_rvvclass, fig_region_size, fig_lmul, fig_compilers, fig_pragma,
+def fig_isal():
+    """T11: Reed-Solomon encode, ISA-L's RVV assembly against jerasure on this gf-complete (1 MiB chunks)."""
+    ic = load("isal_compare.csv")
+
+    def g(lib, k, m, cpu, chunk=MiB):
+        return next(float(r["insns_per_data_byte"]) for r in ic if (r["library"], r["k"], r["m"], r["chunk"], r["cpu"])
+                    == (lib, str(k), str(m), str(chunk), str(cpu)))
+    shapes = [(2, 2), (4, 2), (7, 3), (8, 3), (10, 4)]
+    fig, axs = plt.subplots(1, 3, figsize=(W_FULL, 2.45), gridspec_kw={"wspace": 0.22})
+    for ax, v in zip(axs, (128, 256, 512)):
+        a = [g("isa-l", k, m, v) for k, m in shapes]
+        b = [g("jerasure+gf-complete", k, m, v) for k, m in shapes]
+        top = max(a + b)
+        for i, (x, y) in enumerate(zip(a, b)):
+            ax.bar(i - 0.2, x, 0.36, color=SCALAR_DARK)
+            ax.bar(i + 0.2, y, 0.36, color=VLEN_C[v])
+            for xx, val in ((i - 0.2, x), (i + 0.2, y)):   # vertical labels: wider than a bar when horizontal
+                ax.text(xx, val + top * 0.02, f"{val:.2f}", ha="center", va="bottom", rotation=90, fontsize=5.6, color=INK2)
+        ax.set_xticks(range(len(shapes)))
+        ax.set_xticklabels([f"{k}+{m}" for k, m in shapes], fontsize=6.6)
+        ax.set_title(f"VLEN {v}", fontsize=7)
+        ax.set_ylim(0, top * 1.2)
+        ax.tick_params(axis="y", labelsize=6.2)
+        ygrid(ax)
+    axs[0].set_ylabel("instructions per data byte", fontsize=6.6)
+    axs[1].set_xlabel("Reed-Solomon shape (data + coding chunks); each panel has its own scale", fontsize=6.6)
+    from matplotlib.patches import Patch
+    fig.legend(handles=[Patch(color=SCALAR_DARK, label="ISA-L (hand-written RVV assembly)"),
+                        Patch(color=VLEN_C[256], label="jerasure on the RVV gf-complete (this work; blue shade = VLEN)")],
+               fontsize=6.2, frameon=False, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.06))
+    save(fig, "fig_isal")
+
+
+FIGS = [fig_isal, fig_headline, fig_vlen_scaling, fig_rvvclass, fig_region_size, fig_lmul, fig_compilers, fig_pragma,
         fig_jerasure, fig_encode_anatomy, fig_chunk_size, fig_xisa, fig_native_x86, fig_c7_counts,
         fig_plan_vs_measured, fig_verification_volume, fig_c1_matrix, fig_dispatch, fig_c5, fig_c7_interop,
         fig_ceph_objects, fig_abi, fig_c2]
