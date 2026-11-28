@@ -394,7 +394,16 @@ Pitfall met: with `--no-install-recommends` the cross GCC package does not pull 
 * The stop hook of this environment asks for a commit whenever the tree is dirty, also while a sub-agent is
   still writing files; in-progress snapshots were committed and then replaced by the final versions.
 
-### 12.6 Open after the second round
+### 12.6 Submission package of the second round
+
+`/home/user/riscv-rvv-libraries-submission-r2.zip` (27 MB, 903 entries) and the unpacked folder next to it, made
+with `scripts/make_submission.sh` from pocketfft-rvv `ba63907` and this repository `faf6b52`, and delivered to
+the user. From an unpacked copy: `scripts/check_numpy.py --quick` 2,240 of 2,240 pass; `docs/gen_tables.py
+--check` passes; `gf_region_check 8 quick` 0 mismatches, hash `bdb6ce628078d6e3`. The first-round package
+(`riscv-rvv-libraries-submission.zip`) is superseded. Later commits to this file do not change the package,
+because the handoff is left out of it.
+
+### 12.7 Open after the second round
 
 1. Hardware timing, unchanged. For pocketfft a single `rv64gc` binary with `POCKETFFT_DISABLE_RVV` now gives an
    A/B run; for gf-complete `GF_COMPLETE_DISABLE_RVV` did already.
