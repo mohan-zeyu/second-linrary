@@ -346,6 +346,26 @@ def t10():
               ["---", "---:", "---:", "---", "---"])
 
 
+def t11():
+    """ISA-L (RVV assembly / C base code) vs jerasure on this gf-complete, RS encode"""
+    ic = load("isal_compare.csv")
+
+    def g(lib, k, m, chunk, cpu):
+        for r in ic:
+            if (r["library"], r["k"], r["m"], r["chunk"], r["cpu"]) == (lib, str(k), str(m), str(chunk), str(cpu)):
+                return float(r["insns_per_data_byte"])
+        return None
+    rows = []
+    for chunk, label in ((1 << 20, "1 MiB"), (4096, "4 KiB")):
+        for (k, m) in [(2, 2), (4, 2), (7, 3), (8, 3), (10, 4)]:
+            a = [g("isa-l", k, m, chunk, c) for c in ("nov", 128, 256, 512)]
+            b = [g("jerasure+gf-complete", k, m, chunk, c) for c in ("nov", 128, 256, 512)]
+            rows.append([f"{k}+{m}, {label}", f(a[0], 2), *[f(x) for x in a[1:]], f(b[0], 2), *[f(x) for x in b[1:]],
+                         *["–" if x is None or y is None else f"{x / y:.2f}" for x, y in zip(a[1:], b[1:])]])
+    return md(["RS encode (k+m, chunk)", "ISA-L no V", "ISA-L RVV 128", "256", "512", "this work no V", "this work RVV 128", "256", "512",
+               "ISA-L / this work @128", "@256", "@512"], rows)
+
+
 def th():
     """README headline table"""
     rows = []
@@ -366,7 +386,7 @@ def th():
     return md(["QEMU dynamic instruction count (GCC 14)", "scalar (today)", "RVV VLEN 128", "RVV VLEN 256", "RVV VLEN 512", "fewer @256"], rows)
 
 
-TABLES = {"TH": th, "T1": t1, "T1b": t1b, "T2": t2, "T2b": t2b, "T4": t4, "T5": t5, "T6": t6, "T7": t7, "T8": t8, "T9": t9, "T9b": t9b, "T9c": t9c, "T10": t10}
+TABLES = {"TH": th, "T1": t1, "T1b": t1b, "T2": t2, "T2b": t2b, "T4": t4, "T5": t5, "T6": t6, "T7": t7, "T8": t8, "T9": t9, "T9b": t9b, "T9c": t9c, "T10": t10, "T11": t11}
 DOCS = ["docs/performance-report.md", "docs/correctness-report.md", "docs/integration.md", "README.md"]
 
 

@@ -247,6 +247,52 @@ Cauchy decode of 4 KiB chunks is dominated by `jerasure_schedule_decode_lazy` re
 and schedule on every call (scalar, O(k²w²)), which the RVV kernels do not touch. Ceph uses it this way, so
 this is a candidate for caching on the Ceph side, outside this library.
 
+### T11 Against ISA-L's RVV assembly (Reed-Solomon encode, instructions per data byte)
+
+ISA-L is the erasure-code library with a finished RVV port (hand-written assembly, `erasure_code/riscv64/`), and
+Ceph's current default plugin on new pools. It is the natural yardstick, so the same encode was counted with both
+libraries: `bench/isal_bench.c` calls ISA-L the way Ceph's `isa` plugin does for `reed_sol_van`
+(`gf_gen_rs_matrix`, `ec_init_tables`, `ec_encode_data`), `bench/jerasure_bench.c` calls jerasure the way Ceph's
+`jerasure` plugin does. "No V" is the code each library runs on a CPU without the vector extension (ISA-L: its C
+base code; this work: the scalar gf-complete).
+
+<!-- BEGIN T11 -->
+| RS encode (k+m, chunk) | ISA-L no V | ISA-L RVV 128 | 256 | 512 | this work no V | this work RVV 128 | 256 | 512 | ISA-L / this work @128 | @256 | @512 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2+2, 1 MiB | 45.42 | 2.125 | 1.062 | 0.531 | 6.89 | 0.864 | 0.659 | 0.556 | 2.46 | 1.61 | 0.96 |
+| 4+2, 1 MiB | 41.18 | 1.875 | 0.938 | 0.469 | 9.88 | 0.842 | 0.534 | 0.381 | 2.23 | 1.75 | 1.23 |
+| 7+3, 1 MiB | 58.63 | 2.295 | 1.147 | 0.574 | 21.52 | 1.541 | 0.868 | 0.531 | 1.49 | 1.32 | 1.08 |
+| 8+3, 1 MiB | 58.18 | 2.273 | 1.137 | 0.568 | 21.94 | 1.544 | 0.857 | 0.514 | 1.47 | 1.33 | 1.11 |
+| 10+4, 1 MiB | 76.45 | 2.769 | 1.384 | 0.692 | 33.37 | 2.270 | 1.226 | 0.704 | 1.22 | 1.13 | 0.98 |
+| 2+2, 4 KiB | 45.43 | 2.133 | 1.071 | 0.540 | 6.98 | 0.958 | 0.753 | 0.651 | 2.23 | 1.42 | 0.83 |
+| 4+2, 4 KiB | 41.18 | 1.879 | 0.942 | 0.473 | 9.95 | 0.928 | 0.620 | 0.466 | 2.03 | 1.52 | 1.01 |
+| 7+3, 4 KiB | 58.64 | 2.297 | 1.150 | 0.576 | 21.60 | 1.662 | 0.989 | 0.652 | 1.38 | 1.16 | 0.88 |
+| 8+3, 4 KiB | 58.18 | 2.276 | 1.139 | 0.571 | 22.02 | 1.665 | 0.978 | 0.634 | 1.37 | 1.16 | 0.90 |
+| 10+4, 4 KiB | 76.46 | 2.771 | 1.386 | 0.694 | 33.47 | 2.429 | 1.385 | 0.863 | 1.14 | 1.00 | 0.80 |
+<!-- END T11 -->
+
+Source: `results/isal_compare.csv` (`bench/run_isal_compare.sh`; ISA-L `ab01645`, GCC 14, same counting method as T2).
+
+How to read it, and what it does not say:
+
+* At VLEN 128 jerasure on the RVV gf-complete executes 1.1 to 2.5 times fewer instructions than ISA-L's
+  assembly in every shape measured; at VLEN 256 between the same number (10+4 with 4 KiB chunks) and 1.75
+  times fewer; at VLEN 512 the two are within 25 % of each other, in either direction.
+  ISA-L's cost per data byte halves exactly with VLEN (its loop is all vector code); ours has a part that does
+  not shrink, the scalar `memcpy` of glibc that jerasure uses for the matrix entries equal to 1 (section 3).
+* The comparison is not like for like in one respect that favours this work: jerasure's Vandermonde matrix has a
+  first row and a first column of ones, so `m + k - 1` of the `k * m` products are a copy or an XOR; ISA-L's
+  kernels multiply every product, ones included.
+* It is not like for like in a second respect that favours ISA-L on hardware and that an instruction count
+  cannot show: ISA-L's `gf_Nvect_dot_prod` kernels read each data chunk once and write each coding chunk once,
+  while jerasure makes one pass over the coding chunk per data chunk (it is read and written `k` times). For
+  chunks larger than the cache the memory traffic, not the instruction count, sets the speed.
+* Without V the order is the other way round and the gap is large: ISA-L's C base code needs 41 to 76
+  instructions per data byte, scalar jerasure 7 to 33.
+* What the table establishes: with this work, a pool or a Swift policy that has to stay on jerasure executes
+  about as many instructions per byte on RISC-V as it would with ISA-L's RVV code, or fewer. It does not
+  establish which of the two is faster on a board.
+
 ## 4. Cross-architecture comparison (same sources, same benchmarks)
 
 ### T4 Instructions per byte / per data byte (1 MiB; GCC; x86-64 and AArch64 under QEMU)
@@ -318,6 +364,10 @@ scripts/build.sh all && plugins/build.sh
 
 ```bash
 python3 bench/counts.py all
+```
+
+```bash
+bench/run_isal_compare.sh
 ```
 
 ```bash

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Rebuild everything and regenerate every result file from scratch (about 2.5 hours on 4 cores).
 #   scripts/run_all.sh            all steps
-#   scripts/run_all.sh <step>...  any of: build correctness oracles ceph autotools c7 counts native tables
+#   scripts/run_all.sh <step>...  any of: build correctness oracles ceph autotools c7 counts isal native tables
 # Prerequisites: scripts/fetch_upstream.sh (pinned upstream sources), toolchains/QEMU as in scripts/env.sh.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$REPO"
-steps=${*:-build correctness oracles ceph autotools c7 counts native tables}
+steps=${*:-build correctness oracles ceph autotools c7 counts isal native tables}
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 for s in $steps; do
   log "== $s"
@@ -20,6 +20,7 @@ for s in $steps; do
                    tests/run_c7_liberasurecode.sh && liberasurecode/abi_check.sh && python3 liberasurecode/gen_c7_tables.py
                  else log "c7 driver not present, skipped"; fi ;;
     counts)      JOBS=${JOBS:-3} python3 bench/counts.py all ;;
+    isal)        bench/run_isal_compare.sh | tail -1 ;;
     native)      bench/run_native_x86.sh ;;
     tables)      python3 docs/gen_tables.py ;;
     *) echo "unknown step $s" >&2; exit 2 ;;
