@@ -28,8 +28,7 @@ no API or ABI change, and results checked against mainstream libraries.
 | CI | `.github/workflows/ci.yml` in each codebase: correctness under QEMU on every push, with distribution packages only | same |
 | Documents | `docs/performance-report.md` section 11, `docs/correctness-report.md` section 4.6, `docs/design.md` sections 2.2 and 2.10 | performance report T11, correctness report C9, technical report sections 5.8 and 6.5; four stale statements corrected |
 
-The demo video was made before the second round. What it says is still true, but it does not mention the items
-above, and it describes the pocketfft backend as covering radix 2, 3, 4, 5 and 8 only.
+The demo video was rebuilt after the second round and covers it.
 
 ## Read this first: what the numbers are
 
@@ -49,7 +48,7 @@ and GCC 14.
 
 ```
 README.md                 this file
-demo.mp4                  demo video for the judges: 1920x1080, 6 min 39 s, English narration with captions
+demo.mp4                  demo video for the judges: 1920x1080, 8 min 17 s, English narration with captions
 pocketfft-rvv/            Library 1 (commit @FFT_COMMIT@)
 gf-complete-rvv/          Library 2 (commit @EC_COMMIT@)
 ```

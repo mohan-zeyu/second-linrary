@@ -4,67 +4,65 @@
   "steps": [
    {
     "key": "build",
-    "cmd": "clang++-18 --target=riscv64-linux-gnu -O3 -std=c++17 -static -march=rv64gcv_zba_zbb_zbs -I. tests/fftdump.cpp -o build/fftdump_rvv && file -b build/fftdump_rvv | cut -d, -f1-2",
+    "cmd": "clang++-19 --target=riscv64-linux-gnu -O3 -std=c++17 -static -march=rv64gc_zba_zbb_zbs -I. tests/fftdump.cpp -o build/fftdump && riscv64-linux-gnu-readelf -A build/fftdump | grep arch",
     "rc": 0,
-    "seconds": 14.01,
+    "seconds": 9.92,
     "output": [
-     "ELF 64-bit LSB executable, UCB RISC-V"
+     "  Tag_RISCV_arch: \"rv64i2p1_m2p0_a2p1_f2p2_d2p2_c2p0_zicsr2p0_zifencei2p0_zmmul1p0_zba1p0_zbb1p0_zbs1p0\""
     ]
    },
    {
     "key": "numpy",
-    "cmd": "for v in 128 256 512; do rv $v build/fftdump_rvv c2c double 4096 1 $T/x && python3 tests/compare_numpy.py c2c double 4096 1 $T/x; done",
+    "cmd": "demo/fft_numpy.sh c2c double 44100",
     "rc": 0,
-    "seconds": 0.36,
+    "seconds": 1.22,
     "output": [
-     "c2c double n=4096 fwd=1: max_abs_err=4.322e-14 rel_to_scale=7.535e-18 l2rel=1.127e-16 PASS",
-     "c2c double n=4096 fwd=1: max_abs_err=4.322e-14 rel_to_scale=7.535e-18 l2rel=1.127e-16 PASS",
-     "c2c double n=4096 fwd=1: max_abs_err=4.322e-14 rel_to_scale=7.535e-18 l2rel=1.127e-16 PASS"
+     "emulated CPU         tests/compare_numpy.py: c2c double n=44100 against numpy.fft",
+     "V, VLEN 128           max_abs_err=4.979e-12 rel_to_scale=7.997e-17 l2rel=2.053e-16 PASS",
+     "V, VLEN 256           max_abs_err=4.979e-12 rel_to_scale=7.997e-17 l2rel=2.053e-16 PASS",
+     "V, VLEN 512           max_abs_err=4.979e-12 rel_to_scale=7.997e-17 l2rel=2.053e-16 PASS",
+     "V, VLEN 1024          max_abs_err=4.979e-12 rel_to_scale=7.997e-17 l2rel=2.053e-16 PASS",
+     "without V             max_abs_err=1.221e-12 rel_to_scale=1.961e-17 l2rel=1.996e-16 PASS"
     ]
    },
    {
     "key": "numpy2",
-    "cmd": "rv 256 build/fftdump_rvv r2c float 1000 1 $T/x && python3 tests/compare_numpy.py r2c float 1000 1 $T/x",
+    "cmd": "demo/fft_numpy.sh r2c double 4099",
     "rc": 0,
-    "seconds": 0.12,
+    "seconds": 0.98,
     "output": [
-     "r2c float n=1000 fwd=1: max_abs_err=7.351e-05 rel_to_scale=7.409e-08 l2rel=9.938e-08 PASS"
+     "emulated CPU         tests/compare_numpy.py: r2c double n=4099 against numpy.fft",
+     "V, VLEN 128           max_abs_err=3.418e-13 rel_to_scale=8.370e-17 l2rel=4.097e-16 PASS",
+     "V, VLEN 256           max_abs_err=3.418e-13 rel_to_scale=8.370e-17 l2rel=4.097e-16 PASS",
+     "V, VLEN 512           max_abs_err=3.418e-13 rel_to_scale=8.370e-17 l2rel=4.097e-16 PASS",
+     "V, VLEN 1024          max_abs_err=3.418e-13 rel_to_scale=8.370e-17 l2rel=4.097e-16 PASS",
+     "without V             max_abs_err=2.755e-13 rel_to_scale=6.745e-17 l2rel=4.419e-16 PASS"
     ]
    },
    {
     "key": "kernel",
-    "cmd": "demo/fft_counts.sh x2c 4096",
+    "cmd": "demo/fft_counts.sh x2c 44100",
     "rc": 0,
-    "seconds": 0.59,
+    "seconds": 6.21,
     "output": [
-     "scalar (rv64gc)             306,193  instructions / transform",
-     "RVV, VLEN 128               137,001  2.2x fewer",
-     "RVV, VLEN 256                69,683  4.4x fewer",
-     "RVV, VLEN 512                36,024  8.5x fewer"
-    ]
-   },
-   {
-    "key": "kernel2",
-    "cmd": "demo/fft_counts.sh x2c 65536",
-    "rc": 0,
-    "seconds": 3.42,
-    "output": [
-     "scalar (rv64gc)           7,111,898  instructions / transform",
-     "RVV, VLEN 128             2,834,602  2.5x fewer",
-     "RVV, VLEN 256             1,427,390  5.0x fewer",
-     "RVV, VLEN 512               723,784  9.8x fewer"
+     "scalar build, CPU without V        6,095,626  instructions / transform",
+     "build/fftdump, CPU without V       6,095,666  1.0000x the scalar count: kernels not used",
+     "build/fftdump, VLEN 128            2,347,522  2.6x fewer",
+     "build/fftdump, VLEN 256            1,403,070  4.3x fewer",
+     "build/fftdump, VLEN 512              870,228  7.0x fewer"
     ]
    },
    {
     "key": "r2c",
-    "cmd": "demo/fft_counts.sh r2c 65536",
+    "cmd": "demo/fft_counts.sh r2c 44100",
     "rc": 0,
-    "seconds": 2.48,
+    "seconds": 4.25,
     "output": [
-     "scalar (rv64gc)           5,795,358  instructions / transform",
-     "RVV, VLEN 128             1,292,929  4.5x fewer",
-     "RVV, VLEN 256               695,300  8.3x fewer",
-     "RVV, VLEN 512               384,663  15.1x fewer"
+     "scalar build, CPU without V        6,413,941  instructions / transform",
+     "build/fftdump, CPU without V       6,414,315  1.0001x the scalar count: kernels not used",
+     "build/fftdump, VLEN 128            1,568,410  4.1x fewer",
+     "build/fftdump, VLEN 256              904,563  7.1x fewer",
+     "build/fftdump, VLEN 512              575,478  11.1x fewer"
     ]
    }
   ]
@@ -76,7 +74,7 @@
     "key": "detect",
     "cmd": "rv 256 build/rv-rvv-gcc-dbg/bin/gf_unit 8 A 1 - | grep -m1 riscv",
     "rc": 0,
-    "seconds": 3.58,
+    "seconds": 3.43,
     "output": [
      "#gf_cpu_supports_riscv_rvv (VLEN=256)"
     ]
@@ -85,7 +83,7 @@
     "key": "detect_off",
     "cmd": "GF_COMPLETE_DISABLE_RVV=1 rv 256 build/rv-rvv-gcc-dbg/bin/gf_unit 8 A 1 - | grep -c riscv",
     "rc": 1,
-    "seconds": 3.25,
+    "seconds": 3.04,
     "output": [
      "0"
     ]
@@ -94,7 +92,7 @@
     "key": "detect_nov",
     "cmd": "norv build/rv-rvv-gcc-dbg/bin/gf_unit 8 A 1 - | grep -c riscv",
     "rc": 1,
-    "seconds": 3.05,
+    "seconds": 2.65,
     "output": [
      "0"
     ]
@@ -103,7 +101,7 @@
     "key": "check",
     "cmd": "demo-video/demo/ec_check.sh 8",
     "rc": 0,
-    "seconds": 36.21,
+    "seconds": 27.62,
     "output": [
      "configuration                      rvv   bytes compared  mismatches  output hash",
      "RVV binary, VLEN 128               1        232,030,208           0  bdb6ce628078d6e3",
@@ -119,7 +117,7 @@
     "key": "check16",
     "cmd": "demo-video/demo/ec_check.sh 16",
     "rc": 0,
-    "seconds": 21.71,
+    "seconds": 20.91,
     "output": [
      "configuration                      rvv   bytes compared  mismatches  output hash",
      "RVV binary, VLEN 128               1         59,152,896           0  f10e63de3b764737",
@@ -135,7 +133,7 @@
     "key": "ab",
     "cmd": "demo-video/demo/ec_ab.sh 7 3 8",
     "rc": 0,
-    "seconds": 21.54,
+    "seconds": 17.59,
     "output": [
      "GF_COMPLETE_DISABLE_RVV=1 (scalar)  21.516 insns / data byte",
      "RVV, VLEN 128                        1.541   14.0x fewer",
@@ -147,7 +145,7 @@
     "key": "swift",
     "cmd": "lec rv-rvv-gcc 256 check jerasure_rs_vand 10 4 16 1048579 20261108",
     "rc": 0,
-    "seconds": 10.54,
+    "seconds": 11.0,
     "output": [
      "RESULT jerasure_rs_vand,10,4,16,1048579,104938,2286c8cb257824f1,208,0,0"
     ]
@@ -156,7 +154,7 @@
     "key": "swift_up",
     "cmd": "lec up-rv-scalar-gcc nov check jerasure_rs_vand 10 4 16 1048579 20261108",
     "rc": 0,
-    "seconds": 1.44,
+    "seconds": 1.73,
     "output": [
      "RESULT jerasure_rs_vand,10,4,16,1048579,104938,2286c8cb257824f1,208,0,0"
     ]

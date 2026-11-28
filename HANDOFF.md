@@ -366,8 +366,11 @@ pushed on `claude/magical-lamport-poy2p4` in both repositories.
   `scripts/build.sh` skips `bench/isal_bench.c`. `tests/run_oracles.sh` writes `results/c5_isal_rvvclass.csv`.
 * **Documents**: the four stale statements of section 9 are corrected; README has a second-round summary; the
   technical report is 41 pages, 42 figures, 19 tables; `submission/README.md` describes the second round.
-* **Not updated**: the demo video. It was made before the second round and describes pocketfft as covering
-  radix 2, 3, 4, 5 and 8. Rebuilding it needs the voice model (section 6).
+* **Demo video rebuilt** for the second round, at the user's request, by a sub-agent: 13 scenes (two new: batches /
+  correctness / Ubuntu NumPy, and ISA-L / Ubuntu Swift stack), 496.9 s (8:17), 31.5 MB; both terminal sessions
+  recorded again (pocketfft now with one clang 19 `rv64gc` binary at VLEN 128 to 1024 and without V). Frames
+  were reviewed; nobody has listened to the audio. `capture/record.py` can re-record one session
+  (`record.py fft`). The description of the first-round video in section 6 (6:39, 11 scenes) is superseded.
 
 ### 12.4 CI
 
@@ -413,4 +416,4 @@ because the handoff is left out of it.
 4. PyTorch's FFT (inside `libtorch_cpu.so`): not testable without rebuilding libtorch.
 5. A fused multi-source dot product, or a vector copy in place of glibc's scalar `memcpy` (22 to 37 % of the
    RS(7,3) encode): would need a change to jerasure, which is deliberately unchanged; not attempted.
-6. The video and its narration do not cover the second round.
+6. Nobody has listened to the rebuilt video's audio; the user was asked to watch it once with sound.
