@@ -193,6 +193,9 @@ int main(int argc, char **argv)
 #ifdef DEBUG_FUNCTIONS
     fn = ((gf_internal_t *) gf.scratch)->multiply_region;
 #endif
+    /* set by gf_init_hard's CPU detection; see the comment at doff_list below */
+    int congruent_only = getenv("GF_REGION_CHECK_CONGRUENT_ONLY") != NULL || gf_cpu_supports_intel_sse2 ||
+                         gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon;
     fnv = 1469598103934665603ULL;
     long cases = 0, bad = 0; double compared = 0;
     for (int vi = 0; vi < nv; vi++) {
@@ -205,12 +208,12 @@ int main(int argc, char **argv)
         for (int off = 0; off < ph[pi].offmax; off += wb) {
           /* congruent src/dest; for w=8 also one non-congruent pair: the scalar
              w=8 paths do no alignment checks and the RVV kernel keeps that contract
-             (SSE/NEON assert on it, so this is skipped on those builds) */
+             (SSE/NEON assert on it, so this is skipped when the library selected them, and
+             when GF_REGION_CHECK_CONGRUENT_ONLY is set, which makes the hashes of an SSE/NEON
+             build comparable with those of a scalar build) */
           int doff_list[2] = { off, (off + 5 * wb) & 15 };
           int ndoff = 1;
-#if !defined(INTEL_SSSE3) && !defined(ARM_NEON)
-          if (w == 8 && ms[mi].mult != GF_MULT_LOG_TABLE && ms[mi].mult != GF_MULT_BYTWO_b) ndoff = 2;
-#endif
+          if (!congruent_only && w == 8 && ms[mi].mult != GF_MULT_LOG_TABLE && ms[mi].mult != GF_MULT_BYTWO_b) ndoff = 2;
           for (int di = 0; di < ndoff; di++) {
             int doff = doff_list[di];
             for (int xr = 0; xr < 2; xr++) {

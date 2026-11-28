@@ -100,7 +100,7 @@ build_one() {
   local T
   for T in $REPO/tests/*.c $REPO/bench/*.c; do
     [ -e "$T" ] || continue
-    case $(basename $T) in isal_oracle.c|rsvand16_oracle.c) continue ;; esac   # built by their scripts
+    case $(basename $T) in isal_oracle.c|rsvand16_oracle.c|isal_bench.c) continue ;; esac   # built by their scripts
     run $CC $JCF -I$REPO/tests "$T" $LIBS -lm -o "$O/bin/$(basename ${T%.c})"
   done
   waitall

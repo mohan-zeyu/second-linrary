@@ -1,0 +1,47 @@
+# Correctness of the RVV backend under QEMU user mode, on every push.
+# Everything comes from Ubuntu 24.04 packages; no RISC-V hardware and no QEMU plugins are needed
+# (instruction counts are a separate, longer run: scripts/run_all.sh).
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  riscv64:
+    name: riscv64 RVV (QEMU, VLEN 128-1024, no V, both compilers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compilers and emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-14-riscv64-linux-gnu clang-18 lld-18 qemu-user
+      - name: Build (only src/rvv/*.c is compiled with V)
+        run: QEMU_PREFIX=/usr scripts/build.sh rv-rvv-gcc rv-rvv-clang rv-scalar-gcc rv-rvv-gcc-dbg
+      - name: Region kernels against the bit-serial oracle, detection, unit tests, jerasure round trips
+        run: QEMU_PREFIX=/usr scripts/ci_check.sh
+
+  other-architectures:
+    name: x86-64 SSE and AArch64 NEON unaffected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compilers and emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-14-aarch64-linux-gnu qemu-user
+      - name: Build
+        run: QEMU_PREFIX=/usr scripts/build.sh x86-sse x86-scalar a64-neon
+      - name: Region kernels against the bit-serial oracle
+        run: QEMU_PREFIX=/usr scripts/ci_check_other.sh
+
+  documents:
+    name: tables in the documents match results/
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 docs/gen_tables.py --check
