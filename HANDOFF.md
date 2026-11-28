@@ -397,14 +397,17 @@ Pitfall met: with `--no-install-recommends` the cross GCC package does not pull 
 * The stop hook of this environment asks for a commit whenever the tree is dirty, also while a sub-agent is
   still writing files; in-progress snapshots were committed and then replaced by the final versions.
 
-### 12.6 Submission package of the second round
+### 12.6 Submission package and pull requests of the second round
 
-`/home/user/riscv-rvv-libraries-submission-r2.zip` (27 MB, 903 entries) and the unpacked folder next to it, made
-with `scripts/make_submission.sh` from pocketfft-rvv `ba63907` and this repository `faf6b52`, and delivered to
-the user. From an unpacked copy: `scripts/check_numpy.py --quick` 2,240 of 2,240 pass; `docs/gen_tables.py
---check` passes; `gf_region_check 8 quick` 0 mismatches, hash `bdb6ce628078d6e3`. The first-round package
-(`riscv-rvv-libraries-submission.zip`) is superseded. Later commits to this file do not change the package,
-because the handoff is left out of it.
+`/home/user/riscv-rvv-libraries-submission-r3.zip` and the unpacked folder next to it, made with
+`scripts/make_submission.sh` after the video was rebuilt, and delivered to the user (`-r2` was the package before
+the new video; the first-round package `riscv-rvv-libraries-submission.zip` is superseded as well). The handoff
+is left out of the package, so later commits to this file do not change it.
+
+Pull requests, opened at the user's request: `mohan-zeyu/pocketfft-rvv#1` (`claude/magical-lamport-poy2p4` into
+`main`) and `mohan-zeyu/second-linrary#1`. second-linrary had no `main`; the user chose to have `main` created at
+`202f355`, the first-round submission, so that its pull request shows the second round only. Nobody has asked
+for the pull requests to be merged.
 
 ### 12.7 Open after the second round
 
