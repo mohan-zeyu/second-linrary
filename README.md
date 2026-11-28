@@ -26,6 +26,18 @@ All numbers are dynamic instruction counts under QEMU (the emulator-admissible t
 `results/*.csv`. No RISC-V hardware was available; [docs/hardware-run-guide.md](docs/hardware-run-guide.md)
 gives the procedure for silicon.
 
+Second round (2026-11-28), added after the first submission:
+
+* **Against ISA-L's RVV assembly** (performance report, T11): on the same Reed-Solomon shapes jerasure on this
+  gf-complete executes 1.1 to 2.5 times fewer instructions per data byte than ISA-L's hand-written RVV code at
+  VLEN 128, between as many and 1.75 times fewer at VLEN 256, and within 25 % either way at VLEN 512
+  (`results/isal_compare.csv`; the report states why this is not a like-for-like comparison).
+* **Distribution binaries** (C9, `docs/sections/c9-distro-swift.md`): the unmodified Ubuntu 25.04 riscv64
+  packages of PyECLib, liberasurecode and libJerasure with only `libgf_complete.so.1` replaced by this build.
+* **CI** (`.github/workflows/ci.yml`): the quick tier of the correctness matrix under QEMU on every push
+  (both compilers, VLEN 128 to 1024, RVV disabled, a CPU without V), plus the x86-64 SSE and AArch64 NEON builds.
+* Four stale statements in the documents corrected, and the ISA-L `vrgather` evidence of C5 now has a results file.
+
 ## Deliverables
 
 | Item | Where |
@@ -36,7 +48,7 @@ gives the procedure for silicon.
 | Performance report | [docs/performance-report.md](docs/performance-report.md): region kernels by w/VLEN/size/LMUL/compiler, jerasure encode/decode for Ceph shapes, cross-ISA (x86 SSSE3, AArch64 NEON), instruction classes, native x86 wall-clock |
 | Framework integration | [docs/integration.md](docs/integration.md): Ceph CMake patch + emulation, Swift/liberasurecode chain and packaging |
 | Hardware procedure | [docs/hardware-run-guide.md](docs/hardware-run-guide.md) |
-| Technical report (LaTeX/PDF) | [docs/technical-report/main.pdf](docs/technical-report/main.pdf): all of the above in one 39-page report with 40 figures (22 plots generated from `results/*.csv`, 18 TikZ diagrams) and 17 generated tables; sources and generators in [`docs/technical-report/`](docs/technical-report) |
+| Technical report (LaTeX/PDF) | [docs/technical-report/main.pdf](docs/technical-report/main.pdf): all of the above in one 41-page report with 42 figures (24 plots generated from `results/*.csv`, 18 TikZ diagrams) and 19 tables; sources and generators in [`docs/technical-report/`](docs/technical-report) |
 | Plan this work executed | [PLAN.md](PLAN.md) (written 2026-11-08), feasibility prototype in [`prototype/`](prototype) |
 
 ## What changed in gf-complete

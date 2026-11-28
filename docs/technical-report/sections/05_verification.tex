@@ -174,6 +174,47 @@ What C7 does not show: the Python layer (PyECLib) and a running Swift proxy were
 call the C API exercised here. liberasurecode's ISA-L, SHSS and libphazr backends were not built, so their cases
 report ``not available'', as in upstream CI without them; they do not use gf-complete.
 
+\subsection{C9: a distribution's binaries with one file replaced}\label{sec:c9}
+
+C7 built the whole Swift chain from source. C9 removes that freedom. It takes the riscv64 packages of
+Ubuntu~25.04 as they are (PyECLib~1.6.1, liberasurecode~1.6.3, libJerasure, Python~3.13, Swift~2.35.0; every
+\code{.deb} checked against a pinned SHA-256 and unpacked without installing), runs them under QEMU user mode,
+and replaces exactly one file, \code{libgf\_complete.so.1}, through \code{LD\_LIBRARY\_PATH}. Which library a
+run really used is established inside the process, from \code{/proc/self/maps} and the hash of the mapped file.
+Ubuntu's library is built from the same source this work started from (the package carries no patches), for
+plain \code{rv64gc} and at \code{-O1}; the replacement is therefore built for \code{rv64gc} as well, with V only
+in \file{src/rvv/}.
+
+\begin{table}[!htbp]\centering\small
+\caption{C9: \code{jerasure\_rs\_vand} and \code{jerasure\_rs\_cauchy}, 10+4, through Ubuntu's PyECLib. Each row:
+20 encode cases, the erasure patterns decoded, and instructions per data byte of the whole Python call.}
+\label{tab:c9}
+\resizebox{\textwidth}{!}{\tabin{t_c9}}
+\end{table}
+
+\begin{figure}[!htbp]\centering
+\plot{fig_c9}
+\caption{C9: whole-call instruction counts of Ubuntu's Swift erasure-coding stack, \code{jerasure\_rs\_vand} 10+4,
+with Ubuntu's \code{libgf\_complete} and with this build.}
+\label{fig:c9}
+\src{\file{results/c9\_distro\_swift.csv}, \file{results/c9\_swift\_layer.csv}}
+\end{figure}
+
+All twelve situations produce the same fragments, and every erasure pattern decodes (\tabref{tab:c9}). PyECLib's
+own unit tests pass with the replaced library: 174 passed and 36 skipped (backends Ubuntu does not ship), no
+failure, over three situations and two seeds. Swift's own erasure-coding code from the Ubuntu package, driven in
+memory (\code{chunk\_transformer} for PUT, \code{ECAppIter} for GET, the reconstructor's rebuild iterator),
+stores, reads and rebuilds objects with identical archive bytes; no proxy or object server was started.
+
+The counts (\figref{fig:c9}) are for the whole Python call, so they include PyECLib and liberasurecode. Against
+Ubuntu's library the \code{encode} call needs 10.4\x{} fewer instructions at \vlen{} 256. That factor has two
+parts: 7.85\x{} is RVV (against this build's own scalar path), and 1.33\x{} is the optimisation level, because
+the package is compiled at \code{-O1}; a build of this source at \code{-O1} without V costs the same as
+Ubuntu's (24.58 against 24.58), and with V practically the same as at \code{-O3} (2.36). Two limits apply to
+the claim. Swift's documented 10+4 example policy uses \code{liberasurecode\_rs\_vand}, which does not call
+gf-complete, so only policies with \code{ec\_type} \code{jerasure\_rs\_vand} or \code{jerasure\_rs\_cauchy} gain.
+And PyECLib~1.6.1 announces that Jerasure support is deprecated.
+
 \subsection{C8: robustness}
 
 An RVV build with \code{-fsanitize=undefined -fsanitize-trap=all} runs \code{gf\_region\_check} for $w$ = 4/8/16/32

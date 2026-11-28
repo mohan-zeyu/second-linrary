@@ -144,8 +144,10 @@ riscv64 RVV assembly and run-time dispatcher:
 * ISA-L's own Cauchy matrix (`gf_gen_cauchy1_matrix`) through `jerasure_matrix_encode` equals ISA-L's encode
 
 Runs: RVV build at VLEN 128/256/512, scalar build on a V CPU and on a no-V CPU. The rvvclass plugin confirms that
-ISA-L really ran its RVV code on the V CPU (22.9 M `vrgather` instructions, against 0 on the no-V CPU), so two
-independent RVV implementations agree byte for byte.
+ISA-L really ran its RVV code on the V CPU: with gf-complete's own RVV switched off (`GF_COMPLETE_DISABLE_RVV`)
+the oracle program still executes 45.7 M / 22.9 M / 11.4 M `vrgather` instructions at VLEN 128 / 256 / 512, all of
+them ISA-L's, against 0 on the no-V CPU (`results/c5_isal_rvvclass.csv`). So two independent RVV implementations
+agree byte for byte.
 
 ## C6 liberasurecode's GF(2^16) as oracle (`tests/rsvand16_oracle.c`, `tests/run_oracles.sh`)
 
@@ -162,6 +164,22 @@ See [sections/c7-correctness.md](sections/c7-correctness.md) (`tests/run_c7_libe
 shared-library chain `liberasurecode.so.1 → dlopen("libJerasure.so.2") → libgf_complete.so.1`, with RVV on, RVV
 disabled, and on a no-V CPU, plus cross-build fragment interoperability.
 
+## C9 Distribution binaries: Ubuntu's Swift stack with one file replaced
+
+See [sections/c9-distro-swift.md](sections/c9-distro-swift.md) (`liberasurecode/distro/`, `results/c9_*.csv`).
+C7 built the whole chain from source. C9 takes the riscv64 packages of Ubuntu 25.04 as they are (PyECLib 1.6.1,
+liberasurecode 1.6.3, libJerasure, Python 3.13, Swift 2.35.0; each `.deb` checked against a pinned SHA-256),
+runs them under QEMU user mode, and replaces only `libgf_complete.so.1`. In all 12 situations (Ubuntu's own
+library; this build at VLEN 128, 256, 512, 1024, without V, without V and Zba/Zbb/Zbs, with
+`GF_COMPLETE_DISABLE_RVV`; two more builds of it) the fragments have one SHA-256 and 2,580 erasure patterns per
+situation decode. PyECLib's own unit tests pass with the replaced library (174 passed, 36 skipped for backends
+Ubuntu does not ship, 0 failures, over three situations and two seeds), and Swift's own erasure-coding code
+(`chunk_transformer`, `ECAppIter`, the reconstructor's rebuild iterator) stores, reads and rebuilds objects
+with identical archive bytes. The loaded library is identified from inside the process (`/proc/self/maps`,
+file hash) in every run. Not done: no Swift proxy or object server was started, and Swift's unit tests are not
+in the package. This was added on 2026-11-28, after the run described under "Status of the final re-run"; the
+library sources are the same.
+
 ## C8 Robustness (`tests/run_correctness.sh c8`)
 
 * An RVV build with `-fsanitize=undefined -fsanitize-trap=all` runs `gf_region_check` for w = 4/8/16/32 and
@@ -169,7 +187,7 @@ disabled, and on a no-V CPU, plus cross-build fragment interoperability.
 * **No-V fallback:** the RVV binary on a CPU without V detects `rvv=0`, installs the scalar kernels and produces
   the same results (including a jerasure encode/decode). This is the case of a distro binary on a core without V.
 * **No vector instruction outside `src/rvv/`:** objdump of every other object of the RVV build finds none (0),
-  while the RVV objects contain 461 (positive control). The library therefore cannot trap on a core without V.
+  while the RVV objects contain 434 (positive control; `results/c8_robustness.csv`). The library therefore cannot trap on a core without V.
 * VLEN 1024 is part of C1 and C3.
 
 ## Ceph build integration (`ceph/run_emulation.sh`)

@@ -1,0 +1,294 @@
+# C9 Swift-layer run, 2026-11-28T07:58:58Z
+# host: Linux 6.18.44-fc-v880 x86_64; qemu: qemu-riscv64 version 11.1.3; ASLR control: setarch x86_64 -R
+
+## per-situation outputs (swift)
+# ubuntu-nov check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete <sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 263250265ebaf33636d2d578350fc487e05b97ae7a3b6cc4f91c6b06d1681713
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=n/a vlen=- libgf=<sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0
+EXIT 0
+# ubuntu-v256 check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete <sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 263250265ebaf33636d2d578350fc487e05b97ae7a3b6cc4f91c6b06d1681713
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=n/a vlen=- libgf=<sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0
+EXIT 0
+# rvv-v128 check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=1 vlen=128 libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-v256 check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=1 vlen=256 libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-v512 check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=1 vlen=512 libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-v1024 check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=1 vlen=1024 libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-nov check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=0 vlen=- libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-nov-nozb check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=0 vlen=- libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvv-v256-disabled check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=0 vlen=- libgf=build/distro/dropin-rv64gc/libgf_complete.so.1
+EXIT 0
+# rvvO1-v256 check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-debO1/libgf_complete.so.1 00855c181453389e0a9e5761c3de63670915a8a023650f4168351328529056ad
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=1 vlen=256 libgf=build/distro/dropin-debO1/libgf_complete.so.1
+EXIT 0
+# rvvO1-nov check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-debO1/libgf_complete.so.1 00855c181453389e0a9e5761c3de63670915a8a023650f4168351328529056ad
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=0 vlen=- libgf=build/distro/dropin-debO1/libgf_complete.so.1
+EXIT 0
+# rvvzb-v256 check
+RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
+RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
+RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0
+SWIFT 2.35.0 <sysroot>/usr/lib/python3/dist-packages/swift
+LIB libgf_complete build/distro/dropin-zb/libgf_complete.so.1 4d101fa337670e5c532092a54cc5bad22b32aabe4249ef6d1406eafe79c1aa8c
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+SUMMARY policies=3 object_bytes=2621443 gets=59 get_bad=0 rebuilds=68 rebuild_bad=0 archives_sha256=09ded33b9942fef6801d0271f05ffa291e88a431a3d818f6f661f6688640a9df rvv=1 vlen=256 libgf=build/distro/dropin-zb/libgf_complete.so.1
+EXIT 0
+
+## raw instruction counts: situation op ec_type k m bytes reps total_insns COUNT-line
+rvv-nov get jerasure_rs_cauchy 10 4 4194304 1 1859052248 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov get jerasure_rs_cauchy 10 4 4194304 5 2047769384 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov get jerasure_rs_cauchy 10 4 4194304 9 2236189507 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov get jerasure_rs_vand 10 4 4194304 1 1934916083 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov get jerasure_rs_vand 10 4 4194304 5 2310548731 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov get jerasure_rs_vand 10 4 4194304 9 2685875151 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov put jerasure_rs_cauchy 10 4 4194304 1 1811641580 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov put jerasure_rs_cauchy 10 4 4194304 5 2005138680 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov put jerasure_rs_cauchy 10 4 4194304 9 2198630392 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov put jerasure_rs_vand 10 4 4194304 1 1840783481 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov put jerasure_rs_vand 10 4 4194304 5 2168905969 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov put jerasure_rs_vand 10 4 4194304 9 2497295753 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov-nozb get jerasure_rs_cauchy 10 4 4194304 1 1859172951 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov-nozb get jerasure_rs_cauchy 10 4 4194304 5 2047738901 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov-nozb get jerasure_rs_cauchy 10 4 4194304 9 2236228893 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov-nozb get jerasure_rs_vand 10 4 4194304 1 1934919737 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov-nozb get jerasure_rs_vand 10 4 4194304 5 2310538162 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov-nozb get jerasure_rs_vand 10 4 4194304 9 2685907732 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov-nozb put jerasure_rs_cauchy 10 4 4194304 1 1811509702 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov-nozb put jerasure_rs_cauchy 10 4 4194304 5 2005032554 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov-nozb put jerasure_rs_cauchy 10 4 4194304 9 2198523637 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-nov-nozb put jerasure_rs_vand 10 4 4194304 1 1840647389 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov-nozb put jerasure_rs_vand 10 4 4194304 5 2168906642 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-nov-nozb put jerasure_rs_vand 10 4 4194304 9 2497304269 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v1024 get jerasure_rs_cauchy 10 4 4194304 1 1799682405 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v1024 get jerasure_rs_cauchy 10 4 4194304 5 1881321145 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v1024 get jerasure_rs_cauchy 10 4 4194304 9 1962789545 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v1024 get jerasure_rs_vand 10 4 4194304 1 1784279405 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v1024 get jerasure_rs_vand 10 4 4194304 5 1844028906 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v1024 get jerasure_rs_vand 10 4 4194304 9 1903484593 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v1024 put jerasure_rs_cauchy 10 4 4194304 1 1778874037 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v1024 put jerasure_rs_cauchy 10 4 4194304 5 1841986906 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v1024 put jerasure_rs_cauchy 10 4 4194304 9 1904844590 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v1024 put jerasure_rs_vand 10 4 4194304 1 1768979896 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v1024 put jerasure_rs_vand 10 4 4194304 5 1810703147 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v1024 put jerasure_rs_vand 10 4 4194304 9 1852147009 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v128 get jerasure_rs_cauchy 10 4 4194304 1 1803867975 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v128 get jerasure_rs_cauchy 10 4 4194304 5 1892824168 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v128 get jerasure_rs_cauchy 10 4 4194304 9 1981651581 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v128 get jerasure_rs_vand 10 4 4194304 1 1803710232 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v128 get jerasure_rs_vand 10 4 4194304 5 1903722790 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v128 get jerasure_rs_vand 10 4 4194304 9 2003670168 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v128 put jerasure_rs_cauchy 10 4 4194304 1 1781136481 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v128 put jerasure_rs_cauchy 10 4 4194304 5 1853131722 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v128 put jerasure_rs_cauchy 10 4 4194304 9 1925253409 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v128 put jerasure_rs_vand 10 4 4194304 1 1778344812 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v128 put jerasure_rs_vand 10 4 4194304 5 1856764046 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v128 put jerasure_rs_vand 10 4 4194304 9 1935035665 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256 get jerasure_rs_cauchy 10 4 4194304 1 1801415943 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256 get jerasure_rs_cauchy 10 4 4194304 5 1886241907 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256 get jerasure_rs_cauchy 10 4 4194304 9 1970862299 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256 get jerasure_rs_vand 10 4 4194304 1 1792564201 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256 get jerasure_rs_vand 10 4 4194304 5 1869599380 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256 get jerasure_rs_vand 10 4 4194304 9 1946466926 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256 put jerasure_rs_cauchy 10 4 4194304 1 1779970401 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256 put jerasure_rs_cauchy 10 4 4194304 5 1846815953 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256 put jerasure_rs_cauchy 10 4 4194304 9 1913528889 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256 put jerasure_rs_vand 10 4 4194304 1 1773073200 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256 put jerasure_rs_vand 10 4 4194304 5 1830299964 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256 put jerasure_rs_vand 10 4 4194304 9 1887669587 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256-disabled get jerasure_rs_cauchy 10 4 4194304 1 1859176249 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256-disabled get jerasure_rs_cauchy 10 4 4194304 5 2047628667 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256-disabled get jerasure_rs_cauchy 10 4 4194304 9 2236210960 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256-disabled get jerasure_rs_vand 10 4 4194304 1 1934900109 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256-disabled get jerasure_rs_vand 10 4 4194304 5 2310376151 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256-disabled get jerasure_rs_vand 10 4 4194304 9 2685704219 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256-disabled put jerasure_rs_cauchy 10 4 4194304 1 1811641026 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256-disabled put jerasure_rs_cauchy 10 4 4194304 5 2005015487 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256-disabled put jerasure_rs_cauchy 10 4 4194304 9 2198490410 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v256-disabled put jerasure_rs_vand 10 4 4194304 1 1840785640 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256-disabled put jerasure_rs_vand 10 4 4194304 5 2168909684 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v256-disabled put jerasure_rs_vand 10 4 4194304 9 2497073742 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v512 get jerasure_rs_cauchy 10 4 4194304 1 1800244099 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v512 get jerasure_rs_cauchy 10 4 4194304 5 1882996664 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v512 get jerasure_rs_cauchy 10 4 4194304 9 1965501170 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v512 get jerasure_rs_vand 10 4 4194304 1 1787040263 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v512 get jerasure_rs_vand 10 4 4194304 5 1852585896 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v512 get jerasure_rs_vand 10 4 4194304 9 1917810766 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v512 put jerasure_rs_cauchy 10 4 4194304 1 1779329285 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v512 put jerasure_rs_cauchy 10 4 4194304 5 1843600391 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v512 put jerasure_rs_cauchy 10 4 4194304 9 1907866986 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvv-v512 put jerasure_rs_vand 10 4 4194304 1 1770433116 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v512 put jerasure_rs_vand 10 4 4194304 5 1817142324 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvv-v512 put jerasure_rs_vand 10 4 4194304 9 1864128136 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-nov get jerasure_rs_cauchy 10 4 4194304 1 1859981428 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-nov get jerasure_rs_cauchy 10 4 4194304 5 2049997704 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-nov get jerasure_rs_cauchy 10 4 4194304 9 2239873092 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-nov get jerasure_rs_vand 10 4 4194304 1 1989006794 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-nov get jerasure_rs_vand 10 4 4194304 5 2477826427 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-nov get jerasure_rs_vand 10 4 4194304 9 2966484056 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-nov put jerasure_rs_cauchy 10 4 4194304 1 1811981313 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-nov put jerasure_rs_cauchy 10 4 4194304 5 2007321981 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-nov put jerasure_rs_cauchy 10 4 4194304 9 2202513302 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-nov put jerasure_rs_vand 10 4 4194304 1 1866554872 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-nov put jerasure_rs_vand 10 4 4194304 5 2296595318 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-nov put jerasure_rs_vand 10 4 4194304 9 2726749351 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-v256 get jerasure_rs_cauchy 10 4 4194304 1 1801093231 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-v256 get jerasure_rs_cauchy 10 4 4194304 5 1884979371 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-v256 get jerasure_rs_cauchy 10 4 4194304 9 1968815363 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-v256 get jerasure_rs_vand 10 4 4194304 1 1792878175 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-v256 get jerasure_rs_vand 10 4 4194304 5 1869921153 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-v256 get jerasure_rs_vand 10 4 4194304 9 1946807735 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-v256 put jerasure_rs_cauchy 10 4 4194304 1 1779620464 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-v256 put jerasure_rs_cauchy 10 4 4194304 5 1845587043 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-v256 put jerasure_rs_cauchy 10 4 4194304 9 1911277047 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvO1-v256 put jerasure_rs_vand 10 4 4194304 1 1773226102 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-v256 put jerasure_rs_vand 10 4 4194304 5 1830758712 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvO1-v256 put jerasure_rs_vand 10 4 4194304 9 1888007655 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvzb-v256 get jerasure_rs_cauchy 10 4 4194304 1 1801446132 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvzb-v256 get jerasure_rs_cauchy 10 4 4194304 5 1886301872 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvzb-v256 get jerasure_rs_cauchy 10 4 4194304 9 1970859875 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvzb-v256 get jerasure_rs_vand 10 4 4194304 1 1792032756 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvzb-v256 get jerasure_rs_vand 10 4 4194304 5 1868000996 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvzb-v256 get jerasure_rs_vand 10 4 4194304 9 1943892512 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvzb-v256 put jerasure_rs_cauchy 10 4 4194304 1 1779849055 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvzb-v256 put jerasure_rs_cauchy 10 4 4194304 5 1846707525 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvzb-v256 put jerasure_rs_cauchy 10 4 4194304 9 1913665347 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+rvvzb-v256 put jerasure_rs_vand 10 4 4194304 1 1772679775 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvzb-v256 put jerasure_rs_vand 10 4 4194304 5 1829076432 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+rvvzb-v256 put jerasure_rs_vand 10 4 4194304 9 1885595984 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-nov get jerasure_rs_cauchy 10 4 4194304 1 1859715673 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-nov get jerasure_rs_cauchy 10 4 4194304 5 2049125830 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-nov get jerasure_rs_cauchy 10 4 4194304 9 2238369826 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-nov get jerasure_rs_vand 10 4 4194304 1 1988936758 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-nov get jerasure_rs_vand 10 4 4194304 5 2477832040 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-nov get jerasure_rs_vand 10 4 4194304 9 2966439766 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-nov put jerasure_rs_cauchy 10 4 4194304 1 1811977214 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-nov put jerasure_rs_cauchy 10 4 4194304 5 2006352897 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-nov put jerasure_rs_cauchy 10 4 4194304 9 2200926956 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-nov put jerasure_rs_vand 10 4 4194304 1 1866474106 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-nov put jerasure_rs_vand 10 4 4194304 5 2296560264 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-nov put jerasure_rs_vand 10 4 4194304 9 2726727030 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-v256 get jerasure_rs_cauchy 10 4 4194304 1 1859598488 COUNT get,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-v256 get jerasure_rs_cauchy 10 4 4194304 5 2049010401 COUNT get,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-v256 get jerasure_rs_cauchy 10 4 4194304 9 2238272804 COUNT get,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-v256 get jerasure_rs_vand 10 4 4194304 1 1988948912 COUNT get,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-v256 get jerasure_rs_vand 10 4 4194304 5 2477645411 COUNT get,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-v256 get jerasure_rs_vand 10 4 4194304 9 2966238976 COUNT get,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-v256 put jerasure_rs_cauchy 10 4 4194304 1 1811888173 COUNT put,jerasure_rs_cauchy,10,4,4194304,1,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-v256 put jerasure_rs_cauchy 10 4 4194304 5 2006352217 COUNT put,jerasure_rs_cauchy,10,4,4194304,5,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-v256 put jerasure_rs_cauchy 10 4 4194304 9 2200824420 COUNT put,jerasure_rs_cauchy,10,4,4194304,9,78f9193016d2e5972d38a861355d03e2f87c65f93439a3d11d1877ecc5683a3a,OK
+ubuntu-v256 put jerasure_rs_vand 10 4 4194304 1 1866385326 COUNT put,jerasure_rs_vand,10,4,4194304,1,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-v256 put jerasure_rs_vand 10 4 4194304 5 2296478191 COUNT put,jerasure_rs_vand,10,4,4194304,5,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK
+ubuntu-v256 put jerasure_rs_vand 10 4 4194304 9 2726712090 COUNT put,jerasure_rs_vand,10,4,4194304,9,ec95b9ff54f1e8f5ce049184eedc123436575643e31428fcddf3db5db5d23139,OK

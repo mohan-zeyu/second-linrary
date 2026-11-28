@@ -1,7 +1,11 @@
 # Handoff: RISC-V Vector work on gf-complete / jerasure and pocketfft
 
 Written 2026-11-28 for whoever continues this work. It records what was done in this session, where everything
-is, how to rebuild each artifact, and what is still open. Read sections 1, 2 and 9 first.
+is, how to rebuild each artifact, and what is still open. Read sections 1, 2, 9 and 12 first.
+
+**Section 12 describes the second round**, done later the same day after the project advanced to the next stage
+of the competition. Where section 12 contradicts an earlier section, section 12 is right; the earlier sections
+are kept as the record of the first round, with the stale lines marked.
 
 ## 1. Status in one page
 
@@ -18,14 +22,15 @@ Everything the user asked for is finished, committed and pushed. Nothing is in p
 | One submission folder with both codebases and a README | zip sent to the user | `submission/README.md`, `scripts/make_submission.sh` (`25b44ef`, `4d190e8`) |
 | This handoff | this file | `HANDOFF.md` |
 
-The user's stated next step is to compact the session. No follow-up task has been requested.
+After the first round the user compacted the session and then asked for a scan for further improvements and for
+those improvements to be carried out: section 12.
 
 ## 2. Repositories, branches, rules
 
 | | Path here | GitHub | Branch | Tip |
 |---|---|---|---|---|
 | Library 2 (this repo) | `/home/user/second-linrary` | `mohan-zeyu/second-linrary` (private) | `claude/magical-lamport-poy2p4` | the commit that adds this file; before it `4d190e8` |
-| Library 1 | `/home/user/pocketfft-rvv` | `mohan-zeyu/pocketfft-rvv` | `main` | `a583b75` ("init", single commit, shallow clone) |
+| Library 1 | `/home/user/pocketfft-rvv` | `mohan-zeyu/pocketfft-rvv` | first round: `main` at `a583b75` ("init"); second round: `claude/magical-lamport-poy2p4` | see section 12 |
 
 Rules the user or the session set, still in force:
 
@@ -33,9 +38,13 @@ Rules the user or the session set, still in force:
 * No model identifiers in commit messages, code or documents. Commit trailers are given by the session's
   attribution reminder (a `Co-Authored-By` line and a `Claude-Session` line); use whatever the current reminder says.
 * The user's email address is private; use it only for attribution, never in requests to external services.
-* **pocketfft-rvv was not changed and has push access attached; do not commit there without being asked.** It has two
-  untracked items made by this session: `build/` (clang 18 binaries) and `demo` (symlink to
-  `second-linrary/demo-video/demo`, used by the recorded terminal session).
+* First round: pocketfft-rvv was not changed. **Second round: the user allowed commits to both repositories**
+  ("You can commit to both repo and even add CI"). The work went to a new branch `claude/magical-lamport-poy2p4`
+  of pocketfft-rvv, not to `main`; nobody has asked for a merge or a pull request. `build/` and the `demo`
+  symlink there are git-ignored now.
+* The user was asked whether the traces of how the work was made (documents that mention agents, `From: Claude`
+  in `dist/` patches, the `claude/...` branch name on the report's title page) should stay visible and answered
+  that they should. Do not remove them.
 * Every number in a document must come from a file in `results/`. The reports say so, and the generators enforce it.
 
 ## 3. What this repository contains
@@ -252,8 +261,11 @@ video use the correct values):
 * Counts of unchanged kernels moved by up to 0.56 % between two full rebuilds (a given binary is exactly
   repeatable); attributed to code outside the kernels, not pinned down.
 
-Possible follow-ups nobody has asked for: fix the four Markdown discrepancies above; a Chinese version of the
-video; a human voice-over; trimming the video if the competition has a length limit; a combined technical report
+The four discrepancies above were corrected in the second round (section 12); the count drift between rebuilds
+is still unexplained.
+
+Possible follow-ups nobody has asked for: a Chinese version of the video; a human voice-over; trimming the video
+if the competition has a length limit; a new video that includes the second round; a combined technical report
 covering both libraries (the LaTeX report covers only Library 2).
 
 ## 10. How to regenerate each artifact
@@ -275,3 +287,136 @@ covering both libraries (the LaTeX report covers only Library 2).
   `claude/lucid-lamport-qzeama`, merged into this branch.
 * A report session wrote the first LaTeX report on `claude/upbeat-goodall-cekkkk`, merged, later superseded and
   deleted (section 4).
+
+## 12. Second round (2026-11-28, after the first submission)
+
+The user's request: read this handoff, scan both repositories for possible improvements, then (after seeing the
+list) "just do it as you said. You can commit to both repo and even add CI." Everything below is committed and
+pushed on `claude/magical-lamport-poy2p4` in both repositories.
+
+### 12.1 What the scan found
+
+| Finding | Evidence at the time | Outcome |
+|---|---|---|
+| The pocketfft RVV binary died with SIGILL on a CPU without V; the README and the video said both libraries were "selected at run time" | exit 132 in five runs at `-cpu rv64,v=false` | fixed, 12.2 |
+| pocketfft lengths with a factor 7, 11 or a larger prime gained little or nothing; the reported matrix had only powers of two | kernel at VLEN 256: 7^4 0.88x, 44,100 2.1x against 4.3x for 48,000 | fixed, 12.2 |
+| No comparison with ISA-L's RVV assembly | none existed | added, 12.3 |
+| Integration shown only with our own source builds | | two tests on Ubuntu's riscv64 packages, 12.3 and 12.2 |
+| No CI in either repository | | added, 12.4 |
+| Four stale statements in the Markdown documents (section 9) | | corrected |
+| Still no hardware timing | services with RVV 1.0 boards exist (BianbuCloud, Cloud-V) but by access request | open; the user has not said whether they have a board |
+
+### 12.2 pocketfft-rvv (branch `claude/magical-lamport-poy2p4`)
+
+* **Function-level dispatch** (`pocketfft_rvv.h`, first part = the gate). A unit compiled without V (GCC >= 14,
+  clang >= 19, Linux, rv64 with D) gets `POCKETFFT_RVV_TARGET = __attribute__((target("arch=+v")))` on every
+  function of namespace `rvv`; the existing `rvv::enabled()` guards do the rest. Three things that cost time:
+  GCC 14 has no usable `#pragma GCC target` on RISC-V (internal error), so the attribute is per function;
+  clang 19/20 hide the `__riscv_vsetvl_e64m*` macros behind `#if __riscv_v_elen >= 64`, the gate supplies them;
+  lambdas need the attribute and `always_inline` (`POCKETFFT_RVV_LAMBDA`), otherwise GCC emits them out of line.
+  `POCKETFFT_DISABLE_RVV` (environment) switches the kernels off at run time; `POCKETFFT_RVV_NO_DISPATCH`
+  (macro) disables the mode. clang 18 cannot build the mode (its `riscv_vector.h` stops with `#error`).
+* **New kernels**: `bf7`, `bf11`, `drive_g` (generic radix), `mul_arrays` / `mul_arrays_rev` (Bluestein) in
+  `pocketfft_rvv.h`; `rg<>::forward` / `backward` (real generic radix) in `pocketfft_rvv_real.h`; hooks
+  `pass7_d`, `pass11_d`, `passg_d`, `radfg_d`, `radbg_d`, `fftblue::mul_in/mul_conv/mul_out` in
+  `pocketfft_hdronly.h`. Generic passes default to LMUL 4.
+* **Scripts** (portable, environment overrides in `scripts/toolchain.py`): `scripts/check_numpy.py` (NumPy
+  oracle; `--quick` = CI tier; `--native` for a board; guard-page builds through `tests/guard_malloc.cpp`),
+  `scripts/count_lengths.py`, `scripts/check_other_isa.sh`, `scripts/make_single_header.py` (rewritten: the
+  helper header now has a gate part and a kernel part).
+* **Results**: `results/check_numpy.csv` 15,136 cases, all pass; `results/lengths_insns.csv` and
+  `results/lengths_insns_before.csv` (clang 19.1, GCC 14.2): kernel at VLEN 256, clang, fewer instructions than
+  scalar: 7^4 4.1x, 11^3 5.0x, 13 17 19 13.0x, 44,100 4.3x, prime 4099 3.9x; `r2c` of 44,100 points 7.1x.
+  Unchanged lengths are unchanged (0.5 %).
+* **Documents**: README, `docs/design.md` (2.2, 2.10, section 3 steps 11-14, risks), `docs/performance-report.md`
+  section 11, `docs/correctness-report.md` section 4.6, `docs/integration.md`, `docs/hardware-run-guide.md`,
+  `docs/numpy-distro.md`. `docs/gen_tables.py` now also fills blocks in the correctness report and keeps a
+  table whose raw file is not in the repository (the first round's `work-real/` files).
+* **NumPy from Ubuntu** (`scripts/numpy_distro/`, `docs/numpy-distro.md`): Ubuntu 25.04's riscv64
+  `python3-numpy` with only `_pocketfft_umath` rebuilt on this header (GCC 14.2, the distribution's `-O2`), under
+  qemu-user. NumPy's 156 FFT tests pass for the rv64gc module with run-time dispatch at VLEN 128 to 1024 and
+  without V; whole `numpy.fft` calls need 1.69x / 2.42x / 3.23x fewer instructions than the distribution module
+  (geometric mean of 19 calls, VLEN 128 / 256 / 512). Written by a sub-agent.
+* **Batch routing**, found through that test: in a unit compiled with V, upstream's `VLEN<double> = 4` sent
+  batched calls (and NumPy's batched branch) through 256-bit compiler-generated vectors, past the kernels; with
+  GCC 14 that was no faster than scalar. The header now defines `POCKETFFT_NO_VECTORS` on RISC-V when the
+  kernels are compiled in (`POCKETFFT_RVV_KEEP_GENERIC_VECTORS` undoes it). `scripts/check_batch.py`,
+  `results/batch_insns.csv`: per-row RVV is 1.5x to 5.1x ahead of the generic path in all 24 cases.
+* Known weak points left: GCC 14 spills the radix-11 butterfly (1.8x where clang gets 5.0x); GCC's dispatch
+  build is 0.9 to 4.8 % slower than a no-RVV build in the public `c2c` call on a CPU without V, cause not
+  isolated; plan construction (Bluestein chirp table) is scalar; the second round's numbers come from clang
+  19.1 / GCC 14.2 because clang 23 / GCC 15.3 are not installed here.
+
+### 12.3 gf-complete (this repository)
+
+* **T11, ISA-L comparison**: `bench/isal_bench.c`, `bench/run_isal_compare.sh`, `results/isal_compare.csv`,
+  performance report section T11, technical report section 6.5. At VLEN 256 with 1 MiB chunks ISA-L needs 0.94
+  to 1.38 instructions per data byte, jerasure on this gf-complete 0.53 to 1.23. The text states the two ways in
+  which this is not like for like (jerasure's matrix has more ones; ISA-L touches memory far less).
+* **C9, distribution binaries**: `liberasurecode/distro/`, `results/c9_*.csv`,
+  `docs/sections/c9-distro-swift.md`, technical report section 5.8. Ubuntu 25.04 riscv64 PyECLib, liberasurecode
+  and libJerasure unmodified, `libgf_complete.so.1` replaced through `LD_LIBRARY_PATH`: identical fragments in
+  12 situations, PyECLib's own tests pass, Swift's EC code path stores and rebuilds identical archives;
+  `driver.encode()` of `jerasure_rs_vand` 10+4 goes from 24.58 to 2.36 instructions per data byte at VLEN 256.
+  Written by a sub-agent, spot-checked independently. Findings to remember: Ubuntu builds gf-complete at `-O1`,
+  so 1.33x of the 10.4x is the optimisation level; Swift's documented 10+4 example uses `liberasurecode_rs_vand`,
+  which never calls gf-complete; PyECLib 1.6.1 prints a deprecation warning for Jerasure.
+* **Fixes**: `tests/gf_region_check.c` chose its non-congruent case by macros the test was never compiled with,
+  so the x86 SSE and AArch64 NEON builds of the test aborted (the library was fine); it now decides at run time.
+  `scripts/build.sh` skips `bench/isal_bench.c`. `tests/run_oracles.sh` writes `results/c5_isal_rvvclass.csv`.
+* **Documents**: the four stale statements of section 9 are corrected; README has a second-round summary; the
+  technical report is 41 pages, 42 figures, 19 tables; `submission/README.md` describes the second round.
+* **Demo video rebuilt** for the second round, at the user's request, by a sub-agent: 13 scenes (two new: batches /
+  correctness / Ubuntu NumPy, and ISA-L / Ubuntu Swift stack), 496.9 s (8:17), 31.5 MB; both terminal sessions
+  recorded again (pocketfft now with one clang 19 `rv64gc` binary at VLEN 128 to 1024 and without V). Frames
+  were reviewed; nobody has listened to the audio. `capture/record.py` can re-record one session
+  (`record.py fft`). The description of the first-round video in section 6 (6:39, 11 scenes) is superseded.
+
+### 12.4 CI
+
+`.github/workflows/ci.yml` in both repositories, `ubuntu-24.04` runners, distribution packages only (QEMU 8.2
+from `qemu-user`; it works with both libraries, including VLEN 1024 and `v=false`). gf-complete: `scripts/ci_check.sh`
+(44 region-check runs, detection, `gf_unit`, jerasure round trips), `scripts/ci_check_other.sh` (x86 SSE, x86
+scalar, AArch64 NEON), `docs/gen_tables.py --check`. pocketfft: `scripts/check_numpy.py --quick`,
+`scripts/check_other_isa.sh`, single-header freshness. All jobs passed on GitHub at the time of writing.
+Pitfall met: with `--no-install-recommends` the cross GCC package does not pull the cross C library headers;
+`libc6-dev-riscv64-cross` / `libc6-dev-arm64-cross` are listed explicitly.
+
+### 12.5 Environment additions and pitfalls of this round
+
+* Installed with apt: `clang-19 clang-20 g++-14-aarch64-linux-gnu`. Ubuntu's `qemu-user` was only unpacked to
+  test it, not installed.
+* `/home/user/env/distro/plucky-riscv64` is an Ubuntu 25.04 riscv64 sysroot unpacked from `.deb` files (shared by
+  the NumPy and the Swift test; each test's `fetch_sysroot.sh` recreates what it needs).
+* AddressSanitizer does not start under qemu-riscv64 user mode (an empty program segfaults); the guard-page
+  allocator in pocketfft's tests is the substitute.
+* Sub-agents could be spawned in this round (they could not in the first). Two were used for the distribution
+  tests; both were cut off once by the account's usage limit and resumed with SendMessage.
+* Do not rebuild a test binary while a sweep is executing it: one correctness run showed 193 false failures for
+  that reason. `scripts/toolchain.py` now links to a private name and renames.
+* The stop hook of this environment asks for a commit whenever the tree is dirty, also while a sub-agent is
+  still writing files; in-progress snapshots were committed and then replaced by the final versions.
+
+### 12.6 Submission package and pull requests of the second round
+
+`/home/user/riscv-rvv-libraries-submission-r3.zip` and the unpacked folder next to it, made with
+`scripts/make_submission.sh` after the video was rebuilt, and delivered to the user (`-r2` was the package before
+the new video; the first-round package `riscv-rvv-libraries-submission.zip` is superseded as well). The handoff
+is left out of the package, so later commits to this file do not change it.
+
+Pull requests, opened at the user's request: `mohan-zeyu/pocketfft-rvv#1` (`claude/magical-lamport-poy2p4` into
+`main`) and `mohan-zeyu/second-linrary#1`. second-linrary had no `main`; the user chose to have `main` created at
+`202f355`, the first-round submission, so that its pull request shows the second round only. Nobody has asked
+for the pull requests to be merged.
+
+### 12.7 Open after the second round
+
+1. Hardware timing, unchanged. For pocketfft a single `rv64gc` binary with `POCKETFFT_DISABLE_RVV` now gives an
+   A/B run; for gf-complete `GF_COMPLETE_DISABLE_RVV` did already.
+2. Merging `claude/magical-lamport-poy2p4` into `main` of pocketfft-rvv, and any pull request: not requested.
+3. A real Ceph plugin build on riscv64 (Ubuntu ships `ceph-osd` for riscv64; the jerasure plugin links
+   gf-complete statically, so this needs the plugin rebuilt from Ceph sources): not attempted.
+4. PyTorch's FFT (inside `libtorch_cpu.so`): not testable without rebuilding libtorch.
+5. A fused multi-source dot product, or a vector copy in place of glibc's scalar `memcpy` (22 to 37 % of the
+   RS(7,3) encode): would need a change to jerasure, which is deliberately unchanged; not attempted.
+6. Nobody has listened to the rebuilt video's audio; the user was asked to watch it once with sound.

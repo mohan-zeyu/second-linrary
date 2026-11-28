@@ -28,6 +28,7 @@ code{font-size:1.02em;color:var(--navy)}
 .chip{display:inline-block;background:#fff;border:2px solid var(--grid);border-radius:999px;padding:6px 18px;margin:5px 8px 5px 0;font-size:26px}
 .chip.b{border-color:var(--blue);background:var(--fill);color:var(--navy);font-weight:600}
 .chip.g{background:var(--gfill2)}
+.chip.n{border-color:var(--orange);background:var(--yellow);color:#7a3412;font-weight:600}
 .small{font-size:26px;color:var(--ink2)}
 .tiny{font-size:22px;color:var(--muted)}
 .big{font-size:84px;font-weight:700;color:var(--blue);line-height:1;letter-spacing:-.02em}
@@ -49,7 +50,8 @@ code{font-size:1.02em;color:var(--navy)}
   box-shadow:24px 0 0 #e5b545,48px 0 0 #58b367}
 .term .ttl{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:21px;color:#7f8ba0;font-family:"Inter",sans-serif}
 .tpage{position:absolute;left:26px;right:26px;top:56px}
-.tl{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.42em}
+.term.sm{font-size:23px}
+.tl{white-space:pre-wrap;overflow-wrap:break-word;min-height:1.42em}
 .tl .p{color:#58b367}
 .tl.cmd{color:#fff}
 .tl.out{color:#c3cad8}
@@ -140,18 +142,25 @@ table.d th{color:var(--navy);font-size:25px}
       <div class="box lib" data-in="@0~all vendor"><code>pocketfft_hdronly.h</code><br><span class="tiny">c2c · r2c · c2r, plan per call</span></div>
       <div class="arrow" data-in="@1+0.2">↓</div>
       <div class="box new" data-in="@1+0.2">RVV passes · <span class="mono">pocketfft_rvv.h</span>, <span class="mono">pocketfft_rvv_real.h</span></div>
-      <div class="tiny" style="margin-top:12px;text-align:center" data-in="@1+0.6">1,220 lines · dispatch by overload on float / double lines</div>
+      <div class="card new" data-in="@3+0.2" style="margin-top:26px;padding:18px 24px;text-align:left">
+        <b>One <span class="mono">rv64gc</span> binary for every CPU</b>
+        <div class="small" style="margin-top:6px">kernels: <span class="mono">__attribute__((target("arch=+v")))</span><br>
+        choice: <span class="mono">rvv::enabled()</span> = V bit of <span class="mono">AT_HWCAP</span><br>
+        off switch: <span class="mono">POCKETFFT_DISABLE_RVV</span><br>needs clang ≥ 19 or GCC ≥ 14</div>
+      </div>
     </div>
     <div class="col">
-      <h2 data-in="@1+1.0">Vectorised</h2>
-      <div data-in="@1~the complex passes"><span class="chip b">complex radix 2 · 3 · 4 · 5 · 8</span></div>
-      <div data-in="@1~the real passes"><span class="chip b">real radix 2 · 3 · 4 · 5</span></div>
-      <div data-in="@1~twiddle generation"><span class="chip b">twiddle generation</span><span class="chip b">buffer copies</span></div>
-      <div style="margin-top:26px" data-in="@2+0.2"><h2>Interleaved in memory, split in registers</h2>
-        <div class="cells" data-in="@2+0.6"><div class="cell re">re0</div><div class="cell im">im0</div><div class="cell re">re1</div><div class="cell im">im1</div><div class="cell re">re2</div><div class="cell im">im2</div><div class="cell re">re3</div><div class="cell im">im3</div></div>
-        <div class="small mono" style="margin:8px 0 8px 250px" data-in="@2~A two field">↓ vlseg2e64</div>
+      <h2 data-in="@1+0.3">Vectorised: every pass</h2>
+      <div data-in="@1~complex radix"><span class="chip b">complex radix 2 · 3 · 4 · 5 · 8</span><span class="chip n">7 · 11 · generic</span></div>
+      <div data-in="@1~real radix"><span class="chip b">real radix 2 · 3 · 4 · 5</span><span class="chip n">generic</span></div>
+      <div data-in="@1~and the Bluestein"><span class="chip n">Bluestein multiplications (large primes)</span></div>
+      <div data-in="@1~and the Bluestein+0.6"><span class="chip b">twiddle generation</span><span class="chip b">buffer copies</span></div>
+      <div class="tiny" style="margin:4px 0 0" data-in="@1~and the Bluestein+0.9"><span class="chip n" style="font-size:20px;padding:2px 12px;margin:0 6px 0 0">orange</span>added in the second round</div>
+      <div style="margin-top:22px" data-in="@2+0.2"><h2>Interleaved in memory, split in registers</h2>
+        <div class="cells" data-in="@2+0.4"><div class="cell re">re0</div><div class="cell im">im0</div><div class="cell re">re1</div><div class="cell im">im1</div><div class="cell re">re2</div><div class="cell im">im2</div><div class="cell re">re3</div><div class="cell im">im3</div></div>
+        <div class="small mono" style="margin:8px 0 8px 250px" data-in="@2~a segment load">↓ vlseg2e64</div>
         <div class="cells" data-in="@2~splits real"><div class="cell re">re0</div><div class="cell re">re1</div><div class="cell re">re2</div><div class="cell re">re3</div><div style="width:40px"></div><div class="cell im">im0</div><div class="cell im">im1</div><div class="cell im">im2</div><div class="cell im">im3</div></div>
-        <div class="small" style="margin-top:14px" data-in="@2~and the butterflies">butterflies across lanes · complex multiply = <span class="mono">vfmul + vfnmsac / vfmacc</span> · no <span class="mono">vrgather</span>, no shuffles</div>
+        <div class="small" style="margin-top:14px" data-in="@2~with no gather">butterflies across lanes · complex multiply = <span class="mono">vfmul + vfnmsac / vfmacc</span> · no <span class="mono">vrgather</span>, no shuffles</div>
       </div>
     </div>
   </div>
@@ -161,39 +170,59 @@ table.d th{color:var(--navy);font-size:25px}
 <div class="scene" data-scene="fft_demo">
   <div class="kicker">Part 1 · pocketfft · live run</div>
   <div class="row" style="gap:28px">
-    <div style="flex:2.6;min-width:0"><div class="term" data-session="fft" data-pages='[
-      {"in":"0.2","out":"@2-0.3","steps":[{"key":"build","at":"@0+0.6"},{"key":"numpy","at":"@1+0.4"},{"key":"numpy2","at":"@1+11.5"}]},
-      {"in":"@2-0.1","steps":[{"key":"kernel","at":"@2+0.4"},{"key":"r2c","at":"@3+0.2"}]}]'>
+    <div style="flex:2.6;min-width:0"><div class="term sm" data-session="fft" data-pages='[
+      {"in":"0.2","out":"@3-0.3","steps":[{"key":"build","at":"@0+0.6"},{"key":"numpy","at":"@1+0.3"},{"key":"numpy2","at":"@2+0.1"}]},
+      {"in":"@3-0.1","steps":[{"key":"kernel","at":"@3+0.3"},{"key":"r2c","at":"@4+0.1"}]}]'>
       <div class="ttl">pocketfft-rvv — real output, recorded under qemu-riscv64 (waiting time cut)</div></div></div>
     <div class="col notes">
-      <div class="note" data-in="@0+0.3" data-out="@1-0.2"><b>Build.</b> clang 18, <span class="mono">-march=rv64gcv</span>, static riscv64 binary. No VLEN is fixed at compile time.</div>
-      <div class="note" data-in="@1+0.2" data-out="@2-0.3"><b>rv &lt;vlen&gt;</b> = <span class="mono">qemu-riscv64 -cpu rv64,v=true,vlen=…</span><br><br><b>One binary, three vector lengths.</b> Output dumped and compared with NumPy 2.5.3 on the host.<br><br><span class="mono">rel_to_scale ≈ 7.5e-18</span> (double), <span class="mono">7.4e-8</span> (float): rounding only.</div>
-      <div class="note" data-in="@2+0.2" data-out="@3-0.2"><b>Kernel = </b><span class="mono">plan-&gt;exec</span>, what NumPy runs per row.<br><br>Count = (11 runs − 1 run) / 10 with QEMU's <span class="mono">libinsn</span> plugin: exact and repeatable.<br><br>Scalar baseline: same source, <span class="mono">-DPOCKETFFT_NO_RVV</span>.</div>
-      <div class="note" data-in="@3+0.1"><b>Real transforms gain more:</b> the real passes plus vectorised half-complex pack / unpack.<br><br><span class="mono">np.fft.rfft</span> path, n = 65,536.</div>
+      <div class="note" data-in="@0+0.3" data-out="@1-0.2"><b>Build.</b> clang 19.1, <span class="mono">-march=rv64gc</span> (+ Zba/Zbb/Zbs, as in the measurements): the binary's architecture tag has <b>no V</b>.<br><br>The kernels inside carry <span class="mono">target("arch=+v")</span>. No VLEN is fixed at compile time.</div>
+      <div class="note" data-in="@1+0.2" data-out="@3-0.3"><b>rv &lt;vlen&gt;</b> = <span class="mono">qemu-riscv64 -cpu rv64,v=true,vlen=…</span>; <b>nov</b>: <span class="mono">v=false</span><br><br><b>One binary, five CPUs.</b> Each output compared with NumPy 2.5.3 on the host (<span class="mono">tests/compare_numpy.py</span>).<br><br>44,100 = 2²·3²·5²·7² · 4,099 is prime: Bluestein.</div>
+      <div class="note" data-in="@3+0.2" data-out="@4-0.2"><b>Kernel = </b><span class="mono">plan-&gt;exec</span>, what NumPy runs per row.<br><br>Count = (11 runs − 1 run) / 10 with QEMU's <span class="mono">libinsn</span> plugin: exact and repeatable.<br><br>Baseline: same compiler, <span class="mono">-DPOCKETFFT_NO_RVV</span>. Without V the dispatch binary runs the scalar passes.</div>
+      <div class="note" data-in="@4+0.1"><b>Real transforms gain more:</b> the real passes plus vectorised half-complex pack / unpack.<br><br><span class="mono">np.fft.rfft</span> path, n = 44,100.</div>
     </div>
   </div>
 </div>
 
 <!-- ===================================================== FFT RESULTS -->
 <div class="scene" data-scene="fft_results">
-  <div class="kicker">Part 1 · pocketfft · results</div><h1>Up to 10× fewer instructions per transform</h1>
+  <div class="kicker">Part 1 · pocketfft · results</div><h1>Lengths with 7, 11 and primes now gain too</h1>
   <div class="row">
+    <div class="col card" data-in="@0+0.2" style="flex:1.2">
+      <h2>Lengths that used to gain little</h2><div class="tiny">kernel x2c, double, VLEN 256, clang 19.1 · scalar ÷ RVV instructions</div>
+      <div class="lg" style="margin:8px 0 8px"><span style="--c:var(--lblue)">before the second round</span><span style="--c:var(--v256)">now</span></div>
+      <div class="bars compact" id="fftLen" data-at="@0~seven to the fourth-0.6"></div>
+    </div>
+    <div class="col card" data-in="@2+0.1">
+      <h2>Powers of two, first round</h2><div class="tiny" style="margin-bottom:12px">kernel, double, n = 65,536 · instructions per transform, clang 23</div>
+      <div class="bars" id="fftKernel" data-at="@2+0.8"></div>
+      <div class="small" style="margin-top:18px" data-in="@2~are unchanged" id="fftRange"></div>
+    </div>
+  </div>
+  <div class="src">pocketfft-rvv/results/lengths_insns.csv, lengths_insns_before.csv, final_insns.csv</div>
+</div>
+
+<!-- ===================================================== FFT MORE -->
+<div class="scene" data-scene="fft_more">
+  <div class="kicker">Part 1 · pocketfft · batches, correctness, NumPy from Ubuntu</div><h1>Checked against NumPy, and inside NumPy</h1>
+  <div class="row" style="margin-bottom:24px">
     <div class="col card" data-in="@0+0.2">
-      <h2>Kernel, double c2c, n = 65,536</h2><div class="tiny" style="margin-bottom:12px">dynamic instructions per transform, clang 23</div>
-      <div class="bars" id="fftKernel" data-at="@0+1.0"></div>
-      <div class="small" style="margin-top:18px" data-in="@0~two point two to">Range over n = 256 … 2<sup>20</sup>: <b>2.2–2.6×</b> at VLEN 128 · <b>4–5×</b> at 256 · <b>6.5–10×</b> at 512</div>
+      <h2>Batched call: 64 rows × 1,024 points</h2><div class="tiny" style="margin-bottom:12px">c2c, double, VLEN 256, clang 19.1 · instructions per call</div>
+      <div class="bars compact" id="fftBatch" data-at="@0+1.0"></div>
+      <div class="small" style="margin-top:12px" data-in="@0~in all twenty" id="fftBatchNote"></div>
     </div>
-    <div class="col card" data-in="@1+0.2">
-      <h2>Same library on three ISAs, n = 4,096</h2><div class="tiny" style="margin-bottom:12px">x86 and ARM builds still run pocketfft's scalar 1-D path</div>
-      <div class="bars" id="fftXisa" data-at="@1+1.0"></div>
+    <div class="col card" data-in="@2+0.1">
+      <h2>Ubuntu 25.04 riscv64 NumPy</h2><div class="tiny" style="margin-bottom:8px">only <span class="mono">_pocketfft_umath</span> rebuilt on this header · GCC 14.2, <span class="mono" style="white-space:nowrap">-O2</span>, <span class="mono">rv64gc</span></div>
+      <div class="row" style="gap:20px;align-items:baseline" data-in="@2~all one hundred"><div class="big" style="font-size:60px" id="npTests"></div><div class="lab small" id="npTestsLab" style="margin:0"></div></div>
+      <div class="small" style="font-weight:650;color:var(--navy);margin-top:10px" data-in="@2~A whole call">per <span class="mono">numpy.fft</span> call: × fewer instructions than Ubuntu's module</div><div class="tiny" data-in="@2~A whole call" id="npGeoLab"></div>
+      <div class="bars compact" id="npGeo" data-at="@2~A whole call+0.3"></div>
     </div>
   </div>
-  <div class="row" style="margin-top:26px">
-    <div class="col tile" data-in="@2~one point five"><div class="big">1.5e-16</div><div class="lab">max relative error vs NumPy 2.5.3 (double)</div></div>
-    <div class="col tile" data-in="@2~and one point three"><div class="big">1.3e-15</div><div class="lab">max relative error vs FFTW 3.3.11 (double)</div></div>
-    <div class="col tile" data-in="@2~over one thousand"><div class="big">1,080</div><div class="lab">cases per configuration · VLEN 128 / 256 / 512 · clang and GCC</div></div>
+  <div class="row">
+    <div class="col tile" data-in="@1~Fifteen thousand"><div class="big" id="chkCases"></div><div class="lab">transforms against NumPy, all pass · dispatch, whole-V and scalar builds</div></div>
+    <div class="col tile" data-in="@1~over eighty six"><div class="big" id="chkLen"></div><div class="lab">lengths · c2c / r2c / c2r · float and double · GCC 14.2 and clang 19.1</div></div>
+    <div class="col tile" data-in="@1~no vectors"><div class="big" style="font-size:60px;line-height:84px">VLEN 128–1024</div><div class="lab">+ a CPU without V · + guard pages before and after the buffers</div></div>
   </div>
-  <div class="src">pocketfft-rvv/results/final_insns.csv, xisa_insns.txt · docs/correctness-report.md</div>
+  <div class="src">pocketfft-rvv/results/batch_insns.csv, check_numpy.csv, numpy_distro_tests.csv, numpy_distro_counts.csv · docs/numpy-distro.md</div>
 </div>
 
 <!-- ===================================================== EC WHAT -->
@@ -201,7 +230,7 @@ table.d th{color:var(--navy);font-size:25px}
   <div class="kicker">Part 2 · gf-complete / jerasure</div><h1>Split tables with <span class="mono">vrgather.vv</span></h1>
   <div class="row">
     <div class="col stack" style="flex:.72">
-      <div class="row" style="gap:10px" data-in="@0~Seff's jay erasure"><div class="box app col">Ceph<br><span class="tiny">jerasure · shec · lrc · clay</span></div><div class="box app col">OpenStack Swift<br><span class="tiny">liberasurecode</span></div></div>
+      <div class="row" style="gap:10px" data-in="@0~Seff's erasure"><div class="box app col">Ceph<br><span class="tiny">jerasure · shec · lrc · clay</span></div><div class="box app col">OpenStack Swift<br><span class="tiny">liberasurecode</span></div></div>
       <div class="arrow" data-in="@0~through lib erasure">↓</div>
       <div class="box lib" data-in="@0~through lib erasure">jerasure <span class="tiny">(unchanged)</span></div>
       <div class="arrow" data-in="@0~all end in two">↓</div>
@@ -209,7 +238,7 @@ table.d th{color:var(--navy);font-size:25px}
       <div class="arrow" data-in="@2+0.3">↓</div>
       <div class="box new" data-in="@2+0.3">RVV kernels · <span class="mono">src/rvv/</span> · 612 lines</div>
       <div data-in="@2~field widths" style="margin-top:14px"><span class="chip b">w = 4</span><span class="chip b">w = 8</span><span class="chip b">w = 16</span><span class="chip b">w = 32</span><span class="chip b">RAID-6 ×2</span><span class="chip b">region XOR</span></div>
-      <div class="small" style="margin-top:8px" data-in="@2~Only these five">Only <span class="mono">src/rvv/*.c</span> get <span class="mono">-march=rv64gcv</span>: 434 vector instructions there, 0 elsewhere.</div>
+      <div class="small" style="margin-top:8px" data-in="@2~Only these files">Only <span class="mono">src/rvv/*.c</span> get <span class="mono">-march=rv64gcv</span>: 434 vector instructions there, 0 elsewhere.</div>
     </div>
     <div class="col card" data-in="@1+0.2" style="padding-bottom:18px">
       <h2>a · x = T<sub>low</sub>[x &amp; 15] ⊕ T<sub>high</sub>[x ≫ 4] &nbsp;<span class="tiny">in GF(2<sup>8</sup>), a = 2</span></h2>
@@ -233,10 +262,10 @@ table.d th{color:var(--navy);font-size:25px}
   <div class="kicker">Part 2 · gf-complete / jerasure · live run</div>
   <div class="row" style="gap:28px">
     <div style="flex:2.6;min-width:0"><div class="term" data-session="ec" data-pages='[
-      {"in":"0.2","out":"@1-0.3","steps":[{"key":"detect","at":"@0+1.0"},{"key":"detect_off","at":"@0~With the environment switch"},{"key":"detect_nov","at":"@0~or on a C P U without"}]},
+      {"in":"0.2","out":"@1-0.3","steps":[{"key":"detect","at":"@0+1.0"},{"key":"detect_off","at":"@0~With the environment switch"},{"key":"detect_nov","at":"@0~or without vectors"}]},
       {"in":"@1-0.1","out":"@2-0.3","steps":[{"key":"check","at":"@1+0.4"}]},
       {"in":"@2-0.1","out":"@3-0.3","steps":[{"key":"ab","at":"@2+0.4"}]},
-      {"in":"@3-0.1","steps":[{"key":"swift","at":"@3+0.4"},{"key":"swift_up","at":"@3~and from the pristine"}]}]'>
+      {"in":"@3-0.1","steps":[{"key":"swift","at":"@3+0.4"},{"key":"swift_up","at":"@3~pristine upstream"}]}]'>
       <div class="ttl">second-linrary (gf-complete-rvv) — real output, recorded under qemu-riscv64 (waiting time cut)</div></div></div>
     <div class="col notes">
       <div class="note" data-in="@0+0.3" data-out="@1-0.3"><b>Run-time detection</b> in <span class="mono">gf_cpu_identify()</span>: <span class="mono">riscv_hwprobe</span> / <span class="mono">AT_HWCAP</span>, then VLEN ≥ 128.<br><br><b>GF_COMPLETE_DISABLE_RVV</b>: scalar paths in the same binary (A/B switch).<br><br><b>norv</b> = a riscv64 CPU without V.</div>
@@ -268,24 +297,48 @@ table.d th{color:var(--navy);font-size:25px}
   <div class="src">second-linrary/results/region_counts.csv, jerasure_counts.csv, c7_counts.csv, xisa_jerasure_counts.csv</div>
 </div>
 
+<!-- ===================================================== EC MORE -->
+<div class="scene" data-scene="ec_more">
+  <div class="kicker">Part 2 · gf-complete / jerasure · second-round evidence</div><h1>Next to ISA-L, and inside Ubuntu's Swift stack</h1>
+  <div class="row">
+    <div class="col card" data-in="@0+0.2">
+      <h2>Against Intel ISA-L's RVV assembly</h2><div class="tiny">Reed-Solomon 7+3 encode, 1 MiB chunks · instructions per data byte</div>
+      <div class="tiny" style="margin:4px 0 12px">ISA-L: <span class="mono">ec_encode_data</span>, hand-written RVV assembly · this work: jerasure + this gf-complete</div>
+      <div class="bars compact" id="ecIsal" data-at="@0~I.S.A.L. needs"></div>
+      <div class="card warn" style="margin-top:20px;padding:16px 20px" data-in="@1+0.1"><b>An instruction count, not a like-for-like timing.</b><div class="small">jerasure's matrix has more ones; ISA-L touches memory far less.</div></div>
+    </div>
+    <div class="col card" data-in="@2+0.1">
+      <h2>Ubuntu 25.04 riscv64 Swift stack</h2><div class="tiny">Ubuntu's PyECLib, liberasurecode and libJerasure untouched; only <span class="mono">libgf_complete.so.1</span> replaced</div>
+      <div class="row" style="gap:18px;margin:10px 0 12px">
+        <div class="col" data-in="@2~identical fragments"><div class="big" style="font-size:60px" id="c9Same"></div><div class="lab small">situations, identical fragments</div></div>
+        <div class="col" data-in="@2~own tests pass"><div class="big" style="font-size:60px" id="c9Py"></div><div class="lab small" id="c9PyLab"></div></div>
+      </div>
+      <div class="small" style="font-weight:650;color:var(--navy)" data-in="@3+0.1">jerasure_rs_vand 10+4 · whole encode call · per data byte</div>
+      <div class="bars compact" id="ecC9" data-at="@3+0.5"></div>
+    </div>
+  </div>
+  <div class="src">second-linrary/results/isal_compare.csv, c9_distro_swift.csv, c9_pyeclib_tests.csv · docs/sections/c9-distro-swift.md</div>
+</div>
+
 <!-- ===================================================== VERIFY -->
 <div class="scene" data-scene="verify">
-  <div class="kicker">Part 2 · verification and integration</div><h1>Bit-exact, and no caller changes</h1>
-  <div class="row" style="margin-bottom:24px">
+  <div class="kicker">Part 2 · verification and integration · CI for both libraries</div><h1>Bit-exact, and no caller changes</h1>
+  <div class="row" style="margin-bottom:18px">
     <div class="col tile" data-in="@0~more than a hundred"><div class="big" id="vBytes"></div><div class="lab">bytes compared, 0 mismatches · 4 vector lengths, 2 compilers</div></div>
     <div class="col tile" data-in="@0~including Intel"><div class="big" id="vIsal"></div><div class="lab">checks against Intel ISA-L, including ISA-L's own RVV assembly</div></div>
     <div class="col tile" data-in="@0~together with+1.2"><div class="big" id="vSwift"></div><div class="lab">Swift erasure patterns decoded and reconstructed</div></div>
   </div>
-  <div class="row" style="margin-bottom:24px">
+  <div class="row" style="margin-bottom:18px">
     <div class="col card new" data-in="@1~For seff"><b>Ceph</b><div class="small">CMake patch: 5 RVV files, V <span class="mono">-march</span> only on them. Validated with Ceph's own <span class="mono">SIMDExt.cmake</span> + <span class="mono">CMakeLists.txt</span>: 37 runs pass.</div></div>
     <div class="col card new" data-in="@1~For swift"><b>OpenStack Swift</b><div class="small">Drop-in <span class="mono">libgf_complete.so.1</span>: <span id="vAbi"></span>. PyECLib, liberasurecode and jerasure untouched.</div></div>
+    <div class="col card new" data-in="@2+0.2"><b>CI on GitHub, both repositories</b><div class="small"><span class="mono">.github/workflows/ci.yml</span>: correctness tiers under QEMU on every push; x86 and AArch64 builds too.</div></div>
   </div>
   <div class="row">
-    <div class="col card ok" data-in="@2~an out of bounds"><b>Fixed: gf-complete</b><div class="small">out-of-bounds access in <span class="mono">gf_set_region_data()</span>, all architectures</div></div>
-    <div class="col card ok" data-in="@2~a heap overflow"><b>Fixed: jerasure example</b><div class="small">off-by-one heap overflow in <span class="mono">decoder.c</span></div></div>
-    <div class="col card ok" data-in="@2~and a seff build"><b>Fixed: Ceph riscv64 build</b><div class="small">global V <span class="mono">-march</span>: SIGILL on cores without V</div></div>
+    <div class="col card ok" data-in="@3~an out of bounds"><b>Fixed: gf-complete</b><div class="small">out-of-bounds access in <span class="mono">gf_set_region_data()</span>, all architectures</div></div>
+    <div class="col card ok" data-in="@3~a heap overflow"><b>Fixed: jerasure example</b><div class="small">off-by-one heap overflow in <span class="mono">decoder.c</span></div></div>
+    <div class="col card ok" data-in="@3~and a seff build"><b>Fixed: Ceph riscv64 build</b><div class="small">global V <span class="mono">-march</span>: SIGILL on cores without V</div></div>
   </div>
-  <div class="src">second-linrary/results/c1…c8_*.csv, ceph_cmake_emulation.csv, c7_abi.csv</div>
+  <div class="src">second-linrary/results/c1…c8_*.csv, ceph_cmake_emulation.csv, c7_abi.csv · both repositories: .github/workflows/ci.yml</div>
 </div>
 
 <!-- ===================================================== LIMITS -->
@@ -306,8 +359,9 @@ table.d th{color:var(--navy);font-size:25px}
     </div>
   </div>
   <div class="card new" style="margin-top:26px" data-in="@1~Both repositories">
-    <b>Board procedure in both repositories</b> (<span class="mono">docs/hardware-run-guide.md</span>): SpacemiT K1 / X60 (VLEN 256) · Sophgo SG2044 / C920v2 (VLEN 128) · Canaan K230 / C908 — same binaries, A/B against the scalar path, correctness first, then timing.
+    <b>Board procedure in both repositories</b> (<span class="mono">docs/hardware-run-guide.md</span>): SpacemiT K1 / X60 (VLEN 256) · Sophgo SG2044 / C920v2 (VLEN 128) · Canaan K230 / C908 — same binaries, A/B against the scalar path (<span class="mono">POCKETFFT_DISABLE_RVV</span>, <span class="mono">GF_COMPLETE_DISABLE_RVV</span>), correctness first, then timing.
   </div>
+  <div class="small" style="margin-top:22px" data-in="@1~Both repositories+1.5"><b>Compilers behind the numbers.</b> pocketfft: second round clang 19.1 / GCC 14.2, first round (powers of two) clang 23 / GCC 15.3. gf-complete: GCC 14 / clang 18. Counts from different compilers are not compared with each other.</div>
 </div>
 
 <!-- ===================================================== CLOSE -->
@@ -315,11 +369,12 @@ table.d th{color:var(--navy);font-size:25px}
   <div class="kicker">Deliverables</div><h1>Two libraries, each with the four required items</h1>
   <table class="d" data-in="0.5">
     <tr><th style="width:21%"></th><th style="width:39.5%">pocketfft-rvv</th><th>gf-complete / jerasure RVV</th></tr>
-    <tr><td><b>Source</b></td><td>3 headers, single-file form and patch in <span class="mono">dist/</span></td><td><span class="mono">src/rvv/</span> + 16 hook sites, patches for gf-complete, jerasure, Ceph</td></tr>
-    <tr><td><b>Design document</b></td><td><span class="mono">docs/design.md</span></td><td><span class="mono">docs/design.md</span> + 39-page technical report</td></tr>
-    <tr><td><b>Correctness report</b></td><td>NumPy and FFTW oracles, 1e-16</td><td>bit-exact: oracle, ISA-L, liberasurecode</td></tr>
-    <tr><td><b>Performance report</b></td><td>2–10× fewer instructions, cross-ISA</td><td>up to 32× (kernel), 25× (Ceph encode), cross-ISA</td></tr>
+    <tr><td><b>Source</b></td><td>3 headers, single-file form and patch in <span class="mono">dist/</span>; one <span class="mono">rv64gc</span> binary, run-time dispatch</td><td><span class="mono">src/rvv/</span> + hook sites, patches for gf-complete, jerasure, Ceph</td></tr>
+    <tr><td><b>Design document</b></td><td><span class="mono">docs/design.md</span></td><td><span class="mono">docs/design.md</span> + LaTeX technical report</td></tr>
+    <tr><td><b>Correctness report</b></td><td>NumPy and FFTW oracles; NumPy's own FFT tests on Ubuntu's NumPy</td><td>bit-exact: oracle, ISA-L, liberasurecode; Ubuntu's Swift stack</td></tr>
+    <tr><td><b>Performance report</b></td><td>every pass vectorised; counts per length, batches, whole <span class="mono">numpy.fft</span> calls</td><td>up to <span id="clW8"></span> (kernel), <span id="clRS"></span> (Ceph encode); ISA-L, cross-ISA</td></tr>
     <tr><td><b>Frameworks</b></td><td>NumPy · PyTorch · ITK</td><td>Ceph · OpenStack Swift</td></tr>
+    <tr><td><b>CI</b></td><td colspan="2">GitHub Actions in both repositories: correctness under QEMU on every push</td></tr>
   </table>
   <div style="margin-top:34px;font-size:40px;font-weight:700;color:var(--navy)" data-in="@0~Thank you">Thank you for watching.</div>
 </div>
@@ -371,17 +426,58 @@ const C = {s: 'var(--scalar)', a: 'var(--v128)', b: 'var(--v256)', c: 'var(--v51
 (function charts() {
   const fk = DATA.fft.kernel['65536'];
   bars('fftKernel', [['scalar riscv64', fk[0], C.s, big(fk[0]), ''], ['RVV, VLEN 128', fk[1], C.a, big(fk[1]), times(fk[0], fk[1])],
-                     ['RVV, VLEN 256', fk[2], C.b, big(fk[2]), times(fk[0], fk[2])], ['RVV, VLEN 512', fk[3], C.c, big(fk[3]), times(fk[0], fk[3])]], 1.4);
-  const fx = DATA.fft.xisa4096, x86 = fx['x86-64 AVX2 build (scalar 1-D path)'];
-  bars('fftXisa', Object.entries(fx).map(([k, v]) => [k.replace(' (scalar 1-D path)', ''), v,
-       k.includes('RVV 128') ? C.a : k.includes('RVV 256') ? C.b : k.includes('RVV 512') ? C.c : k.includes('riscv64') ? C.s : C.d, big(v),
-       k.includes('RVV 256') ? times(x86, v) + ' fewer than x86' : '']), 0.9);
+                     ['RVV, VLEN 256', fk[2], C.b, big(fk[2]), times(fk[0], fk[2])], ['RVV, VLEN 512', fk[3], C.c, big(fk[3]), times(fk[0], fk[3])]], 1.0);
+  const kr = DATA.fft.kernel_range, rg = v => '<span style="white-space:nowrap">' + kr[v][0].toFixed(1) + '–' + kr[v][1].toFixed(1) + '×</span>';
+  document.getElementById('fftRange').innerHTML = `Range over n = ${kr.n[0].toLocaleString('en-US')} … 2<sup>${Math.log2(kr.n[1])}</sup>, same measurement:<br><b>${rg('128')}</b> at VLEN 128 · <b>${rg('256')}</b> at 256 · <b>${rg('512')}</b> at 512`;
+  const xr = v => (v < 1 ? v.toFixed(2) : v >= 10 ? v.toFixed(0) : v.toFixed(1)) + '×';
+  const fl = [];
+  DATA.fft.lengths.forEach(L => {
+    const f = L.factors.replace(/\^(\d+)/g, '<sup>$1</sup>').replace(/ /g, '·').replace('prime·(Bluestein)', 'prime');
+    const lab = `${L.n.toLocaleString('en-US')} <span class="tiny">= ${f}</span>`;
+    fl.push([lab, L.before, 'var(--lblue)', xr(L.before), L.before < 1 ? '<span style="color:var(--red)">more than scalar</span>' : '']);
+    fl.push(['', L.now, C.b, '<b style="color:var(--navy)">' + xr(L.now) + '</b>', L.n === 4096 ? '<span style="font-weight:400;color:var(--ink2)">unchanged</span>' : '']);
+  });
+  bars('fftLen', fl, 0.32);
+  const bb = DATA.fft.batch.bars;
+  bars('fftBatch', [['scalar build', bb[0], C.s, big(bb[0]), ''],
+                    ['V build, upstream generic vectors', bb[1], C.d, big(bb[1]), times(bb[0], bb[1])],
+                    ['V build, per-row RVV kernels', bb[2], C.b, big(bb[2]), times(bb[0], bb[2])],
+                    ['rv64gc dispatch build', bb[3], C.b, big(bb[3]), times(bb[0], bb[3])]], 0.7);
+  const ah = DATA.fft.batch.ahead;
+  document.getElementById('fftBatchNote').innerHTML = `Per-row kernels ahead of the generic path in <b>${DATA.fft.batch.cases} of ${DATA.fft.batch.cases}</b> cases (GCC and clang, c2c and r2c, 6 shapes): <b>${ah[0].toFixed(1)}–${ah[1].toFixed(1)}×</b>`;
+  const ck = DATA.fft.check;
+  document.getElementById('chkCases').textContent = ck.pass === ck.cases ? ck.cases.toLocaleString('en-US') : `${ck.pass} / ${ck.cases}`;
+  document.getElementById('chkLen').textContent = ck.lengths;
+  const nd = DATA.fft.npdistro, np0 = nd.tests_passed[0];
+  document.getElementById('npTests').textContent = nd.tests_passed.every(x => x === np0) && nd.tests_failed === 0 ? `${np0} / ${np0}` : '?';
+  document.getElementById('npTestsLab').innerHTML = `NumPy FFT tests pass, in each of ${nd.tests_passed.length} runs:<br>VLEN 128, 256, 512, 1024 and no V`;
+  bars('npGeo', [['VLEN 128', nd.geo.vlen128[0], C.a, nd.geo.vlen128[0].toFixed(2) + '×', ''], ['VLEN 256', nd.geo.vlen256[0], C.b, nd.geo.vlen256[0].toFixed(2) + '×', ''],
+                 ['VLEN 512', nd.geo.vlen512[0], C.c, nd.geo.vlen512[0].toFixed(2) + '×', '']], 0.5);
+  document.getElementById('npGeoLab').textContent = `geometric mean over ${nd.geo.vlen256[1]} calls: fft, rfft, irfft and a batched fft`;
   const e = DATA.ec, lab = ['scalar', 'VLEN 128', 'VLEN 256', 'VLEN 512'], col = [C.s, C.a, C.b, C.c];
   for (const [id, arr] of [['ecW8', e.w8], ['ecRS', e.rs73], ['ecSwift', e.swift]])
     bars(id, arr.map((v, i) => [lab[i], v, col[i], fmt(v), i === 2 ? times(arr[0], v) + ' fewer' : '']), 0.35);
   bars('ecXisa', Object.entries(e.xisa_rs73).map(([k, v]) => [k, v,
        k.includes('RVV 128') ? C.a : k.includes('RVV 256') ? C.b : k.includes('RVV 512') ? C.c : (k.includes('SSSE3') || k.includes('NEON')) ? C.d : C.s,
        fmt(v), '']), 0.55);
+  const ISA = '#c9a27e', fl2 = [];
+  for (const v of ['128', '256', '512']) {
+    const [i, j] = e.isal[v];
+    fl2.push([`VLEN ${v} <span class="tiny">ISA-L</span>`, i, ISA, fmt(i), '']);
+    fl2.push([`<span class="tiny">this work</span>`, j, v === '128' ? C.a : v === '256' ? C.b : C.c, '<b style="color:var(--navy)">' + fmt(j) + '</b>', '']);
+  }
+  bars('ecIsal', fl2, 0.35);
+  const c9 = e.c9;
+  document.getElementById('c9Same').textContent = `${c9.identical} / ${c9.situations}`;
+  document.getElementById('c9Py').textContent = c9.pyeclib_bad === 0 && c9.pyeclib_ok === c9.pyeclib_runs ? 'OK' : '?';
+  document.getElementById('c9PyLab').textContent = `PyECLib's own tests: ${c9.pyeclib_ok} of ${c9.pyeclib_runs} runs, 0 failures`;
+  bars('ecC9', [["Ubuntu's library", c9.ubuntu, C.s, fmt(c9.ubuntu), ''],
+                ['ours, RVV off', c9.off, C.d, fmt(c9.off), (c9.ubuntu / c9.off).toFixed(2) + '× from -O1 vs -O3'],
+                ['RVV, VLEN 128', c9.rvv[0], C.a, fmt(c9.rvv[0]), ''],
+                ['RVV, VLEN 256', c9.rvv[1], C.b, fmt(c9.rvv[1]), (c9.ubuntu / c9.rvv[1]).toFixed(1) + '× total, ' + (c9.off / c9.rvv[1]).toFixed(2) + '× RVV'],
+                ['RVV, VLEN 512', c9.rvv[2], C.c, fmt(c9.rvv[2]), '']], 0.4);
+  document.getElementById('clW8').textContent = times(e.w8[0], e.w8[2]);
+  document.getElementById('clRS').textContent = times(e.rs73[0], e.rs73[2]);
   const exp = Math.floor(Math.log10(e.bytes_compared));
   document.getElementById('vBytes').innerHTML = (e.bytes_compared / 10 ** exp).toFixed(1) + '×10<sup>' + exp + '</sup>';
   document.getElementById('vIsal').textContent = e.isal_checks;

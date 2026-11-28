@@ -1,0 +1,12 @@
+/home/user/second-linrary/liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
+PYTHON 3.13.3
+PYECLIB 1.6.1
+LIBERASURECODE 1.6.3
+LIB libgf_complete /home/user/env/distro/plucky-riscv64/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 263250265ebaf33636d2d578350fc487e05b97ae7a3b6cc4f91c6b06d1681713
+LIB libJerasure /home/user/env/distro/plucky-riscv64/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so /home/user/env/distro/plucky-riscv64/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c /home/user/env/distro/plucky-riscv64/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so /home/user/env/distro/plucky-riscv64/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=n/a vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0

@@ -23,98 +23,138 @@ No RISC-V hardware was available. Everything you will see runs under QEMU, and p
 Part one: pocketfft. NumPy, PyTorch on CPU, and ITK all vendor this single header.
 
 7
-00:00:58,663 --> 00:01:09,507
-We added an RVV backend for the complex passes of radix 2, 3, 4, 5 and 8, the real passes of radix 2 to 5, twiddle generation, and the buffer copies.
+00:00:58,663 --> 00:01:12,107
+Every pass now has an RVV kernel: complex radix 2, 3, 4, 5, 7, 8, 11 and generic; real radix 2 to 5 and generic; and the Bluestein multiplications for large prime factors.
 
 8
-00:01:09,957 --> 00:01:20,847
-Complex data stays interleaved in memory. A two-field segment load splits real and imaginary parts into separate registers, and the butterflies run across the lanes, with no gather and no shuffle.
+00:01:12,557 --> 00:01:20,765
+Complex data stays interleaved in memory: a segment load splits real and imaginary parts into registers, with no gather and no shuffle.
 
 9
-00:01:22,847 --> 00:01:27,200
-A live run. We cross-compile the test program with the vector extension enabled.
+00:01:21,215 --> 00:01:33,917
+A plain rv64gc build carries the kernels under a target attribute and selects them at run time: one binary for CPUs with and without V. This needs clang 19 or GCC 14.
 
 10
-00:01:28,850 --> 00:01:41,366
-The same binary runs at vector lengths of 128, 256 and 512 bits, and each output is compared with NumPy. The relative error is about ten to the minus seventeen: floating-point rounding only.
+00:01:35,917 --> 00:01:43,591
+A live run. One build with clang 19 for plain rv64gc: no V in the binary's architecture tag.
 
 11
-00:01:42,416 --> 00:01:59,332
-Instruction counts for the kernel NumPy executes per row, 4,096 points: 306 thousand scalar instructions; RVV needs 2.2 times fewer at 128 bits, 4.4 times at 256, and 8.5 times at 512.
+00:01:44,841 --> 00:01:56,137
+It runs at vector lengths of 128 to 1024 bits and without V. A 44,100-point transform, a length with the factor 7, matches NumPy to rounding error.
 
 12
-00:02:00,282 --> 00:02:07,677
-For a real-to-complex transform of 65,536 points, the reduction at 256 bits is more than eight times.
+00:01:56,987 --> 00:02:02,723
+A prime length, 4,099, goes through Bluestein's algorithm, and passes too.
 
 13
-00:02:10,077 --> 00:02:22,697
-Across the full measurement matrix, complex transforms need 2.2 to 2.6 times fewer instructions at 128 bits, four to five times at 256, and up to ten times at 512.
+00:02:03,573 --> 00:02:18,979
+Instruction counts for the kernel NumPy runs per row: 6.1 million with the scalar build, the same without V. With RVV: 2.6 times fewer at 128 bits, 4.3 at 256, 7.0 at 512.
 
 14
-00:02:23,147 --> 00:02:37,521
-Compiled for x86 with AVX2, or for ARM with NEON, the same library still runs its scalar path. The RVV build at 256 bits executes about 3.9 times fewer instructions than the x86 build.
+00:02:19,929 --> 00:02:25,084
+The real-to-complex transform: 7.1 times fewer at 256 bits.
 
 15
-00:02:37,971 --> 00:02:54,921
-Correctness: maximum relative error 1.5e-16 against NumPy and 1.3e-15 against FFTW, over 1,080 test cases per configuration, at every vector length, with both compilers.
+00:02:27,584 --> 00:02:41,063
+The second round targeted lengths with a factor 7, 11 or a larger prime. Kernel at 256 bits, clang 19: 7⁴ used to need more instructions than scalar code; now 4.1 times fewer.
 
 16
-00:02:57,021 --> 00:03:12,637
-Part two: gf-complete and jerasure. Ceph's jerasure, shec, lrc and clay plugins, and OpenStack Swift through liberasurecode, all end in two functions: multiply a region by a constant in a Galois field, and XOR two regions.
+00:02:41,513 --> 00:02:54,087
+11³ gains 5.0 times, 13·17·19 13 times, the prime 4,099 3.9 times, and 44,100 went from 2.1 to 4.3 times.
 
 17
-00:03:13,087 --> 00:03:26,833
-The key technique is the split table. Multiplying a byte by a constant becomes two 16-entry table lookups, one per nibble. The RVV instruction vrgather performs that lookup for every byte of a vector register at once.
+00:02:54,537 --> 00:03:04,951
+Powers of two, from the first round with clang 23, are unchanged: at 65,536 points 2.4, 4.8 and 9.6 times fewer.
 
 18
-00:03:27,583 --> 00:03:41,166
-There are kernels for field widths 4, 8, 16 and 32, for jerasure's RAID-6 path, and for region XOR. Only these five files are compiled for the vector extension, so the library still loads on cores without it.
+00:03:07,051 --> 00:03:17,546
+Batched and two-dimensional calls now also go row by row through the kernels: 1.5 to 5.1 times ahead of upstream's generic vector path in all 24 cases.
 
 19
-00:03:43,066 --> 00:03:56,348
-Live again. A debug build prints what run-time detection decided: RVV at 256 bits. With the environment switch set, or on a CPU without vectors, the same binary prints nothing and runs the scalar code.
+00:03:17,996 --> 00:03:29,850
+15,136 transforms over 86 lengths match NumPy: both build modes, VLEN 128 to 1024, no V, and guard pages.
 
 20
-00:03:57,298 --> 00:04:12,670
-Next, region multiply is checked against an independent bit-serial oracle in seven situations: four vector lengths, RVV disabled, a CPU without vectors, and the plain scalar build. Zero mismatches, and one identical output hash in every row.
+00:03:30,300 --> 00:03:48,783
+In Ubuntu 25.04's own riscv64 NumPy, with only its FFT module rebuilt, all 156 FFT tests pass. A whole numpy.fft call needs 1.69, 2.42 and 3.23 times fewer instructions: geometric mean of 19 calls.
 
 21
-00:04:13,620 --> 00:04:32,927
-Ceph's default profile, Reed-Solomon with seven data and three coding chunks: 21.5 instructions per data byte with the scalar path; 1.5 at 128 bits, 0.87 at 256 and 0.53 at 512. Twenty-five times fewer at 256 bits.
+00:03:50,883 --> 00:04:04,270
+Part two: gf-complete and jerasure. Ceph's erasure-code plugins, and OpenStack Swift through liberasurecode, all end in two functions: multiply a region by a Galois-field constant, and XOR two regions.
 
 22
-00:04:33,877 --> 00:04:47,554
-And OpenStack Swift's default policy through the unmodified liberasurecode library: fragments from the RVV build and from the pristine upstream library have the same hash, and all 208 erasure patterns decode.
+00:04:04,720 --> 00:04:18,466
+The key technique is the split table. Multiplying a byte by a constant becomes two 16-entry table lookups, one per nibble. The RVV instruction vrgather performs that lookup for every byte of a vector register at once.
 
 23
-00:04:49,954 --> 00:05:07,055
-The headline numbers. The GF(2⁸) multiply drops from 12 instructions per byte to 0.375 at 256 bits: 32 times fewer. Ceph's Reed-Solomon encode drops 25 times, and Swift's default policy 7 times through the whole library stack.
+00:04:19,216 --> 00:04:32,033
+There are kernels for field widths 4, 8, 16 and 32, for jerasure's RAID-6 path, and for region XOR. Only these files are compiled for the vector extension, so the library still loads on cores without it.
 
 24
-00:05:07,505 --> 00:05:24,746
-On the same benchmark the x86 SSSE3 build needs 2.24 instructions per data byte and the ARM NEON build 1.66. RVV needs 1.54 at 128 bits and 0.87 at 256.
+00:04:33,933 --> 00:04:45,148
+Live again. A debug build prints what run-time detection chose: RVV at 256 bits. With the environment switch, or without V, it prints nothing and runs scalar code.
 
 25
-00:05:26,846 --> 00:05:37,934
-Verification of gf-complete covers more than a hundred billion compared bytes with zero mismatches, including Intel ISA-L as an oracle, together with ISA-L's own RVV assembly.
+00:04:46,098 --> 00:04:57,616
+Region multiply is checked against a bit-serial oracle in seven situations: four vector lengths, RVV disabled, no V, and the scalar build. Zero mismatches, one identical hash.
 
 26
-00:05:38,384 --> 00:05:49,483
-Integration needs no caller changes. For Ceph, a small CMake patch builds the new files; it was validated with Ceph's own build logic. For Swift, replacing the gf-complete package is enough.
+00:04:58,566 --> 00:05:14,100
+Ceph's default profile, Reed-Solomon 7+3: 21.5 instructions per data byte scalar; 1.54, 0.87 and 0.53 at the three vector lengths. Twenty-five times fewer at 256 bits.
 
 27
-00:05:49,933 --> 00:06:04,225
-Along the way three existing defects were fixed: an out-of-bounds bug in gf-complete on all architectures, a heap overflow in a jerasure example, and a Ceph build setting that makes today's RISC-V plugin crash on cores without vectors.
+00:05:15,050 --> 00:05:25,510
+And Swift's default policy through the unmodified liberasurecode: the same fragment hash as the pristine upstream library, and all 208 erasure patterns decode.
 
 28
-00:06:06,225 --> 00:06:13,133
-What is not shown: timing on real RISC-V hardware. Instruction counts are exact and repeatable, but they are a trend, not a time.
+00:05:27,910 --> 00:05:45,012
+The headline numbers. The GF(2⁸) multiply drops from 12 instructions per byte to 0.375 at 256 bits: 32 times fewer. Ceph's Reed-Solomon encode drops 25 times, and Swift's default policy 7 times through the whole library stack.
 
 29
-00:06:13,583 --> 00:06:27,155
-On the x86 host, the equivalent SSSE3 kernel is about 12 times faster in time for 7.5 times fewer instructions. Both repositories include a step-by-step procedure for RISC-V boards.
+00:05:45,462 --> 00:06:00,450
+The x86 SSSE3 build needs 2.24 instructions per data byte, ARM NEON 1.66; RVV 1.54 at 128 bits and 0.87 at 256.
 
 30
-00:06:29,155 --> 00:06:36,504
+00:06:02,550 --> 00:06:19,907
+New: Intel ISA-L's hand-written RVV assembly on the same 7+3 encode, 1 MiB chunks. Per data byte, ISA-L needs 2.29, 1.15 and 0.57 instructions; this work 1.54, 0.87 and 0.53.
+
+31
+00:06:20,357 --> 00:06:27,613
+That is an instruction count, not a like-for-like timing: jerasure's matrix has more ones, and ISA-L touches memory far less.
+
+32
+00:06:28,363 --> 00:06:39,521
+In Ubuntu 25.04's own riscv64 Swift stack only libgf_complete.so.1 was replaced: identical fragments in 12 situations, and PyECLib's own tests pass.
+
+33
+00:06:39,971 --> 00:06:54,808
+A whole encode call drops from 24.6 to 2.36 instructions per data byte at 256 bits: a factor 1.33 from Ubuntu's -O1 build, 7.85 from RVV itself.
+
+34
+00:06:56,908 --> 00:07:07,996
+Verification of gf-complete covers more than a hundred billion compared bytes with zero mismatches, including Intel ISA-L as an oracle, together with ISA-L's own RVV assembly.
+
+35
+00:07:08,446 --> 00:07:19,266
+Integration needs no caller changes. For Ceph, a small CMake patch builds the new files; it was validated with Ceph's own build logic. For Swift, replacing the gf-complete library is enough.
+
+36
+00:07:19,716 --> 00:07:26,845
+Both repositories now run their correctness tiers under QEMU in continuous integration on GitHub, on every push.
+
+37
+00:07:27,295 --> 00:07:38,765
+Three existing defects were fixed: an out-of-bounds bug in gf-complete, a heap overflow in a jerasure example, and a Ceph build setting that crashes today's RISC-V plugin on cores without vectors.
+
+38
+00:07:40,765 --> 00:07:47,673
+What is not shown: timing on real RISC-V hardware. Instruction counts are exact and repeatable, but they are a trend, not a time.
+
+39
+00:07:48,123 --> 00:08:05,144
+On the x86 host, the equivalent SSSE3 kernel is about 12 times faster in time for 7.5 times fewer instructions. Both repositories include a step-by-step procedure for RISC-V boards: the same binaries, switched between vector and scalar code.
+
+40
+00:08:07,144 --> 00:08:14,493
 Each library ships with source code and patches, a design document, a correctness report and a performance report. Thank you for watching.
 

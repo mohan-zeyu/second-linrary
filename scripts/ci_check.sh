@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# CI tier of the correctness matrix: minutes instead of hours, no upstream sources, no QEMU plugins.
+#   scripts/ci_check.sh           (after: scripts/build.sh rv-rvv-gcc rv-rvv-clang rv-scalar-gcc rv-rvv-gcc-dbg)
+# Checks, all under qemu-riscv64 user mode:
+#   1. tests/gf_region_check <w> quick for w = 4, 8, 16, 32: every region method against the bit-serial oracle,
+#      RVV builds of both compilers at VLEN 128/256/512/1024, the RVV build with GF_COMPLETE_DISABLE_RVV set,
+#      the RVV build on a CPU without V, and the scalar build. Zero mismatches, and one output hash per
+#      (w, method) across all of these situations.
+#   2. run-time detection (debug build): RVV selected with V, not selected without V or when disabled.
+#   3. gf-complete's own unit test for the default method of each width, and jerasure encode + decode
+#      (verify=OK) for the three technique families, at VLEN 256.
+# With QEMU from a distribution package: QEMU_PREFIX=/usr scripts/ci_check.sh
+set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+B=$REPO/build; T=$(mktemp -d); fail=0
+note() { echo "$*"; }
+bad()  { echo "FAIL: $*"; fail=1; }
+
+# ---- 1. region check
+jobs=$T/jobs; : > "$jobs"
+add() { echo "$1 > $T/rc_$2.csv 2> $T/rc_$2.err || echo rc=\$? > $T/rc_$2.rc" >> "$jobs"; }
+for w in 4 8 16 32; do
+  for b in rv-rvv-gcc rv-rvv-clang; do for v in 128 256 512 1024; do
+    add "$Q_RV -cpu $(rv_cpu $v) $B/$b/bin/gf_region_check $w quick" "${b}_v${v}_w${w}"
+  done; done
+  add "$Q_RV -E GF_COMPLETE_DISABLE_RVV=1 -cpu $(rv_cpu 256) $B/rv-rvv-gcc/bin/gf_region_check $w quick" "rv-rvv-gcc_off_w${w}"
+  add "$Q_RV -cpu $RV_CPU_NOV $B/rv-rvv-gcc/bin/gf_region_check $w quick" "rv-rvv-gcc_nov_w${w}"
+  add "$Q_RV -cpu $RV_CPU_NOV $B/rv-scalar-gcc/bin/gf_region_check $w quick" "rv-scalar-gcc_nov_w${w}"
+done
+xargs -P "${JOBS:-$(nproc)}" -I{} bash -c '{}' < "$jobs"
+runs=0
+for f in "$T"/rc_*.csv; do
+  n=${f##*/rc_}; n=${n%.csv}; runs=$((runs+1))
+  [ -e "$T/rc_$n.rc" ] && bad "gf_region_check $n: $(cat "$T/rc_$n.rc") $(tail -1 "$T/rc_$n.err")"
+  awk -F, 'NR>1 && $7!=0 {exit 1}' "$f" || bad "gf_region_check $n: mismatches"
+  [ "$(wc -l < "$f")" -gt 1 ] || bad "gf_region_check $n: no output"
+done
+# one hash per (w, method) over all situations; "-NOSIMD" methods are the scalar twins and must agree as well
+hashes=$(cat "$T"/rc_*.csv | awk -F, '$1 ~ /^[0-9]+$/ {m=$2; sub(/-NOSIMD$/, "", m); print $1 "," m "," $8}' | sort -u)
+dups=$(echo "$hashes" | cut -d, -f1,2 | sort | uniq -d)
+[ -z "$dups" ] || bad "different output hashes for: $(echo $dups)"
+bytes=$(cat "$T"/rc_*.csv | awk -F, '$1 ~ /^[0-9]+$/ {s+=$6} END {printf "%.3e", s}')
+note "region check: $runs runs, $(echo "$hashes" | wc -l) (w, method) pairs each with one hash, $bytes bytes compared"
+
+# ---- 2. detection (the debug build prints the decision on stderr)
+D=$B/rv-rvv-gcc-dbg/bin/gf_region_check
+if [ -x "$D" ]; then
+  on=$($Q_RV -cpu "$(rv_cpu 256)" "$D" 8 quick 2>&1 >/dev/null | grep -ci rvv)
+  off=$($Q_RV -E GF_COMPLETE_DISABLE_RVV=1 -cpu "$(rv_cpu 256)" "$D" 8 quick 2>&1 >/dev/null | grep -ci 'rvv.*vlen')
+  nov=$($Q_RV -cpu "$RV_CPU_NOV" "$D" 8 quick 2>&1 >/dev/null | grep -ci 'rvv.*vlen')
+  [ "$on" -gt 0 ] && [ "$off" = 0 ] && [ "$nov" = 0 ] || bad "detection: with V=$on lines, disabled=$off, no V=$nov"
+  note "detection: RVV reported with V, not reported when disabled or without V"
+fi
+
+# ---- 3. upstream unit test and jerasure round trips
+for w in 4 8 16 32; do
+  $Q_RV -cpu "$(rv_cpu 256)" "$B/rv-rvv-gcc/bin/gf_unit" $w A 1 - > "$T/unit_$w.out" 2>&1 || bad "gf_unit $w A 1 -: $(tail -1 "$T/unit_$w.out")"
+done
+for t in "reed_sol_van 7 3 8" "reed_sol_van 10 4 16" "reed_sol_van 4 2 32" "reed_sol_r6_op 4 2 8" "cauchy_good 7 3 8"; do
+  for v in 128 256 512; do
+    $Q_RV -cpu "$(rv_cpu $v)" "$B/rv-rvv-gcc/bin/jerasure_bench" count $t 65536 2 | grep -q verify=OK || bad "jerasure_bench $t at VLEN $v"
+  done
+done
+note "gf_unit (w = 4, 8, 16, 32) and jerasure encode/decode (5 configurations x 3 VLEN): done"
+[ $fail = 0 ] && echo "CI CHECK PASSED" || echo "CI CHECK FAILED"
+exit $fail
