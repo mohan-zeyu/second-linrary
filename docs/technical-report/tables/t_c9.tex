@@ -1,0 +1,20 @@
+\begin{tabular}{llrrlrrr}
+\toprule
+libgf\_complete.so.1 & dispatch & patterns & bad & fragment hash & enc & dec & Cauchy enc \\
+\midrule
+Ubuntu's library, no V & -- & 2580 & 0 & \code{a9f2bb355b66} & 24.58 & 27.46 & 10.52 \\
+Ubuntu's library, V CPU & -- & 2580 & 0 & \code{a9f2bb355b66} & 24.58 & 27.46 & 10.52 \\
+\midrule
+this build, \vlen{} 128 & RVV & 2580 & 0 & \code{a9f2bb355b66} & 3.61 & 4.29 & 3.22 \\
+this build, \vlen{} 256 & RVV & 2580 & 0 & \code{a9f2bb355b66} & 2.36 & 2.91 & 2.92 \\
+this build, \vlen{} 512 & RVV & 2580 & 0 & \code{a9f2bb355b66} & 1.73 & 2.23 & 2.76 \\
+this build, \vlen{} 1024 & RVV & 2580 & 0 & \code{a9f2bb355b66} & 1.42 & 1.88 & 2.69 \\
+this build, no V & scalar & 2580 & 0 & \code{a9f2bb355b66} & 18.50 & 20.71 & 10.46 \\
+this build, no V, no Zba/Zbb/Zbs & scalar & 2580 & 0 & \code{a9f2bb355b66} & 18.50 & 20.71 & 10.46 \\
+this build, RVV disabled by environment & scalar & 2580 & 0 & \code{a9f2bb355b66} & 18.50 & 20.71 & 10.46 \\
+\midrule
+this build at \code{-O1}, \vlen{} 256 & RVV & 2580 & 0 & \code{a9f2bb355b66} & 2.36 & 2.92 & 2.86 \\
+this build at \code{-O1}, no V & scalar & 2580 & 0 & \code{a9f2bb355b66} & 24.58 & 27.46 & 10.57 \\
+the C7 library (Zb in hooks), \vlen{} 256 & RVV & 2580 & 0 & \code{a9f2bb355b66} & 2.31 & 2.86 & 2.92 \\
+\bottomrule
+\end{tabular}

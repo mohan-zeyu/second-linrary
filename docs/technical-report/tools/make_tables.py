@@ -348,7 +348,26 @@ def t_isal():
     write("t_isal", body.replace("\\toprule\n", "\\toprule\n" + group, 1))
 
 
+# ---------------------------------------------------------------------------- C9 distribution binaries
+def t_c9():
+    a = load("c9_distro_swift.csv")
+    name = {"ubuntu-nov": "Ubuntu's library, no V", "ubuntu-v256": "Ubuntu's library, V CPU",
+            "rvv-v128": "this build, \\vlen{} 128", "rvv-v256": "this build, \\vlen{} 256", "rvv-v512": "this build, \\vlen{} 512",
+            "rvv-v1024": "this build, \\vlen{} 1024", "rvv-nov": "this build, no V",
+            "rvv-nov-nozb": "this build, no V, no Zba/Zbb/Zbs", "rvv-v256-disabled": "this build, RVV disabled by environment",
+            "rvvO1-v256": "this build at \\code{-O1}, \\vlen{} 256", "rvvO1-nov": "this build at \\code{-O1}, no V",
+            "rvvzb-v256": "the C7 library (Zb in hooks), \\vlen{} 256"}
+    rows = []
+    for r in a:
+        rows.append([name[r["situation"]], {"1": "RVV", "0": "scalar", "n/a": "--"}[r["rvv_dispatch"]], r["patterns"],
+                     str(int(r["decode_bad"]) + int(r["recon_bad"])), "\\code{" + r["fragments_sha256"][:12] + "}",
+                     f2(float(r["enc_vand_10_4_insns_per_byte"])), f2(float(r["dec_vand_10_4_insns_per_byte"])),
+                     f2(float(r["enc_cauchy_10_4_insns_per_byte"]))])
+    write("t_c9", tabular("llrrlrrr", ["libgf\\_complete.so.1", "dispatch", "patterns", "bad", "fragment hash",
+                                       "enc", "dec", "Cauchy enc"], rows, (2, 9)))
+
+
 if __name__ == "__main__":
     for f in (t_region, t_jerasure, t_xisa, t_native, t_correctness, t_c1x, t_ceph, t_files, t_c7suite, t_lmul,
-              t_compilers, t_c7counts, t_isal):
+              t_compilers, t_c7counts, t_isal, t_c9):
         f()
