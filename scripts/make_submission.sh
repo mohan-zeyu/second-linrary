@@ -18,5 +18,6 @@ mv "$OUT/gf-complete-rvv/demo-video/demo.mp4" "$OUT/demo.mp4"          # one cop
 mv "$OUT/gf-complete-rvv/submission/README.md" "$OUT/README.md"
 sed -i 's|^`demo.mp4` (1920x1080|`../../demo.mp4` (moved to the top of the submission folder; 1920x1080|' "$OUT/gf-complete-rvv/demo-video/README.md"
 rmdir "$OUT/gf-complete-rvv/submission"
+rm -f "$OUT/gf-complete-rvv/HANDOFF.md"                                    # internal working notes
 sed -i "s/@EC_COMMIT@/$(git -C "$REPO" rev-parse --short HEAD)/; s/@FFT_COMMIT@/$(git -C "$FFT" rev-parse --short HEAD)/" "$OUT/README.md"
 echo "$OUT: $(find "$OUT" -type f | wc -l) files, $(du -sh "$OUT" | cut -f1)"
