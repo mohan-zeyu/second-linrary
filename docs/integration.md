@@ -96,6 +96,15 @@ on `libgf-complete1` (package `libgf-complete1t64`, `1.0.2+2017.04.10.git.ea75cd
 same date as the Ceph fork commit a6862d1 used here). Rebuilding the gf-complete package with these patches
 (`dist/`) delivers the RVV kernels to Swift with no change to Swift, pyeclib, liberasurecode or jerasure.
 
+**Distribution binaries (C9).** [sections/c9-distro-swift.md](sections/c9-distro-swift.md) repeats the
+drop-in claim with the riscv64 packages Ubuntu 25.04 ships: PyECLib, liberasurecode and libJerasure untouched,
+`libgf_complete.so.1` replaced through `LD_LIBRARY_PATH`. Same fragments, PyECLib's own tests pass, and the
+`driver.encode()` call of a `jerasure_rs_vand` 10+4 policy drops from 24.6 to 2.36 instructions per data byte
+at VLEN 256. Two facts found there matter for packaging: Ubuntu builds gf-complete at `-O1` (Debian bug
+1012935), so 1.33x of that 10.4x is the optimisation level and 7.85x is RVV; and Swift's documented 10+4
+example policy uses `liberasurecode_rs_vand`, which does not call gf-complete at all, so only policies with
+`ec_type = jerasure_rs_vand` or `jerasure_rs_cauchy` gain.
+
 **End-to-end evidence (C7).** See [sections/c7-integration.md](sections/c7-integration.md):
 `liberasurecode/build.sh` builds the exact shared-library chain for riscv64, and
 `tests/run_c7_liberasurecode.sh` runs liberasurecode's unmodified test suite and Swift-shaped policies through

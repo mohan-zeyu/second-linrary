@@ -162,8 +162,9 @@ How to read the two ratio columns. "Fewer than Ubuntu" is what the title claims:
 swapped. It contains two effects, the RVV kernels and the compiler flags (`-O3` here against the package's
 `-O1`). "Fewer than our own scalar path" isolates the first: the same library file with RVV not selected. The
 `rvvO1` rows isolate it the other way, by compiling our library at the package's `-O1`: on a CPU without V it
-then costs about what Ubuntu's library costs, and with V the kernels (intrinsics, little for the optimiser to
-do) keep most of their advantage.
+then costs what Ubuntu's library costs (compare `rvvO1-nov` with `ubuntu-nov`), and with V the kernels, which
+are intrinsics and leave little to the optimiser, cost practically the same as at `-O3` (compare `rvvO1-v256` with
+`rvv-v256`).
 
 ### Swift's own code on the same swap
 
@@ -193,7 +194,7 @@ response-part iterators, decoding on eventlet green threads), and the reconstruc
 | `rvvO1-nov` | no V | ours, `-O1` (package level) | scalar | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 25.6358 | 29.1311 | 11.6388 | 11.3217 | 1.00× / 1.00× | PASS |
 | `rvvzb-v256` | V, VLEN 256 | ours, C7 build (Zb* hooks) | RVV, VLEN 256 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 3.3652 | 4.5258 | 3.9880 | 5.0489 | 7.62× / 6.44× | PASS |
 
-Object of 2621443 bytes for the checks (3 policies); the counts use an object of 4194304 bytes, in instructions per object byte for the whole PUT transform or GET decode.
+Object of 2621443 bytes for the checks (3 policies); the counts use an object of 4194304 bytes, in instructions per object byte for the whole PUT transform or GET decode. 48 count measurements, 0 failed; the two halves of the repetitions differ by at most 0.01912 instructions per byte.
 <!-- END c9:swift -->
 
 ### PyECLib's own unit tests
@@ -202,23 +203,42 @@ Object of 2621443 bytes for the checks (3 policies); the counts use an object of
 from the PyPI sdist of pyeclib 1.6.1 (only the `test/` directory is extracted, so `import pyeclib` resolves
 to the Ubuntu package) and runs them, unmodified, in Ubuntu's Python against Ubuntu's PyECLib, liberasurecode
 and jerasure. The test module imports `distutils.version`, which Python 3.13 no longer ships; it is provided
-by Ubuntu's `python3-setuptools` (`fetch_sysroot.sh --with-tests`). The tests draw their data from an unseeded
-`random`, so they are pass/fail evidence only; the throughput figures they print are meaningless under QEMU
-and are not recorded.
+by Ubuntu's `python3-setuptools` (`fetch_sysroot.sh --with-tests`). The tests draw their data from the global
+`random` generator without seeding it. Each situation is therefore run twice: once exactly as upstream, and
+once with the runner seeding that generator before the tests are loaded, so that the three situations see the
+same inputs. The throughput figures the tests print are meaningless under QEMU and are not recorded.
 
 <!-- BEGIN c9:tests -->
-| situation | CPU | library | dispatch | test module | ran | passed | failures | errors | skipped | result |
-|---|---|---|---|---|---:|---:|---:|---:|---:|---|
-| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | no RVV code | `test.test_pyeclib_api` | 31 | 27 | 0 | 0 | 4 | OK |
-| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | no RVV code | `test.test_pyeclib_c` | 4 | 2 | 0 | 0 | 2 | OK |
-| `rvv-v256` | V, VLEN 256 | ours, `-O3` | ? | `test.test_pyeclib_api` | 31 | 27 | 0 | 0 | 4 | OK |
-| `rvv-v256` | V, VLEN 256 | ours, `-O3` | ? | `test.test_pyeclib_c` | 4 | 2 | 0 | 0 | 2 | OK |
-| `rvv-nov` | no V | ours, `-O3` | ? | `test.test_pyeclib_api` | 31 | 27 | 0 | 0 | 4 | OK |
-| `rvv-nov` | no V | ours, `-O3` | ? | `test.test_pyeclib_c` | 4 | 1 | 0 | 1 | 2 | FAILED |
+| situation | CPU | library | dispatch | `random` seed | test module | ran | passed | failures | errors | skipped | result |
+|---|---|---|---|---|---|---:|---:|---:|---:|---:|---|
+| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | no RVV code | unseeded (as upstream) | `test.test_pyeclib_api` | 31 | 27 | 0 | 0 | 4 | OK |
+| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | no RVV code | unseeded (as upstream) | `test.test_pyeclib_c` | 4 | 2 | 0 | 0 | 2 | OK |
+| `rvv-v256` | V, VLEN 256 | ours, `-O3` | RVV, VLEN 256 | unseeded (as upstream) | `test.test_pyeclib_api` | 31 | 27 | 0 | 0 | 4 | OK |
+| `rvv-v256` | V, VLEN 256 | ours, `-O3` | RVV, VLEN 256 | unseeded (as upstream) | `test.test_pyeclib_c` | 4 | 2 | 0 | 0 | 2 | OK |
+| `rvv-nov` | no V | ours, `-O3` | scalar | unseeded (as upstream) | `test.test_pyeclib_api` | 31 | 27 | 0 | 0 | 4 | OK |
+| `rvv-nov` | no V | ours, `-O3` | scalar | unseeded (as upstream) | `test.test_pyeclib_c` | 4 | 2 | 0 | 0 | 2 | OK |
+| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | no RVV code | 7 | `test.test_pyeclib_api` | 31 | 27 | 0 | 0 | 4 | OK |
+| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | no RVV code | 7 | `test.test_pyeclib_c` | 4 | 2 | 0 | 0 | 2 | OK |
+| `rvv-v256` | V, VLEN 256 | ours, `-O3` | RVV, VLEN 256 | 7 | `test.test_pyeclib_api` | 31 | 27 | 0 | 0 | 4 | OK |
+| `rvv-v256` | V, VLEN 256 | ours, `-O3` | RVV, VLEN 256 | 7 | `test.test_pyeclib_c` | 4 | 2 | 0 | 0 | 2 | OK |
+| `rvv-nov` | no V | ours, `-O3` | scalar | 7 | `test.test_pyeclib_api` | 31 | 27 | 0 | 0 | 4 | OK |
+| `rvv-nov` | no V | ours, `-O3` | scalar | 7 | `test.test_pyeclib_c` | 4 | 2 | 0 | 0 | 2 | OK |
+
+Totals over the 12 module runs: 210 tests run, 174 passed, 0 failures, 0 errors, 36 skipped. PyECLib imported from the Ubuntu package in every run: yes.
 <!-- END c9:tests -->
 
-The skipped tests are the same in every situation: backends for which Ubuntu ships no library (`isa_l_*`,
-`shss`, `libphazr`).
+The skipped tests are the same in every run: backends for which Ubuntu ships no library (`isa_l_*`, `shss`,
+`libphazr`).
+
+One earlier, unseeded execution of these tests (kept as `results/logs/c9_pyeclib_tests_first_run.log`; it was
+made while the replaced library file was being relinked, so its own record of the mapped library is
+incomplete) ended with an error in `test_pyeclib_c.test_codes` for our library on the CPU without V:
+`pyeclib_c_decode invalid range`. `pyeclib_c` raises that message in exactly one situation, a requested byte
+range that ends beyond the object, and the test asks for one whenever its inclusive `randint(begin, len)`
+draws `len`. The `rangeprobe` lines at the top of `results/logs/c9_pyeclib_tests.log` show the unmodified
+Ubuntu stack raising the same error for such a range, and both libraries decoding the range that ends at the
+last byte. It is a property of the test's random input, not of gf-complete; it is reported here because it
+happened.
 
 ### What this proves, and what it does not
 
@@ -244,7 +264,8 @@ Not proved:
   functions of the installed package with in-memory data; it does not exercise the WSGI pipeline, the object
   server's fragment storage, or the network.
 * **Swift's unit tests** were not run: `python3-swift` does not ship them, and the tests in Swift's source
-  distribution use `liberasurecode_rs_vand` as their default EC type, which does not call gf-complete.
+  distribution pick `liberasurecode_rs_vand` as their EC type whenever PyECLib offers it (it does here), which
+  does not call gf-complete.
 * **An Ubuntu package.** The replaced file is a hand-compiled shared object, not a rebuilt
   `libgf-complete1t64` `.deb`; the `rvvO1` rows approximate the package's flags and are not a `dpkg-buildpackage`
   run. Only the `plucky` release pocket was used.

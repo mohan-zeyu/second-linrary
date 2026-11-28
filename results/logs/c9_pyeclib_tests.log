@@ -13,3 +13,1380 @@ RANGEPROBE libgf=build/distro/dropin-rv64gc/libgf_complete.so.1 rvv=1
 RANGEPROBE object=101000 range=(0,100999) last_byte -> returned 101000 bytes, equal to object: True
 RANGEPROBE object=101000 range=(0,101000) one_past_last_byte -> raised ECInvalidParameter: pyeclib_c_decode invalid range ERROR: Invalid arguments. Please inspect syslog for liberasurecode error report.
 RANGEPROBE libgf=build/distro/dropin-rv64gc/libgf_complete.so.1 rvv=0
+
+## ubuntu-v256, seed none
+test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
+test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
+test_isa_l_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available) ... skipped ''
+test_isa_l_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available) ... skipped ''
+test_jerasure_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_cauchy_available) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:813: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=k, m=m, ec_type=ec_type)
+ok
+test_jerasure_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_vand_available) ... ok
+test_liberasurecode_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_liberasurecode_rs_vand_available) ... ok
+test_libphazr_available (test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available) ... skipped ''
+test_shss_available (test.test_pyeclib_api.TestBackendsEnabled.test_shss_available) ... skipped ''
+test_null_driver (test.test_pyeclib_api.TestNullDriver.test_null_driver) ... ok
+test_attribute_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_attribute_error_in_the_error_handling) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:206: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=12, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:208: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=11, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:210: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=10, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:212: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=8, m=4, ec_type=_type1,
+ok
+test_decode_reconstruct_with_fragment_iterator (test.test_pyeclib_api.TestPyECLibDriver.test_decode_reconstruct_with_fragment_iterator) ... ok
+test_encode_invalid_params (test.test_pyeclib_api.TestPyECLibDriver.test_encode_invalid_params) ... ok
+test_get_metadata_formatted (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_formatted) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:374: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_driver = ECDriver(k=k, m=m, ec_type=ec_type,
+ok
+test_get_metadata_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_memory_usage) ... ok
+test_get_segment_byterange_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_byterange_info) ... ok
+test_get_segment_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info) ... ok
+test_get_segment_info_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info_memory_usage) ... ok
+test_greedy_decode_reconstruct_combination (test.test_pyeclib_api.TestPyECLibDriver.test_greedy_decode_reconstruct_combination) ... ok
+test_import_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_import_error_in_the_error_handling) ... ok
+test_invalid_km_args (test.test_pyeclib_api.TestPyECLibDriver.test_invalid_km_args) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:151: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=-100, m=1)
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:157: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=1, m=-100)
+ok
+test_liberasurecode_insufficient_frags_error (test.test_pyeclib_api.TestPyECLibDriver.test_liberasurecode_insufficient_frags_error) ... ok
+test_min_parity_fragments_needed (test.test_pyeclib_api.TestPyECLibDriver.test_min_parity_fragments_needed) ... ok
+test_missing_required_args (test.test_pyeclib_api.TestPyECLibDriver.test_missing_required_args) ... ok
+test_pyeclib_driver_repr_expression (test.test_pyeclib_api.TestPyECLibDriver.test_pyeclib_driver_repr_expression) ... ok
+test_rs (test.test_pyeclib_api.TestPyECLibDriver.test_rs) ... ok
+test_small_encode (test.test_pyeclib_api.TestPyECLibDriver.test_small_encode) ... ok
+test_valid_algo (test.test_pyeclib_api.TestPyECLibDriver.test_valid_algo) ... 
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:195: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=10, m=5, ec_type=_type)
+Skipping test for isa_l_rs_vand backend
+Skipping test for shss backend
+Skipping test for isa_l_rs_cauchy backend
+Skipping test for libphazr backend
+ok
+test_valid_ec_types (test.test_pyeclib_api.TestPyECLibDriver.test_valid_ec_types) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:175: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=_k, m=_m, ec_type=_type, validate=True)
+ok
+test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_fail) ... ok
+test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 495.333s
+
+OK (skipped=4)
+TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 135.9824299
+Encode (202-K): 158.1028407
+Encode (303-K): 173.8853491
+Encode (101-K): 105.5917765
+Encode (202-K): 125.9230636
+Encode (303-K): 168.8734602
+Encode (101-K): 104.9425411
+Encode (202-K): 87.92113793
+Encode (303-K): 81.30206947
+Decode (101-K): 219.9790752
+Decode (202-K): 252.3814002
+Decode (303-K): 250.587413
+Decode (101-K): 61.95653409
+Decode (202-K): 104.6674369
+Decode (303-K): 124.3052119
+Decode (101-K): 63.04455037
+Decode (202-K): 72.04336363
+Decode (303-K): 101.6737519
+Range Decode (101-K): 215.7596753
+Range Decode (202-K): 157.2381388
+Range Decode (303-K): 193.5331463
+Range Decode (101-K): 85.46937909
+Range Decode (202-K): 105.1423171
+Range Decode (303-K): 94.08132897
+Range Decode (101-K): 72.16726019
+Range Decode (202-K): 99.08805107
+Range Decode (303-K): 76.63624102
+Reconstruct (101-K): 713.2449473
+Reconstruct (202-K): 816.0124514
+Reconstruct (303-K): 821.8913211
+Reconstruct (101-K): 446.3906259
+Reconstruct (202-K): 1043.963439
+Reconstruct (303-K): 665.6614124
+Reconstruct (101-K): 314.8011087
+Reconstruct (202-K): 458.1212328
+Reconstruct (303-K): 525.7346378
+Encode (101-K): 104.5563535
+Encode (202-K): 131.4033544
+Encode (303-K): 146.9682469
+Encode (101-K): 115.2262513
+Encode (202-K): 138.8642069
+Encode (303-K): 147.8474045
+Encode (101-K): 88.92822215
+Encode (202-K): 70.29779469
+Encode (303-K): 76.26126252
+Decode (101-K): 123.2506194
+Decode (202-K): 195.4128196
+Decode (303-K): 235.9864061
+Decode (101-K): 122.557443
+Decode (202-K): 149.0507904
+Decode (303-K): 155.347251
+Decode (101-K): 92.45309501
+Decode (202-K): 82.86365733
+Decode (303-K): 96.22162937
+Range Decode (101-K): 152.1028552
+Range Decode (202-K): 237.9960864
+Range Decode (303-K): 185.4689593
+Range Decode (101-K): 106.5414293
+Range Decode (202-K): 173.1366535
+Range Decode (303-K): 201.5561665
+Range Decode (101-K): 82.12582276
+Range Decode (202-K): 114.7709399
+Range Decode (303-K): 63.75035237
+Reconstruct (101-K): 194.0117719
+Reconstruct (202-K): 418.233672
+Reconstruct (303-K): 520.1742458
+Reconstruct (101-K): 279.2884388
+Reconstruct (202-K): 466.513635
+Reconstruct (303-K): 418.1167132
+Reconstruct (101-K): 361.7508403
+Reconstruct (202-K): 277.9689659
+Reconstruct (303-K): 447.9246143
+Encode (101-K): 14.06485939
+Encode (202-K): 15.10935827
+Encode (303-K): 17.05410258
+Encode (101-K): 8.96268672
+Encode (202-K): 10.27923391
+Encode (303-K): 10.39415253
+Encode (101-K): 8.771021044
+Encode (202-K): 7.771323325
+Encode (303-K): 7.818113786
+Decode (101-K): 18.06907238
+Decode (202-K): 13.49609378
+Decode (303-K): 13.89645136
+Decode (101-K): 8.309281511
+Decode (202-K): 7.117280585
+Decode (303-K): 8.370280677
+Decode (101-K): 6.776402538
+Decode (202-K): 6.128514869
+Decode (303-K): 6.675310476
+Range Decode (101-K): 13.02872531
+Range Decode (202-K): 12.48312303
+Range Decode (303-K): 12.55114022
+Range Decode (101-K): 8.045388539
+Range Decode (202-K): 10.7457377
+Range Decode (303-K): 11.13751995
+Range Decode (101-K): 7.46098059
+Range Decode (202-K): 9.306232978
+Range Decode (303-K): 8.237876074
+Reconstruct (101-K): 165.4512557
+Reconstruct (202-K): 363.0638401
+Reconstruct (303-K): 166.2866658
+Reconstruct (101-K): 81.70590752
+Reconstruct (202-K): 261.9940344
+Reconstruct (303-K): 153.9706945
+Reconstruct (101-K): 116.1118248
+Reconstruct (202-K): 186.5834683
+Reconstruct (303-K): 175.9957502
+ok
+test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
+test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
+test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
+Running tests for flat_xor_hd k=12, m=6, hd=4
+Encode (101-K): 737.8807267
+Encode (202-K): 959.7297327
+Encode (303-K): 993.7166118
+Decode (101-K): 1244.23504
+Decode (202-K): 896.8544263
+Decode (303-K): 1338.875604
+Reconstruct (101-K): 3914.477028
+Reconstruct (202-K): 5555.733823
+Reconstruct (303-K): 6313.647533
+
+Running tests for flat_xor_hd k=10, m=5, hd=4
+Encode (101-K): 507.6997891
+Encode (202-K): 717.7585822
+Encode (303-K): 571.163974
+Decode (101-K): 1361.83079
+Decode (202-K): 1286.928546
+Decode (303-K): 915.4636566
+Reconstruct (101-K): 1383.896978
+Reconstruct (202-K): 3020.173985
+Reconstruct (303-K): 3000.245785
+
+Running tests for flat_xor_hd k=10, m=5, hd=3
+Encode (101-K): 663.4997792
+Encode (202-K): 804.8422689
+Encode (303-K): 943.6109591
+Decode (101-K): 1071.843494
+Decode (202-K): 1524.542786
+Decode (303-K): 1656.941476
+Reconstruct (101-K): 3856.041362
+Reconstruct (202-K): 5601.648979
+Reconstruct (303-K): 6569.522419
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 70.835s
+
+OK (skipped=2)
+TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
+PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
+LIB libgf_complete <sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 263250265ebaf33636d2d578350fc487e05b97ae7a3b6cc4f91c6b06d1681713
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=n/a vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+
+## rvv-v256, seed none
+test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
+test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
+test_isa_l_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available) ... skipped ''
+test_isa_l_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available) ... skipped ''
+test_jerasure_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_cauchy_available) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:813: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=k, m=m, ec_type=ec_type)
+ok
+test_jerasure_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_vand_available) ... ok
+test_liberasurecode_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_liberasurecode_rs_vand_available) ... ok
+test_libphazr_available (test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available) ... skipped ''
+test_shss_available (test.test_pyeclib_api.TestBackendsEnabled.test_shss_available) ... skipped ''
+test_null_driver (test.test_pyeclib_api.TestNullDriver.test_null_driver) ... ok
+test_attribute_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_attribute_error_in_the_error_handling) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:206: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=12, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:208: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=11, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:210: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=10, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:212: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=8, m=4, ec_type=_type1,
+ok
+test_decode_reconstruct_with_fragment_iterator (test.test_pyeclib_api.TestPyECLibDriver.test_decode_reconstruct_with_fragment_iterator) ... ok
+test_encode_invalid_params (test.test_pyeclib_api.TestPyECLibDriver.test_encode_invalid_params) ... ok
+test_get_metadata_formatted (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_formatted) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:374: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_driver = ECDriver(k=k, m=m, ec_type=ec_type,
+ok
+test_get_metadata_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_memory_usage) ... ok
+test_get_segment_byterange_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_byterange_info) ... ok
+test_get_segment_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info) ... ok
+test_get_segment_info_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info_memory_usage) ... ok
+test_greedy_decode_reconstruct_combination (test.test_pyeclib_api.TestPyECLibDriver.test_greedy_decode_reconstruct_combination) ... ok
+test_import_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_import_error_in_the_error_handling) ... ok
+test_invalid_km_args (test.test_pyeclib_api.TestPyECLibDriver.test_invalid_km_args) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:151: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=-100, m=1)
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:157: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=1, m=-100)
+ok
+test_liberasurecode_insufficient_frags_error (test.test_pyeclib_api.TestPyECLibDriver.test_liberasurecode_insufficient_frags_error) ... ok
+test_min_parity_fragments_needed (test.test_pyeclib_api.TestPyECLibDriver.test_min_parity_fragments_needed) ... ok
+test_missing_required_args (test.test_pyeclib_api.TestPyECLibDriver.test_missing_required_args) ... ok
+test_pyeclib_driver_repr_expression (test.test_pyeclib_api.TestPyECLibDriver.test_pyeclib_driver_repr_expression) ... ok
+test_rs (test.test_pyeclib_api.TestPyECLibDriver.test_rs) ... ok
+test_small_encode (test.test_pyeclib_api.TestPyECLibDriver.test_small_encode) ... ok
+test_valid_algo (test.test_pyeclib_api.TestPyECLibDriver.test_valid_algo) ... 
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:195: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=10, m=5, ec_type=_type)
+Skipping test for isa_l_rs_vand backend
+Skipping test for shss backend
+Skipping test for isa_l_rs_cauchy backend
+Skipping test for libphazr backend
+ok
+test_valid_ec_types (test.test_pyeclib_api.TestPyECLibDriver.test_valid_ec_types) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:175: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=_k, m=_m, ec_type=_type, validate=True)
+ok
+test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_fail) ... ok
+test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 590.417s
+
+OK (skipped=4)
+TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 90.03961937
+Encode (202-K): 89.34035276
+Encode (303-K): 94.0781253
+Encode (101-K): 51.10931931
+Encode (202-K): 53.97232156
+Encode (303-K): 54.83157196
+Encode (101-K): 32.74249591
+Encode (202-K): 32.5157564
+Encode (303-K): 31.71682411
+Decode (101-K): 91.83160505
+Decode (202-K): 84.77368567
+Decode (303-K): 93.34278204
+Decode (101-K): 46.78852445
+Decode (202-K): 49.47129804
+Decode (303-K): 47.68735132
+Decode (101-K): 33.63379443
+Decode (202-K): 33.00081555
+Decode (303-K): 29.17007198
+Range Decode (101-K): 81.23710685
+Range Decode (202-K): 88.18092772
+Range Decode (303-K): 84.63782027
+Range Decode (101-K): 41.85080249
+Range Decode (202-K): 39.09623416
+Range Decode (303-K): 52.45249451
+Range Decode (101-K): 33.47882951
+Range Decode (202-K): 34.02799386
+Range Decode (303-K): 34.69482218
+Reconstruct (101-K): 1069.084426
+Reconstruct (202-K): 432.7293291
+Reconstruct (303-K): 580.6073965
+Reconstruct (101-K): 615.6440982
+Reconstruct (202-K): 494.0978854
+Reconstruct (303-K): 524.0545104
+Reconstruct (101-K): 354.3938629
+Reconstruct (202-K): 399.2429378
+Reconstruct (303-K): 494.3804313
+Encode (101-K): 182.9793767
+Encode (202-K): 232.9457751
+Encode (303-K): 241.7397307
+Encode (101-K): 127.6116398
+Encode (202-K): 155.7798851
+Encode (303-K): 179.7894532
+Encode (101-K): 109.3829119
+Encode (202-K): 123.8252354
+Encode (303-K): 132.8836637
+Decode (101-K): 161.782677
+Decode (202-K): 233.7014103
+Decode (303-K): 238.4365777
+Decode (101-K): 133.1236362
+Decode (202-K): 160.6577268
+Decode (303-K): 176.2009628
+Decode (101-K): 88.76722258
+Decode (202-K): 136.1979655
+Decode (303-K): 152.8354459
+Range Decode (101-K): 211.7827024
+Range Decode (202-K): 267.3562895
+Range Decode (303-K): 291.2063719
+Range Decode (101-K): 150.1007005
+Range Decode (202-K): 183.578446
+Range Decode (303-K): 193.5965317
+Range Decode (101-K): 107.7179926
+Range Decode (202-K): 129.8331221
+Range Decode (303-K): 148.3858217
+Reconstruct (101-K): 405.922427
+Reconstruct (202-K): 516.0585271
+Reconstruct (303-K): 566.8913843
+Reconstruct (101-K): 398.473083
+Reconstruct (202-K): 531.2541356
+Reconstruct (303-K): 587.4103831
+Reconstruct (101-K): 350.2651674
+Reconstruct (202-K): 544.6132636
+Reconstruct (303-K): 643.7282762
+Encode (101-K): 60.30991795
+Encode (202-K): 61.20408755
+Encode (303-K): 53.81687121
+Encode (101-K): 25.19513517
+Encode (202-K): 25.82845165
+Encode (303-K): 22.95297122
+Encode (101-K): 17.11738072
+Encode (202-K): 18.27961581
+Encode (303-K): 15.56307431
+Decode (101-K): 27.66702134
+Decode (202-K): 29.27468216
+Decode (303-K): 26.31881207
+Decode (101-K): 17.83921822
+Decode (202-K): 18.65490413
+Decode (303-K): 18.03283197
+Decode (101-K): 13.45364809
+Decode (202-K): 14.06666213
+Decode (303-K): 14.17349691
+Range Decode (101-K): 28.96876288
+Range Decode (202-K): 31.24698163
+Range Decode (303-K): 33.13724826
+Range Decode (101-K): 19.16794019
+Range Decode (202-K): 18.05212499
+Range Decode (303-K): 18.92969895
+Range Decode (101-K): 13.48007935
+Range Decode (202-K): 13.21754111
+Range Decode (303-K): 14.1212879
+Reconstruct (101-K): 365.6854943
+Reconstruct (202-K): 401.1806524
+Reconstruct (303-K): 368.6278816
+Reconstruct (101-K): 226.6051352
+Reconstruct (202-K): 271.190103
+Reconstruct (303-K): 229.0247036
+Reconstruct (101-K): 179.8227788
+Reconstruct (202-K): 251.8442557
+Reconstruct (303-K): 156.8947457
+ok
+test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
+test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
+test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
+Running tests for flat_xor_hd k=12, m=6, hd=4
+Encode (101-K): 715.0266752
+Encode (202-K): 871.7903051
+Encode (303-K): 771.0538651
+Decode (101-K): 1013.213834
+Decode (202-K): 1494.87342
+Decode (303-K): 1402.901138
+Reconstruct (101-K): 2114.423279
+Reconstruct (202-K): 3525.798618
+Reconstruct (303-K): 4945.227877
+
+Running tests for flat_xor_hd k=10, m=5, hd=4
+Encode (101-K): 609.1725802
+Encode (202-K): 873.5250412
+Encode (303-K): 893.2769939
+Decode (101-K): 1132.868118
+Decode (202-K): 1024.151012
+Decode (303-K): 910.6096258
+Reconstruct (101-K): 3227.370897
+Reconstruct (202-K): 4515.53274
+Reconstruct (303-K): 3026.611365
+
+Running tests for flat_xor_hd k=10, m=5, hd=3
+Encode (101-K): 567.9148231
+Encode (202-K): 689.5662855
+Encode (303-K): 763.1548331
+Decode (101-K): 1782.482134
+Decode (202-K): 2127.911915
+Decode (303-K): 2083.844282
+Reconstruct (101-K): 3755.205248
+Reconstruct (202-K): 5439.105142
+Reconstruct (303-K): 6405.292636
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 44.529s
+
+OK (skipped=2)
+TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
+PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=256 GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+
+## rvv-nov, seed none
+test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
+test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
+test_isa_l_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available) ... skipped ''
+test_isa_l_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available) ... skipped ''
+test_jerasure_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_cauchy_available) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:813: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=k, m=m, ec_type=ec_type)
+ok
+test_jerasure_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_vand_available) ... ok
+test_liberasurecode_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_liberasurecode_rs_vand_available) ... ok
+test_libphazr_available (test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available) ... skipped ''
+test_shss_available (test.test_pyeclib_api.TestBackendsEnabled.test_shss_available) ... skipped ''
+test_null_driver (test.test_pyeclib_api.TestNullDriver.test_null_driver) ... ok
+test_attribute_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_attribute_error_in_the_error_handling) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:206: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=12, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:208: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=11, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:210: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=10, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:212: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=8, m=4, ec_type=_type1,
+ok
+test_decode_reconstruct_with_fragment_iterator (test.test_pyeclib_api.TestPyECLibDriver.test_decode_reconstruct_with_fragment_iterator) ... ok
+test_encode_invalid_params (test.test_pyeclib_api.TestPyECLibDriver.test_encode_invalid_params) ... ok
+test_get_metadata_formatted (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_formatted) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:374: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_driver = ECDriver(k=k, m=m, ec_type=ec_type,
+ok
+test_get_metadata_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_memory_usage) ... ok
+test_get_segment_byterange_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_byterange_info) ... ok
+test_get_segment_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info) ... ok
+test_get_segment_info_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info_memory_usage) ... ok
+test_greedy_decode_reconstruct_combination (test.test_pyeclib_api.TestPyECLibDriver.test_greedy_decode_reconstruct_combination) ... ok
+test_import_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_import_error_in_the_error_handling) ... ok
+test_invalid_km_args (test.test_pyeclib_api.TestPyECLibDriver.test_invalid_km_args) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:151: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=-100, m=1)
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:157: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=1, m=-100)
+ok
+test_liberasurecode_insufficient_frags_error (test.test_pyeclib_api.TestPyECLibDriver.test_liberasurecode_insufficient_frags_error) ... ok
+test_min_parity_fragments_needed (test.test_pyeclib_api.TestPyECLibDriver.test_min_parity_fragments_needed) ... ok
+test_missing_required_args (test.test_pyeclib_api.TestPyECLibDriver.test_missing_required_args) ... ok
+test_pyeclib_driver_repr_expression (test.test_pyeclib_api.TestPyECLibDriver.test_pyeclib_driver_repr_expression) ... ok
+test_rs (test.test_pyeclib_api.TestPyECLibDriver.test_rs) ... ok
+test_small_encode (test.test_pyeclib_api.TestPyECLibDriver.test_small_encode) ... ok
+test_valid_algo (test.test_pyeclib_api.TestPyECLibDriver.test_valid_algo) ... 
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:195: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=10, m=5, ec_type=_type)
+Skipping test for isa_l_rs_vand backend
+Skipping test for shss backend
+Skipping test for isa_l_rs_cauchy backend
+Skipping test for libphazr backend
+ok
+test_valid_ec_types (test.test_pyeclib_api.TestPyECLibDriver.test_valid_ec_types) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:175: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=_k, m=_m, ec_type=_type, validate=True)
+ok
+test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_fail) ... ok
+test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 450.514s
+
+OK (skipped=4)
+TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 211.6980351
+Encode (202-K): 284.0754701
+Encode (303-K): 309.9405694
+Encode (101-K): 158.3004634
+Encode (202-K): 178.5272797
+Encode (303-K): 180.6566135
+Encode (101-K): 107.9232618
+Encode (202-K): 131.8694593
+Encode (303-K): 133.0586858
+Decode (101-K): 245.8275037
+Decode (202-K): 305.8275698
+Decode (303-K): 324.1223758
+Decode (101-K): 143.1972444
+Decode (202-K): 186.1783815
+Decode (303-K): 188.5757356
+Decode (101-K): 127.2738674
+Decode (202-K): 120.3332275
+Decode (303-K): 122.9890472
+Range Decode (101-K): 228.7921623
+Range Decode (202-K): 290.0684757
+Range Decode (303-K): 304.5921302
+Range Decode (101-K): 178.3450177
+Range Decode (202-K): 191.7821453
+Range Decode (303-K): 186.9955493
+Range Decode (101-K): 118.5607586
+Range Decode (202-K): 104.2263085
+Range Decode (303-K): 111.8532256
+Reconstruct (101-K): 1162.175809
+Reconstruct (202-K): 1788.955676
+Reconstruct (303-K): 1613.43961
+Reconstruct (101-K): 1027.965795
+Reconstruct (202-K): 1202.608065
+Reconstruct (303-K): 1002.140197
+Reconstruct (101-K): 409.576239
+Reconstruct (202-K): 410.1869786
+Reconstruct (303-K): 438.1629507
+Encode (101-K): 84.8139955
+Encode (202-K): 208.6738966
+Encode (303-K): 249.7522103
+Encode (101-K): 76.66874266
+Encode (202-K): 115.2688917
+Encode (303-K): 145.624041
+Encode (101-K): 59.39957542
+Encode (202-K): 116.2413387
+Encode (303-K): 129.4105901
+Decode (101-K): 118.6188553
+Decode (202-K): 169.5224372
+Decode (303-K): 187.3693905
+Decode (101-K): 103.0877567
+Decode (202-K): 123.8447832
+Decode (303-K): 138.7762578
+Decode (101-K): 81.01013983
+Decode (202-K): 113.1152966
+Decode (303-K): 118.6041321
+Range Decode (101-K): 165.7775767
+Range Decode (202-K): 212.138515
+Range Decode (303-K): 231.6522051
+Range Decode (101-K): 98.60520045
+Range Decode (202-K): 99.07704311
+Range Decode (303-K): 155.0540439
+Range Decode (101-K): 90.37249901
+Range Decode (202-K): 110.2649495
+Range Decode (303-K): 88.33415666
+Reconstruct (101-K): 240.3639884
+Reconstruct (202-K): 372.0379253
+Reconstruct (303-K): 405.2674399
+Reconstruct (101-K): 267.8270378
+Reconstruct (202-K): 372.2177153
+Reconstruct (303-K): 423.7560684
+Reconstruct (101-K): 340.132403
+Reconstruct (202-K): 338.743941
+Reconstruct (303-K): 398.0612129
+Encode (101-K): 28.0457381
+Encode (202-K): 28.23465415
+Encode (303-K): 29.13367473
+Encode (101-K): 14.51321732
+Encode (202-K): 15.52499453
+Encode (303-K): 26.10602339
+Encode (101-K): 17.46163606
+Encode (202-K): 21.73034471
+Encode (303-K): 14.44403277
+Decode (101-K): 20.98749959
+Decode (202-K): 25.16624012
+Decode (303-K): 31.39749265
+Decode (101-K): 23.73794213
+Decode (202-K): 17.67670106
+Decode (303-K): 16.86247445
+Decode (101-K): 14.74650797
+Decode (202-K): 7.541395664
+Decode (303-K): 7.571128968
+Range Decode (101-K): 13.95719398
+Range Decode (202-K): 13.78321958
+Range Decode (303-K): 15.90074987
+Range Decode (101-K): 9.75021489
+Range Decode (202-K): 10.37533078
+Range Decode (303-K): 8.833843018
+Range Decode (101-K): 5.014547424
+Range Decode (202-K): 5.52358943
+Range Decode (303-K): 5.389563736
+Reconstruct (101-K): 199.0595988
+Reconstruct (202-K): 429.1152334
+Reconstruct (303-K): 124.6063737
+Reconstruct (101-K): 103.6380571
+Reconstruct (202-K): 194.3910281
+Reconstruct (303-K): 134.1767753
+Reconstruct (101-K): 59.15909937
+Reconstruct (202-K): 78.00094715
+Reconstruct (303-K): 78.54356244
+ok
+test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
+test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
+test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
+Running tests for flat_xor_hd k=12, m=6, hd=4
+Encode (101-K): 359.8426027
+Encode (202-K): 334.065172
+Encode (303-K): 157.8090448
+Decode (101-K): 474.4368955
+Decode (202-K): 701.6209613
+Decode (303-K): 527.0690284
+Reconstruct (101-K): 1382.948237
+Reconstruct (202-K): 449.9537475
+Reconstruct (303-K): 2141.032568
+
+Running tests for flat_xor_hd k=10, m=5, hd=4
+Encode (101-K): 102.7250384
+Encode (202-K): 394.1134862
+Encode (303-K): 417.7181691
+Decode (101-K): 468.3316426
+Decode (202-K): 621.1460385
+Decode (303-K): 417.4273
+Reconstruct (101-K): 760.2331246
+Reconstruct (202-K): 631.1076575
+Reconstruct (303-K): 710.7757294
+
+Running tests for flat_xor_hd k=10, m=5, hd=3
+Encode (101-K): 182.0960909
+Encode (202-K): 360.1439336
+Encode (303-K): 460.1098841
+Decode (101-K): 957.2358016
+Decode (202-K): 1073.323547
+Decode (303-K): 925.9488907
+Reconstruct (101-K): 3450.836624
+Reconstruct (202-K): 2447.848746
+Reconstruct (303-K): 1750.418864
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 57.069s
+
+OK (skipped=2)
+TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
+PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=0 vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+
+## ubuntu-v256, seed 7
+TESTSEED 7
+test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
+test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
+test_isa_l_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available) ... skipped ''
+test_isa_l_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available) ... skipped ''
+test_jerasure_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_cauchy_available) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:813: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=k, m=m, ec_type=ec_type)
+ok
+test_jerasure_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_vand_available) ... ok
+test_liberasurecode_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_liberasurecode_rs_vand_available) ... ok
+test_libphazr_available (test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available) ... skipped ''
+test_shss_available (test.test_pyeclib_api.TestBackendsEnabled.test_shss_available) ... skipped ''
+test_null_driver (test.test_pyeclib_api.TestNullDriver.test_null_driver) ... ok
+test_attribute_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_attribute_error_in_the_error_handling) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:206: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=12, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:208: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=11, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:210: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=10, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:212: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=8, m=4, ec_type=_type1,
+ok
+test_decode_reconstruct_with_fragment_iterator (test.test_pyeclib_api.TestPyECLibDriver.test_decode_reconstruct_with_fragment_iterator) ... ok
+test_encode_invalid_params (test.test_pyeclib_api.TestPyECLibDriver.test_encode_invalid_params) ... ok
+test_get_metadata_formatted (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_formatted) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:374: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_driver = ECDriver(k=k, m=m, ec_type=ec_type,
+ok
+test_get_metadata_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_memory_usage) ... ok
+test_get_segment_byterange_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_byterange_info) ... ok
+test_get_segment_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info) ... ok
+test_get_segment_info_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info_memory_usage) ... ok
+test_greedy_decode_reconstruct_combination (test.test_pyeclib_api.TestPyECLibDriver.test_greedy_decode_reconstruct_combination) ... ok
+test_import_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_import_error_in_the_error_handling) ... ok
+test_invalid_km_args (test.test_pyeclib_api.TestPyECLibDriver.test_invalid_km_args) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:151: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=-100, m=1)
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:157: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=1, m=-100)
+ok
+test_liberasurecode_insufficient_frags_error (test.test_pyeclib_api.TestPyECLibDriver.test_liberasurecode_insufficient_frags_error) ... ok
+test_min_parity_fragments_needed (test.test_pyeclib_api.TestPyECLibDriver.test_min_parity_fragments_needed) ... ok
+test_missing_required_args (test.test_pyeclib_api.TestPyECLibDriver.test_missing_required_args) ... ok
+test_pyeclib_driver_repr_expression (test.test_pyeclib_api.TestPyECLibDriver.test_pyeclib_driver_repr_expression) ... ok
+test_rs (test.test_pyeclib_api.TestPyECLibDriver.test_rs) ... ok
+test_small_encode (test.test_pyeclib_api.TestPyECLibDriver.test_small_encode) ... ok
+test_valid_algo (test.test_pyeclib_api.TestPyECLibDriver.test_valid_algo) ... 
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:195: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=10, m=5, ec_type=_type)
+Skipping test for isa_l_rs_vand backend
+Skipping test for shss backend
+Skipping test for isa_l_rs_cauchy backend
+Skipping test for libphazr backend
+ok
+test_valid_ec_types (test.test_pyeclib_api.TestPyECLibDriver.test_valid_ec_types) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:175: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=_k, m=_m, ec_type=_type, validate=True)
+ok
+test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_fail) ... ok
+test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 497.685s
+
+OK (skipped=4)
+TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 171.4697958
+Encode (202-K): 218.4561497
+Encode (303-K): 193.371775
+Encode (101-K): 114.1076644
+Encode (202-K): 52.42302568
+Encode (303-K): 108.9048716
+Encode (101-K): 51.6983055
+Encode (202-K): 77.87555234
+Encode (303-K): 112.5928795
+Decode (101-K): 236.7438465
+Decode (202-K): 233.3377604
+Decode (303-K): 198.6799392
+Decode (101-K): 90.27832147
+Decode (202-K): 92.55287813
+Decode (303-K): 96.11625486
+Decode (101-K): 62.96686614
+Decode (202-K): 67.97714073
+Decode (303-K): 71.71073347
+Range Decode (101-K): 193.0146548
+Range Decode (202-K): 224.3133341
+Range Decode (303-K): 245.3301788
+Range Decode (101-K): 120.6495512
+Range Decode (202-K): 119.9409119
+Range Decode (303-K): 91.23537555
+Range Decode (101-K): 70.92944706
+Range Decode (202-K): 105.5438966
+Range Decode (303-K): 118.7951531
+Reconstruct (101-K): 750.176561
+Reconstruct (202-K): 974.8808027
+Reconstruct (303-K): 1700.325264
+Reconstruct (101-K): 740.5508426
+Reconstruct (202-K): 921.2437022
+Reconstruct (303-K): 1062.550467
+Reconstruct (101-K): 724.7146543
+Reconstruct (202-K): 1448.091557
+Reconstruct (303-K): 1272.413733
+Encode (101-K): 155.8572584
+Encode (202-K): 225.7080693
+Encode (303-K): 239.9600679
+Encode (101-K): 96.05871666
+Encode (202-K): 276.6881033
+Encode (303-K): 344.7709832
+Encode (101-K): 205.9209535
+Encode (202-K): 211.8086453
+Encode (303-K): 166.8150928
+Decode (101-K): 186.4463289
+Decode (202-K): 178.7231088
+Decode (303-K): 187.1607816
+Decode (101-K): 110.2988268
+Decode (202-K): 109.2714639
+Decode (303-K): 122.2163561
+Decode (101-K): 76.4961021
+Decode (202-K): 85.24725071
+Decode (303-K): 134.4986927
+Range Decode (101-K): 143.6142521
+Range Decode (202-K): 161.9301684
+Range Decode (303-K): 209.603135
+Range Decode (101-K): 120.1417749
+Range Decode (202-K): 148.6295561
+Range Decode (303-K): 145.3999538
+Range Decode (101-K): 80.42753666
+Range Decode (202-K): 107.2564
+Range Decode (303-K): 120.231908
+Reconstruct (101-K): 301.5573175
+Reconstruct (202-K): 381.5802808
+Reconstruct (303-K): 530.0211496
+Reconstruct (101-K): 358.0391014
+Reconstruct (202-K): 401.5247801
+Reconstruct (303-K): 412.8412895
+Reconstruct (101-K): 335.8129704
+Reconstruct (202-K): 342.4641299
+Reconstruct (303-K): 423.6755451
+Encode (101-K): 22.0688901
+Encode (202-K): 22.81505555
+Encode (303-K): 21.27436373
+Encode (101-K): 11.60778136
+Encode (202-K): 11.272999
+Encode (303-K): 13.59581939
+Encode (101-K): 8.708236492
+Encode (202-K): 5.982845854
+Encode (303-K): 7.832817146
+Decode (101-K): 15.61781728
+Decode (202-K): 12.7880449
+Decode (303-K): 12.35678287
+Decode (101-K): 8.545789608
+Decode (202-K): 8.817454044
+Decode (303-K): 8.560792375
+Decode (101-K): 6.759062319
+Decode (202-K): 6.679285049
+Decode (303-K): 7.138717917
+Range Decode (101-K): 12.34193511
+Range Decode (202-K): 13.2332103
+Range Decode (303-K): 13.92709601
+Range Decode (101-K): 8.582803706
+Range Decode (202-K): 8.969077837
+Range Decode (303-K): 10.34690067
+Range Decode (101-K): 6.989579336
+Range Decode (202-K): 7.873122697
+Range Decode (303-K): 8.992062654
+Reconstruct (101-K): 301.381396
+Reconstruct (202-K): 321.4135789
+Reconstruct (303-K): 363.5774623
+Reconstruct (101-K): 155.8888029
+Reconstruct (202-K): 303.2106561
+Reconstruct (303-K): 171.6907898
+Reconstruct (101-K): 86.62515009
+Reconstruct (202-K): 137.6846549
+Reconstruct (303-K): 133.6713958
+ok
+test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
+test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
+test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
+Running tests for flat_xor_hd k=12, m=6, hd=4
+Encode (101-K): 420.5379554
+Encode (202-K): 717.163179
+Encode (303-K): 865.2170828
+Decode (101-K): 1087.416136
+Decode (202-K): 1365.43015
+Decode (303-K): 1397.793788
+Reconstruct (101-K): 3244.923049
+Reconstruct (202-K): 4576.757822
+Reconstruct (303-K): 5539.99177
+
+Running tests for flat_xor_hd k=10, m=5, hd=4
+Encode (101-K): 765.1627484
+Encode (202-K): 965.1854137
+Encode (303-K): 683.0967137
+Decode (101-K): 623.5276774
+Decode (202-K): 644.1687636
+Decode (303-K): 917.0093673
+Reconstruct (101-K): 3320.46327
+Reconstruct (202-K): 1603.393971
+Reconstruct (303-K): 2670.520734
+
+Running tests for flat_xor_hd k=10, m=5, hd=3
+Encode (101-K): 526.4053482
+Encode (202-K): 738.8588192
+Encode (303-K): 844.3504714
+Decode (101-K): 1059.00881
+Decode (202-K): 1555.099681
+Decode (303-K): 1703.904368
+Reconstruct (101-K): 1565.790811
+Reconstruct (202-K): 5746.401302
+Reconstruct (303-K): 3565.464347
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 67.910s
+
+OK (skipped=2)
+TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
+PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
+LIB libgf_complete <sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 263250265ebaf33636d2d578350fc487e05b97ae7a3b6cc4f91c6b06d1681713
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=n/a vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+
+## rvv-v256, seed 7
+TESTSEED 7
+test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
+test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
+test_isa_l_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available) ... skipped ''
+test_isa_l_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available) ... skipped ''
+test_jerasure_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_cauchy_available) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:813: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=k, m=m, ec_type=ec_type)
+ok
+test_jerasure_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_vand_available) ... ok
+test_liberasurecode_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_liberasurecode_rs_vand_available) ... ok
+test_libphazr_available (test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available) ... skipped ''
+test_shss_available (test.test_pyeclib_api.TestBackendsEnabled.test_shss_available) ... skipped ''
+test_null_driver (test.test_pyeclib_api.TestNullDriver.test_null_driver) ... ok
+test_attribute_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_attribute_error_in_the_error_handling) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:206: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=12, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:208: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=11, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:210: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=10, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:212: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=8, m=4, ec_type=_type1,
+ok
+test_decode_reconstruct_with_fragment_iterator (test.test_pyeclib_api.TestPyECLibDriver.test_decode_reconstruct_with_fragment_iterator) ... ok
+test_encode_invalid_params (test.test_pyeclib_api.TestPyECLibDriver.test_encode_invalid_params) ... ok
+test_get_metadata_formatted (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_formatted) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:374: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_driver = ECDriver(k=k, m=m, ec_type=ec_type,
+ok
+test_get_metadata_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_memory_usage) ... ok
+test_get_segment_byterange_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_byterange_info) ... ok
+test_get_segment_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info) ... ok
+test_get_segment_info_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info_memory_usage) ... ok
+test_greedy_decode_reconstruct_combination (test.test_pyeclib_api.TestPyECLibDriver.test_greedy_decode_reconstruct_combination) ... ok
+test_import_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_import_error_in_the_error_handling) ... ok
+test_invalid_km_args (test.test_pyeclib_api.TestPyECLibDriver.test_invalid_km_args) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:151: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=-100, m=1)
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:157: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=1, m=-100)
+ok
+test_liberasurecode_insufficient_frags_error (test.test_pyeclib_api.TestPyECLibDriver.test_liberasurecode_insufficient_frags_error) ... ok
+test_min_parity_fragments_needed (test.test_pyeclib_api.TestPyECLibDriver.test_min_parity_fragments_needed) ... ok
+test_missing_required_args (test.test_pyeclib_api.TestPyECLibDriver.test_missing_required_args) ... ok
+test_pyeclib_driver_repr_expression (test.test_pyeclib_api.TestPyECLibDriver.test_pyeclib_driver_repr_expression) ... ok
+test_rs (test.test_pyeclib_api.TestPyECLibDriver.test_rs) ... ok
+test_small_encode (test.test_pyeclib_api.TestPyECLibDriver.test_small_encode) ... ok
+test_valid_algo (test.test_pyeclib_api.TestPyECLibDriver.test_valid_algo) ... 
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:195: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=10, m=5, ec_type=_type)
+Skipping test for isa_l_rs_vand backend
+Skipping test for shss backend
+Skipping test for isa_l_rs_cauchy backend
+Skipping test for libphazr backend
+ok
+test_valid_ec_types (test.test_pyeclib_api.TestPyECLibDriver.test_valid_ec_types) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:175: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=_k, m=_m, ec_type=_type, validate=True)
+ok
+test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_fail) ... ok
+test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 303.473s
+
+OK (skipped=4)
+TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 90.87012379
+Encode (202-K): 94.85625257
+Encode (303-K): 96.16178208
+Encode (101-K): 48.11511335
+Encode (202-K): 49.58534438
+Encode (303-K): 52.10982082
+Encode (101-K): 31.94472166
+Encode (202-K): 32.43005316
+Encode (303-K): 32.70810598
+Decode (101-K): 83.18992039
+Decode (202-K): 80.67720412
+Decode (303-K): 87.85801623
+Decode (101-K): 43.70234046
+Decode (202-K): 44.70503667
+Decode (303-K): 47.09219022
+Decode (101-K): 30.72576346
+Decode (202-K): 31.42904443
+Decode (303-K): 38.24898347
+Range Decode (101-K): 96.9510499
+Range Decode (202-K): 101.4628635
+Range Decode (303-K): 97.92617223
+Range Decode (101-K): 50.54879763
+Range Decode (202-K): 49.11761615
+Range Decode (303-K): 48.23470852
+Range Decode (101-K): 31.30584186
+Range Decode (202-K): 34.39426503
+Range Decode (303-K): 33.01846494
+Reconstruct (101-K): 817.1930477
+Reconstruct (202-K): 783.2717698
+Reconstruct (303-K): 1088.543137
+Reconstruct (101-K): 597.3528265
+Reconstruct (202-K): 441.1240969
+Reconstruct (303-K): 558.1377661
+Reconstruct (101-K): 424.9803914
+Reconstruct (202-K): 453.4042983
+Reconstruct (303-K): 466.2081571
+Encode (101-K): 175.0848112
+Encode (202-K): 233.414258
+Encode (303-K): 256.1740043
+Encode (101-K): 134.8062842
+Encode (202-K): 163.7620965
+Encode (303-K): 165.5997967
+Encode (101-K): 93.27283664
+Encode (202-K): 132.8306082
+Encode (303-K): 143.3009056
+Decode (101-K): 194.9070859
+Decode (202-K): 209.9173234
+Decode (303-K): 257.0034018
+Decode (101-K): 138.6823665
+Decode (202-K): 167.263084
+Decode (303-K): 189.1877092
+Decode (101-K): 89.42739071
+Decode (202-K): 116.0967098
+Decode (303-K): 129.2479194
+Range Decode (101-K): 183.9575064
+Range Decode (202-K): 203.0064401
+Range Decode (303-K): 214.7817091
+Range Decode (101-K): 106.1484599
+Range Decode (202-K): 144.640802
+Range Decode (303-K): 177.5182022
+Range Decode (101-K): 99.79004419
+Range Decode (202-K): 125.1662963
+Range Decode (303-K): 144.7219221
+Reconstruct (101-K): 335.5097725
+Reconstruct (202-K): 456.6496033
+Reconstruct (303-K): 509.5910085
+Reconstruct (101-K): 362.5123689
+Reconstruct (202-K): 463.7329684
+Reconstruct (303-K): 516.4307532
+Reconstruct (101-K): 355.008635
+Reconstruct (202-K): 450.453728
+Reconstruct (303-K): 481.4026501
+Encode (101-K): 44.8294816
+Encode (202-K): 49.25072622
+Encode (303-K): 48.95576795
+Encode (101-K): 25.07370173
+Encode (202-K): 26.04329747
+Encode (303-K): 26.49997439
+Encode (101-K): 17.35275002
+Encode (202-K): 18.62065739
+Encode (303-K): 16.58774995
+Decode (101-K): 31.49338046
+Decode (202-K): 24.89684685
+Decode (303-K): 30.15416478
+Decode (101-K): 18.21964157
+Decode (202-K): 19.30836704
+Decode (303-K): 18.24944904
+Decode (101-K): 13.35672949
+Decode (202-K): 14.68648316
+Decode (303-K): 14.3042919
+Range Decode (101-K): 29.54379976
+Range Decode (202-K): 28.18139511
+Range Decode (303-K): 30.09610898
+Range Decode (101-K): 18.23897799
+Range Decode (202-K): 18.65531489
+Range Decode (303-K): 18.48023759
+Range Decode (101-K): 13.62391829
+Range Decode (202-K): 13.27549316
+Range Decode (303-K): 14.62714704
+Reconstruct (101-K): 332.4945875
+Reconstruct (202-K): 363.7918572
+Reconstruct (303-K): 556.5709521
+Reconstruct (101-K): 274.7455729
+Reconstruct (202-K): 348.8288269
+Reconstruct (303-K): 302.8349474
+Reconstruct (101-K): 180.6548159
+Reconstruct (202-K): 198.7430116
+Reconstruct (303-K): 256.0104171
+ok
+test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
+test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
+test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
+Running tests for flat_xor_hd k=12, m=6, hd=4
+Encode (101-K): 415.4283036
+Encode (202-K): 812.6001381
+Encode (303-K): 894.1505868
+Decode (101-K): 914.4031773
+Decode (202-K): 851.4042608
+Decode (303-K): 1209.101135
+Reconstruct (101-K): 2862.522495
+Reconstruct (202-K): 4553.390702
+Reconstruct (303-K): 5345.422132
+
+Running tests for flat_xor_hd k=10, m=5, hd=4
+Encode (101-K): 551.9755873
+Encode (202-K): 625.1517469
+Encode (303-K): 732.1799993
+Decode (101-K): 1145.643789
+Decode (202-K): 1312.262883
+Decode (303-K): 1297.790282
+Reconstruct (101-K): 3050.512739
+Reconstruct (202-K): 4240.699775
+Reconstruct (303-K): 4888.541416
+
+Running tests for flat_xor_hd k=10, m=5, hd=3
+Encode (101-K): 833.8248283
+Encode (202-K): 1116.844502
+Encode (303-K): 1152.81439
+Decode (101-K): 1628.135993
+Decode (202-K): 1925.391801
+Decode (303-K): 1966.01917
+Reconstruct (101-K): 3528.73556
+Reconstruct (202-K): 5120.56937
+Reconstruct (303-K): 6038.841112
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 44.154s
+
+OK (skipped=2)
+TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
+PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=256 GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0
+
+## rvv-nov, seed 7
+TESTSEED 7
+test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
+test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
+test_isa_l_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available) ... skipped ''
+test_isa_l_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available) ... skipped ''
+test_jerasure_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_cauchy_available) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:813: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=k, m=m, ec_type=ec_type)
+ok
+test_jerasure_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_jerasure_rs_vand_available) ... ok
+test_liberasurecode_rs_vand_available (test.test_pyeclib_api.TestBackendsEnabled.test_liberasurecode_rs_vand_available) ... ok
+test_libphazr_available (test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available) ... skipped ''
+test_shss_available (test.test_pyeclib_api.TestBackendsEnabled.test_shss_available) ... skipped ''
+test_null_driver (test.test_pyeclib_api.TestNullDriver.test_null_driver) ... ok
+test_attribute_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_attribute_error_in_the_error_handling) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:206: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=12, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:208: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=11, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:210: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=10, m=2, ec_type=_type1,
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:212: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_drivers.append(ECDriver(k=8, m=4, ec_type=_type1,
+ok
+test_decode_reconstruct_with_fragment_iterator (test.test_pyeclib_api.TestPyECLibDriver.test_decode_reconstruct_with_fragment_iterator) ... ok
+test_encode_invalid_params (test.test_pyeclib_api.TestPyECLibDriver.test_encode_invalid_params) ... ok
+test_get_metadata_formatted (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_formatted) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:374: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  pyeclib_driver = ECDriver(k=k, m=m, ec_type=ec_type,
+ok
+test_get_metadata_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_metadata_memory_usage) ... ok
+test_get_segment_byterange_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_byterange_info) ... ok
+test_get_segment_info (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info) ... ok
+test_get_segment_info_memory_usage (test.test_pyeclib_api.TestPyECLibDriver.test_get_segment_info_memory_usage) ... ok
+test_greedy_decode_reconstruct_combination (test.test_pyeclib_api.TestPyECLibDriver.test_greedy_decode_reconstruct_combination) ... ok
+test_import_error_in_the_error_handling (test.test_pyeclib_api.TestPyECLibDriver.test_import_error_in_the_error_handling) ... ok
+test_invalid_km_args (test.test_pyeclib_api.TestPyECLibDriver.test_invalid_km_args) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:151: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=-100, m=1)
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:157: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(ec_type=ec_type, k=1, m=-100)
+ok
+test_liberasurecode_insufficient_frags_error (test.test_pyeclib_api.TestPyECLibDriver.test_liberasurecode_insufficient_frags_error) ... ok
+test_min_parity_fragments_needed (test.test_pyeclib_api.TestPyECLibDriver.test_min_parity_fragments_needed) ... ok
+test_missing_required_args (test.test_pyeclib_api.TestPyECLibDriver.test_missing_required_args) ... ok
+test_pyeclib_driver_repr_expression (test.test_pyeclib_api.TestPyECLibDriver.test_pyeclib_driver_repr_expression) ... ok
+test_rs (test.test_pyeclib_api.TestPyECLibDriver.test_rs) ... ok
+test_small_encode (test.test_pyeclib_api.TestPyECLibDriver.test_small_encode) ... ok
+test_valid_algo (test.test_pyeclib_api.TestPyECLibDriver.test_valid_algo) ... 
+build/distro/pyeclib-tests/test/test_pyeclib_api.py:195: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=10, m=5, ec_type=_type)
+Skipping test for isa_l_rs_vand backend
+Skipping test for shss backend
+Skipping test for isa_l_rs_cauchy backend
+Skipping test for libphazr backend
+ok
+test_valid_ec_types (test.test_pyeclib_api.TestPyECLibDriver.test_valid_ec_types) ... build/distro/pyeclib-tests/test/test_pyeclib_api.py:175: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+  ECDriver(k=_k, m=_m, ec_type=_type, validate=True)
+ok
+test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_fail) ... ok
+test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 230.781s
+
+OK (skipped=4)
+TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
+TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 573.5431473
+Encode (202-K): 674.3576052
+Encode (303-K): 699.7743057
+Encode (101-K): 366.3179274
+Encode (202-K): 415.7850764
+Encode (303-K): 424.8653107
+Encode (101-K): 267.4719215
+Encode (202-K): 290.2145339
+Encode (303-K): 299.1312594
+Decode (101-K): 541.8997416
+Decode (202-K): 538.9455857
+Decode (303-K): 552.9217749
+Decode (101-K): 296.0588617
+Decode (202-K): 330.8211117
+Decode (303-K): 333.5382471
+Decode (101-K): 230.1132595
+Decode (202-K): 212.474742
+Decode (303-K): 266.1655819
+Range Decode (101-K): 556.9538975
+Range Decode (202-K): 649.183517
+Range Decode (303-K): 625.2301734
+Range Decode (101-K): 333.6126696
+Range Decode (202-K): 373.7546245
+Range Decode (303-K): 410.2929194
+Range Decode (101-K): 235.9079946
+Range Decode (202-K): 251.4108119
+Range Decode (303-K): 260.550493
+Reconstruct (101-K): 2019.472298
+Reconstruct (202-K): 2513.944003
+Reconstruct (303-K): 2896.381129
+Reconstruct (101-K): 1735.242305
+Reconstruct (202-K): 2312.046413
+Reconstruct (303-K): 1935.007327
+Reconstruct (101-K): 1814.549405
+Reconstruct (202-K): 2160.854416
+Reconstruct (303-K): 2585.968282
+Encode (101-K): 351.3895535
+Encode (202-K): 441.7635139
+Encode (303-K): 488.281284
+Encode (101-K): 259.9674164
+Encode (202-K): 318.950074
+Encode (303-K): 323.8514651
+Encode (101-K): 196.5392842
+Encode (202-K): 237.4404914
+Encode (303-K): 251.8502446
+Decode (101-K): 300.7181776
+Decode (202-K): 382.7818777
+Decode (303-K): 408.0088455
+Decode (101-K): 186.7002367
+Decode (202-K): 266.9208257
+Decode (303-K): 266.6810992
+Decode (101-K): 153.7451246
+Decode (202-K): 213.4263891
+Decode (303-K): 239.71068
+Range Decode (101-K): 288.3330638
+Range Decode (202-K): 326.0633031
+Range Decode (303-K): 419.4857777
+Range Decode (101-K): 189.9193939
+Range Decode (202-K): 224.1145605
+Range Decode (303-K): 256.8870357
+Range Decode (101-K): 150.9731799
+Range Decode (202-K): 240.244032
+Range Decode (303-K): 271.6593623
+Reconstruct (101-K): 637.3938551
+Reconstruct (202-K): 881.7432021
+Reconstruct (303-K): 965.8125576
+Reconstruct (101-K): 613.655359
+Reconstruct (202-K): 809.3244636
+Reconstruct (303-K): 973.8648194
+Reconstruct (101-K): 644.7570187
+Reconstruct (202-K): 832.007039
+Reconstruct (303-K): 954.7332807
+Encode (101-K): 58.45929602
+Encode (202-K): 55.4271843
+Encode (303-K): 55.14015325
+Encode (101-K): 29.12817258
+Encode (202-K): 30.3508162
+Encode (303-K): 30.71513691
+Encode (101-K): 22.40452211
+Encode (202-K): 21.78821119
+Encode (303-K): 19.51951303
+Decode (101-K): 29.63475711
+Decode (202-K): 32.05191442
+Decode (303-K): 28.76883911
+Decode (101-K): 20.00805301
+Decode (202-K): 21.61561724
+Decode (303-K): 21.04646068
+Decode (101-K): 14.57565182
+Decode (202-K): 15.76202017
+Decode (303-K): 14.90007766
+Range Decode (101-K): 30.27523443
+Range Decode (202-K): 32.06270967
+Range Decode (303-K): 32.50885288
+Range Decode (101-K): 19.05734207
+Range Decode (202-K): 20.43102335
+Range Decode (303-K): 16.13818643
+Range Decode (101-K): 15.51764421
+Range Decode (202-K): 13.76081531
+Range Decode (303-K): 16.383303
+Reconstruct (101-K): 331.0913058
+Reconstruct (202-K): 350.9572505
+Reconstruct (303-K): 603.3365356
+Reconstruct (101-K): 253.5141645
+Reconstruct (202-K): 350.1797534
+Reconstruct (303-K): 304.4440081
+Reconstruct (101-K): 175.1774846
+Reconstruct (202-K): 194.4383163
+Reconstruct (303-K): 241.1507526
+ok
+test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
+test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
+test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
+Running tests for flat_xor_hd k=12, m=6, hd=4
+Encode (101-K): 589.005734
+Encode (202-K): 536.1693265
+Encode (303-K): 686.2578836
+Decode (101-K): 603.2477558
+Decode (202-K): 1062.848157
+Decode (303-K): 1307.631637
+Reconstruct (101-K): 3195.961554
+Reconstruct (202-K): 4313.457937
+Reconstruct (303-K): 4604.95004
+
+Running tests for flat_xor_hd k=10, m=5, hd=4
+Encode (101-K): 683.4199723
+Encode (202-K): 834.9752715
+Encode (303-K): 647.8267424
+Decode (101-K): 768.9684226
+Decode (202-K): 763.7212183
+Decode (303-K): 588.9020185
+Reconstruct (101-K): 1753.631262
+Reconstruct (202-K): 2213.700018
+Reconstruct (303-K): 3047.659741
+
+Running tests for flat_xor_hd k=10, m=5, hd=3
+Encode (101-K): 522.5096565
+Encode (202-K): 498.8015849
+Encode (303-K): 678.2046406
+Decode (101-K): 1082.442518
+Decode (202-K): 1135.890558
+Decode (303-K): 1252.783912
+Reconstruct (101-K): 2260.899312
+Reconstruct (202-K): 3336.284339
+Reconstruct (303-K): 4149.115612
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 30.271s
+
+OK (skipped=2)
+TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
+TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
+PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
+LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
+LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
+LIB libc.so <sysroot>/usr/lib/riscv64-linux-gnu/libc.so.6 a258323b2a31d51b389c26a45e5ef2616bc0b2b27f239066f6e9a47607f3a76c
+DISPATCH gf_cpu_supports_riscv_rvv=0 vlen=- GF_COMPLETE_DISABLE_RVV=unset
+EXIT 0

@@ -140,21 +140,31 @@ def t_swift():
             f(r, 'get_cauchy_10_4'), x(r['fewer_than_ubuntu_put_vand_10_4']), x(r['fewer_than_ubuntu_get_vand_10_4']), r['status']))
     c = rows('c9_swift_layer_counts.csv')
     out.append('')
+    ok = [r for r in c if r['status'] == 'OK']
     out.append('Object of %s bytes for the checks (%s policies); the counts use an object of %s bytes, in instructions '
-               'per object byte for the whole PUT transform or GET decode.' % (
-                   s[0]['object_bytes'], s[0]['policies'], c[0]['bytes'] if c else '?'))
+               'per object byte for the whole PUT transform or GET decode. %d count measurements, %d failed; the two '
+               'halves of the repetitions differ by at most %s instructions per byte.' % (
+                   s[0]['object_bytes'], s[0]['policies'], c[0]['bytes'] if c else '?', len(c), len(c) - len(ok),
+                   max((r['halves_differ_insns_per_data_byte'] for r in ok), key=float) if ok else '?'))
     return '\n'.join(out)
 
 
 def t_tests():
     t = rows('c9_pyeclib_tests.csv')
     if not t: return '(not run: no results/c9_pyeclib_tests.csv)'
-    out = ['| situation | CPU | library | dispatch | test module | ran | passed | failures | errors | skipped | result |',
-           '|---|---|---|---|---|---:|---:|---:|---:|---:|---|']
+    out = ['| situation | CPU | library | dispatch | `random` seed | test module | ran | passed | failures | errors | skipped | result |',
+           '|---|---|---|---|---|---|---:|---:|---:|---:|---:|---|']
     for r in t:
-        out.append('| `%s` | %s | %s | %s | `%s` | %s | %s | %s | %s | %s | %s |' % (
-            r['situation'], cpu(r), LIBNAME.get(r['libgf_complete'], r['libgf_complete']), disp(r), r['module'], r['ran'],
+        out.append('| `%s` | %s | %s | %s | %s | `%s` | %s | %s | %s | %s | %s | %s |' % (
+            r['situation'], cpu(r), LIBNAME.get(r['libgf_complete'], r['libgf_complete']), disp(r),
+            'unseeded (as upstream)' if r['seed'] == 'none' else r['seed'], r['module'], r['ran'],
             r['passed'], r['failures'], r['errors'], r['skipped'], r['result']))
+    tot = lambda k: sum(int(r[k]) for r in t)
+    out.append('')
+    out.append('Totals over the %d module runs: %d tests run, %d passed, %d failures, %d errors, %d skipped. PyECLib '
+               'imported from the Ubuntu package in every run: %s.' % (
+                   len(t), tot('ran'), tot('passed'), tot('failures'), tot('errors'), tot('skipped'),
+                   'yes' if all(r['pyeclib_from_ubuntu_package'] == 'yes' for r in t) else 'NO'))
     return '\n'.join(out)
 
 
