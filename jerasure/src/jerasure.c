@@ -54,9 +54,133 @@
 
 #define talloc(type, num) (type *) malloc(sizeof(type)*(num))
 
-static double jerasure_total_xor_bytes = 0;
-static double jerasure_total_gf_bytes = 0;
-static double jerasure_total_memcpy_bytes = 0;
+/* The same, but in the array few, if it is large enough: small codes do without malloc() */
+#define TALLOC(few, type, num) (((size_t) (num) <= sizeof(few)/sizeof(type)) ? few : talloc(type, num))
+#define TFREE(few, p) do { if ((p) != few) free(p); } while (0)
+
+static uint64_t jerasure_total_xor_bytes = 0;
+static uint64_t jerasure_total_gf_bytes = 0;
+static uint64_t jerasure_total_memcpy_bytes = 0;
+
+/* All threads share the counters: add to them once per call, not once per region */
+#if defined(__GCC_ATOMIC_LLONG_LOCK_FREE) && __GCC_ATOMIC_LLONG_LOCK_FREE == 2
+#define ADD(counter, n) do { if ((n) != 0) __atomic_fetch_add(&counter, n, __ATOMIC_RELAXED); } while (0)
+#define TAKE(counter) __atomic_exchange_n(&counter, 0, __ATOMIC_RELAXED)
+#else
+#define ADD(counter, n) counter += (n)
+#define TAKE(counter) counter; counter = 0
+#endif
+
+static void count_bytes(uint64_t xored, uint64_t multiplied, uint64_t copied)
+{
+  ADD(jerasure_total_xor_bytes, xored);
+  ADD(jerasure_total_gf_bytes, multiplied);
+  ADD(jerasure_total_memcpy_bytes, copied);
+}
+
+/* dest = XOR of the n regions list[2...] (and of dest itself, if add), 0 < n <= LIST, in one
+   pass unless dest is also one of them */
+#define LIST 64
+static void xor_regions(int n, char **list, char *dest, int size, int add)
+{
+  char **src = list+2;
+  int i, sources;
+
+  for (i = (add ? 0 : 1); i < n && src[i] != dest; i++) ;
+  if (i >= n) {
+    list[0] = list[1] = dest;
+    sources = n + (add ? 1 : 0);
+    if (galois_xor_regions(1, &sources, add ? list : list+1, size, size, size)) return;
+  }
+
+  if (!add) memcpy(dest, src[0], size);
+  for (i = (add ? 0 : 1); i < n; i++) galois_region_xor(src[i], dest, size);
+}
+
+/* Whether a destination is one of the sources.  Then it matters when it is written, and the
+   work has to be done in the old order, region by region.  Ceph, for one, has a single buffer
+   of zeros in the place of all absent devices: a coding device that it does not want goes
+   where it reads missing data from. */
+static int shared_regions(int k, int m, char **src, char **dest)
+{
+  uintptr_t low, high, s, d;
+  int i, j;
+
+  low = high = (uintptr_t) dest[0];
+  for (i = 1; i < m; i++) {
+    d = (uintptr_t) dest[i];
+    if (d < low) low = d;
+    if (d > high) high = d;
+  }
+  for (j = 0; j < k; j++) {
+    s = (uintptr_t) src[j];
+    if (s < low || s > high) continue;
+    for (i = 0; i < m; i++) if (dest[i] == src[j]) return 1;
+  }
+  return 0;
+}
+
+/* dest[i] = sum over j of matrix[i*k+j] * src[j], for the m rows i.
+   A row of zeros leaves its destination as it is, and a source is not read if its column is
+   zeros. */
+static void matrix_products(int k, int m, int w, int *matrix, char **src, char **dest, int size)
+{
+  int i, j, n, ones, others, zero_row, init, *row;
+  uint64_t xors, copies;
+  char *list[2+LIST];
+
+  xors = copies = 0;
+  zero_row = others = 0;
+  for (i = 0; i < m; i++) {
+    row = matrix+(i*k);
+    ones = n = 0;
+    for (j = 0; j < k; j++) {
+      ones += (row[j] == 1);
+      n += (row[j] != 0);
+    }
+    if (n == 0) zero_row = 1;
+    others += n-ones;
+    if (ones > 0) { copies++; xors += ones-1; }
+  }
+  count_bytes(xors*size, (uint64_t) others*size, copies*size);
+
+  /* All rows in one pass over the regions.  A single row of ones is a plain XOR. */
+
+  if (!zero_row && (m > 1 || others > 0) && !shared_regions(k, m, src, dest) &&
+      galois_multiply_regions(k, m, w, matrix, src, dest, size)) return;
+
+  /* Row by row, and region by region where it needs multiplications */
+
+  for (i = 0; i < m; i++) {
+    row = matrix+(i*k);
+    init = 0;
+
+    /* First copy or xor any data that does not need to be multiplied by a factor */
+
+    n = 0;
+    for (j = 0; j < k; j++) {
+      if (row[j] == 1) list[2 + n++] = src[j];
+      if (n == LIST || (n > 0 && j == k-1)) {
+        xor_regions(n, list, dest[i], size, init);
+        init = 1;
+        n = 0;
+      }
+    }
+
+    /* Now do the data that needs to be multiplied by a factor */
+
+    for (j = 0; j < k; j++) {
+      if (row[j] != 0 && row[j] != 1) {
+        switch (w) {
+          case 8:  galois_w08_region_multiply(src[j], row[j], size, dest[i], init); break;
+          case 16: galois_w16_region_multiply(src[j], row[j], size, dest[i], init); break;
+          case 32: galois_w32_region_multiply(src[j], row[j], size, dest[i], init); break;
+        }
+        init = 1;
+      }
+    }
+  }
+}
 
 void jerasure_print_matrix(int *m, int rows, int cols, int w)
 {
@@ -96,9 +220,17 @@ void jerasure_print_bitmatrix(int *m, int rows, int cols, int w)
   }
 }
 
-int jerasure_make_decoding_matrix(int k, int m, int w, int *matrix, int *erased, int *decoding_matrix, int *dm_ids)
+/* The rows of the decoding matrix that belong to the lost data devices, in the order of
+   their id's; the other rows are rows of the identity.  Fills in dm_ids as
+   jerasure_make_decoding_matrix() does and returns the number of rows, or -1.
+
+   With e lost devices the survivors are k-e data devices S and e coding devices C.  The coding
+   rows say C = A*S + B*L, where B is the e by e block of the lost devices L, so
+   L = inverse(B)*(C - A*S), and only B has to be inverted. */
+static int decoding_rows(int k, int w, int *matrix, int *erased, int *rows, int *dm_ids)
 {
-  int i, j, *tmpmat;
+  int i, j, e, r, s, x, *block, *inverse, *row;
+  int few[32];
 
   j = 0;
   for (i = 0; j < k; i++) {
@@ -107,23 +239,54 @@ int jerasure_make_decoding_matrix(int k, int m, int w, int *matrix, int *erased,
       j++;
     }
   }
+  e = 0;
+  while (e < k && dm_ids[k-1-e] >= k) e++;
+  if (e == 0) return 0;
 
-  tmpmat = talloc(int, k*k);
-  if (tmpmat == NULL) { return -1; }
-  for (i = 0; i < k; i++) {
-    if (dm_ids[i] < k) {
-      for (j = 0; j < k; j++) tmpmat[i*k+j] = 0;
-      tmpmat[i*k+dm_ids[i]] = 1;
-    } else {
-      for (j = 0; j < k; j++) {
-        tmpmat[i*k+j] = matrix[(dm_ids[i]-k)*k+j];
-      }
-    }
+  block = TALLOC(few, int, 2*e*e);
+  if (block == NULL) { return -1; }
+  inverse = block+e*e;
+  for (r = 0; r < e; r++) {
+    row = matrix+(dm_ids[k-e+r]-k)*k;
+    j = 0;
+    for (i = 0; i < k; i++) if (erased[i]) block[r*e+j++] = row[i];
+  }
+  if (jerasure_invert_matrix(block, inverse, e, w) < 0) {
+    TFREE(few, block);
+    return -1;
   }
 
-  i = jerasure_invert_matrix(tmpmat, decoding_matrix, k, w);
-  free(tmpmat);
-  return i;
+  for (r = 0; r < e; r++) {
+    for (j = 0; j < k; j++) rows[r*k+j] = 0;
+    for (s = 0; s < e; s++) {
+      x = inverse[r*e+s];
+      rows[r*k+k-e+s] = x;
+      row = matrix+(dm_ids[k-e+s]-k)*k;
+      for (j = 0; j < k-e; j++) rows[r*k+j] ^= galois_single_multiply(x, row[dm_ids[j]], w);
+    }
+  }
+  TFREE(few, block);
+  return e;
+}
+
+int jerasure_make_decoding_matrix(int k, int m, int w, int *matrix, int *erased, int *decoding_matrix, int *dm_ids)
+{
+  int i, j, r;
+
+  /* The rows of the lost devices at the top first, then every row to its place, from the bottom up */
+
+  r = decoding_rows(k, w, matrix, erased, decoding_matrix, dm_ids);
+  if (r < 0) return -1;
+  for (i = k-1; i >= 0; i--) {
+    if (erased[i]) {
+      r--;
+      if (r != i) memcpy(decoding_matrix+i*k, decoding_matrix+r*k, sizeof(int)*k);
+    } else {
+      for (j = 0; j < k; j++) decoding_matrix[i*k+j] = 0;
+    }
+  }
+  for (j = 0; j < k && dm_ids[j] < k; j++) decoding_matrix[dm_ids[j]*k+j] = 1;
+  return 0;
 }
 
 /* Internal Routine */
@@ -165,112 +328,189 @@ int jerasure_make_decoding_bitmatrix(int k, int m, int w, int *matrix, int *eras
   return i;
 }
 
-int jerasure_matrix_decode(int k, int m, int w, int *matrix, int row_k_ones, int *erasures,
-                          char **data_ptrs, char **coding_ptrs, int size)
+/* The rows of a coding device that are to be multiplied with the k survivors dm_ids instead of
+   the data devices: rows = those of the lost data devices in the decoding matrix, in the order
+   of their id's.  b = 1, or w for a bitmatrix: there are b rows per device and k*b columns. */
+static void coding_rows(int k, int w, int b, int *matrix, int *erased, int *dm_ids, int *rows, int *to)
 {
-  int i, edd, lastdrive;
-  int *tmpids;
-  int *erased, *decoding_matrix, *dm_ids;
+  int i, j, r, x, *from;
 
-  if (w != 8 && w != 16 && w != 32) return -1;
+  for (r = 0; r < b; r++, matrix += k*b, to += k*b) {
+    for (j = 0; j < k; j++) {
+      for (i = 0; i < b; i++) to[j*b+i] = (dm_ids[j] < k) ? matrix[dm_ids[j]*b+i] : 0;
+    }
+    from = rows;
+    for (i = 0; i < k*b; i++) {
+      if (!erased[i/b]) continue;
+      x = matrix[i];
+      if (x == 1) for (j = 0; j < k*b; j++) to[j] ^= from[j];
+      if (x > 1 || x < 0) for (j = 0; j < k*b; j++) to[j] ^= galois_single_multiply(x, from[j], w);
+      from += k*b;
+    }
+  }
+}
 
+/* What jerasure_matrix_decode() and jerasure_bitmatrix_decode() have to compute.  Up to
+   three steps, each a product of rows of a matrix with a list of k regions. */
+typedef struct {
+  int rows;                  /* 0 = nothing to do */
+  int *matrix;
+  char **src, **dest;
+} step_t;
+
+typedef struct {
+  step_t lost;               /* devices from the survivors, with the decoding matrix */
+  step_t last;               /* the last data device from the others and coding device 0 */
+  step_t coding;             /* coding devices from the data devices */
+  int *ints, few_ints[256];
+  char **ptrs, *few_ptrs[80];    /* memory of the above; pointers that are not used are NULL */
+} decoding_t;
+
+static void free_decoding(decoding_t *d)
+{
+  TFREE(d->few_ints, d->ints);
+  TFREE(d->few_ptrs, d->ptrs);
+}
+
+/* b = 1 for a matrix, w for a bitmatrix: rows per device.  Returns 0 or -1. */
+static int plan_decoding(decoding_t *d, int k, int m, int w, int b, int *matrix, int row_k_ones, int *erasures,
+                         char **data_ptrs, char **coding_ptrs)
+{
+  int i, j, r, lost, last, unwanted, coding, parity, from_matrix, row;
+  int *erased, *dm_ids, *rows;
+  char **data;
+
+  d->lost.rows = d->last.rows = d->coding.rows = 0;
   erased = jerasure_erasures_to_erased(k, m, erasures);
   if (erased == NULL) return -1;
 
-  /* Find the number of data drives failed */
+  /* Find the devices that failed.  A NULL pointer says that the caller does not want the
+     device back. */
 
-  lastdrive = k;
-
-  edd = 0;
+  lost = unwanted = coding = 0;
+  last = k;
   for (i = 0; i < k; i++) {
     if (erased[i]) {
-      edd++;
-      lastdrive = i;
+      lost++;
+      last = i;
+      if (data_ptrs[i] == NULL) unwanted++;
     }
   }
-    
-  /* You only need to create the decoding matrix in the following cases:
+  for (i = 0; i < m; i++) if (erased[k+i] && coding_ptrs[i] != NULL) coding++;
 
-      1. edd > 0 and row_k_ones is false.
-      2. edd > 0 and row_k_ones is true and coding device 0 has been erased.
-      3. edd > 1
+  /* If row_k_ones is true and coding device 0 is intact, the last data device can do without
+     the decoding matrix, once the other data devices are there. */
 
-      We're going to use lastdrive to denote when to stop decoding data.
-      At this point in the code, it is equal to the last erased data device.
-      However, if we can't use the parity row to decode it (i.e. row_k_ones=0
-         or erased[k] = 1, we're going to set it to k so that the decoding 
-         pass will decode all data.
-   */
+  parity = (row_k_ones && !erased[k] && lost > 0 && unwanted == 0);
+  from_matrix = lost - parity;
+  if (lost == unwanted && coding == 0) from_matrix = 0;
 
-  if (!row_k_ones || erased[k]) lastdrive = k;
+  row = k*b*b;               /* ints per device in a matrix */
+  r = (from_matrix > 0 && b > 1) ? k : lost;
+  d->ints = TALLOC(d->few_ints, int, (r+coding)*row + k + 1);
+  d->ptrs = TALLOC(d->few_ptrs, char *, 4*k + m);
+  if (d->ints == NULL || d->ptrs == NULL) goto failed;
+  memset(d->ptrs, 0, sizeof(char *)*(4*k + m));
+  rows = d->ints;
+  dm_ids = d->ints + (r+coding)*row;
+  data = d->ptrs;
+  memcpy(data, data_ptrs, sizeof(char *)*k);
 
-  dm_ids = NULL;
-  decoding_matrix = NULL;
+  /* Coding devices are products of all data devices */
 
-  if (edd > 1 || (edd > 0 && (!row_k_ones || erased[k]))) {
-    dm_ids = talloc(int, k);
-    if (dm_ids == NULL) {
-      free(erased);
-      return -1;
-    }
-
-    decoding_matrix = talloc(int, k*k);
-    if (decoding_matrix == NULL) {
-      free(erased);
-      free(dm_ids);
-      return -1;
-    }
-
-    if (jerasure_make_decoding_matrix(k, m, w, matrix, erased, decoding_matrix, dm_ids) < 0) {
-      free(erased);
-      free(dm_ids);
-      free(decoding_matrix);
-      return -1;
-    }
-  }
-
-  /* Decode the data drives.  
-     If row_k_ones is true and coding device 0 is intact, then only decode edd-1 drives.
-     This is done by stopping at lastdrive.
-     We test whether edd > 0 so that we can exit the loop early if we're done.
-   */
-
-  for (i = 0; edd > 0 && i < lastdrive; i++) {
-    if (erased[i]) {
-      jerasure_matrix_dotprod(k, w, decoding_matrix+(i*k), dm_ids, i, data_ptrs, coding_ptrs, size);
-      edd--;
-    }
-  }
-
-  /* Then if necessary, decode drive lastdrive */
-
-  if (edd > 0) {
-    tmpids = talloc(int, k);
-    if (!tmpids) {
-      free(erased);
-      free(dm_ids);
-      free(decoding_matrix);
-      return -1;
-    }
-    for (i = 0; i < k; i++) {
-      tmpids[i] = (i < lastdrive) ? i : i+1;
-    }
-    jerasure_matrix_dotprod(k, w, matrix, tmpids, lastdrive, data_ptrs, coding_ptrs, size);
-    free(tmpids);
-  }
-  
-  /* Finally, re-encode any erased coding devices */
-
+  d->coding.matrix = rows + r*row;
+  d->coding.src = data;
+  d->coding.dest = data+3*k+lost;
   for (i = 0; i < m; i++) {
-    if (erased[k+i]) {
-      jerasure_matrix_dotprod(k, w, matrix+(i*k), NULL, i+k, data_ptrs, coding_ptrs, size);
+    if (erased[k+i] && coding_ptrs[i] != NULL) {
+      memcpy(d->coding.matrix + d->coding.rows*row, matrix + i*row, sizeof(int)*row);
+      d->coding.dest[d->coding.rows++] = coding_ptrs[i];
     }
   }
 
-  free(erased);
-  if (dm_ids != NULL) free(dm_ids);
-  if (decoding_matrix != NULL) free(decoding_matrix);
+  if (from_matrix > 0) {
+    if (b == 1) {
+      if (decoding_rows(k, w, matrix, erased, rows, dm_ids) < 0) goto failed;
+    } else {
+      if (jerasure_make_decoding_bitmatrix(k, m, w, matrix, erased, rows, dm_ids) < 0) goto failed;
+      for (i = r = 0; i < k; i++) if (erased[i]) memmove(rows + row*r++, rows + row*i, sizeof(int)*row);
+    }
+    d->lost.matrix = rows;
+    d->lost.src = data+k;
+    d->lost.dest = data+3*k;
+    for (j = 0; j < k; j++) d->lost.src[j] = (dm_ids[j] < k) ? data[dm_ids[j]] : coding_ptrs[dm_ids[j]-k];
 
+    /* or, if some of the data devices will not be there, of the survivors */
+
+    if (unwanted > 0) {
+      for (i = r = 0; i < m; i++) {
+        if (erased[k+i] && coding_ptrs[i] != NULL)
+          coding_rows(k, w, b, matrix + i*row, erased, dm_ids, rows, d->coding.matrix + row*r++);
+      }
+    }
+
+    for (i = r = 0; i < k; i++) {
+      if (!erased[i]) continue;
+      if (data[i] != NULL && !(parity && i == last)) {
+        if (d->lost.rows != r) memmove(rows + d->lost.rows*row, rows + r*row, sizeof(int)*row);
+        d->lost.dest[d->lost.rows++] = data[i];
+      }
+      r++;
+    }
+    if (unwanted > 0) {
+      memmove(rows + d->lost.rows*row, d->coding.matrix, sizeof(int)*coding*row);
+      memmove(d->lost.dest + d->lost.rows, d->coding.dest, sizeof(char *)*coding);
+      d->lost.rows += coding;
+      d->coding.rows = 0;
+    }
+  }
+
+  if (parity) {
+    d->last.rows = 1;
+    d->last.matrix = matrix;
+    d->last.src = data+2*k;
+    d->last.dest = data+last;
+    for (i = 0; i < k; i++) {
+      j = (i < last) ? i : i+1;
+      d->last.src[i] = (j < k) ? data[j] : coding_ptrs[0];
+    }
+  }
+  free(erased);
+  return 0;
+
+failed:
+  free_decoding(d);
+  free(erased);
+  return -1;
+}
+
+int jerasure_matrix_decode(int k, int m, int w, int *matrix, int row_k_ones, int *erasures,
+                          char **data_ptrs, char **coding_ptrs, int size)
+{
+  decoding_t d;
+  int i, n, done, piece;
+
+  if (w != 8 && w != 16 && w != 32) return -1;
+
+  if (plan_decoding(&d, k, m, w, 1, matrix, row_k_ones, erasures, data_ptrs, coding_ptrs) < 0) return -1;
+
+  /* A later step reads what an earlier one wrote.  In pieces, that is still in the cache.
+     Not without one-pass kernels, which would have to set up their tables for every region
+     and piece.  Those of larger words take longer to set up. */
+
+  piece = size;
+  if ((d.lost.rows > 0) + (d.last.rows > 0) + (d.coding.rows > 0) > 1 &&
+      galois_multiply_regions(0, 0, w, NULL, NULL, NULL, 0)) piece = (w == 8) ? 4096 : 16384;
+
+  for (done = 0; done < size; done += n) {
+    n = (size-done < piece) ? size-done : piece;
+    if (d.lost.rows > 0) matrix_products(k, d.lost.rows, w, d.lost.matrix, d.lost.src, d.lost.dest, n);
+    if (d.last.rows > 0) matrix_products(k, 1, w, d.last.matrix, d.last.src, d.last.dest, n);
+    if (d.coding.rows > 0) matrix_products(k, d.coding.rows, w, d.coding.matrix, d.coding.src, d.coding.dest, n);
+    if (done+n < size) for (i = 0; i < 4*k+m; i++) if (d.ptrs[i] != NULL) d.ptrs[i] += n;
+  }
+
+  free_decoding(&d);
   return 0;
 }
 
@@ -308,15 +548,98 @@ int *jerasure_matrix_to_bitmatrix(int k, int m, int w, int *matrix)
 void jerasure_matrix_encode(int k, int m, int w, int *matrix,
                           char **data_ptrs, char **coding_ptrs, int size)
 {
-  int i;
-  
   if (w != 8 && w != 16 && w != 32) {
     fprintf(stderr, "ERROR: jerasure_matrix_encode() and w is not 8, 16 or 32\n");
     assert(0);
   }
 
+  matrix_products(k, m, w, matrix, data_ptrs, coding_ptrs, size);
+}
+
+/* The regions of k devices by their id's, see jerasure_matrix_dotprod() */
+static char **source_regions(int k, int *src_ids, char **data_ptrs, char **coding_ptrs, char **src)
+{
+  int i;
+
+  if (src_ids == NULL) return data_ptrs;
+  for (i = 0; i < k; i++) {
+    src[i] = (src_ids[i] < k) ? data_ptrs[src_ids[i]] : coding_ptrs[src_ids[i]-k];
+  }
+  return src;
+}
+
+/* The w packets of dest[i] in every w*packetsize bytes = the rows i*w to i*w+w-1 of the
+   bitmatrix times the k*w packets of the regions src.  A row of zeros leaves its packet as
+   it is. */
+static void bitmatrix_products(int k, int m, int w, int *bitmatrix, char **src, char **dest, int size, int packetsize)
+{
+  int i, j, x, y, n, ones, copies, sindex, groups, done, *row, *sources;
+  char *dptr, *pptr, **regions, **next;
+
+  if (size%(w*packetsize) != 0) {
+    fprintf(stderr, "jerasure_bitmatrix_dotprod - size%c(w*packetsize)) must = 0\n", '%');
+    assert(0);
+  }
+
+  ones = copies = 0;
+  for (i = 0; i < m*w; i++) {
+    n = 0;
+    for (j = 0; j < k*w; j++) n += (bitmatrix[i*k*w+j] != 0);
+    ones += n;
+    if (n > 0) copies++;
+  }
+  count_bytes((uint64_t) (ones-copies)*(size/w), 0, (uint64_t) copies*(size/w));
+
+  /* Every packet in one pass over its sources, unless that is just a few bytes */
+
+  done = 0;
+  if ((packetsize >= 16 || size > packetsize*w) && !shared_regions(k, m, src, dest) &&
+      galois_xor_regions(0, NULL, NULL, 0, 0, 0)) {
+    sources = talloc(int, copies+1);
+    regions = talloc(char *, ones+copies+1);
+    if (sources != NULL && regions != NULL) {
+      next = regions;
+      groups = 0;
+      for (i = 0; i < m*w; i++) {
+        row = bitmatrix+i*k*w;
+        n = 0;
+        for (j = 0; j < k*w; j++) {
+          if (row[j]) {
+            if (n == 0) *next++ = dest[i/w] + (i%w)*packetsize;
+            *next++ = src[j/w] + (j%w)*packetsize;
+            n++;
+          }
+        }
+        if (n > 0) sources[groups++] = n;
+      }
+      done = galois_xor_regions(groups, sources, regions, packetsize, packetsize*w, size);
+    }
+    free(sources);
+    free(regions);
+  }
+  if (done) return;
+
   for (i = 0; i < m; i++) {
-    jerasure_matrix_dotprod(k, w, matrix+(i*k), NULL, k+i, data_ptrs, coding_ptrs, size);
+    for (sindex = 0; sindex < size; sindex += (packetsize*w)) {
+      row = bitmatrix+i*k*w*w;
+      for (j = 0; j < w; j++) {
+        n = 0;
+        pptr = dest[i] + sindex + j*packetsize;
+        for (x = 0; x < k; x++) {
+          for (y = 0; y < w; y++) {
+            if (*row++) {
+              dptr = src[x] + sindex + y*packetsize;
+              if (n == 0) {
+                memcpy(pptr, dptr, packetsize);
+              } else {
+                galois_region_xor(dptr, pptr, packetsize);
+              }
+              n = 1;
+            }
+          }
+        }
+      }
+    }
   }
 }
 
@@ -324,59 +647,30 @@ void jerasure_bitmatrix_dotprod(int k, int w, int *bitmatrix_row,
                              int *src_ids, int dest_id,
                              char **data_ptrs, char **coding_ptrs, int size, int packetsize)
 {
-  int j, sindex, pstarted, index, x, y;
-  char *dptr, *pptr, *bdptr, *bpptr;
+  char *dest, *few[LIST], **src;
 
-  if (size%(w*packetsize) != 0) {
-    fprintf(stderr, "jerasure_bitmatrix_dotprod - size%c(w*packetsize)) must = 0\n", '%');
+  src = (k <= LIST) ? few : talloc(char *, k);
+  if (src == NULL) {
+    fprintf(stderr, "jerasure_bitmatrix_dotprod - out of memory\n");
     assert(0);
   }
-
-  bpptr = (dest_id < k) ? data_ptrs[dest_id] : coding_ptrs[dest_id-k];
-
-  for (sindex = 0; sindex < size; sindex += (packetsize*w)) {
-    index = 0;
-    for (j = 0; j < w; j++) {
-      pstarted = 0;
-      pptr = bpptr + sindex + j*packetsize;
-      for (x = 0; x < k; x++) {
-        if (src_ids == NULL) {
-          bdptr = data_ptrs[x];
-        } else if (src_ids[x] < k) {
-          bdptr = data_ptrs[src_ids[x]];
-        } else {
-          bdptr = coding_ptrs[src_ids[x]-k];
-        }
-        for (y = 0; y < w; y++) {
-          if (bitmatrix_row[index]) {
-            dptr = bdptr + sindex + y*packetsize;
-            if (!pstarted) {
-              memcpy(pptr, dptr, packetsize);
-              jerasure_total_memcpy_bytes += packetsize;
-              pstarted = 1;
-            } else {
-              galois_region_xor(dptr, pptr, packetsize);
-              jerasure_total_xor_bytes += packetsize;
-            }
-          }
-          index++;
-        }
-      }
-    }
-  }
+  dest = (dest_id < k) ? data_ptrs[dest_id] : coding_ptrs[dest_id-k];
+  bitmatrix_products(k, 1, w, bitmatrix_row, source_regions(k, src_ids, data_ptrs, coding_ptrs, src), &dest,
+                     size, packetsize);
+  if (src != few) free(src);
 }
 
 void jerasure_do_parity(int k, char **data_ptrs, char *parity_ptr, int size) 
 {
-  int i;
+  char *list[2+LIST];
+  int i, n;
 
-  memcpy(parity_ptr, data_ptrs[0], size);
-  jerasure_total_memcpy_bytes += size;
-  
-  for (i = 1; i < k; i++) {
-    galois_region_xor(data_ptrs[i], parity_ptr, size);
-    jerasure_total_xor_bytes += size;
+  for (i = 0; i < k; i += n) {
+    n = (k-i < LIST) ? k-i : LIST;
+    memcpy(list+2, data_ptrs+i, sizeof(char *)*n);
+    xor_regions(n, list, parity_ptr, size, i > 0);
   }
+  count_bytes((uint64_t) (k-1)*size, 0, size);
 }
 
 int jerasure_invert_matrix(int *mat, int *inv, int rows, int w)
@@ -584,149 +878,36 @@ void jerasure_matrix_dotprod(int k, int w, int *matrix_row,
                           int *src_ids, int dest_id,
                           char **data_ptrs, char **coding_ptrs, int size)
 {
-  int init;
-  char *dptr, *sptr;
-  int i;
+  char *dest, *few[LIST], **src;
 
   if (w != 1 && w != 8 && w != 16 && w != 32) {
     fprintf(stderr, "ERROR: jerasure_matrix_dotprod() called and w is not 1, 8, 16 or 32\n");
     assert(0);
   }
 
-  init = 0;
-
-  dptr = (dest_id < k) ? data_ptrs[dest_id] : coding_ptrs[dest_id-k];
-
-  /* First copy or xor any data that does not need to be multiplied by a factor */
-
-  for (i = 0; i < k; i++) {
-    if (matrix_row[i] == 1) {
-      if (src_ids == NULL) {
-        sptr = data_ptrs[i];
-      } else if (src_ids[i] < k) {
-        sptr = data_ptrs[src_ids[i]];
-      } else {
-        sptr = coding_ptrs[src_ids[i]-k];
-      }
-      if (init == 0) {
-        memcpy(dptr, sptr, size);
-        jerasure_total_memcpy_bytes += size;
-        init = 1;
-      } else {
-        galois_region_xor(sptr, dptr, size);
-        jerasure_total_xor_bytes += size;
-      }
-    }
+  src = (k <= LIST) ? few : talloc(char *, k);
+  if (src == NULL) {
+    fprintf(stderr, "ERROR: jerasure_matrix_dotprod() is out of memory\n");
+    assert(0);
   }
-
-  /* Now do the data that needs to be multiplied by a factor */
-
-  for (i = 0; i < k; i++) {
-    if (matrix_row[i] != 0 && matrix_row[i] != 1) {
-      if (src_ids == NULL) {
-        sptr = data_ptrs[i];
-      } else if (src_ids[i] < k) {
-        sptr = data_ptrs[src_ids[i]];
-      } else {
-        sptr = coding_ptrs[src_ids[i]-k];
-      }
-      switch (w) {
-        case 8:  galois_w08_region_multiply(sptr, matrix_row[i], size, dptr, init); break;
-        case 16: galois_w16_region_multiply(sptr, matrix_row[i], size, dptr, init); break;
-        case 32: galois_w32_region_multiply(sptr, matrix_row[i], size, dptr, init); break;
-      }
-      jerasure_total_gf_bytes += size;
-      init = 1;
-    }
-  }
+  dest = (dest_id < k) ? data_ptrs[dest_id] : coding_ptrs[dest_id-k];
+  matrix_products(k, 1, w, matrix_row, source_regions(k, src_ids, data_ptrs, coding_ptrs, src), &dest, size);
+  if (src != few) free(src);
 }
 
 
 int jerasure_bitmatrix_decode(int k, int m, int w, int *bitmatrix, int row_k_ones, int *erasures,
                             char **data_ptrs, char **coding_ptrs, int size, int packetsize)
 {
-  int i;
-  int *erased;
-  int *decoding_matrix;
-  int *dm_ids;
-  int edd, *tmpids, lastdrive;
-  
-  erased = jerasure_erasures_to_erased(k, m, erasures);
-  if (erased == NULL) return -1;
+  decoding_t d;
 
-  /* See jerasure_matrix_decode for the logic of this routine.  This one works just like
-     it, but calls the bitmatrix ops instead */
+  if (plan_decoding(&d, k, m, w, w, bitmatrix, row_k_ones == 1, erasures, data_ptrs, coding_ptrs) < 0) return -1;
 
-  lastdrive = k;
-    
-  edd = 0;
-  for (i = 0; i < k; i++) {
-    if (erased[i]) {
-      edd++;
-      lastdrive = i;
-    } 
-  }
+  if (d.lost.rows > 0) bitmatrix_products(k, d.lost.rows, w, d.lost.matrix, d.lost.src, d.lost.dest, size, packetsize);
+  if (d.last.rows > 0) bitmatrix_products(k, 1, w, d.last.matrix, d.last.src, d.last.dest, size, packetsize);
+  if (d.coding.rows > 0) bitmatrix_products(k, d.coding.rows, w, d.coding.matrix, d.coding.src, d.coding.dest, size, packetsize);
 
-  if (row_k_ones != 1 || erased[k]) lastdrive = k;
-  
-  dm_ids = NULL;
-  decoding_matrix = NULL;
-  
-  if (edd > 1 || (edd > 0 && (row_k_ones != 1 || erased[k]))) {
-
-    dm_ids = talloc(int, k);
-    if (dm_ids == NULL) {
-      free(erased);
-      return -1;
-    }
-  
-    decoding_matrix = talloc(int, k*k*w*w);
-    if (decoding_matrix == NULL) {
-      free(erased);
-      free(dm_ids);
-      return -1;
-    }
-  
-    if (jerasure_make_decoding_bitmatrix(k, m, w, bitmatrix, erased, decoding_matrix, dm_ids) < 0) {
-      free(erased);
-      free(dm_ids);
-      free(decoding_matrix);
-      return -1;
-    }
-  }
-
-  for (i = 0; edd > 0 && i < lastdrive; i++) {
-    if (erased[i]) {
-      jerasure_bitmatrix_dotprod(k, w, decoding_matrix+i*k*w*w, dm_ids, i, data_ptrs, coding_ptrs, size, packetsize);
-      edd--;
-    }
-  }
-
-  if (edd > 0) {
-    tmpids = talloc(int, k);
-    if (!tmpids) {
-      free(erased);
-      free(dm_ids);
-      free(decoding_matrix);
-      return -1;
-    }
-    for (i = 0; i < k; i++) {
-      tmpids[i] = (i < lastdrive) ? i : i+1;
-    }
-    jerasure_bitmatrix_dotprod(k, w, bitmatrix, tmpids, lastdrive, data_ptrs, coding_ptrs, size, packetsize);
-    free(tmpids);
-  }
-
-  for (i = 0; i < m; i++) {
-    if (erased[k+i]) {
-      jerasure_bitmatrix_dotprod(k, w, bitmatrix+i*k*w*w, NULL, k+i, data_ptrs, coding_ptrs, size, packetsize);
-    }
-  }
-
-  free(erased);
-  if (dm_ids != NULL) free(dm_ids);
-  if (decoding_matrix != NULL) free(decoding_matrix);
-
+  free_decoding(&d);
   return 0;
 }
 
@@ -988,11 +1169,71 @@ static int **jerasure_generate_decoding_schedule(int k, int m, int w, int *bitma
   return schedule;
 }
 
+/* Executes a schedule on packetsize bytes per packet, in every stride bytes up to total.
+   The packet numbers of the operations count from ptrs. */
+static void run_schedule(char **ptrs, int **operations, int packetsize, int stride, int total)
+{
+  int op, n, copies, groups, done, sindex, d, p, *o, *sources;
+  char *sptr, *dptr, **regions, **next;
+
+  copies = 0;
+  for (n = 0; operations[n][0] >= 0; n++) if (!operations[n][4]) copies++;
+  if (stride > 0) {
+    done = (total+stride-1)/stride;
+    count_bytes((uint64_t) (n-copies)*packetsize*done, 0, (uint64_t) copies*packetsize*done);
+  }
+
+  /* Consecutive operations on the same packet are one XOR of several sources, unless one of
+     these is the packet itself.  Not worth it for a few bytes. */
+
+  done = 0;
+  if ((packetsize >= 16 || total > stride) && galois_xor_regions(0, NULL, NULL, 0, 0, 0)) {
+    sources = talloc(int, n+1);
+    regions = talloc(char *, 3*n+1);
+    if (sources != NULL && regions != NULL) {
+      next = regions;
+      groups = 0;
+      for (op = 0; op < n; groups++) {
+        d = operations[op][2];
+        p = operations[op][3];
+        dptr = ptrs[d] + p*packetsize;
+        *next++ = dptr;
+        sources[groups] = 0;
+        if (operations[op][4]) {
+          *next++ = dptr;
+          sources[groups]++;
+        }
+        do {
+          o = operations[op++];
+          *next++ = ptrs[o[0]] + o[1]*packetsize;
+          sources[groups]++;
+        } while (op < n && operations[op][4] && operations[op][2] == d && operations[op][3] == p &&
+                 ptrs[operations[op][0]] + operations[op][1]*packetsize != dptr);
+      }
+      done = galois_xor_regions(groups, sources, regions, packetsize, stride, total);
+    }
+    free(sources);
+    free(regions);
+  }
+  if (done) return;
+
+  for (sindex = 0; sindex < total; sindex += stride) {
+    for (op = 0; op < n; op++) {
+      sptr = ptrs[operations[op][0]] + operations[op][1]*packetsize + sindex;
+      dptr = ptrs[operations[op][2]] + operations[op][3]*packetsize + sindex;
+      if (operations[op][4]) {
+        galois_region_xor(sptr, dptr, packetsize);
+      } else {
+        memcpy(dptr, sptr, packetsize);
+      }
+    }
+  }
+}
+
 int jerasure_schedule_decode_lazy(int k, int m, int w, int *bitmatrix, int *erasures,
                             char **data_ptrs, char **coding_ptrs, int size, int packetsize, 
                             int smart)
 {
-  int i, tdone;
   char **ptrs;
   int **schedule;
  
@@ -1005,10 +1246,7 @@ int jerasure_schedule_decode_lazy(int k, int m, int w, int *bitmatrix, int *eras
     return -1;
   }
 
-  for (tdone = 0; tdone < size; tdone += packetsize*w) {
-  jerasure_do_scheduled_operations(ptrs, schedule, packetsize);
-    for (i = 0; i < k+m; i++) ptrs[i] += (packetsize*w);
-  }
+  run_schedule(ptrs, schedule, packetsize, packetsize*w, size);
 
   jerasure_free_schedule(schedule);
   free(ptrs);
@@ -1019,7 +1257,6 @@ int jerasure_schedule_decode_lazy(int k, int m, int w, int *bitmatrix, int *eras
 int jerasure_schedule_decode_cache(int k, int m, int w, int ***scache, int *erasures,
                             char **data_ptrs, char **coding_ptrs, int size, int packetsize)
 {
-  int i, tdone;
   char **ptrs;
   int **schedule;
   int index;
@@ -1037,11 +1274,7 @@ int jerasure_schedule_decode_cache(int k, int m, int w, int ***scache, int *eras
   ptrs = set_up_ptrs_for_scheduled_decoding(k, m, erasures, data_ptrs, coding_ptrs);
   if (ptrs == NULL) return -1;
 
-
-  for (tdone = 0; tdone < size; tdone += packetsize*w) {
-  jerasure_do_scheduled_operations(ptrs, schedule, packetsize);
-    for (i = 0; i < k+m; i++) ptrs[i] += (packetsize*w);
-  }
+  run_schedule(ptrs, schedule, packetsize, packetsize*w, size);
 
   free(ptrs);
 
@@ -1118,10 +1351,8 @@ int jerasure_invert_bitmatrix(int *mat, int *inv, int rows)
     /* Now for each j>i, add A_ji*Ai to Aj */
     for (j = i+1; j != rows; j++) {
       if (mat[j*cols+i] != 0) {
-        for (k = 0; k < cols; k++) {
-          mat[j*cols+k] ^= mat[i*cols+k]; 
-          inv[j*cols+k] ^= inv[i*cols+k];
-        }
+        galois_region_xor((char *) (mat+i*cols), (char *) (mat+j*cols), sizeof(int)*cols);
+        galois_region_xor((char *) (inv+i*cols), (char *) (inv+j*cols), sizeof(int)*cols);
       }
     }
   }
@@ -1131,10 +1362,8 @@ int jerasure_invert_bitmatrix(int *mat, int *inv, int rows)
   for (i = rows-1; i >= 0; i--) {
     for (j = 0; j < i; j++) {
       if (mat[j*cols+i]) {
-        for (k = 0; k < cols; k++) {
-          mat[j*cols+k] ^= mat[i*cols+k]; 
-          inv[j*cols+k] ^= inv[i*cols+k];
-        }
+        galois_region_xor((char *) (mat+i*cols), (char *) (mat+j*cols), sizeof(int)*cols);
+        galois_region_xor((char *) (inv+i*cols), (char *) (inv+j*cols), sizeof(int)*cols);
       }
     }
   } 
@@ -1166,9 +1395,7 @@ int jerasure_invertible_bitmatrix(int *mat, int rows)
     /* Now for each j>i, add A_ji*Ai to Aj */
     for (j = i+1; j != rows; j++) {
       if (mat[j*cols+i] != 0) {
-        for (k = 0; k < cols; k++) {
-          mat[j*cols+k] ^= mat[i*cols+k]; 
-        }
+        galois_region_xor((char *) (mat+i*cols), (char *) (mat+j*cols), sizeof(int)*cols);
       }
     }
   }
@@ -1195,52 +1422,26 @@ int *jerasure_matrix_multiply(int *m1, int *m2, int r1, int c1, int r2, int c2, 
 
 void jerasure_get_stats(double *fill_in)
 {
-  fill_in[0] = jerasure_total_xor_bytes;
-  fill_in[1] = jerasure_total_gf_bytes;
-  fill_in[2] = jerasure_total_memcpy_bytes;
-  jerasure_total_xor_bytes = 0;
-  jerasure_total_gf_bytes = 0;
-  jerasure_total_memcpy_bytes = 0;
+  fill_in[0] = TAKE(jerasure_total_xor_bytes);
+  fill_in[1] = TAKE(jerasure_total_gf_bytes);
+  fill_in[2] = TAKE(jerasure_total_memcpy_bytes);
 }
 
 void jerasure_do_scheduled_operations(char **ptrs, int **operations, int packetsize)
 {
-  char *sptr;
-  char *dptr;
-  int op;
-
-  for (op = 0; operations[op][0] >= 0; op++) {
-    sptr = ptrs[operations[op][0]] + operations[op][1]*packetsize;
-    dptr = ptrs[operations[op][2]] + operations[op][3]*packetsize;
-    if (operations[op][4]) {
-/*      printf("%d,%d %d,%d\n", operations[op][0], 
-      operations[op][1], 
-      operations[op][2], 
-      operations[op][3]); 
-      printf("xor(0x%x, 0x%x -> 0x%x, %d)\n", sptr, dptr, dptr, packetsize); */
-      galois_region_xor(sptr, dptr, packetsize);
-      jerasure_total_xor_bytes += packetsize;
-    } else {
-/*      printf("memcpy(0x%x <- 0x%x)\n", dptr, sptr); */
-      memcpy(dptr, sptr, packetsize);
-      jerasure_total_memcpy_bytes += packetsize;
-    }
-  }  
+  run_schedule(ptrs, operations, packetsize, packetsize, packetsize);
 }
 
 void jerasure_schedule_encode(int k, int m, int w, int **schedule,
                                    char **data_ptrs, char **coding_ptrs, int size, int packetsize)
 {
   char **ptr_copy;
-  int i, tdone;
+  int i;
 
   ptr_copy = talloc(char *, (k+m));
   for (i = 0; i < k; i++) ptr_copy[i] = data_ptrs[i];
   for (i = 0; i < m; i++) ptr_copy[i+k] = coding_ptrs[i];
-  for (tdone = 0; tdone < size; tdone += packetsize*w) {
-    jerasure_do_scheduled_operations(ptr_copy, schedule, packetsize);
-    for (i = 0; i < k+m; i++) ptr_copy[i] += (packetsize*w);
-  }
+  run_schedule(ptr_copy, schedule, packetsize, packetsize*w, size);
   free(ptr_copy);
 }
     
@@ -1453,8 +1654,6 @@ error:
 void jerasure_bitmatrix_encode(int k, int m, int w, int *bitmatrix,
                             char **data_ptrs, char **coding_ptrs, int size, int packetsize)
 {
-  int i;
-
   if (packetsize%sizeof(long) != 0) {
     fprintf(stderr, "jerasure_bitmatrix_encode - packetsize(%d) %c sizeof(long) != 0\n", packetsize, '%');
     assert(0);
@@ -1465,9 +1664,7 @@ void jerasure_bitmatrix_encode(int k, int m, int w, int *bitmatrix,
     assert(0);
   }
 
-  for (i = 0; i < m; i++) {
-    jerasure_bitmatrix_dotprod(k, w, bitmatrix+i*k*w*w, NULL, k+i, data_ptrs, coding_ptrs, size, packetsize);
-  }
+  bitmatrix_products(k, m, w, bitmatrix, data_ptrs, coding_ptrs, size, packetsize);
 }
 
 /*

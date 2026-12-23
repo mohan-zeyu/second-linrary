@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Correctness matrix (PLAN.md section 7).  Every item writes a CSV under results/ and logs under results/logs/.
 #
-#   tests/run_correctness.sh [c1] [c2] [c3] [c4] [c8]      (default: all of them)
+#   tests/run_correctness.sh [c1] [c1x] [c2] [c3] [c4] [c8] [c10] [c11]      (default: all of them)
 #
 #   C1  tests/gf_region_check (full): every region method vs a GF_MULT_SHIFT oracle, guard bytes,
 #       for w = 4/8/16/32, RVV builds (clang 18, GCC 14) at VLEN 128/256/512/1024, the RVV build with
@@ -12,14 +12,19 @@
 #   C3  jerasure Examples: stdout of the RVV build at VLEN 128/256/512 must be byte-identical to the
 #       scalar build (they print the data/coding/decoded bytes), plus reed_sol_test_gf / test_galois.
 #   C4  jerasure encoder/decoder file round trip for the Ceph techniques; sha256 of the restored file.
-#   C8  robustness: UBSan (trap) RVV build, RVV binary on a CPU without V (dispatch must fall back),
-#       VLEN 1024 (in C1).
+#   C8  robustness: UBSan (trap) RVV build, RVV binary on a CPU without V (dispatch must fall back), every function that can be the
+#       first call of a process (tests/first_call), VLEN 1024 (in C1).
+#   C10 tests/jerasure_check: every region function of jerasure against upstream's jerasure on scalar code: random shapes, matrices,
+#       alignments and erasures, guard bytes and inaccessible pages.  Also with agnostic elements set to ones and with vl below VLMAX
+#       where the standard allows it, on a CPU without V, with RVV disabled, on x86-64 SSE and AArch64 NEON.
+#   C11 tests/jerasure_threads: four threads whose first calls coincide, in fresh processes, and under ThreadSanitizer on x86-64.
+#       The second round is the control: it must fail.   (C5-C7, C9: tests/run_oracles.sh, liberasurecode/)
 # Uses JOBS parallel QEMU processes (default 2).
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
 R=$REPO/results; L=$R/logs; mkdir -p "$L"
 JOBS=${JOBS:-2}
-what=${*:-c1 c1x c2 c3 c4 c8}
+what=${*:-c1 c1x c2 c3 c4 c8 c10 c11}
 B=$REPO/build
 
 par() { xargs -P "$JOBS" -I{} bash -c '{}'; }
@@ -201,6 +206,11 @@ c8() {
   echo "ubsan-trap reed_sol_test_gf 7 3 8,rv-rvv-gcc-ubsan,vlen=256,$([ $rc = 0 ] && echo pass || echo FAIL),rc=$rc" >> "$R/c8_robustness.csv"
   out=$($Q_RV -cpu $RV_CPU_NOV $B/rv-rvv-gcc/bin/jerasure_bench count reed_sol_van 7 3 8 65536 2 2>&1); rc=$?
   echo "RVV binary on CPU without V: jerasure encode/decode,rv-rvv-gcc,v=false,$([ $rc = 0 ] && echo pass || echo FAIL),rc=$rc $(echo $out | grep -o 'verify=[A-Z]*')" >> "$R/c8_robustness.csv"
+  for b in rv-rvv-gcc rv-rvv-clang rv-rvv-gcc-ubsan x86-sse a64-neon; do
+    local q=""; case $b in rv-*) q="$Q_RV -cpu $(rv_cpu 256)" ;; a64-*) q=$Q_A64 ;; esac
+    out=$($q $B/$b/bin/first_call 2>&1); rc=$?
+    echo "every function that can be the first call of a process,$b,$([ -n "$q" ] && echo emulated || echo native),$([ $rc = 0 ] && echo pass || echo FAIL),rc=$rc $(echo "$out" | tail -1 | sed 's/^first_call: //; s/,/;/g')" >> "$R/c8_robustness.csv"
+  done
   # no vector instruction may appear in objects outside src/rvv (loadable on non-V cores)
   local bad=""
   for o in $B/rv-rvv-gcc/obj/gf/*.o $B/rv-rvv-gcc/obj/jer/*.o; do
@@ -211,6 +221,63 @@ c8() {
   local ctl=0; for o in $B/rv-rvv-gcc/obj/gf/*_rvv.o; do ctl=$((ctl + $(riscv64-linux-gnu-objdump -d "$o" | grep -cP '\tv[a-z0-9.]+\t'))); done
   echo "no V instructions outside src/rvv objects,rv-rvv-gcc,objdump,$([ -z "$bad" ] && [ $ctl -gt 0 ] && echo pass || echo FAIL),${bad:-none} (positive control: $ctl V instructions in src/rvv objects)" >> "$R/c8_robustness.csv"
   awk -F, 'NR>1{n++; if($4!="pass")b++} END{printf "C8: %d checks, %d failing\n", n, b}' "$R/c8_robustness.csv"
+}
+
+# ---------------------------------------------------------------- C10
+c10() {
+  local jobs=$L/c10.jobs D n=${CASES:-1500} seed=1; D=$(mktemp -d); : > "$jobs"
+  local ones=,rvv_ta_all_1s=true,rvv_ma_all_1s=true half=,rvv_vl_half_avl=true
+  add() { echo "$4 $3 $B/$1/bin/jerasure_check $n $seed > $D/$seed.out 2>&1; echo \"$1,$2,$seed,\$?,\$(tail -1 $D/$seed.out | sed -E 's/.* ([0-9]+) checks, ([0-9]+) failed, one-pass kernels: (.*)/\\1,\\2,\\3/')\" > $D/$seed.row" >> "$jobs"; seed=$((seed+1)); }
+  for b in rv-rvv-gcc rv-rvv-clang; do
+    for v in 128 256 512 1024; do add $b "vlen=$v" "-cpu $(rv_cpu $v)" $Q_RV; done
+    add $b "vlen=128$ones" "-cpu $(rv_cpu 128)$ones" $Q_RV; add $b "vlen=256$half" "-cpu $(rv_cpu 256)$half" $Q_RV
+    add $b "vlen=512$ones$half" "-cpu $(rv_cpu 512)$ones$half" $Q_RV
+    add $b "no V" "-cpu $RV_CPU_NOV" $Q_RV; add $b "vlen=256 GF_COMPLETE_DISABLE_RVV=1" "-E GF_COMPLETE_DISABLE_RVV=1 -cpu $(rv_cpu 256)" $Q_RV
+  done
+  add rv-rvv-gcc-ubsan "vlen=256" "-cpu $(rv_cpu 256)" $Q_RV
+  add rv-scalar-gcc "no V" "-cpu $RV_CPU_NOV" $Q_RV; add x86-sse native "" ""; add x86-scalar native "" ""; add a64-neon qemu "" $Q_A64
+  par < "$jobs"
+  { echo "build,situation,seed,rc,comparisons,failed,one_pass_kernels"; for i in $(seq 1 $((seed-1))); do cat $D/$i.row | sed 's/,rvv_/ rvv_/g'; done; } > "$R/c10_jerasure_check.csv"
+  awk -F, 'NR>1{n++; s+=$5; if($4!=0||$6!=0)b++} END{printf "C10: %d runs, %.3e comparisons with upstream jerasure, %d runs failing\n", n, s, b}' "$R/c10_jerasure_check.csv"
+  rm -rf "$D"
+}
+
+# ---------------------------------------------------------------- C11
+c11() {
+  local n=${PROCESSES:-60} T b code tsan x86; T=$(mktemp -d); touch "$T/config.h"
+  echo "code,build,check,processes,failing" > "$R/c11_threads.csv"
+  times() { local n=$1 limit=$2 f=0 i; shift 2; for i in $(seq $n); do timeout $limit "$@" > "$T/out" 2>&1 || f=$((f+1)); done; echo "$n,$f"; }
+  for b in r2-rv-rvv-gcc rv-rvv-gcc; do
+    code=now; tsan="10 60"
+    [ $b = r2-rv-rvv-gcc ] && { code="round 2"; tsan="2 15"; }     # hangs under ThreadSanitizer
+    echo "$code,$b,\"1 thread, vlen=256\",$(times 3 60 $Q_RV -cpu $(rv_cpu 256) $B/$b/bin/jerasure_threads 1 2)" >> "$R/c11_threads.csv"
+    echo "$code,$b,\"4 threads, vlen=256\",$(times $n 60 $Q_RV -cpu $(rv_cpu 256) $B/$b/bin/jerasure_threads 4 2)" >> "$R/c11_threads.csv"
+    echo "$code,$b,\"4 threads, no V\",$(times $n 60 $Q_RV -cpu $RV_CPU_NOV $B/$b/bin/jerasure_threads 4 2)" >> "$R/c11_threads.csv"
+    # the same sources natively on x86-64, with and without SSE, plain and with ThreadSanitizer
+    local S=$REPO; [ "$code" = "round 2" ] && S=$(ls -d $B/sources/*/ | while read -r d; do [ -d "$d/gf-complete/src/rvv" ] && echo "$d"; done | head -1)
+    for x86 in SSE,plain SSE,tsan scalar,plain scalar,tsan; do
+      local F="-g -O2 -w -I$T -I$S/gf-complete/include -I$S/jerasure/include" simd=${x86%,*}; x86=${x86#*,}
+      [ $simd = SSE ] && F="$F -msse2 -mssse3 -msse4.1 -mpclmul -DINTEL_SSE -DINTEL_SSE2 -DINTEL_SSE3 -DINTEL_SSSE3 -DINTEL_SSE4 -DINTEL_SSE4_PCLMUL"
+      [ $x86 = tsan ] && F="$F -fsanitize=thread"
+      gcc $F "$REPO/tests/jerasure_threads.c" "$S"/gf-complete/src/{gf,gf_wgen,gf_w4,gf_w8,gf_w16,gf_w32,gf_w64,gf_w128,gf_rand,gf_general,gf_cpu,gf_method}.c \
+        "$S"/jerasure/src/{cauchy,galois,jerasure,liberation,reed_sol}.c -lm -lpthread -o "$T/threads" || { echo "C11: build failed"; return; }
+      if [ $x86 = plain ]; then
+        echo "$code,x86-64 $simd native,1 thread,$(times 3 60 "$T/threads" 1 2)" >> "$R/c11_threads.csv"
+        echo "$code,x86-64 $simd native,4 threads,$(times $((5*n)) 60 "$T/threads" 4 2)" >> "$R/c11_threads.csv"
+      else
+        echo "$code,x86-64 $simd ThreadSanitizer,4 threads,$(TSAN_OPTIONS="suppressions=$REPO/tests/tsan.supp exitcode=66" times $tsan setarch -R "$T/threads" 4 2)" >> "$R/c11_threads.csv"
+      fi
+    done
+  done
+  cat "$R/c11_threads.csv"
+  python3 - "$R/c11_threads.csv" <<'PY'
+import csv, sys
+rows = list(csv.DictReader(open(sys.argv[1])))
+bad = [r for r in rows if r["code"] == "now" and r["failing"] != "0"]
+control = [r for r in rows if r["code"] == "round 2" and "4 threads" in r["check"] and r["failing"] == "0"]
+print(f"C11: {len(bad)} failing checks of this version; {len(control)} checks that did not catch the second round")
+PY
+  rm -rf "$T"
 }
 
 for x in $what; do echo "== $x"; $x; done

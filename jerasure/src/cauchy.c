@@ -56,11 +56,7 @@ static int PPs[33] = { -1, -1, -1, -1, -1, -1, -1, -1,
                        -1, -1, -1, -1, -1, -1, -1, -1,
                        -1, -1, -1, -1, -1, -1, -1, -1,
                        -1, -1, -1, -1, -1, -1, -1, -1, -1 };
-static int NOs[33];
-static int ONEs[33][33];
 
-static int *cbest_0;
-static int *cbest_1;
 static int cbest_2[3];
 static int cbest_3[7];
 static int cbest_4[15];
@@ -71,18 +67,13 @@ static int cbest_8[255];
 static int cbest_9[511];
 static int cbest_10[1023];
 static int cbest_11[1023];
-static int *cbest_12, *cbest_13, *cbest_14, *cbest_15, *cbest_16, *cbest_17, *cbest_18, *cbest_19, *cbest_20,
-           *cbest_21, *cbest_22, *cbest_23, *cbest_24, *cbest_25, *cbest_26, *cbest_27, *cbest_28, *cbest_29, *cbest_30,
-           *cbest_31, *cbest_32;
 
 static int cbest_max_k[33] = { -1, -1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 1023, -1,
      -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
      -1, -1, -1, -1 };
 
-static int cbest_init = 0;
-
-static int *cbest_all[33];
-
+static int *const cbest_all[33] = { NULL, NULL, cbest_2, cbest_3, cbest_4, cbest_5, cbest_6, cbest_7, cbest_8, cbest_9,
+     cbest_10, cbest_11 };
 
 #define talloc(type, num) (type *) malloc(sizeof(type)*(num))
 
@@ -90,22 +81,19 @@ int cauchy_n_ones(int n, int w)
 {
   int no;
   int cno;
-  int nones;
-  int i, j;
+  int pp;
+  int i;
   int highbit;
 
   highbit = (1 << (w-1));
 
-  if (PPs[w] == -1) {
-    nones = 0;
-    PPs[w] = galois_single_multiply(highbit, 2, w);
-    for (i = 0; i < w; i++) {
-      if (PPs[w] & (1 << i)) {
-        ONEs[w][nones] = (1 << i);
-        nones++;
-      }
-    }
-    NOs[w] = nones;
+  /* The polynomial of the field, looked up once.  Several threads may do that at the same time: it is one
+     number, and they all find the same. */
+
+  pp = __atomic_load_n(&PPs[w], __ATOMIC_RELAXED);
+  if (pp == -1) {
+    pp = galois_single_multiply(highbit, 2, w);
+    __atomic_store_n(&PPs[w], pp, __ATOMIC_RELAXED);
   }
 
   no = 0;
@@ -115,11 +103,9 @@ int cauchy_n_ones(int n, int w)
     if (n & highbit) {
       n ^= highbit;
       n <<= 1;
-      n ^= PPs[w];
+      n ^= pp;
       cno--;
-      for (j = 0; j < NOs[w]; j++) {
-        cno += (n & ONEs[w][j]) ? 1 : -1;
-      }
+      cno += 2*__builtin_popcount(n & pp) - __builtin_popcount(pp);  /* +1 or -1 for every 1 of pp */
     } else {
       n <<= 1;
     } 
@@ -213,17 +199,6 @@ int *cauchy_good_general_coding_matrix(int k, int m, int w)
   if (m == 2 && k <= cbest_max_k[w]) {
     matrix = talloc(int, k*m);
     if (matrix == NULL) return NULL;
-    if (!cbest_init) {
-      cbest_init = 1;
-      cbest_all[0] = cbest_0; cbest_all[1] = cbest_1; cbest_all[2] = cbest_2; cbest_all[3] = cbest_3; cbest_all[4] =
-      cbest_4; cbest_all[5] = cbest_5; cbest_all[6] = cbest_6; cbest_all[7] = cbest_7; cbest_all[8] = cbest_8;
-      cbest_all[9] = cbest_9; cbest_all[10] = cbest_10; cbest_all[11] = cbest_11; cbest_all[12] = cbest_12;
-      cbest_all[13] = cbest_13; cbest_all[14] = cbest_14; cbest_all[15] = cbest_15; cbest_all[16] = cbest_16;
-      cbest_all[17] = cbest_17; cbest_all[18] = cbest_18; cbest_all[19] = cbest_19; cbest_all[20] = cbest_20;
-      cbest_all[21] = cbest_21; cbest_all[22] = cbest_22; cbest_all[23] = cbest_23; cbest_all[24] = cbest_24;
-      cbest_all[25] = cbest_25; cbest_all[26] = cbest_26; cbest_all[27] = cbest_27; cbest_all[28] = cbest_28;
-      cbest_all[29] = cbest_29; cbest_all[30] = cbest_30; cbest_all[31] = cbest_31; cbest_all[32] = (int *) cbest_32;
-    }
     for (i = 0; i < k; i++) {
       matrix[i] = 1;
       matrix[i+k] = cbest_all[w][i];

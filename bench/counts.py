@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Dynamic-instruction-count measurements under QEMU (the plan's P1-P3, P6 inputs).
+"""Dynamic-instruction-count measurements under QEMU (the plan's P1-P3, P6 inputs).  What the counts cannot show: bench/cycles.py.
 
-    bench/counts.py region    -> results/region_counts.csv    (T1, T3, T7, T8)
+    bench/counts.py region    -> results/region_counts.csv    (T1, T1b, T7)
     bench/counts.py jerasure  -> results/jerasure_counts.csv  (T2)
     bench/counts.py xisa      -> results/xisa_counts.csv      (T4: x86 / aarch64 / riscv, same benches)
     bench/counts.py rvvclass  -> results/rvvclass.csv         (T6)
@@ -63,15 +63,9 @@ def diff_count(isa, cpu, mk_argv, reps, norm, plugin=None):
 def build_info(build):
     isa = build.split("-")[0]
     comp = "clang18" if "clang" in build else ("gcc13" if isa == "x86" else "gcc14")
-    lmul, unroll = "-", "-"
-    if "-rvv-" in build:
-        lmul, unroll = "1", "2"
-        for tag, (l, u) in {"-m1u1": ("1", "1"), "-m2": ("2", "1"), "-m4": ("4", "1")}.items():
-            if build.endswith(tag):
-                lmul, unroll = l, u
     kind = {"rv-scalar": "scalar", "rv-rvv": "rvv", "x86-sse": "sse", "x86-scalar": "scalar",
             "a64-neon": "neon", "a64-scalar": "scalar"}["-".join(build.split("-")[:2])]
-    return isa, comp, kind, lmul, unroll
+    return isa, comp, kind
 
 
 def reps_for(nbytes, target=8 << 20, lo=3, hi=4097):
@@ -110,16 +104,16 @@ def run_jobs(jobs, out_csv, header):
     print(f"wrote results/{out_csv} ({len(rows)} rows)", file=sys.stderr)
 
 
-REGION_HDR = ["build", "isa", "compiler", "kind", "lmul", "unroll", "vlen", "w", "method", "xor", "bytes", "reps",
+REGION_HDR = ["build", "isa", "compiler", "kind", "vlen", "w", "method", "xor", "bytes", "reps",
               "insns_per_byte", "output"]
 
 
 def region_job(build, vlen, w, method, xr, nbytes):
-    isa, comp, kind, lmul, unroll = build_info(build)
+    isa, comp, kind = build_info(build)
     exe = f"{REPO}/build/{build}/bin/gf_region_bench"
     reps = reps_for(nbytes)
     cpu = rv_cpu(vlen) if isa == "rv" else "max"
-    key = [build, isa, comp, kind, lmul, unroll, vlen if isa == "rv" and kind == "rvv" else "-", w, method, xr, nbytes, reps]
+    key = [build, isa, comp, kind, vlen if isa == "rv" and kind == "rvv" else "-", w, method, xr, nbytes, reps]
 
     def go():
         v, out = diff_count(isa, cpu, lambda r: [exe, "count", str(w), method, str(nbytes), str(r), str(xr)], reps, nbytes)
@@ -130,8 +124,6 @@ def region_job(build, vlen, w, method, xr, nbytes):
 def region_jobs():
     jobs = []
     sizes = [4096, 65536, 1 << 20]
-    rvv_builds = ["rv-rvv-clang", "rv-rvv-gcc", "rv-rvv-clang-m1u1", "rv-rvv-gcc-m1u1",
-                  "rv-rvv-clang-m2", "rv-rvv-gcc-m2", "rv-rvv-clang-m4", "rv-rvv-gcc-m4"]
     for b in ["rv-scalar-gcc", "rv-scalar-clang"]:
         for w in (4, 8, 16, 32):
             for m in ("DEFAULT", "NOSIMD"):
@@ -142,14 +134,13 @@ def region_jobs():
                         jobs.append(region_job(b, 128, w, m, xr, n))
         for n in sizes:
             jobs.append(region_job(b, 128, 8, "XOR", 1, n))
-    for b in rvv_builds:
-        default_build = b in ("rv-rvv-clang", "rv-rvv-gcc")
-        for vlen in (128, 256, 512) + ((1024,) if default_build else ()):
+    for b in ("rv-rvv-clang", "rv-rvv-gcc"):
+        for vlen in (128, 256, 512, 1024):
             for w in (4, 8, 16, 32):
                 for xr in (0, 1):
-                    for n in (sizes if default_build else [1 << 20]):
+                    for n in sizes:
                         jobs.append(region_job(b, vlen, w, "DEFAULT", xr, n))
-            for n in (sizes if default_build else [1 << 20]):
+            for n in sizes:
                 jobs.append(region_job(b, vlen, 8, "XOR", 1, n))
     return jobs
 
@@ -159,7 +150,7 @@ JER_HDR = ["build", "isa", "compiler", "kind", "vlen", "technique", "k", "m", "w
 
 
 def jer_job(build, vlen, tech, k, m, w, chunk, phase, ps=2048):
-    isa, comp, kind, lmul, unroll = build_info(build)
+    isa, comp, kind = build_info(build)
     exe = f"{REPO}/build/{build}/bin/jerasure_bench"
     norm = k * chunk
     reps = reps_for(norm, target=8 << 20, lo=3, hi=513)
@@ -221,12 +212,10 @@ CLASS_HDR = ["build", "vlen", "bench", "bytes", "per_byte_total", "scalar", "vse
 def class_jobs():
     jobs = []
     pl = E["PL_RVVCLASS"]
-    for b in ["rv-rvv-clang", "rv-rvv-gcc", "rv-rvv-clang-m1u1", "rv-rvv-clang-m2", "rv-rvv-clang-m4"]:
+    for b in ["rv-rvv-clang", "rv-rvv-gcc"]:
         for vlen in (128, 256, 512):
             for (w, meth, xr) in [(8, "DEFAULT", 0), (8, "DEFAULT", 1), (4, "DEFAULT", 1), (16, "DEFAULT", 1),
                                   (32, "DEFAULT", 1), (8, "XOR", 1)]:
-                if b.endswith(("-m1u1", "-m2", "-m4")) and (w, meth) != (8, "DEFAULT"):
-                    continue
                 n = 1 << 20
                 exe = f"{REPO}/build/{b}/bin/gf_region_bench"
                 key = [b, vlen, f"w{w}-{meth}-xor{xr}", n]

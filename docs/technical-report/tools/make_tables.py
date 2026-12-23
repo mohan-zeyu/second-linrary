@@ -4,7 +4,7 @@ import collections
 import csv
 import os
 
-from data import MiB, REPO, REPORT, c7count, jer, load, region, xjer, xregion
+from data import ROUND2_REV, MiB, REPORT, c7count, jer, load, region, text_at, xjer, xregion
 
 OUT = os.path.join(REPORT, "tables")
 G, C, SG, SC = "rv-rvv-gcc", "rv-rvv-clang", "rv-scalar-gcc", "rv-scalar-clang"
@@ -232,7 +232,7 @@ def t_files():
     }
     add, dele = collections.Counter(), collections.Counter()
     cur = None
-    for line in open(os.path.join(REPO, "dist", "gf-complete-rvv.patch")):
+    for line in text_at(ROUND2_REV, "dist/gf-complete-rvv.patch").splitlines(keepends=True):
         if line.startswith("+++ "):
             cur = line[6:].strip()
             continue

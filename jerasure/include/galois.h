@@ -58,6 +58,15 @@ void galois_region_xor(           char *src,         /* Source Region */
                                   char *dest,        /* Dest Region (holds result) */
                                   int nbytes);      /* Number of bytes in region */
 
+/* Many regions in one pass over the memory, where gf-complete has a kernel for
+   it.  They return 1 when that is done, or 0 with nothing written: then do it
+   region by region.  gf_complete.h describes the operations and arguments of
+   gf_multiply_regions(), gf_xor_regions() and gf_raid6_regions(). */
+
+int galois_multiply_regions(int k, int m, int w, int *matrix, char **src, char **dest, int nbytes);
+int galois_xor_regions(int groups, int *sources, char **regions, int nbytes, int stride, int total);
+int galois_raid6_regions(int k, int w, char **src, char *p, char *q, int nbytes);
+
 /* These multiply regions in w=8, w=16 and w=32.  They are much faster
    than calling galois_single_multiply.  The regions must be long word aligned. */
 

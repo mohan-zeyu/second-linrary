@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # T11: Reed-Solomon encode, ISA-L (its RVV assembly, and its C base code on a CPU without V) against
 # jerasure on this repository's gf-complete (RVV and scalar), same k, m and chunk size.
-#   bench/run_isal_compare.sh   -> results/isal_compare.csv
+#   bench/run_isal_compare.sh         -> results/isal_compare.csv
+#   bench/run_isal_compare.sh build   only builds build/isal-bench/isal_bench (for bench/cycles.py)
 # Needs: scripts/build.sh (rv-rvv-gcc, rv-scalar-gcc) and upstream/isa-l (scripts/fetch_upstream.sh).
 # Method as bench/counts.py: (count(N) - count(1)) / (N - 1) / (k * chunk), QEMU libinsn plugin.
 set -uo pipefail
@@ -16,6 +17,7 @@ for f in $I/erasure_code/ec_base.c $I/erasure_code/riscv64/ec_riscv64_dispatcher
 for f in $I/erasure_code/riscv64/ec_multibinary_riscv64.S $I/erasure_code/riscv64/gf_*_rvv.S; do
   o=$O/$(basename ${f%.S}).o; $RV_GCC -O2 -march=$RV_MARCH_V -D__ASSEMBLY__ $DEFS -c $f -o $o || exit 1; objs="$objs $o"; done
 $RV_GCC -O2 -march=$RV_MARCH_BASE -I$I/include "$REPO/bench/isal_bench.c" $objs -o $O/isal_bench || exit 1
+[ "${1:-}" = build ] && exit 0
 
 per() { # per <cpu> <bytes> <reps> cmd...   -> insns per data byte
   local cpu=$1 by=$2 n=$3; shift 3; local a b

@@ -14,13 +14,15 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # tests/jerasure_check.c compares with the upstream sources, which are in the history
       - name: Install compilers and emulator
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross clang-18 lld-18 qemu-user
       - name: Build (only src/rvv/*.c is compiled with V)
         run: QEMU_PREFIX=/usr scripts/build.sh rv-rvv-gcc rv-rvv-clang rv-scalar-gcc rv-rvv-gcc-dbg
-      - name: Region kernels against the bit-serial oracle, detection, unit tests, jerasure round trips
+      - name: Region kernels against the bit-serial oracle, jerasure against upstream, detection, threads
         run: QEMU_PREFIX=/usr scripts/ci_check.sh
 
   other-architectures:
@@ -29,13 +31,15 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # tests/jerasure_check.c compares with the upstream sources, which are in the history
       - name: Install compilers and emulator
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gcc-14-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
       - name: Build
         run: QEMU_PREFIX=/usr scripts/build.sh x86-sse x86-scalar a64-neon
-      - name: Region kernels against the bit-serial oracle
+      - name: Region kernels against the bit-serial oracle, jerasure against upstream, threads
         run: QEMU_PREFIX=/usr scripts/ci_check_other.sh
 
   documents:

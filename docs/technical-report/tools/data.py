@@ -1,7 +1,8 @@
 """Shared access to results/*.csv for the report's figure and table generators.
 
-Every number in the report comes from a file in results/ (or, for the GCC-scheduling "before" rows,
-from results/region_counts.csv as committed at a845e81, the last full measurement before the pragma).
+The report is the record of the second round.  Every number in it comes from a file in results/ as committed at the end of that
+round (or, for the GCC-scheduling "before" rows, from results/region_counts.csv as committed at a845e81, the last full measurement
+before the pragma), so later measurements do not change it.
 """
 import csv
 import os
@@ -11,22 +12,22 @@ from functools import lru_cache
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORT = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(REPORT))
-RES = os.path.join(REPO, "results")
+ROUND2_REV = "dcfccda"
 MiB = 1 << 20
 
 
-@lru_cache(None)
-def load(name):
-    with open(os.path.join(RES, name), newline="") as f:
-        return list(csv.DictReader(f))
+def text_at(rev, path):
+    """A file of this repository as committed at <rev>."""
+    return subprocess.run(["git", "-C", REPO, "show", f"{rev}:{path}"], capture_output=True, text=True, check=True).stdout
 
 
 @lru_cache(None)
 def load_git(rev, name):
-    """A results file as committed at <rev> (used only for the pre-pragma GCC counts)."""
-    out = subprocess.run(["git", "-C", REPO, "show", f"{rev}:results/{name}"], capture_output=True,
-                         text=True, check=True).stdout
-    return list(csv.DictReader(out.splitlines()))
+    return list(csv.DictReader(text_at(rev, f"results/{name}").splitlines()))
+
+
+def load(name):
+    return load_git(ROUND2_REV, name)
 
 
 PREPRAGMA_REV = "a845e81"

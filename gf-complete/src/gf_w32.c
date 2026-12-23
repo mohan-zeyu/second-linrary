@@ -1446,31 +1446,18 @@ inline
 void
 gf_w32_split_8_32_lazy_multiply_region(gf_t *gf, void *src, void *dest, uint32_t val, int bytes, int xor)
 {
-  gf_internal_t *h;
   uint32_t *s32, *d32, *top, p, a, v;
-  struct gf_split_8_32_lazy_data *d8;
-  struct gf_w32_split_8_8_data *d88;
-  uint32_t *t[4];
-  int i, j, k, change;
+  /* On the stack, not in gf->scratch: without SIMD this is the default method, and threads that share a gf_t, as those of jerasure
+     do, would overwrite each other's tables. */
+  uint32_t t[4][256];
+  int i, j, k;
   uint32_t pp;
   gf_region_data rd;
   
   if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
   if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
 
-  h = (gf_internal_t *) gf->scratch;
-  if (h->arg1 == 32 || h->arg2 == 32 || h->mult_type == GF_MULT_DEFAULT) {
-    d8 = (struct gf_split_8_32_lazy_data *) h->private;
-    for (i = 0; i < 4; i++) t[i] = d8->tables[i];
-    change = (val != d8->last_value);
-    if (change) d8->last_value = val;
-  } else {
-    d88 = (struct gf_w32_split_8_8_data *) h->private;
-    for (i = 0; i < 4; i++) t[i] = d88->region_tables[i];
-    change = (val != d88->last_value);
-    if (change) d88->last_value = val;
-  }
-  pp = h->prim_poly;
+  pp = ((gf_internal_t *) gf->scratch)->prim_poly;
 
   gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 4);
   gf_do_initial_region_alignment(&rd);
@@ -1479,18 +1466,16 @@ gf_w32_split_8_32_lazy_multiply_region(gf_t *gf, void *src, void *dest, uint32_t
   d32 = (uint32_t *) rd.d_start;
   top = (uint32_t *) rd.d_top;
   
-  if (change) {
-    v = val;
-    for (i = 0; i < 4; i++) {
-      t[i][0] = 0;
-      for (j = 1; j < 256; j <<= 1) {
-        for (k = 0; k < j; k++) {
-          t[i][k^j] = (v ^ t[i][k]);
-        }
-        v = (v & GF_FIRST_BIT) ? ((v << 1) ^ pp) : (v << 1);
+  v = val;
+  for (i = 0; i < 4; i++) {
+    t[i][0] = 0;
+    for (j = 1; j < 256; j <<= 1) {
+      for (k = 0; k < j; k++) {
+        t[i][k^j] = (v ^ t[i][k]);
       }
+      v = (v & GF_FIRST_BIT) ? ((v << 1) ^ pp) : (v << 1);
     }
-  } 
+  }
 
   while (d32 < top) {
     p = (xor) ? *d32 : 0;

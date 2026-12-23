@@ -52,17 +52,44 @@
 
 #include "galois.h"
 
+/* gf_complete.h declares these as well.  Declared here, and weak, so that this
+   library can be built and used with a gf-complete that does not have them. */
+extern int gf_multiply_regions(gf_t *gf, int k, int m, const int *matrix, char **src, char **dest, int bytes);
+extern int gf_xor_regions(int groups, const int *sources, char **regions, int bytes, int stride, int total);
+extern int gf_raid6_regions(int w, uint32_t poly, int k, char **src, char *p, char *q, int bytes);
+#ifdef __ELF__
+#pragma weak gf_multiply_regions
+#pragma weak gf_xor_regions
+#pragma weak gf_raid6_regions
+#define HAVE(function) (function != NULL)
+#else
+#define HAVE(function) 1
+#endif
+
+/* In every gf-complete, but in no public header: dest = src or dest ^= src */
+extern void gf_multby_one(void *src, void *dest, int bytes, int xor);
+
 #define MAX_GF_INSTANCES 64
 gf_t *gfp_array[MAX_GF_INSTANCES] = { 0 };
 int  gfp_is_composite[MAX_GF_INSTANCES] = { 0 };
 
+/* The field of GF(2^w), if there is one.  What gets read through the pointer depends on the
+   pointer, so the CPU keeps the order without a fence, as for an RCU reader.  ThreadSanitizer
+   does not know about that. */
+#if defined(__SANITIZE_THREAD__)
+#define FIELD_ORDER __ATOMIC_ACQUIRE
+#elif defined(__has_feature)
+#if __has_feature(thread_sanitizer)
+#define FIELD_ORDER __ATOMIC_ACQUIRE
+#endif
+#endif
+#ifndef FIELD_ORDER
+#define FIELD_ORDER __ATOMIC_RELAXED
+#endif
+
 gf_t *galois_get_field_ptr(int w)
 {
-  if (gfp_array[w] != NULL) {
-    return gfp_array[w];
-  }
-
-  return NULL;
+  return __atomic_load_n(&gfp_array[w], FIELD_ORDER);
 }
 
 gf_t* galois_init_field(int w,
@@ -170,14 +197,24 @@ gf_t* galois_init_composite_field(int w,
   return gfp;
 }
 
+/* Fields are created on first use, possibly by several threads at once: a field
+   becomes visible when it is complete, and only the first one stays. */
 int galois_init_default_field(int w)
 {
-  if (gfp_array[w] == NULL) {
-    gfp_array[w] = (gf_t*)malloc(sizeof(gf_t));
-    if(gfp_array[w] == NULL)
-      return ENOMEM;
-    if (!gf_init_easy(gfp_array[w], w))
-      return EINVAL;
+  gf_t *gf, *none = NULL;
+
+  if (__atomic_load_n(&gfp_array[w], __ATOMIC_ACQUIRE) != NULL)
+    return 0;
+  gf = (gf_t*)malloc(sizeof(gf_t));
+  if (gf == NULL)
+    return ENOMEM;
+  if (!gf_init_easy(gf, w)) {
+    free(gf);
+    return EINVAL;
+  }
+  if (!__atomic_compare_exchange_n(&gfp_array[w], &none, gf, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+    gf_free(gf, 1);
+    free(gf);
   }
   return 0;
 }
@@ -213,6 +250,17 @@ static void galois_init(int w)
   }
 }
 
+/* The field of GF(2^w), created on first use */
+static gf_t *field(int w)
+{
+  gf_t *gf = galois_get_field_ptr(w);
+
+  if (gf == NULL) {
+    galois_init(w);
+    gf = galois_get_field_ptr(w);
+  }
+  return gf;
+}
 
 static int is_valid_gf(gf_t *gf, int w)
 {
@@ -264,14 +312,13 @@ void galois_change_technique(gf_t *gf, int w)
 
 int galois_single_multiply(int x, int y, int w)
 {
+  gf_t *gf;
+
   if (x == 0 || y == 0) return 0;
   
-  if (gfp_array[w] == NULL) {
-    galois_init(w);
-  }
-
+  gf = field(w);
   if (w <= 32) {
-    return gfp_array[w]->multiply.w32(gfp_array[w], x, y);
+    return gf->multiply.w32(gf, x, y);
   } else {
     fprintf(stderr, "ERROR -- Galois field not implemented for w=%d\n", w);
     return 0;
@@ -280,15 +327,14 @@ int galois_single_multiply(int x, int y, int w)
 
 int galois_single_divide(int x, int y, int w)
 {
+  gf_t *gf;
+
   if (x == 0) return 0;
   if (y == 0) return -1;
 
-  if (gfp_array[w] == NULL) {
-    galois_init(w);
-  }
-
+  gf = field(w);
   if (w <= 32) {
-    return gfp_array[w]->divide.w32(gfp_array[w], x, y);
+    return gf->divide.w32(gf, x, y);
   } else {
     fprintf(stderr, "ERROR -- Galois field not implemented for w=%d\n", w);
     return 0;
@@ -301,10 +347,9 @@ void galois_w08_region_multiply(char *region,      /* Region to multiply */
                                   char *r2,          /* If r2 != NULL, products go here */
                                   int add)
 {
-  if (gfp_array[8] == NULL) {
-    galois_init(8);
-  }
-  gfp_array[8]->multiply_region.w32(gfp_array[8], region, r2, multby, nbytes, add);
+  gf_t *gf = field(8);
+
+  gf->multiply_region.w32(gf, region, r2, multby, nbytes, add);
 }
 
 void galois_w16_region_multiply(char *region,      /* Region to multiply */
@@ -313,10 +358,9 @@ void galois_w16_region_multiply(char *region,      /* Region to multiply */
                                   char *r2,          /* If r2 != NULL, products go here */
                                   int add)
 {
-  if (gfp_array[16] == NULL) {
-    galois_init(16);
-  }
-  gfp_array[16]->multiply_region.w32(gfp_array[16], region, r2, multby, nbytes, add);
+  gf_t *gf = field(16);
+
+  gf->multiply_region.w32(gf, region, r2, multby, nbytes, add);
 }
 
 
@@ -326,40 +370,37 @@ void galois_w32_region_multiply(char *region,      /* Region to multiply */
                                   char *r2,          /* If r2 != NULL, products go here */
                                   int add)
 {
-  if (gfp_array[32] == NULL) {
-    galois_init(32);
-  }
-  gfp_array[32]->multiply_region.w32(gfp_array[32], region, r2, multby, nbytes, add);
+  gf_t *gf = field(32);
+
+  gf->multiply_region.w32(gf, region, r2, multby, nbytes, add);
 }
 
 void galois_w8_region_xor(void *src, void *dest, int nbytes)
 {
-  if (gfp_array[8] == NULL) {
-    galois_init(8);
-  }
-  gfp_array[8]->multiply_region.w32(gfp_array[32], src, dest, 1, nbytes, 1);
+  gf_t *gf = field(8);
+
+  gf->multiply_region.w32(gf, src, dest, 1, nbytes, 1);
 }
 
 void galois_w16_region_xor(void *src, void *dest, int nbytes)
 {
-  if (gfp_array[16] == NULL) {
-    galois_init(16);
-  }
-  gfp_array[16]->multiply_region.w32(gfp_array[16], src, dest, 1, nbytes, 1);
+  gf_t *gf = field(16);
+
+  gf->multiply_region.w32(gf, src, dest, 1, nbytes, 1);
 }
 
 void galois_w32_region_xor(void *src, void *dest, int nbytes)
 {
-  if (gfp_array[32] == NULL) {
-    galois_init(32);
-  }
-  gfp_array[32]->multiply_region.w32(gfp_array[32], src, dest, 1, nbytes, 1);
+  gf_t *gf = field(32);
+
+  gf->multiply_region.w32(gf, src, dest, 1, nbytes, 1);
 }
 
 void galois_region_xor(char *src, char *dest, int nbytes)
 {
   if (nbytes >= 16) {
-    galois_w32_region_xor(src, dest, nbytes);
+    if (!HAVE(gf_xor_regions)) field(32);       /* an older gf-complete looks at the CPU when it makes a field */
+    gf_multby_one(src, dest, nbytes, 1);
   } else {
     int i = 0;
     for (i = 0; i < nbytes; i++) {
@@ -368,6 +409,26 @@ void galois_region_xor(char *src, char *dest, int nbytes)
       src++;
     } 
   }
+}
+
+int galois_multiply_regions(int k, int m, int w, int *matrix, char **src, char **dest, int nbytes)
+{
+  return HAVE(gf_multiply_regions) && gf_multiply_regions(field(w), k, m, matrix, src, dest, nbytes);
+}
+
+int galois_xor_regions(int groups, int *sources, char **regions, int nbytes, int stride, int total)
+{
+  return HAVE(gf_xor_regions) && gf_xor_regions(groups, sources, regions, nbytes, stride, total);
+}
+
+int galois_raid6_regions(int k, int w, char **src, char *p, char *q, int nbytes)
+{
+  int i;
+
+  for (i = 0; i < k; i++) if (src[i] == p || src[i] == q) return 0;
+  /* 2 * 2^(w-1) = the polynomial of the field without its leading 1 */
+  return HAVE(gf_raid6_regions) &&
+         gf_raid6_regions(w, galois_single_multiply((int) (1U << (w-1)), 2, w), k, src, p, q, nbytes);
 }
 
 int galois_inverse(int y, int w)

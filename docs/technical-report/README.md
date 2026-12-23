@@ -5,6 +5,9 @@ kernels, verification (C1-C8, C1x, Ceph emulation, autotools), performance (QEMU
 native x86 timing, the Swift path), Ceph and Swift integration, and the hardware procedure. It draws on every
 document in `docs/`, on `PLAN.md` and on every result file in `results/`.
 
+**It is the record of the second round** (commit `dcfccda`): the generators read `results/` as of that commit. What changed
+afterwards is in the Markdown documents, first of all [`../round3.md`](../round3.md).
+
 Build from this directory:
 
 ```bash
@@ -15,8 +18,8 @@ latexmk -xelatex main.tex          # needs TeX Live with XeLaTeX, TeX Gyre Pagel
 
 Layout: `main.tex` + `style.tex`; `sections/` (text); `diagrams/` (TikZ, drawn from the code and documents);
 `figures/` (generated plots); `tables/` (generated tables); `tools/` (generators; `data.py` is the CSV access layer).
-The "before" bars of the GCC scheduling-pragma figures come from `results/region_counts.csv` at commit a845e81,
-read with `git show`, so the figure generator needs the git history.
+All data are read with `git show` (the "before" bars of the GCC scheduling-pragma figures from commit a845e81), so the generators
+need the git history.
 
 It replaces the earlier, shorter report and unfinished draft that lived in `docs/report/` (removed; still in the git
 history, e.g. at commit 413f69b).

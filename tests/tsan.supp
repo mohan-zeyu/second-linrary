@@ -1,0 +1,3 @@
+# gf_cpu_identify(): threads that come before the answer is there find it out for themselves and store the same values again, while
+# others read them already
+race:gf_cpu_identify

@@ -177,6 +177,28 @@ extern int gf_size(GFP gf);
 
 extern int gf_free(GFP gf, int recursive);
 
+/* Many regions in one pass over the memory.
+
+   multiply_region() combines one source with one destination, so a code with k sources and m destinations reads every source m
+   times, and reads and writes every destination k times.  These functions keep the sums in vector registers while the sources go
+   by.  They return 1 when the work is done.  They return 0, with nothing written, if there is no such kernel for this field, these
+   arguments, this CPU or this build; the caller then does the same with multiply_region().  With k = m = 0 the first one only
+   tells whether the field has a kernel.
+
+   gf_multiply_regions: dest[i] = sum over j of matrix[i*k+j] * src[j], 0 <= i < m, 0 <= j < k, each region of the given bytes.
+                        No destination may overlap a source or another destination.  src[j] is not used if its column is zeros.
+   gf_xor_regions:      for each of the groups: the first region = XOR of the sources[group] >= 1 regions after it; regions lists all
+                        of them, group after group.  The groups take effect in the given order, so a group may use what an earlier
+                        one produced, and its first region may be one of its own sources; otherwise regions must not overlap.
+                        This happens to the first bytes of every stride bytes, up to total (a multiple of stride): a packet of
+                        a bit-matrix code.  For plain regions stride = total = bytes.
+   gf_raid6_regions:    p = sum of src[j], q = sum of 2^j * src[j] in GF(2^w) with the given polynomial (without its leading 1),
+                        w = 8, 16 or 32. */
+
+extern int gf_multiply_regions(GFP gf, int k, int m, const int *matrix, char **src, char **dest, int bytes);
+extern int gf_xor_regions(int groups, const int *sources, char **regions, int bytes, int stride, int total);
+extern int gf_raid6_regions(int w, uint32_t poly, int k, char **src, char *p, char *q, int bytes);
+
 /* This is support for inline single multiplications and divisions.
    I know it's yucky, but if you've got to be fast, you've got to be fast.
    We support inlining for w=4, w=8 and w=16.  

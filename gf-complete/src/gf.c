@@ -11,8 +11,13 @@
 #include "gf_int.h"
 #if defined(RISCV_RVV)
 #include <stddef.h>
-/* src/rvv/gf_rvv.c */
+/* src/rvv/ */
+int gf_w8_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes);
+int gf_w16_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes);
+int gf_w32_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes);
 void gf_rvv_region_xor(const uint8_t *src, uint8_t *dest, size_t bytes);
+void gf_rvv_xor_regions(int groups, const int *sources, uint8_t *const *regions, size_t bytes, size_t stride, size_t total);
+int gf_rvv_raid6_regions(int w, uint32_t poly, int k, uint8_t *const *src, uint8_t *p, uint8_t *q, size_t bytes);
 #endif
 #include <stdio.h>
 #include <stdlib.h>
@@ -191,6 +196,8 @@ int gf_error_check(int w, int mult_type, int region_type, int divide_type,
   int pclmul = 0;
   int rdouble, rquad, rlazy, rsimd, rnosimd, raltmap, rcauchy, tmp;
   gf_internal_t *sub;
+
+  gf_cpu_identify();       /* gf_scratch_size() may be the first call of all, and the answers depend on it */
 
   rdouble = (region_type & GF_REGION_DOUBLE_TABLE);
   rquad   = (region_type & GF_REGION_QUAD_TABLE);
@@ -928,6 +935,45 @@ void gf_multby_zero(void *dest, int bytes, int xor)
    testing, but this seems like it could be a black hole.
  */
 
+/* Many regions in one pass, see gf_complete.h.  Only the RISC-V Vector backend has kernels for these. */
+
+int gf_multiply_regions(gf_t *gf, int k, int m, const int *matrix, char **src, char **dest, int bytes)
+{
+#if defined(RISCV_RVV)
+  /* asked here and not in src/rvv/: there the compiler may use vector instructions from the first line of a function on */
+  if (!gf_cpu_supports_riscv_rvv) return 0;
+  switch (((gf_internal_t *) gf->scratch)->w) {
+    case 8:  return gf_w8_rvv_multiply_regions(gf, k, m, matrix, (uint8_t *const *) src, (uint8_t *const *) dest, bytes);
+    case 16: return gf_w16_rvv_multiply_regions(gf, k, m, matrix, (uint8_t *const *) src, (uint8_t *const *) dest, bytes);
+    case 32: return gf_w32_rvv_multiply_regions(gf, k, m, matrix, (uint8_t *const *) src, (uint8_t *const *) dest, bytes);
+  }
+#endif
+  return 0;
+}
+
+int gf_xor_regions(int groups, const int *sources, char **regions, int bytes, int stride, int total)
+{
+  gf_cpu_identify();       /* there may be no field yet */
+#if defined(RISCV_RVV)
+  if (gf_cpu_supports_riscv_rvv) {
+    gf_rvv_xor_regions(groups, sources, (uint8_t *const *) regions, bytes, stride, total);
+    return 1;
+  }
+#endif
+  return 0;
+}
+
+int gf_raid6_regions(int w, uint32_t poly, int k, char **src, char *p, char *q, int bytes)
+{
+  gf_cpu_identify();
+#if defined(RISCV_RVV)
+  if (gf_cpu_supports_riscv_rvv) {
+    return gf_rvv_raid6_regions(w, poly, k, (uint8_t *const *) src, (uint8_t *) p, (uint8_t *) q, bytes);
+  }
+#endif
+  return 0;
+}
+
 static void gf_unaligned_xor(void *src, void *dest, int bytes);
 
 void gf_multby_one(void *src, void *dest, int bytes, int xor) 
@@ -942,6 +988,7 @@ void gf_multby_one(void *src, void *dest, int bytes, int xor)
       memcpy(dest, src, bytes);
     return;
   }
+  gf_cpu_identify();       /* there may be no field yet */
   uls = (unsigned long) src;
   uld = (unsigned long) dest;
 

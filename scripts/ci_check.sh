@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI tier of the correctness matrix: minutes instead of hours, no upstream sources, no QEMU plugins.
+# CI tier of the correctness matrix: minutes instead of hours, no QEMU plugins, nothing from the network.
 #   scripts/ci_check.sh           (after: scripts/build.sh rv-rvv-gcc rv-rvv-clang rv-scalar-gcc rv-rvv-gcc-dbg)
 # Checks, all under qemu-riscv64 user mode:
 #   1. tests/gf_region_check <w> quick for w = 4, 8, 16, 32: every region method against the bit-serial oracle,
@@ -9,6 +9,10 @@
 #   2. run-time detection (debug build): RVV selected with V, not selected without V or when disabled.
 #   3. gf-complete's own unit test for the default method of each width, and jerasure encode + decode
 #      (verify=OK) for the three technique families, at VLEN 256.
+#   4. tests/jerasure_check: every region function of jerasure against upstream's jerasure on scalar code, random shapes, matrices,
+#      alignments and erasures; also with agnostic elements set to ones and with vl below VLMAX where the standard allows it.
+#   5. tests/first_call: every function that can be the first one of a process; tests/jerasure_threads: four threads whose first calls
+#      coincide.
 # With QEMU from a distribution package: QEMU_PREFIX=/usr scripts/ci_check.sh
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"
@@ -62,5 +66,31 @@ for t in "reed_sol_van 7 3 8" "reed_sol_van 10 4 16" "reed_sol_van 4 2 32" "reed
   done
 done
 note "gf_unit (w = 4, 8, 16, 32) and jerasure encode/decode (5 configurations x 3 VLEN): done"
+
+# ---- 4. jerasure against upstream's jerasure
+N=${CASES:-120}; seed=1; jobs=$T/jobs4; : > "$jobs"
+check() { echo "$Q_RV $3 -cpu $2 $B/$1/bin/jerasure_check $N $seed > $T/jc_$seed.out 2>&1 || echo '$1 $2 $3 seed $seed' > $T/jc_$seed.bad" >> "$jobs"; seed=$((seed+1)); }
+ones=,rvv_ta_all_1s=true,rvv_ma_all_1s=true; half=,rvv_vl_half_avl=true
+for o in ones half; do      # older versions of QEMU do not know them
+  "$Q_RV" -cpu "$(rv_cpu 128)${!o}" "$B/rv-rvv-gcc/bin/jerasure_check" 1 > /dev/null 2>&1 || { note "this QEMU has no option ${!o#,}"; declare $o=; }
+done
+for b in rv-rvv-gcc rv-rvv-clang; do
+  for v in 128 256 512 1024; do check $b "$(rv_cpu $v)" ""; done
+  check $b "$(rv_cpu 128)$ones" ""; check $b "$(rv_cpu 256)$half" ""; check $b "$(rv_cpu 512)$ones$half" ""
+  check $b "$RV_CPU_NOV" ""; check $b "$(rv_cpu 256)" "-E GF_COMPLETE_DISABLE_RVV=1"
+done
+xargs -P "${JOBS:-$(nproc)}" -I{} bash -c '{}' < "$jobs"
+for f in "$T"/jc_*.bad; do [ -e "$f" ] && bad "jerasure_check $(cat "$f"): $(tail -3 "${f%.bad}.out")"; done
+note "jerasure_check: $((seed-1)) runs, $(sed -n 's/.*, \([0-9]*\) checks.*/\1/p' "$T"/jc_*.out | awk '{s+=$1} END {print s}') comparisons with upstream's jerasure"
+
+# ---- 5. first calls, threads
+for b in rv-rvv-gcc rv-rvv-clang; do for c in "$(rv_cpu 128)" "$(rv_cpu 512)" "$RV_CPU_NOV"; do
+  $Q_RV -cpu "$c" "$B/$b/bin/first_call" > "$T/first.out" 2>&1 || bad "first_call $b $c: $(tail -1 "$T/first.out")"
+done; done
+note "$(tail -1 "$T/first.out") in each of 6 runs"
+for c in "$(rv_cpu 128)" "$(rv_cpu 256)" "$RV_CPU_NOV"; do for i in 1 2 3 4 5 6; do
+  timeout 120 $Q_RV -cpu "$c" "$B/rv-rvv-gcc/bin/jerasure_threads" 4 2 > "$T/thr.out" 2>&1 || bad "jerasure_threads $c: $(tail -1 "$T/thr.out")"
+done; done
+note "jerasure_threads: 18 processes with 4 threads each"
 [ $fail = 0 ] && echo "CI CHECK PASSED" || echo "CI CHECK FAILED"
 exit $fail

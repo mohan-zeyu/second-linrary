@@ -5,19 +5,22 @@ Every number shown in a chart or tile is read here from the two repositories' re
 video cannot drift from the data. pocketfft values come from pocketfft-rvv/results: the powers-of-two kernel counts
 from the first round (final_insns.csv, clang 23), everything else from the second round (lengths_insns*.csv,
 batch_insns.csv, check_numpy.csv: clang 19.1 / GCC 14.2; numpy_distro_*.csv: GCC 14.2). gf-complete values come
-from results/ of this repository (GCC 14).
+from results/ of this repository (GCC 14). The video shows the second round: both are read as committed at its end.
 """
-import csv, json, math, os, re
+import csv, json, math, os, re, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 FFT = os.environ.get("POCKETFFT_RVV", os.path.join(os.path.dirname(REPO), "pocketfft-rvv"))
 R = os.path.join(REPO, "results")
+ROUND2 = {REPO: "dcfccda", FFT: "6b12aae"}
 
 
 def rows(path):
-    with open(path, newline="") as f:
-        return list(csv.DictReader(f))
+    repo = os.path.dirname(os.path.dirname(path))
+    text = subprocess.run(["git", "-C", repo, "show", f"{ROUND2[repo]}:results/{os.path.basename(path)}"], capture_output=True,
+                          text=True, check=True).stdout
+    return list(csv.DictReader(text.splitlines()))
 
 
 def ec_numbers():

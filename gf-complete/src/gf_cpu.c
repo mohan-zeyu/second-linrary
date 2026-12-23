@@ -11,7 +11,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+/* Several threads may identify the CPU at the same time; they all find the same.  Whoever sees this flag set must also see the
+   answers below, because scratch sizes and tables depend on them: it is stored last and read first. */
 int gf_cpu_identified = 0;
+#if defined(__GNUC__)
+#define IDENTIFIED() __atomic_load_n(&gf_cpu_identified, __ATOMIC_ACQUIRE)
+#define SET_IDENTIFIED() __atomic_store_n(&gf_cpu_identified, 1, __ATOMIC_RELEASE)
+#else
+#define IDENTIFIED() gf_cpu_identified
+#define SET_IDENTIFIED() (gf_cpu_identified = 1)
+#endif
 
 int gf_cpu_supports_intel_pclmul = 0;
 int gf_cpu_supports_intel_sse4 = 0;
@@ -54,7 +63,7 @@ void cpuid(int info[4], int InfoType){
 
 void gf_cpu_identify(void)
 {
-  if (gf_cpu_identified) {
+  if (IDENTIFIED()) {
       return;
   }
 
@@ -107,7 +116,7 @@ void gf_cpu_identify(void)
   }
 #endif
 
-  gf_cpu_identified = 1;
+  SET_IDENTIFIED();
 }
 
 #elif defined(__arm__) || defined(__aarch64__)
@@ -142,7 +151,7 @@ unsigned long get_hwcap(unsigned long type) {
 
 void gf_cpu_identify(void)
 {
-  if (gf_cpu_identified) {
+  if (IDENTIFIED()) {
       return;
   }
 
@@ -167,7 +176,7 @@ void gf_cpu_identify(void)
   }
 #endif // defined(ARM_NEON)
 
-  gf_cpu_identified = 1;
+  SET_IDENTIFIED();
 }
 
 #elif defined(__riscv) && (__riscv_xlen == 64)
@@ -189,13 +198,16 @@ void gf_cpu_identify(void)
 /* Defined in src/rvv/gf_rvv.c (the only object built with V enabled). */
 unsigned long gf_rvv_vlenb(void);
 
-/* Does the kernel let user space use the ratified V extension (RVV 1.0)?
-   Prefer riscv_hwprobe (Linux >= 6.4): it reports only ratified V, never the
-   pre-ratification "V 0.7.1" of some older vendor kernels.  Fall back to the
-   AT_HWCAP 'V' bit (what ISA-L uses) when hwprobe is unavailable. */
+/* May this process use the ratified V extension (RVV 1.0)?  The 'V' bit of
+   AT_HWCAP answers "may this process": Linux clears it when vector use is
+   switched off (PR_RISCV_V_SET_CONTROL, abi.riscv_v_default_allow), and then
+   any vector instruction is a SIGILL.  riscv_hwprobe (Linux >= 6.4) describes
+   the CPU and knows nothing of that, but it never reports the pre-ratification
+   "V 0.7.1" of some older vendor kernels, so it gets the second word. */
 static int gf_cpu_riscv_kernel_has_v(void)
 {
-#if defined(__linux__)
+#if defined(__linux__) && defined(AT_HWCAP)
+  if ((getauxval(AT_HWCAP) & (1UL << ('V' - 'A'))) == 0) return 0;
 #if defined(__NR_riscv_hwprobe) && defined(RISCV_HWPROBE_KEY_IMA_EXT_0) && defined(RISCV_HWPROBE_IMA_V)
   struct riscv_hwprobe pair;
   memset(&pair, 0, sizeof(pair));
@@ -205,18 +217,17 @@ static int gf_cpu_riscv_kernel_has_v(void)
     return (pair.value & RISCV_HWPROBE_IMA_V) != 0;
   }
 #endif
-#if defined(AT_HWCAP)
-  return (getauxval(AT_HWCAP) & (1UL << ('V' - 'A'))) != 0;
-#endif
-#endif
+  return 1;
+#else
   return 0;
+#endif
 }
 
 #endif // defined(RISCV_RVV)
 
 void gf_cpu_identify(void)
 {
-  if (gf_cpu_identified) {
+  if (IDENTIFIED()) {
       return;
   }
 
@@ -234,15 +245,14 @@ void gf_cpu_identify(void)
 #endif
 #endif // defined(RISCV_RVV)
 
-  gf_cpu_identified = 1;
+  SET_IDENTIFIED();
 }
 
 #else // defined(__arm__) || defined(__aarch64__) || defined(__riscv)
 
-int gf_cpu_identify(void)
+void gf_cpu_identify(void)
 {
-    gf_cpu_identified = 1;
-    return 0;
+  SET_IDENTIFIED();
 }
 
 #endif

@@ -180,7 +180,12 @@ void jerasure_schedule_encode(int k, int m, int w, int **schedule,
          each device's id, according to whether the device is erased.
  
    jerasure_erasures_to_erased allocates and returns erased from erasures.
-    
+
+   jerasure_matrix_decode and jerasure_bitmatrix_decode reconstruct only what they
+   are asked for: an erased device whose pointer is NULL stays away.  Every device
+   that they do reconstruct costs about as much as encoding one coding device, so
+   an application that repairs one of several missing devices, or needs one of them
+   for a degraded read, should pass NULL for the others.
  */
 
 int jerasure_matrix_decode(int k, int m, int w, 
