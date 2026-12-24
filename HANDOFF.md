@@ -4,7 +4,7 @@ Written 2026-11-28 for whoever continues this work. It records what was done in 
 is, how to rebuild each artifact, and what is still open. Read sections 1, 2, 9 and 12 first.
 
 **Section 12 describes the second round**, done later the same day after the project advanced to the next stage
-of the competition, **section 13 the third round** (2026-12-23). Where a later section contradicts an earlier one, the later one is right; the earlier sections
+of the competition, **section 13 the third round** (2026-12-23 and 24). Where a later section contradicts an earlier one, the later one is right; the earlier sections
 are kept as the record of their rounds.
 
 ## 1. Status in one page
@@ -421,7 +421,7 @@ for the pull requests to be merged.
    RS(7,3) encode): would need a change to jerasure, which is deliberately unchanged; not attempted.
 6. Nobody has listened to the rebuilt video's audio; the user was asked to watch it once with sound.
 
-## 13. Third round (2026-12-23)
+## 13. Third round (2026-12-23 and 24)
 
 The user's request: look for more room for optimization from new perspectives, applications and open-source projects included; no strange optimizations, and check whether there are any; find real flaws; stop if nothing is
 left. There were real flaws in both repositories. Branch `claude/wizardly-curie-wgg5xu` in both, pushed; no pull request (nobody asked for one).
@@ -434,6 +434,8 @@ left. There were real flaws in both repositories. Branch `claude/wizardly-curie-
 | How it works now | [docs/design.md](docs/design.md) | `docs/design.md` (a new engine; the old one and its documents are in `docs/rounds-1-2/`) |
 | Numbers | [docs/performance-report.md](docs/performance-report.md) | `docs/performance-report.md` |
 | Checks | [docs/correctness-report.md](docs/correctness-report.md), C10 to C12 are new | `docs/correctness-report.md` |
+| Tests of the projects that use it | the same, C7 (liberasurecode) and C9 (Ubuntu's packages for Swift) | `docs/numpy-distro.md`: Ubuntu's NumPy, SciPy and PyTorch |
+| An installed PyTorch without building it again | | `pytorch/`, `docs/integration.md`, section 2 |
 
 ### 13.2 What to know before continuing
 
@@ -443,6 +445,10 @@ left. There were real flaws in both repositories. Branch `claude/wizardly-curie-
   compares every region function with upstream's, in one program, and `tests/regions_check.c` the three functions with an oracle; change nothing in `jerasure.c` or `gf.c` without running them (`tests/run_correctness.sh c10 c12`).
 * **Passing the tests was not enough.** The first version of this round (commit `61268ee`; `025383b` in pocketfft-rvv) had passed all of them when an adversarial review still found mistakes and calls that had become slower. They are
   listed in the correctness reports. The tests were then checked with mistakes put in on purpose (`results/mistakes.csv`) and extended until they found each one.
+* **The tests of the projects that use a library find other things than its own.** pocketfft-rvv had passed 90,000 checks of its own when one test of NumPy failed: X[0] of a line had another last bit alone than among other lines. SciPy's and PyTorch's tests have been in its
+  scripts since then. Two tests of SciPy still fail with vectors, because they allow less than rounding errors (`docs/numpy-distro.md` there, section 7).
+* **pocketfft's shared plan cache is not for everybody.** A child of `fork()` can wait forever for its lock, a program can crash at its end while another thread transforms, and long lines keep hundreds of megabytes. The extension for
+  PyTorch therefore keeps plans for each thread and uses PyTorch's threads, through two hooks in the header (`docs/integration.md` there, section 3). `pytorch/check.py` tests it.
 * **The order of operations is part of the contract.** Ceph passes one zero buffer for all absent shards, and callers may use one buffer twice. `shared_regions()` in `jerasure.c` recognizes this and falls back to
   upstream's order. The test covers it.
 * **Threads.** Upstream's races are real and were visible in the second round's builds in nearly every process (`results/c11_threads.csv`).
@@ -452,6 +458,8 @@ left. There were real flaws in both repositories. Branch `claude/wizardly-curie-
 ### 13.3 Open
 
 1. A board. Everything about speed is an estimate.
-2. Upstream: nothing was sent to gf-complete, jerasure, Ceph, pocketfft or NumPy. The patches in `dist/` of both repositories apply to the pinned versions. Two findings concern others: the race in jerasure's first calls, and
-   NumPy's forward transforms of single-precision arrays, which run in double precision (`docs/integration.md` of pocketfft-rvv, section 3).
+2. Upstream: nothing was sent to gf-complete, jerasure, Ceph, pocketfft or NumPy. The patches in `dist/` of both repositories apply to the pinned versions. Three findings concern others: the race in jerasure's first calls;
+   NumPy's forward transforms of single-precision arrays, which run in double precision; and pocketfft's plan cache, as above (both `docs/integration.md` of pocketfft-rvv, section 3).
 3. Cores with long vectors, where `vrgather.vv` is slow (design.md, section 7).
+4. In pocketfft-rvv, wider groups of columns for arrays of 256 rows and less: the best width depends on the core (`docs/design.md` there, section 13; `bench/gem5/wider.patch`). A question for a board.
+5. The submission folder: `scripts/make_submission.sh` works with both branches as they are now; no archive was made of it.
