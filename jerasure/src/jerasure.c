@@ -597,7 +597,7 @@ void jerasure_bitmatrix_dotprod(int k, int w, int *bitmatrix_row,
                              int *src_ids, int dest_id,
                              char **data_ptrs, char **coding_ptrs, int size, int packetsize)
 {
-  char *dest, *few[64], **src;
+  char *dest, *few[256], **src;
 
   src = TALLOC(few, char *, k);
   if (src == NULL) {
@@ -616,13 +616,15 @@ void jerasure_do_parity(int k, char **data_ptrs, char *parity_ptr, int size)
   int i, done;
 
   done = 0;
-  regions = TALLOC(few, char *, k+1);
-  if (regions != NULL && !shared_regions(k, 1, data_ptrs, &parity_ptr)) {
-    regions[0] = parity_ptr;
-    for (i = 0; i < k; i++) regions[1+i] = data_ptrs[i];
-    done = galois_xor_regions(1, &k, regions, size, size, size);
+  if (size >= 16 && galois_xor_regions(0, NULL, NULL, 0, 0, 0)) {
+    regions = TALLOC(few, char *, k+1);
+    if (regions != NULL) {
+      regions[0] = parity_ptr;
+      for (i = 0; i < k && data_ptrs[i] != parity_ptr; i++) regions[1+i] = data_ptrs[i];
+      if (i == k) done = galois_xor_regions(1, &k, regions, size, size, size);
+    }
+    TFREE(few, regions);
   }
-  TFREE(few, regions);
   if (!done) {
     memcpy(parity_ptr, data_ptrs[0], size);
     for (i = 1; i < k; i++) galois_region_xor(data_ptrs[i], parity_ptr, size);
@@ -836,7 +838,7 @@ void jerasure_matrix_dotprod(int k, int w, int *matrix_row,
                           int *src_ids, int dest_id,
                           char **data_ptrs, char **coding_ptrs, int size)
 {
-  char *dest, *few[64], **src;
+  char *dest, *few[256], **src;
 
   if (w != 1 && w != 8 && w != 16 && w != 32) {
     fprintf(stderr, "ERROR: jerasure_matrix_dotprod() called and w is not 1, 8, 16 or 32\n");
@@ -1353,14 +1355,18 @@ void jerasure_do_scheduled_operations(char **ptrs, int **operations, int packets
 void jerasure_schedule_encode(int k, int m, int w, int **schedule,
                                    char **data_ptrs, char **coding_ptrs, int size, int packetsize)
 {
-  char **ptr_copy;
+  char *few[256], **ptr_copy;
   int i;
 
-  ptr_copy = talloc(char *, (k+m));
+  ptr_copy = TALLOC(few, char *, k+m);
+  if (ptr_copy == NULL) {
+    fprintf(stderr, "jerasure_schedule_encode - out of memory\n");
+    assert(0);
+  }
   for (i = 0; i < k; i++) ptr_copy[i] = data_ptrs[i];
   for (i = 0; i < m; i++) ptr_copy[i+k] = coding_ptrs[i];
   run_schedule(ptr_copy, schedule, packetsize, packetsize*w, size);
-  free(ptr_copy);
+  TFREE(few, ptr_copy);
 }
     
 int **jerasure_dumb_bitmatrix_to_schedule(int k, int m, int w, int *bitmatrix)

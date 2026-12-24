@@ -89,7 +89,8 @@ int cauchy_n_ones(int n, int w)
   highbit = (1u << (w-1));
 
   /* The polynomial of the field, looked up once.  Several threads may do that at the same time: it is one
-     number, and they all find the same. */
+     number, and they all find the same.  As ever, a later change of the field does not change it: the
+     choice of the matrix depends on it, and data may have been encoded with that matrix. */
 
   i = __atomic_load_n(&PPs[w], __ATOMIC_RELAXED);
   if (i == -1) {

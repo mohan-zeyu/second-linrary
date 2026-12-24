@@ -60,6 +60,9 @@ extern void ref_reed_sol_galois_w32_region_multby_2(char *, int);
 extern int ref_cauchy_n_ones(int, int);
 extern int *ref_cauchy_original_coding_matrix(int, int, int);
 extern int *ref_cauchy_good_general_coding_matrix(int, int, int);
+extern gf_t *ref_galois_init_field(int, int, int, int, uint64_t, int, int);
+extern void ref_galois_change_technique(gf_t *, int);
+extern int ref_galois_uninit_field(int);
 extern int *ref_reed_sol_vandermonde_coding_matrix(int, int, int);
 extern int *ref_reed_sol_r6_coding_matrix(int, int);
 
@@ -644,7 +647,9 @@ static void nothing_there(void)
   drop(&x); drop(&y); free(b);
 }
 
-/* RAID-6 encoding must use the same field as everything else, also after a change of the polynomial */
+/* RAID-6 encoding must use the same field as everything else, also after a change of the polynomial.  cauchy_good must still choose the matrix
+   that upstream chooses then: data may have been encoded with it. */
+static void same_matrix(int *a, int *b, const char *what, int k, int m, int w);
 static void other_polynomial(int w, uint64_t poly)
 {
   int k = 5, size = 1000, *a;
@@ -660,7 +665,10 @@ static void other_polynomial(int w, uint64_t poly)
   by_two[w/16](x.p[0], size); multiply[w/16](y.p[0], 2, size, NULL, 0);
   check(same(&x, &y), "multby_2 with another polynomial", 1, 0, w, size, 0);
   drop(&x); drop(&y); free(a);
+  ref_galois_change_technique(ref_galois_init_field(w, GF_MULT_DEFAULT, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT, poly, 0, 0), w);
+  same_matrix(cauchy_good_general_coding_matrix(4, 3, w), ref_cauchy_good_general_coding_matrix(4, 3, w), "cauchy_good with another polynomial", 4, 3, w);
 
+  ref_galois_uninit_field(w);
   galois_uninit_field(w);                                                      /* the next call makes the default field again */
   make(&x, k + 2, size, w / 8); copy(&y, &x);
   by_two[w/16](x.p[0], size); ref_by_two[w/16](y.p[0], size);

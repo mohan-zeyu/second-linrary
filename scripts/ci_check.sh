@@ -4,10 +4,9 @@
 # Checks, all under qemu-riscv64 user mode:
 #   1. tests/gf_region_check <w> quick for w = 4, 8, 16, 32: every region method against the bit-serial oracle,
 #      RVV builds of both compilers at VLEN 128/256/512/1024, the RVV build with GF_COMPLETE_DISABLE_RVV set,
-#      the RVV build on a CPU without V, and the scalar build. Zero mismatches, and one output hash per
-#      (w, method) across all of these situations.
-#   2. run-time detection: RVV selected with V, not selected without V or when disabled, nor with the draft V 0.7.1
-#      (tests/v071_check, simulated).
+#      the RVV build on a CPU without V, and the scalar build. Zero mismatches, one output hash per
+#      (w, method) across all of these situations, and RVV kernels exactly where they belong.
+#   2. tests/v071_check: no RVV kernels on a CPU with the draft V 0.7.1 (simulated).
 #   3. gf-complete's own unit test for the default method of each width, and jerasure encode + decode
 #      (verify=OK) for the three technique families, at VLEN 256.
 #   4. tests/jerasure_check: every region function of jerasure against upstream's jerasure on scalar code, random shapes, matrices,
@@ -41,6 +40,8 @@ for f in "$T"/rc_*.csv; do
   [ -e "$T/rc_$n.rc" ] && bad "gf_region_check $n: $(cat "$T/rc_$n.rc") $(tail -1 "$T/rc_$n.err")"
   awk -F, 'NR>1 && $7!=0 {exit 1}' "$f" || bad "gf_region_check $n: mismatches"
   [ "$(wc -l < "$f")" -gt 1 ] || bad "gf_region_check $n: no output"
+  case $n in *_off_*|*_nov_*) rvv=0 ;; *) rvv=1 ;; esac
+  grep -q "^rvv=$rvv " "$T/rc_$n.err" || bad "gf_region_check $n: not rvv=$rvv"
 done
 # one hash per (w, method) over all situations; "-NOSIMD" methods are the scalar twins and must agree as well
 hashes=$(cat "$T"/rc_*.csv | awk -F, '$1 ~ /^[0-9]+$/ {m=$2; sub(/-NOSIMD$/, "", m); print $1 "," m "," $8}' | sort -u)
@@ -49,13 +50,7 @@ dups=$(echo "$hashes" | cut -d, -f1,2 | sort | uniq -d)
 bytes=$(cat "$T"/rc_*.csv | awk -F, '$1 ~ /^[0-9]+$/ {s+=$6} END {printf "%.3e", s}')
 note "region check: $runs runs, $(echo "$hashes" | wc -l) (w, method) pairs each with one hash, $bytes bytes compared"
 
-# ---- 2. detection (gf_region_check ends with rvv=0 or rvv=1 on stderr)
-for b in rv-rvv-gcc rv-rvv-clang; do
-  rvv() { $Q_RV "$@" "$B/$b/bin/gf_region_check" 8 quick 2>&1 >/dev/null | grep -o 'rvv=[01]'; }
-  on=$(rvv -cpu "$(rv_cpu 256)"); off=$(rvv -E GF_COMPLETE_DISABLE_RVV=1 -cpu "$(rv_cpu 256)"); nov=$(rvv -cpu "$RV_CPU_NOV")
-  [ "$on,$off,$nov" = rvv=1,rvv=0,rvv=0 ] || bad "detection, $b: with V $on, disabled $off, without V $nov"
-done
-note "detection: with V $on, disabled $off, without V $nov"
+# ---- 2. the draft of V
 for b in rv-rvv-gcc rv-rvv-clang; do
   $Q_RV -cpu "$RV_CPU_NOV" "$B/$b/bin/v071_check" > "$T/v071.out" 2>&1 || bad "v071_check $b: $(tail -1 "$T/v071.out")"
 done
@@ -95,7 +90,7 @@ xargs -d '\n' -P "${JOBS:-$(nproc)}" -I{} bash -c '{}' < "$jobs"
 for f in "$T"/jc_*.bad; do [ -e "$f" ] && bad "jerasure_check $(cat "$f"): $(tail -3 "${f%.bad}.out")"; done
 for f in "$T"/rg_*.bad; do [ -e "$f" ] && bad "regions_check $(cat "$f"): $(tail -3 "${f%.bad}.out")"; done
 for b in rv-rvv-gcc rv-rvv-gcc-ubsan; do
-  $Q_RV -cpu "$(rv_cpu 128)" "$B/$b/bin/alloc_check" 8 > "$T/alloc.out" 2>&1 || bad "alloc_check $b: $(grep -m 3 FAILED "$T/alloc.out")"
+  $Q_RV -cpu "$(rv_cpu 128)" "$B/$b/bin/alloc_check" 15 > "$T/alloc.out" 2>&1 || bad "alloc_check $b: $(grep -m 3 FAILED "$T/alloc.out")"
   note "$(tail -1 "$T/alloc.out")"
 done
 note "jerasure_check: $((seed-1)) runs, $(sed -n 's/.*, \([0-9]*\) checks.*/\1/p' "$T"/jc_*.out | awk '{s+=$1} END {print s}') comparisons with upstream's jerasure"

@@ -30,7 +30,7 @@ void *__wrap_malloc(size_t n) { return fails() ? NULL : watch(__real_malloc(n));
 void *__wrap_calloc(size_t n, size_t s) { return fails() ? NULL : watch(__real_calloc(n, s)); }
 void __wrap_free(void *p) { if (p != NULL) live--; __real_free(p); }
 
-static int k, m, w, size, packetsize, rowk, *matrix, *bits, erasures[MAX+1];
+static int k, m, w, size, packetsize, rowk, *matrix, *bits, **operations, erasures[MAX+1], ids[MAX];
 static char *dev[MAX], *want[MAX];
 
 /* 1: done, 0: the function has reported an error */
@@ -55,6 +55,11 @@ static int matrix_decode(void) { return jerasure_matrix_decode(k, m, w, matrix, 
 static int parity(void) { jerasure_do_parity(k, dev, dev[k], size); return 1; }
 static int bitmatrix_encode(void) { jerasure_bitmatrix_encode(k, m, w, bits, dev, dev+k, size, packetsize); return 1; }
 static int matrix_encode(void) { jerasure_matrix_encode(k, m, w, matrix, dev, dev+k, size); return 1; }
+static int schedule_encode(void) { jerasure_schedule_encode(k, m, w, operations, dev, dev+k, size, packetsize); return 1; }
+static int matrix_dotprod(void)
+{ int i; for (i = 0; i < m; i++) jerasure_matrix_dotprod(k, w, matrix+i*k, ids, k+i, dev, dev+k, size); return 1; }
+static int bitmatrix_dotprod(void)
+{ int i; for (i = 0; i < m; i++) jerasure_bitmatrix_dotprod(k, w, bits+i*k*w*w, ids, k+i, dev, dev+k, size, packetsize); return 1; }
 static int product(void) { return freed(jerasure_matrix_multiply(matrix, matrix, m, k, k < m ? k : m, k, w)); }
 static int bitmatrix(void) { return freed(jerasure_matrix_to_bitmatrix(k, m, w, matrix)); }
 static int vandermonde(void) { return freed(reed_sol_vandermonde_coding_matrix(k, m, w)); }
@@ -73,6 +78,8 @@ static struct { const char *name; int (*call)(void); int needs; char code; long 
   { "schedule_decode_lazy, dumb", lazy_dumb, 0, 'B', 0, 0 }, { "schedule_decode_lazy, smart", lazy_smart, 0, 'B', 0, 0 },
   { "bitmatrix_decode", bitmatrix_decode, 0, 'B', 0, 0 }, { "matrix_decode", matrix_decode, WORDS, 'M', 0, 0 },
   { "do_parity", parity, 0, 'p', 0, 0 }, { "bitmatrix_encode", bitmatrix_encode, 0, 'b', 0, 0 }, { "matrix_encode", matrix_encode, WORDS, 'm', 0, 0 },
+  { "bitmatrix_dotprod", bitmatrix_dotprod, 0, 'b', 0, 0 }, { "matrix_dotprod", matrix_dotprod, WORDS, 'm', 0, 0 },
+  { "schedule_encode", schedule_encode, 0, 'b', 0, 0 },
   { "matrix_multiply", product, 0, 0, 0, 0 }, { "matrix_to_bitmatrix", bitmatrix, 0, 0, 0, 0 }, { "vandermonde", vandermonde, 0, 0, 0, 0 },
   { "r6 matrix", r6, WORDS|RAID6, 0, 0, 0 }, { "cauchy_good", cauchy_good, 0, 0, 0, 0 }, { "cauchy_original", cauchy_original, 0, 0, 0, 0 },
   { "liberation", liberation, 0, 0, 0, 0 }, { "blaum_roth", blaum_roth, 0, 0, 0, 0 }, { "liber8tion", liber8tion, 0, 0, 0, 0 } };
@@ -133,6 +140,7 @@ int main(int argc, char **argv)
 
   srand(argc > 2 ? atoi(argv[2]) : 1);
   for (i = 0; i < MAX; i++) {
+    ids[i] = i;
     dev[i] = (char *) malloc(SIZE);
     want[i] = (char *) malloc(SIZE);
     if (dev[i] == NULL || want[i] == NULL) return 2;
@@ -153,6 +161,8 @@ int main(int argc, char **argv)
     if (matrix == NULL) return 2;
     bits = jerasure_matrix_to_bitmatrix(k, m, w, matrix);
     if (bits == NULL) return 2;
+    operations = jerasure_smart_bitmatrix_to_schedule(k, m, w, bits);
+    if (operations == NULL) return 2;
     lost = 1+rand()%m;
     for (i = 0; i < lost; ) {
       erasures[i] = rand()%(k+m);
@@ -168,6 +178,7 @@ int main(int argc, char **argv)
     }
     free(matrix);
     free(bits);
+    jerasure_free_schedule(operations);
   }
   for (f = 0; f < N; f++) printf("%-28s %6ld errors reported, %5ld times right without the memory\n", what[f].name, what[f].refused, what[f].managed);
   printf("alloc_check: %d cases, %ld checks, %ld failed\n", cases, checks, failed);

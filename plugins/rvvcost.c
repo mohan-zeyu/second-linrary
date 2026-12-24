@@ -18,7 +18,7 @@
  *
  * What it does not know: latencies, dependencies, overlap of units, prefetching, and the time a cache miss takes.  Scalar
  * instructions get fixed costs (scalar=alu:memory:fp:branch), which are assumptions.  Use it for the ratio between two versions of a
- * program, never as a prediction of time.
+ * program, never as a prediction of time.  It is made for programs with one thread: there is one vector length and one set of caches.
  */
 #include <stdint.h>
 #include <stdio.h>

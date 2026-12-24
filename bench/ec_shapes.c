@@ -40,6 +40,10 @@ extern int galois_multiply_regions(int k, int m, int w, int *matrix, char **src,
 
 #define MAXDEV 64
 
+static const char *const names[] = { "encode", "decode", "clay", "repair", "reconstruct", "delta", "raid6", "local", "unlocal", "schedule",
+                                     "unschedule", "bits", "unbits", "multiply", "xor" };
+enum { ENCODE, DECODE, CLAY, REPAIR, RECONSTRUCT, DELTA, RAID6, LOCAL, UNLOCAL, SCHEDULE, UNSCHEDULE, BITS, UNBITS, MULTIPLY, XOR, OPERATIONS };
+
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9; }
 
 static char *buffer(int bytes, int offset)
@@ -59,13 +63,14 @@ static void region_multiply(int w, char *src, int by, int bytes, char *dest)
 int main(int argc, char **argv)
 {
   if (argc < 7) { fprintf(stderr, "usage: %s operation k m w bytes repetitions [devices [packet [offset]]]\n", argv[0]); return 2; }
-  const char *op = argv[1];
+  int op;      /* a number: comparing names in the loop would take longer than some of the calls */
+  for (op = 0; op < OPERATIONS && strcmp(argv[1], names[op]); op++) ;
+  if (op == OPERATIONS) { fprintf(stderr, "unknown operation %s\n", argv[1]); return 2; }
   const int k = atoi(argv[2]), m = atoi(argv[3]), w = atoi(argv[4]), bytes = atoi(argv[5]);
   const long repetitions = atol(argv[6]);
   const int packet = argc > 8 ? atoi(argv[8]) : 2048, offset = argc > 9 ? atoi(argv[9]) : 0;
-#define IS(name) (!strcmp(op, name))
-  const int packets = IS("schedule") || IS("unschedule"), bits = IS("bits") || IS("unbits"), r6 = IS("raid6");
-  const int local = IS("local") || IS("unlocal");
+  const int packets = op == SCHEDULE || op == UNSCHEDULE, bits = op == BITS || op == UNBITS, r6 = op == RAID6;
+  const int local = op == LOCAL || op == UNLOCAL;
   char *dev[MAXDEV], *truth[MAXDEV], *wanted[MAXDEV], *fresh = buffer(bytes, 0), *change = buffer(bytes, 0);
   int erased[MAXDEV + 1], n = 0, i, j, d, rc = 0, bad = 0, *matrix, *bitmatrix = NULL, **schedule = NULL;
   uint32_t x;
@@ -93,20 +98,20 @@ int main(int argc, char **argv)
   else jerasure_matrix_encode(k, m, w, matrix, dev, dev + k, bytes);
   for (i = 0; i < k + m; i++) memcpy(truth[i], dev[i], bytes);
   memcpy(wanted, dev, sizeof wanted);
-  if (IS("repair")) for (i = 1; i < n; i++) if (galois_multiply_regions) wanted[erased[i]] = NULL;
+  if (op == REPAIR) for (i = 1; i < n; i++) if (galois_multiply_regions) wanted[erased[i]] = NULL;
 
   double start = now();
   for (long r = 0; r < repetitions; r++) {
-    if (IS("encode") || IS("local")) jerasure_matrix_encode(k, m, w, matrix, dev, dev + k, bytes);
-    else if (IS("decode") || IS("clay") || IS("unlocal")) rc |= jerasure_matrix_decode(k, m, w, matrix, !local, erased, dev, dev + k, bytes);
-    else if (IS("repair")) rc |= jerasure_matrix_decode(k, m, w, matrix, 1, erased, wanted, wanted + k, bytes);
-    else if (IS("reconstruct")) {
+    if (op == ENCODE || op == LOCAL) jerasure_matrix_encode(k, m, w, matrix, dev, dev + k, bytes);
+    else if (op == DECODE || op == CLAY || op == UNLOCAL) rc |= jerasure_matrix_decode(k, m, w, matrix, !local, erased, dev, dev + k, bytes);
+    else if (op == REPAIR) rc |= jerasure_matrix_decode(k, m, w, matrix, 1, erased, wanted, wanted + k, bytes);
+    else if (op == RECONSTRUCT) {
       int *ids = malloc(sizeof(int) * k), *decoding = malloc(sizeof(int) * k * k), *lost = jerasure_erasures_to_erased(k, m, erased);
       rc |= jerasure_make_decoding_matrix(k, m, w, matrix, lost, decoding, ids);
       jerasure_matrix_dotprod(k, w, decoding + erased[0] * k, ids, erased[0], dev, dev + k, bytes);
       free(ids); free(decoding); free(lost);
     }
-    else if (IS("delta")) {
+    else if (op == DELTA) {
       d = erased[0];
       memcpy(change, dev[d], bytes);
       galois_region_xor(fresh, change, bytes);
@@ -116,18 +121,17 @@ int main(int argc, char **argv)
       }
     }
     else if (r6) rc |= !reed_sol_r6_encode(k, w, dev, dev + k, bytes);
-    else if (IS("schedule")) jerasure_schedule_encode(k, m, w, schedule, dev, dev + k, bytes, packet);
-    else if (IS("unschedule")) rc |= jerasure_schedule_decode_lazy(k, m, w, bitmatrix, erased, dev, dev + k, bytes, packet, 1);
-    else if (IS("bits")) jerasure_bitmatrix_encode(k, m, w, bitmatrix, dev, dev + k, bytes, packet);
-    else if (IS("unbits")) rc |= jerasure_bitmatrix_decode(k, m, w, bitmatrix, 0, erased, dev, dev + k, bytes, packet);
-    else if (IS("multiply")) region_multiply(w, dev[0], (int) (2 + r % 100), bytes, dev[1]);
-    else if (IS("xor")) galois_region_xor(dev[0], dev[1], bytes);
-    else { fprintf(stderr, "unknown operation %s\n", op); return 2; }
+    else if (op == SCHEDULE) jerasure_schedule_encode(k, m, w, schedule, dev, dev + k, bytes, packet);
+    else if (op == UNSCHEDULE) rc |= jerasure_schedule_decode_lazy(k, m, w, bitmatrix, erased, dev, dev + k, bytes, packet, 1);
+    else if (op == BITS) jerasure_bitmatrix_encode(k, m, w, bitmatrix, dev, dev + k, bytes, packet);
+    else if (op == UNBITS) rc |= jerasure_bitmatrix_decode(k, m, w, bitmatrix, 0, erased, dev, dev + k, bytes, packet);
+    else if (op == MULTIPLY) region_multiply(w, dev[0], (int) (2 + r % 100), bytes, dev[1]);
+    else if (op == XOR) galois_region_xor(dev[0], dev[1], bytes);
   }
   double seconds = now() - start;
 
-  if (!IS("delta") && !IS("multiply") && !IS("xor")) for (i = 0; i < k + m; i++) bad += memcmp(dev[i], truth[i], bytes) != 0;
-  printf("%s k=%d m=%d w=%d bytes=%d devices=%s: %s, %.1f MB/s of data\n", op, k, m, w, bytes, argc > 7 ? argv[7] : "-",
+  if (op != DELTA && op != MULTIPLY && op != XOR) for (i = 0; i < k + m; i++) bad += memcmp(dev[i], truth[i], bytes) != 0;
+  printf("%s k=%d m=%d w=%d bytes=%d devices=%s: %s, %.1f MB/s of data\n", names[op], k, m, w, bytes, argc > 7 ? argv[7] : "-",
          rc || bad ? "WRONG RESULT" : "ok", (double) k * bytes * repetitions / seconds / 1e6);
   return rc || bad;
 }

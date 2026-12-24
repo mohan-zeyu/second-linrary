@@ -28,7 +28,7 @@ JOBS=${JOBS:-2}
 what=${*:-c1 c1x c2 c3 c4 c8 c10 c11 c12}
 B=$REPO/build
 
-par() { xargs -P "$JOBS" -I{} bash -c '{}'; }
+par() { xargs -d '\n' -P "$JOBS" -I{} bash -c '{}'; }
 export -f rv_cpu 2>/dev/null || true
 
 # ---------------------------------------------------------------- C1
@@ -249,7 +249,8 @@ random_cases() {
   add rv-scalar-gcc "no V" "-cpu $RV_CPU_NOV" $Q_RV; add x86-sse native "" ""; add x86-scalar native "" ""; add a64-neon qemu "" $Q_A64
   par < "$jobs"
   { echo "build,situation,seed,rc,comparisons,failed,one_pass_kernels"; for i in $(seq 1 $((seed-1))); do cat $D/$i.row | sed 's/,rvv_/ rvv_/g'; done; } > "$csv"
-  awk -F, -v p=$program 'NR>1{n++; s+=$5; if($4!=0||$6!=0)b++} END{printf "%s: %d runs, %.3e comparisons, %d runs failing\n", p, n, s, b}' "$csv"
+  awk -F, -v p=$program 'NR>1{n++; s+=$5; if($4!=0||$6!=0)b++; if(($1~/^rv-rvv/ && $2~/vlen/ && $2!~/DISABLE/) != ($7=="RVV"||$7=="yes"))k++}
+    END{printf "%s: %d runs, %.3e comparisons, %d runs failing, %d runs with other kernels than expected\n", p, n, s, b, k}' "$csv"
   rm -rf "$D" "$jobs"
 }
 c10() { random_cases jerasure_check ${CASES:-1500} "$R/c10_jerasure_check.csv"; }
