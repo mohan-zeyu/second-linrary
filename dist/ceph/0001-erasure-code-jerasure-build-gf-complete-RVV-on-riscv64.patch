@@ -7,24 +7,40 @@ Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/rv
 ---
 --- a/src/erasure-code/jerasure/CMakeLists.txt
 +++ b/src/erasure-code/jerasure/CMakeLists.txt
-@@ -41,6 +41,12 @@
+@@ -41,6 +41,28 @@
  if(HAVE_INTEL_SSE4_2)
    list(APPEND GF_COMPILE_FLAGS INTEL_SSE4)
  endif()
 +if(HAVE_RISCV_RVV)
 +  # RISC-V Vector backend of gf-complete (src/rvv/): selected at run time by
 +  # gf_cpu_identify() (riscv_hwprobe / AT_HWCAP), GF_COMPLETE_DISABLE_RVV=1
-+  # forces the scalar paths.
++  # forces the scalar paths.  It needs the intrinsics of GCC 14 or clang 17,
++  # and works for any vector length, also if CFLAGS fix one for the rest.
++  # Without link-time optimization: GCC would compile the kernels again at link
++  # time, without V.
++  set(gf-complete_rvv_flags -march=rv64gcv -mrvv-vector-bits=scalable -fno-lto)
++  include(CheckCSourceCompiles)
++  string(REPLACE ";" " " CMAKE_REQUIRED_FLAGS "${gf-complete_rvv_flags}")
++  check_c_source_compiles("
++    #include <riscv_vector.h>
++    int main(int argc, char **argv)
++    {
++      vuint8m1x2_t t = __riscv_vlseg2e8_v_u8m1x2((const unsigned char *) argv[0], 1);
++      return __riscv_vmv_x_s_u8m1_u8(__riscv_vget_v_u8m1x2_u8m1(t, 1));
++    }" HAVE_RISCV_RVV_INTRINSICS)
++  unset(CMAKE_REQUIRED_FLAGS)
++endif()
++if(HAVE_RISCV_RVV_INTRINSICS)
 +  list(APPEND GF_COMPILE_FLAGS RISCV_RVV)
 +endif()
  
  # set this to TRUE to enable debugging of SIMD detection
  # inside gf-complete. gf-complete will printf the SIMD
-@@ -71,8 +77,31 @@
+@@ -71,8 +93,31 @@
      gf-complete/src/neon/gf_w64_neon.c)
  endif()
  
-+if(HAVE_RISCV_RVV)
++if(HAVE_RISCV_RVV_INTRINSICS)
 +  # Requires a gf-complete submodule commit that contains src/rvv/.
 +  set(gf-complete_rvv_srcs
 +    gf-complete/src/rvv/gf_rvv.c
@@ -37,7 +53,7 @@ Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/rv
 +  # loadable on riscv64 cores without V, where gf-complete falls back to its
 +  # scalar code at run time.
 +  set_source_files_properties(${gf-complete_rvv_srcs} PROPERTIES
-+    COMPILE_OPTIONS "-march=rv64gcv")
++    COMPILE_OPTIONS "${gf-complete_rvv_flags}")
 +endif()
 +
  add_library(gf-complete_objs OBJECT ${gf-complete_srcs})

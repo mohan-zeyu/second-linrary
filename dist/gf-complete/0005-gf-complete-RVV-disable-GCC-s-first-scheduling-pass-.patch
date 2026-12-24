@@ -1,7 +1,7 @@
 From 8940ae9fb85d3b052bbbe98b7db08199bd452cc5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 8 Nov 2026 16:53:47 +0000
-Subject: [PATCH 5/5] gf-complete RVV: disable GCC's first scheduling pass in
+Subject: [PATCH 5/7] gf-complete RVV: disable GCC's first scheduling pass in
  the w=16/w=32 kernels
 
 GCC's pre-register-allocation scheduler hoists the independent table gathers

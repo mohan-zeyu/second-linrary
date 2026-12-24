@@ -1,8 +1,8 @@
 From d0f7816aaf91945cabc4e0b36c5ce7cbb93acde8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 8 Nov 2026 14:33:04 +0000
-Subject: [PATCH] jerasure Examples/decoder: fix off-by-one heap overflow of
- the file-name buffer
+Subject: [PATCH 1/4] jerasure Examples/decoder: fix off-by-one heap overflow
+ of the file-name buffer
 
 cs1 was allocated with strlen(argv[1]) bytes and then filled by strcpy(), one
 byte short for the terminating NUL. glibc's _FORTIFY_SOURCE=3 (the default of
