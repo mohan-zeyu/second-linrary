@@ -650,6 +650,7 @@ static void many_devices(void)
     int k = round & 1 ? N - 4 : 200, m = N - k, w = round & 2 ? 8 : 16, e[5], *a = random_matrix(k, m, w), *b = malloc(sizeof(int) * k * m * 16), bad;
 
     for (int i = 0; i < N * SIZE; i++) mem[0][i] = mem[1][i] = (char) rnd();
+    for (int i = 0; i < m; i++) a[i*k] |= 1;                                  /* a device whose row is all zeros is never written, so it cannot be restored */
     jerasure_matrix_encode(k, m, w, a, x, x + k, SIZE); ref_jerasure_matrix_encode(k, m, w, a, y, y + k, SIZE);
     check(memcmp(mem[0], mem[1], N * SIZE) != 0, "matrix_encode, 300 devices", k, m, w, SIZE, 0);
     memcpy(mem[2], mem[0], N * SIZE);
