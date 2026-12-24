@@ -60,6 +60,15 @@ AS_IF([test "x$have_neon" = "xno"],
       ])
 AM_CONDITIONAL([HAVE_NEON], [test "x$have_neon" = "xyes"])
 
+AC_ARG_ENABLE([sse],
+              AS_HELP_STRING([--disable-sse], [Build without SSE optimizations]),
+              [if   test "x$enableval" = "xno" ; then
+                SIMD_FLAGS=""
+                echo "DISABLED SSE!!!"
+              fi]
+)
+
+dnl After "sse", which clears SIMD_FLAGS on every CPU
 AC_ARG_ENABLE([rvv],
               AS_HELP_STRING([--disable-rvv], [Build without RISC-V Vector (RVV 1.0) optimizations]))
 
@@ -85,14 +94,6 @@ AS_IF([test "x$have_rvv" = "xyes"],
        AS_IF([test "x$enable_rvv" = "xyes"],
              [AC_MSG_ERROR([rvv requested but the compiler has no RVV 1.0 intrinsics])])])
 AM_CONDITIONAL([HAVE_RVV], [test "x$have_rvv" = "xyes"])
-
-AC_ARG_ENABLE([sse],
-              AS_HELP_STRING([--disable-sse], [Build without SSE optimizations]),
-              [if   test "x$enableval" = "xno" ; then
-                SIMD_FLAGS=""
-                echo "DISABLED SSE!!!"
-              fi]
-)
 
 AC_ARG_ENABLE([valgrind],
             [AS_HELP_STRING([--enable-valgrind], [run tests with valgrind])],

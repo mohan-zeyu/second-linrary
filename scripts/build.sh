@@ -86,8 +86,8 @@ build_one() {
     local fcf="$CF $EXTRA_DEFS"
     [ "$f" = gf_method ] && fcf="$CF"
     [ "$SIMD_KIND" = rvv ] && fcf="$CF -DRISCV_RVV"      # hooks only; no V instructions in these objects
-    # upstream's gf_w32_euclid() shifts a signed 1 into the sign bit
-    case $v-$f in *-ubsan-gf_w32) fcf="$fcf -fno-sanitize=shift" ;; esac
+    # upstream's gf_w32_euclid() and gf_wgen_euclid() shift a signed 1 into the sign bit
+    case $v-$f in *-ubsan-gf_w32|*-ubsan-gf_wgen) fcf="$fcf -fno-sanitize=shift" ;; esac
     run $CC $fcf -c "$G/src/$f.c" -o "$O/obj/gf/$f.o" 2>>"$O/build.log"
   done
   if [ "$SIMD_KIND" = rvv ]; then
@@ -125,17 +125,20 @@ build_one() {
   for e in $JER_EXAMPLES; do run $CC $JCF "$J/Examples/$e.c" $LIBS -lm -o "$O/bin/$e"; done
   waitall
   # our own tests and benchmarks, when present
-  local T REF
+  local T REF WRAP
   for T in $REPO/tests/*.c $REPO/bench/*.c; do
     [ -e "$T" ] || continue
-    REF=""
+    REF="" WRAP=""
     case $(basename $T) in
       isal_oracle.c|rsvand16_oracle.c|isal_bench.c) continue ;;                             # built by their scripts
       jerasure_check.c) REF=$O/obj/ref.o; [ -n "$U" ] || continue
         case $v in up-*|r2-*) continue ;; esac ;;                                            # needs the interface of the third round
+      regions_check.c) case $v in up-*|r2-*) continue ;; esac ;;                             # likewise
+      v071_check.c) case $v in rv-rvv-*) WRAP="-Wl,--wrap=getauxval,--wrap=syscall" ;; *) continue ;; esac ;;
       first_call.c) case $v in up-*) continue ;; esac ;;                                     # reads gf_cpu_supports_riscv_rvv
+      alloc_check.c) WRAP="-Wl,--wrap=malloc,--wrap=calloc,--wrap=free"; case $v in up-*|r2-*) continue ;; esac ;;   # upstream's code needs its memory
     esac
-    run $CC $JCF -I$REPO/tests "$T" $REF $LIBS -lm -o "$O/bin/$(basename ${T%.c})"
+    run $CC $JCF -I$REPO/tests "$T" $REF $LIBS -lm $WRAP -o "$O/bin/$(basename ${T%.c})"
   done
   waitall
   echo "built $v -> $O ($(ls "$O/bin" | wc -l) programs)"

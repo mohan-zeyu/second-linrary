@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Correctness matrix (PLAN.md section 7).  Every item writes a CSV under results/ and logs under results/logs/.
 #
-#   tests/run_correctness.sh [c1] [c1x] [c2] [c3] [c4] [c8] [c10] [c11]      (default: all of them)
+#   tests/run_correctness.sh [c1] [c1x] [c2] [c3] [c4] [c8] [c10] [c11] [c12]      (default: all of them)
 #
 #   C1  tests/gf_region_check (full): every region method vs a GF_MULT_SHIFT oracle, guard bytes,
 #       for w = 4/8/16/32, RVV builds (clang 18, GCC 14) at VLEN 128/256/512/1024, the RVV build with
@@ -12,19 +12,20 @@
 #   C3  jerasure Examples: stdout of the RVV build at VLEN 128/256/512 must be byte-identical to the
 #       scalar build (they print the data/coding/decoded bytes), plus reed_sol_test_gf / test_galois.
 #   C4  jerasure encoder/decoder file round trip for the Ceph techniques; sha256 of the restored file.
-#   C8  robustness: UBSan (trap) RVV build, RVV binary on a CPU without V (dispatch must fall back), every function that can be the
-#       first call of a process (tests/first_call), VLEN 1024 (in C1).
+#   C8  robustness: UBSan (trap) RVV build, RVV binary on a CPU without V (dispatch must fall back), a simulated CPU with the draft
+#       V 0.7.1 (tests/v071_check), every function that can be the first call of a process (tests/first_call), VLEN 1024 (in C1).
 #   C10 tests/jerasure_check: every region function of jerasure against upstream's jerasure on scalar code: random shapes, matrices,
 #       alignments and erasures, guard bytes and inaccessible pages.  Also with agnostic elements set to ones and with vl below VLMAX
 #       where the standard allows it, on a CPU without V, with RVV disabled, on x86-64 SSE and AArch64 NEON.
 #   C11 tests/jerasure_threads: four threads whose first calls coincide, in fresh processes, and under ThreadSanitizer on x86-64.
 #       The second round is the control: it must fail.   (C5-C7, C9: tests/run_oracles.sh, liberasurecode/)
+#   C12 tests/regions_check: the functions of gf-complete for many regions called directly, with arguments that jerasure never passes.
 # Uses JOBS parallel QEMU processes (default 2).
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
 R=$REPO/results; L=$R/logs; mkdir -p "$L"
 JOBS=${JOBS:-2}
-what=${*:-c1 c1x c2 c3 c4 c8 c10 c11}
+what=${*:-c1 c1x c2 c3 c4 c8 c10 c11 c12}
 B=$REPO/build
 
 par() { xargs -P "$JOBS" -I{} bash -c '{}'; }
@@ -206,10 +207,19 @@ c8() {
   echo "ubsan-trap reed_sol_test_gf 7 3 8,rv-rvv-gcc-ubsan,vlen=256,$([ $rc = 0 ] && echo pass || echo FAIL),rc=$rc" >> "$R/c8_robustness.csv"
   out=$($Q_RV -cpu $RV_CPU_NOV $B/rv-rvv-gcc/bin/jerasure_bench count reed_sol_van 7 3 8 65536 2 2>&1); rc=$?
   echo "RVV binary on CPU without V: jerasure encode/decode,rv-rvv-gcc,v=false,$([ $rc = 0 ] && echo pass || echo FAIL),rc=$rc $(echo $out | grep -o 'verify=[A-Z]*')" >> "$R/c8_robustness.csv"
+  for b in rv-rvv-gcc rv-rvv-clang; do
+    out=$($Q_RV -cpu $RV_CPU_NOV $B/$b/bin/v071_check 2>&1); rc=$?
+    echo "V 0.7.1 and a kernel without riscv_hwprobe,$b,simulated,$([ $rc = 0 ] && echo pass || echo FAIL),rc=$rc $(echo "$out" | tail -1 | sed 's/^v071_check: //; s/,/;/g')" >> "$R/c8_robustness.csv"
+  done
   for b in rv-rvv-gcc rv-rvv-clang rv-rvv-gcc-ubsan x86-sse a64-neon; do
     local q=""; case $b in rv-*) q="$Q_RV -cpu $(rv_cpu 256)" ;; a64-*) q=$Q_A64 ;; esac
     out=$($q $B/$b/bin/first_call 2>&1); rc=$?
     echo "every function that can be the first call of a process,$b,$([ -n "$q" ] && echo emulated || echo native),$([ $rc = 0 ] && echo pass || echo FAIL),rc=$rc $(echo "$out" | tail -1 | sed 's/^first_call: //; s/,/;/g')" >> "$R/c8_robustness.csv"
+  done
+  for b in rv-rvv-gcc rv-rvv-clang rv-rvv-gcc-ubsan x86-sse; do
+    local q="" n=40; case $b in rv-*) q="$Q_RV -cpu $(rv_cpu 128)" n=15 ;; esac
+    out=$($q $B/$b/bin/alloc_check $n 2>&1); rc=$?
+    echo "every allocation fails once,$b,$([ -n "$q" ] && echo vlen=128 || echo native),$([ $rc = 0 ] && echo pass || echo FAIL),rc=$rc $(echo "$out" | tail -1 | sed 's/^alloc_check: //; s/,/;/g')" >> "$R/c8_robustness.csv"
   done
   # no vector instruction may appear in objects outside src/rvv (loadable on non-V cores)
   local bad=""
@@ -223,11 +233,12 @@ c8() {
   awk -F, 'NR>1{n++; if($4!="pass")b++} END{printf "C8: %d checks, %d failing\n", n, b}' "$R/c8_robustness.csv"
 }
 
-# ---------------------------------------------------------------- C10
-c10() {
-  local jobs=$L/c10.jobs D n=${CASES:-1500} seed=1; D=$(mktemp -d); : > "$jobs"
+# ---------------------------------------------------------------- C10, C12
+# random_cases <program> <cases> <csv>: the program in every build and situation, each time with another seed
+random_cases() {
+  local program=$1 n=$2 csv=$3 jobs=$L/$1.jobs D seed=1; D=$(mktemp -d); : > "$jobs"
   local ones=,rvv_ta_all_1s=true,rvv_ma_all_1s=true half=,rvv_vl_half_avl=true
-  add() { echo "$4 $3 $B/$1/bin/jerasure_check $n $seed > $D/$seed.out 2>&1; echo \"$1,$2,$seed,\$?,\$(tail -1 $D/$seed.out | sed -E 's/.* ([0-9]+) checks, ([0-9]+) failed, one-pass kernels: (.*)/\\1,\\2,\\3/')\" > $D/$seed.row" >> "$jobs"; seed=$((seed+1)); }
+  add() { echo "$4 $3 $B/$1/bin/$program $n $seed > $D/$seed.out 2>&1; echo \"$1,$2,$seed,\$?,\$(tail -1 $D/$seed.out | sed -E 's/.* ([0-9]+) checks, ([0-9]+) failed, [^:]*: (.*)/\\1,\\2,\\3/')\" > $D/$seed.row" >> "$jobs"; seed=$((seed+1)); }
   for b in rv-rvv-gcc rv-rvv-clang; do
     for v in 128 256 512 1024; do add $b "vlen=$v" "-cpu $(rv_cpu $v)" $Q_RV; done
     add $b "vlen=128$ones" "-cpu $(rv_cpu 128)$ones" $Q_RV; add $b "vlen=256$half" "-cpu $(rv_cpu 256)$half" $Q_RV
@@ -237,10 +248,12 @@ c10() {
   add rv-rvv-gcc-ubsan "vlen=256" "-cpu $(rv_cpu 256)" $Q_RV
   add rv-scalar-gcc "no V" "-cpu $RV_CPU_NOV" $Q_RV; add x86-sse native "" ""; add x86-scalar native "" ""; add a64-neon qemu "" $Q_A64
   par < "$jobs"
-  { echo "build,situation,seed,rc,comparisons,failed,one_pass_kernels"; for i in $(seq 1 $((seed-1))); do cat $D/$i.row | sed 's/,rvv_/ rvv_/g'; done; } > "$R/c10_jerasure_check.csv"
-  awk -F, 'NR>1{n++; s+=$5; if($4!=0||$6!=0)b++} END{printf "C10: %d runs, %.3e comparisons with upstream jerasure, %d runs failing\n", n, s, b}' "$R/c10_jerasure_check.csv"
-  rm -rf "$D"
+  { echo "build,situation,seed,rc,comparisons,failed,one_pass_kernels"; for i in $(seq 1 $((seed-1))); do cat $D/$i.row | sed 's/,rvv_/ rvv_/g'; done; } > "$csv"
+  awk -F, -v p=$program 'NR>1{n++; s+=$5; if($4!=0||$6!=0)b++} END{printf "%s: %d runs, %.3e comparisons, %d runs failing\n", p, n, s, b}' "$csv"
+  rm -rf "$D" "$jobs"
 }
+c10() { random_cases jerasure_check ${CASES:-1500} "$R/c10_jerasure_check.csv"; }
+c12() { random_cases regions_check ${CASES:-10000} "$R/c12_regions_check.csv"; }
 
 # ---------------------------------------------------------------- C11
 c11() {

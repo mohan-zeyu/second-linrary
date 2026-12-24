@@ -5,12 +5,15 @@
  *
  *   encode       jerasure_matrix_encode                         Ceph reed_sol_van, liberasurecode jerasure_rs_vand
  *   decode       jerasure_matrix_decode(row_k_ones = 1)         both; every device of the list is computed
+ *   clay         the same as decode; the calls of Ceph's clay plugin, see bench/clay_calls.py
  *   repair       the same, but only the first device of the list is wanted: the pointers of the others are NULL.  A library that
  *                has no such rule (up to the second round) gets buffers for them, as its callers have to do.
  *   reconstruct  jerasure_make_decoding_matrix + jerasure_matrix_dotprod for the first device of the list    liberasurecode
  *   delta        one data chunk (first of the list) changes: XOR of old and new, then every coding chunk is updated
  *                                                               Ceph encode_delta + apply_delta
  *   raid6        reed_sol_r6_encode (m = 2)                     Ceph reed_sol_r6_op
+ *   local        jerasure_matrix_encode, but every coding chunk is the XOR of its own k/m data chunks       locally repairable codes
+ *   unlocal      jerasure_matrix_decode(row_k_ones = 0) of that
  *   schedule     jerasure_schedule_encode                       Ceph cauchy_good
  *   unschedule   jerasure_schedule_decode_lazy(smart = 1)       Ceph cauchy_good
  *   bits         jerasure_bitmatrix_encode                      liberasurecode jerasure_rs_cauchy
@@ -62,6 +65,7 @@ int main(int argc, char **argv)
   const int packet = argc > 8 ? atoi(argv[8]) : 2048, offset = argc > 9 ? atoi(argv[9]) : 0;
 #define IS(name) (!strcmp(op, name))
   const int packets = IS("schedule") || IS("unschedule"), bits = IS("bits") || IS("unbits"), r6 = IS("raid6");
+  const int local = IS("local") || IS("unlocal");
   char *dev[MAXDEV], *truth[MAXDEV], *wanted[MAXDEV], *fresh = buffer(bytes, 0), *change = buffer(bytes, 0);
   int erased[MAXDEV + 1], n = 0, i, j, d, rc = 0, bad = 0, *matrix, *bitmatrix = NULL, **schedule = NULL;
   uint32_t x;
@@ -79,6 +83,7 @@ int main(int argc, char **argv)
   if (packets) matrix = cauchy_good_general_coding_matrix(k, m, w);
   else if (bits) matrix = cauchy_original_coding_matrix(k, m, w);
   else if (r6) matrix = reed_sol_r6_coding_matrix(k, w);
+  else if (local) for (matrix = malloc(sizeof(int) * k * m), i = 0; i < k * m; i++) matrix[i] = (i % k * m / k == i / k);
   else matrix = reed_sol_vandermonde_coding_matrix(k, m, w);
   if (packets || bits) bitmatrix = jerasure_matrix_to_bitmatrix(k, m, w, matrix);
   if (packets) schedule = jerasure_smart_bitmatrix_to_schedule(k, m, w, bitmatrix);
@@ -92,8 +97,8 @@ int main(int argc, char **argv)
 
   double start = now();
   for (long r = 0; r < repetitions; r++) {
-    if (IS("encode")) jerasure_matrix_encode(k, m, w, matrix, dev, dev + k, bytes);
-    else if (IS("decode")) rc |= jerasure_matrix_decode(k, m, w, matrix, 1, erased, dev, dev + k, bytes);
+    if (IS("encode") || IS("local")) jerasure_matrix_encode(k, m, w, matrix, dev, dev + k, bytes);
+    else if (IS("decode") || IS("clay") || IS("unlocal")) rc |= jerasure_matrix_decode(k, m, w, matrix, !local, erased, dev, dev + k, bytes);
     else if (IS("repair")) rc |= jerasure_matrix_decode(k, m, w, matrix, 1, erased, wanted, wanted + k, bytes);
     else if (IS("reconstruct")) {
       int *ids = malloc(sizeof(int) * k), *decoding = malloc(sizeof(int) * k * k), *lost = jerasure_erasures_to_erased(k, m, erased);

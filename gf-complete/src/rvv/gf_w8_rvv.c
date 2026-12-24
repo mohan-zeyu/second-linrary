@@ -130,9 +130,10 @@ sum_of_products(const int M, int k, const uint8_t *actions, const uint8_t *table
 #undef LOAD
 #undef STORE
 }
-static __attribute__((noinline)) gf_rvv_kernel sum_of_products_1;
 GF_RVV_KERNEL(sum_of_products, 1)
-GF_RVV_KERNELS(sum_of_products, sum_of_products_1)
+GF_RVV_KERNEL(sum_of_products, 2)
+GF_RVV_KERNEL(sum_of_products, 3)
+GF_RVV_KERNEL(sum_of_products, 4)
 
 static
 void
@@ -160,12 +161,10 @@ static void copy_tables(gf_t *gf, uint32_t val, uint8_t *tables)
   memcpy(tables + 16, htd->high[val], 16);
 }
 
-int gf_w8_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes)
-{
-  if (gf->multiply_region.w32 != gf_w8_split_multiply_region_rvv) return 0;
-  gf_rvv_multiply_regions(gf, k, m, matrix, src, dest, bytes, sum_of_products_kernels, copy_tables, TABLES);
-  return 1;
-}
+const gf_rvv_kernels gf_w8_rvv_kernels = {
+  gf_w8_split_multiply_region_rvv, 1,
+  { sum_of_products_1, sum_of_products_2, sum_of_products_3, sum_of_products_4 }, copy_tables, TABLES, 32
+};
 
 void gf_w8_rvv_split_init(gf_t *gf)
 {

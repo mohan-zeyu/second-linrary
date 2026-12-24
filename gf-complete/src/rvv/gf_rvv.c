@@ -4,20 +4,24 @@
  * gf_rvv.c
  *
  * RISC-V Vector kernels that do not depend on a field, and helpers for those that do:
- *   gf_rvv_vlenb()          VLEN in bytes; gf_cpu_identify() calls it only after the kernel reported V, so it never traps
+ *   gf_rvv_vlenb()          VLEN in bytes, or 0 if this is not RVV 1.0; gf_cpu_identify() calls it only after the kernel reported V
  *   gf_rvv_region_xor()     dest ^= src, behind gf_multby_one()
  *   gf_rvv_xor_regions()    XOR of many regions in one pass, behind gf_xor_regions()
  *   gf_rvv_raid6_regions()  P and Q of RAID-6 in one pass, behind gf_raid6_regions()
  *   gf_rvv_digit_tables()   look-up tables of a multiplier in GF(2^16) or GF(2^32)
- *   gf_rvv_multiply_regions()  the part of gf_multiply_regions() that all widths share
+ *   gf_rvv_one_destination() the kernel of these widths for one destination
  * XOR needs no look-ups, so these loops use the largest register groups.  Byte accesses are always aligned, whatever the pointers.
  */
 
 #include "gf_rvv_common.h"
 
+/* The kernels of some boards report V for the draft V 0.7.1.  There "ta, ma" are reserved bits, so that vtype becomes negative (vill). */
 unsigned long gf_rvv_vlenb(void)
 {
-  return __riscv_vlenb();
+  long vtype;
+
+  __asm__ volatile ("vsetvli %0, zero, e8, m1, ta, ma\n\tcsrr %0, vtype" : "=r" (vtype) : : "vl", "vtype");
+  return (vtype < 0) ? 0 : __riscv_vlenb();
 }
 
 void gf_rvv_region_xor(const uint8_t *src, uint8_t *dest, size_t bytes)
@@ -152,42 +156,6 @@ void gf_rvv_one_destination(int k, const uint8_t *how, const uint8_t *tables, ui
       multiply(src[s] + p, dest + p, n, t, begun);
       begun = 1;
       t += table_bytes;
-    }
-  }
-}
-
-void gf_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes,
-                             gf_rvv_kernel *const *kernels, void (*make_tables)(gf_t *gf, uint32_t val, uint8_t *tables), size_t table_bytes)
-{
-  uint8_t how[GF_RVV_SOURCES * 5], *c, *used[GF_RVV_SOURCES];
-  uint8_t tables[GF_RVV_TABLE_BYTES + __riscv_vlenb()], *t;     /* kernels load whole registers */
-  int row, rows, count, most, add, s, i;
-  uint32_t val, any;
-
-  for (row = 0; row < m; row += rows) {
-    rows = (m - row < 4) ? m - row : 4;
-    most = GF_RVV_TABLE_BYTES / (rows * table_bytes);
-    if (most > GF_RVV_SOURCES) most = GF_RVV_SOURCES;
-    for (add = s = 0; s < k || !add; add = 1) {
-      c = how; t = tables;
-      for (count = 0; s < k && count < most; s++) {
-        c[rows] = 0;
-        any = 0;
-        for (i = 0; i < rows; i++) {
-          val = (uint32_t) matrix[(row+i)*k+s];
-          any |= val;
-          c[i] = (val == 0) ? GF_RVV_NOTHING : (val == 1) ? GF_RVV_ITSELF : GF_RVV_PRODUCT;
-          if (val <= 1) continue;
-          c[rows]++;
-          make_tables(gf, val, t);
-          t += table_bytes;
-        }
-        if (any == 0) continue;           /* not wanted by any row: it is not read, and may be NULL */
-        used[count++] = src[s];
-        c += rows + 1;
-      }
-      if (count > 0) kernels[rows-1](count, how, tables, used, dest + row, bytes, add);
-      else if (!add) for (i = 0; i < rows; i++) memset(dest[row+i], 0, bytes);
     }
   }
 }

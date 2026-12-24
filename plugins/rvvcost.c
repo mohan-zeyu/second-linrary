@@ -145,6 +145,7 @@ typedef struct { uint64_t line, used; uint8_t dirty, valid; } Way;
 typedef struct { int sets, ways; Way *way; } Cache;
 static Cache l1, l2;
 static uint64_t now, l1_accesses, l1_misses, l2_misses, l2_writebacks, tlb_misses;
+static uint64_t misaligned;                             /* vector elements at addresses that are not multiples of their size: some cores trap */
 #define TLB_ENTRIES 64
 static uint64_t tlb_page[TLB_ENTRIES], tlb_used[TLB_ENTRIES], last_page = ~0ull, last_line = ~0ull;
 static int last_store;
@@ -194,6 +195,7 @@ static void memory_access(unsigned int cpu, qemu_plugin_meminfo_t info, uint64_t
   uint64_t line = address >> 6, evicted, evicted2;
   int store = qemu_plugin_mem_is_store(info);
 
+  if ((in->group == VLOAD || in->group == VSTORE) && (address & ((1u << qemu_plugin_mem_size_shift(info)) - 1))) misaligned++;
   if (line == last_line && (last_store || !store)) return;
   last_line = line;
   last_store = store;
@@ -359,8 +361,8 @@ static void at_exit(void *data)
   for (i = 0; i < GROUPS; i++) g_string_append_printf(s, " %s=%" PRIu64, group_name[i], insns[i]);
   g_string_append_c(s, '\n');
   print_groups(s, "cycles", cycles);
-  g_string_append_printf(s, "mem l1acc=%" PRIu64 " l1miss=%" PRIu64 " l2miss=%" PRIu64 " l2wb=%" PRIu64 " tlbmiss=%" PRIu64 " dram=%" PRIu64 "\n",
-                         l1_accesses, l1_misses, l2_misses, l2_writebacks, tlb_misses, (l2_misses + l2_writebacks) * 64);
+  g_string_append_printf(s, "mem l1acc=%" PRIu64 " l1miss=%" PRIu64 " l2miss=%" PRIu64 " l2wb=%" PRIu64 " tlbmiss=%" PRIu64 " dram=%" PRIu64 " misaligned=%" PRIu64 "\n",
+                         l1_accesses, l1_misses, l2_misses, l2_writebacks, tlb_misses, (l2_misses + l2_writebacks) * 64, misaligned);
   if (max_symbols) {
     g_autoptr(GPtrArray) all = g_ptr_array_new();
     GHashTableIter it;

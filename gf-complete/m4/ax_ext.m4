@@ -32,6 +32,8 @@ AC_DEFUN([AX_EXT],
       AC_CACHE_CHECK([whether RVV is enabled], [ax_cv_have_rvv_ext], [ax_cv_have_rvv_ext=yes])
       if test "$ax_cv_have_rvv_ext" = yes; then
         AX_CHECK_COMPILE_FLAG(-march=rv64gcv, [RVV_FLAGS="-march=rv64gcv"], [ax_cv_have_rvv_ext=no])
+        dnl The kernels are for any vector length, also if CFLAGS fix one for the rest.
+        AX_CHECK_COMPILE_FLAG(-mrvv-vector-bits=scalable, [RVV_FLAGS="$RVV_FLAGS -mrvv-vector-bits=scalable"])
       fi
       ;;
 

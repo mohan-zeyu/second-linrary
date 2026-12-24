@@ -1441,17 +1441,31 @@ gf_w32_split_8_8_multiply (gf_t *gf, uint32_t a32, uint32_t b32)
   return product;
 }
 
+/* t[i*2^bits + d] = v times a word whose digit i is d and whose other digits are 0; a digit has so many bits */
 static
-inline
+void
+gf_w32_split_lazy_tables(uint32_t *t, uint32_t v, uint32_t pp, int bits)
+{
+  const int size = 1 << bits;
+  int i, j, k;
+
+  for (i = 0; i < 32/bits; i++, t += size) {
+    t[0] = 0;
+    for (j = 1; j < size; j <<= 1) {
+      for (k = 0; k < j; k++) t[k^j] = (v ^ t[k]);
+      v = (v & GF_FIRST_BIT) ? ((v << 1) ^ pp) : (v << 1);
+    }
+  }
+}
+
+/* The tables are on the stack, not in gf->scratch: without SIMD this is the default method, and threads that share a gf_t, as those of
+   jerasure do, would overwrite each other's. */
+static
 void
 gf_w32_split_8_32_lazy_multiply_region(gf_t *gf, void *src, void *dest, uint32_t val, int bytes, int xor)
 {
-  uint32_t *s32, *d32, *top, p, a, v;
-  /* On the stack, not in gf->scratch: without SIMD this is the default method, and threads that share a gf_t, as those of jerasure
-     do, would overwrite each other's tables. */
-  uint32_t t[4][256];
-  int i, j, k;
-  uint32_t pp;
+  uint32_t *s32, *d32, *top;
+  uint32_t pp, t[4*256], a, p;
   gf_region_data rd;
   
   if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
@@ -1466,30 +1480,25 @@ gf_w32_split_8_32_lazy_multiply_region(gf_t *gf, void *src, void *dest, uint32_t
   d32 = (uint32_t *) rd.d_start;
   top = (uint32_t *) rd.d_top;
   
-  v = val;
-  for (i = 0; i < 4; i++) {
-    t[i][0] = 0;
-    for (j = 1; j < 256; j <<= 1) {
-      for (k = 0; k < j; k++) {
-        t[i][k^j] = (v ^ t[i][k]);
-      }
-      v = (v & GF_FIRST_BIT) ? ((v << 1) ^ pp) : (v << 1);
+  if (top - d32 < 384) {                  /* the larger tables would cost more than they save */
+    gf_w32_split_lazy_tables(t, val, pp, 4);
+    while (d32 < top) {
+      a = *s32;
+      p = t[a & 15] ^ t[16 + (a >> 4 & 15)] ^ t[32 + (a >> 8 & 15)] ^ t[48 + (a >> 12 & 15)] ^
+          t[64 + (a >> 16 & 15)] ^ t[80 + (a >> 20 & 15)] ^ t[96 + (a >> 24 & 15)] ^ t[112 + (a >> 28)];
+      *d32 = (xor) ? (*d32 ^ p) : p;
+      d32++;
+      s32++;
     }
-  }
-
-  while (d32 < top) {
-    p = (xor) ? *d32 : 0;
-    a = *s32;
-    i = 0;
-    while (a != 0) {
-      v = (a & 0xff);
-      p ^= t[i][v];
-      a >>= 8;
-      i++;
+  } else {
+    gf_w32_split_lazy_tables(t, val, pp, 8);
+    while (d32 < top) {
+      a = *s32;
+      p = t[a & 255] ^ t[256 + (a >> 8 & 255)] ^ t[512 + (a >> 16 & 255)] ^ t[768 + (a >> 24)];
+      *d32 = (xor) ? (*d32 ^ p) : p;
+      d32++;
+      s32++;
     }
-    *d32 = p;
-    d32++;
-    s32++;
   }
   gf_do_final_region_alignment(&rd);
 }

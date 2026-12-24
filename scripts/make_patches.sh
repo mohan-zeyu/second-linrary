@@ -3,7 +3,7 @@
 # checkout of the respective upstream project) and verify they apply to the pinned upstream commits.
 #   dist/gf-complete/000N-*.patch     one patch per commit touching gf-complete/ (bug fix first, then RVV)
 #   dist/gf-complete-rvv.patch        the same as one cumulative diff against ceph/gf-complete a6862d1
-#   dist/jerasure/0001-*.patch        jerasure Examples/decoder.c fix (library unchanged)
+#   dist/jerasure/000N-*.patch        one patch per commit touching jerasure/ (example fix, then one pass over the memory)
 #   dist/ceph/0001-*.patch            Ceph CMake patch (copy of ceph/0001-*.patch)
 set -euo pipefail
 cd "$(dirname "$0")/.."

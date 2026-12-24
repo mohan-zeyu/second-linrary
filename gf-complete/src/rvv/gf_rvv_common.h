@@ -20,9 +20,7 @@
 #define GF_COMPLETE_GF_RVV_COMMON_H
 
 #include <riscv_vector.h>
-#include <stdint.h>
-#include <stddef.h>
-#include "gf_int.h"
+#include "gf_rvv.h"
 
 #define GF_RVV_INLINE static inline __attribute__((always_inline))
 
@@ -61,43 +59,20 @@ gf_rvv_store(uint8_t *dest, vuint8m1_t s0, vuint8m1_t s1, vuint8m1_t s2, vuint8m
   }
 }
 
-/* k sources, m destinations, one pass over the memory (gf_multiply_regions).  gf_rvv_multiply_regions() cuts the work into pieces of
-   at most 4 destinations and GF_RVV_SOURCES sources, prepares the look-up tables and calls the kernel of the width for M = 1..4
-   destinations:
-
-     dest[i] = sum over s of coefficient(i, s) * src[s]  (+ dest[i] if add)
-
-   how has M+1 bytes per source: what its coefficient for each destination means, and how many of them are products.  The tables of
-   the products stand one after the other in the order of use, first those of source 0. */
-#define GF_RVV_SOURCES 32
-#define GF_RVV_TABLE_BYTES 8192
-enum { GF_RVV_NOTHING, GF_RVV_ITSELF, GF_RVV_PRODUCT };       /* coefficient 0, 1, other */
-typedef void gf_rvv_kernel(int k, const uint8_t *how, const uint8_t *tables, uint8_t *const *src, uint8_t *const *dest, size_t bytes, int add);
-
-/* the four kernels of a width: single for one destination, the others out of name(M, ...) */
-#define GF_RVV_KERNELS(name, single)                                                                                         \
-  static __attribute__((noinline)) gf_rvv_kernel name##_2, name##_3, name##_4;                                               \
-  GF_RVV_KERNEL(name, 2) GF_RVV_KERNEL(name, 3) GF_RVV_KERNEL(name, 4)                                                       \
-  static gf_rvv_kernel *const name##_kernels[4] = { single, name##_2, name##_3, name##_4 };
+/* A kernel of gf_rvv.h for M destinations, out of an inline function name(M, ...) */
 #define GF_RVV_KERNEL(name, M)                                                                                               \
-  static void name##_##M(int k, const uint8_t *how, const uint8_t *tables, uint8_t *const *src, uint8_t *const *dest,        \
-                         size_t bytes, int add)                                                                              \
+  static __attribute__((noinline)) void name##_##M(int k, const uint8_t *how, const uint8_t *tables, uint8_t *const *src,    \
+                                                   uint8_t *const *dest, size_t bytes, int add)                              \
   { name(M, k, how, tables, src, dest, bytes, add); }
 
 /* Inside name(), for the source with the data x0..x3: add it where its coefficient is 1 */
 #define GF_RVV_PLAIN(i, sum) if (M > i && how[i] == GF_RVV_ITSELF) { GF_RVV_ADD(sum, x); }
 
 /* gf_rvv.c */
-unsigned long gf_rvv_vlenb(void);
-void gf_rvv_region_xor(const uint8_t *src, uint8_t *dest, size_t bytes);
-void gf_rvv_xor_regions(int groups, const int *sources, uint8_t *const *regions, size_t bytes, size_t stride, size_t total);
-int gf_rvv_raid6_regions(int w, uint32_t poly, int k, uint8_t *const *src, uint8_t *p, uint8_t *q, size_t bytes);
 void gf_rvv_digit_tables(gf_t *gf, uint32_t val, uint8_t *tables);
 typedef void gf_rvv_region(const uint8_t *s, uint8_t *d, size_t bytes, const uint8_t *tables, int xor);      /* d = a s (+ d) */
 void gf_rvv_one_destination(int k, const uint8_t *how, const uint8_t *tables, uint8_t *const *src, uint8_t *dest, size_t bytes, int add,
                             gf_rvv_region *multiply, size_t table_bytes);
-void gf_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes,
-                             gf_rvv_kernel *const *kernels, void (*make_tables)(gf_t *gf, uint32_t val, uint8_t *tables), size_t table_bytes);
 /* gf_w8_rvv.c */
 void gf_rvv_split_region(const uint8_t *s, uint8_t *d, size_t bytes, const uint8_t *low, const uint8_t *high, int xor);
 

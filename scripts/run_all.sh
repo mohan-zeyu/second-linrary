@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Rebuild everything and regenerate every result file from scratch (about 2.5 hours on 4 cores).
+# Rebuild everything and regenerate every result file from scratch (three to four hours on 4 cores).
 #   scripts/run_all.sh            all steps
-#   scripts/run_all.sh <step>...  any of: build correctness oracles ceph autotools c7 counts isal native tables c9
+#   scripts/run_all.sh <step>...  any of: build correctness oracles ceph autotools c7 counts isal cycles native tables c9
 # Prerequisites: scripts/fetch_upstream.sh (pinned upstream sources), toolchains/QEMU as in scripts/env.sh.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$REPO"
-steps=${*:-build correctness oracles ceph autotools c7 counts isal native tables}
+steps=${*:-build correctness oracles ceph autotools c7 counts isal cycles native tables}
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 for s in $steps; do
   log "== $s"
   case $s in
-    build)       scripts/build.sh all rv-rvv-gcc-dbg rv-scalar-gcc-dbg rv-rvv-gcc-ubsan && plugins/build.sh ;;
-    correctness) JOBS=${JOBS:-3} tests/run_correctness.sh c1 c1x c2 c3 c4 c8 ;;
+    build)       scripts/build.sh all r2-rv-rvv-gcc rv-rvv-gcc-dbg rv-scalar-gcc-dbg rv-rvv-gcc-ubsan && plugins/build.sh ;;
+    correctness) JOBS=${JOBS:-3} tests/run_correctness.sh ;;
     oracles)     tests/run_oracles.sh ;;
     ceph)        ceph/run_emulation.sh | tail -1 ;;
     autotools)   scripts/check_autotools.sh ;;
@@ -21,6 +21,7 @@ for s in $steps; do
                  else log "c7 driver not present, skipped"; fi ;;
     counts)      JOBS=${JOBS:-3} python3 bench/counts.py all ;;
     isal)        bench/run_isal_compare.sh | tail -1 ;;
+    cycles)      JOBS=${JOBS:-3} python3 bench/cycles.py ;;       # needs the ISA-L build of the step before
     native)      bench/run_native_x86.sh ;;
     c9)          # not in the default list: downloads Ubuntu riscv64 packages (liberasurecode/distro/)
                  liberasurecode/distro/fetch_sysroot.sh --with-tests --with-swift && liberasurecode/distro/build_dropin.sh &&

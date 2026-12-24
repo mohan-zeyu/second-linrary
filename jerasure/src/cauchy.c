@@ -79,35 +79,37 @@ static int *const cbest_all[33] = { NULL, NULL, cbest_2, cbest_3, cbest_4, cbest
 
 int cauchy_n_ones(int n, int w)
 {
+  unsigned int x, pp, highbit;
   int no;
   int cno;
-  int pp;
+  int ones;
   int i;
-  int highbit;
 
-  highbit = (1 << (w-1));
+  x = n;
+  highbit = (1u << (w-1));
 
   /* The polynomial of the field, looked up once.  Several threads may do that at the same time: it is one
      number, and they all find the same. */
 
-  pp = __atomic_load_n(&PPs[w], __ATOMIC_RELAXED);
-  if (pp == -1) {
-    pp = galois_single_multiply(highbit, 2, w);
-    __atomic_store_n(&PPs[w], pp, __ATOMIC_RELAXED);
+  i = __atomic_load_n(&PPs[w], __ATOMIC_RELAXED);
+  if (i == -1) {
+    i = galois_single_multiply(highbit, 2, w);
+    __atomic_store_n(&PPs[w], i, __ATOMIC_RELAXED);
   }
+  pp = i;
+  ones = __builtin_popcount(pp);
 
-  no = 0;
-  for (i = 0; i < w; i++) if (n & (1 << i)) no++;
+  no = __builtin_popcount(x & (highbit | (highbit-1)));
   cno = no;
   for (i = 1; i < w; i++) {
-    if (n & highbit) {
-      n ^= highbit;
-      n <<= 1;
-      n ^= pp;
+    if (x & highbit) {
+      x ^= highbit;
+      x <<= 1;
+      x ^= pp;
       cno--;
-      cno += 2*__builtin_popcount(n & pp) - __builtin_popcount(pp);  /* +1 or -1 for every 1 of pp */
+      cno += 2*__builtin_popcount(x & pp) - ones;     /* +1 or -1 for every 1 of pp */
     } else {
-      n <<= 1;
+      x <<= 1;
     } 
     no += cno;
   }

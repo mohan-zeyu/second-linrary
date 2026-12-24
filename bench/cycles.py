@@ -5,6 +5,7 @@
     python3 bench/cycles.py            -> results/cycles.csv     (JOBS=3 processes; about 25 minutes)
     python3 bench/cycles.py --show     prints results/cycles.csv as a table of ratios
     ONLY=raid6 python3 bench/cycles.py  measures only the operations with that name and keeps the other rows
+    CODES="now;now, clang" python3 bench/cycles.py  the same for versions of the code
 
 An instruction count cannot tell vle8.v from vlseg4e8.v, nor a loop that reads a region once from one that reads it four times.
 plugins/rvvcost.c charges each vector instruction its measured throughput cost on four cores and simulates their caches; bench/ec_shapes.c
@@ -16,7 +17,8 @@ import os
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "plugins"))
+sys.path[:0] = [os.path.join(REPO, "plugins"), os.path.join(REPO, "bench")]
+import clay_calls  # noqa: E402
 import rvvcost  # noqa: E402
 
 OUT = os.path.join(REPO, "results", "cycles.csv")
@@ -34,13 +36,16 @@ SHAPES += [("repair", 7, 3, 8, 4096, "0,8,9", 0, 0), ("repair", 10, 4, 8, 4096, 
 SHAPES += [("delta", 7, 3, 8, 4096, "3", 0, 0), ("delta", 7, 3, 8, 65536, "3", 0, 0)]
 SHAPES += [("raid6", k, 2, w, 4096, "-", 0, 0) for k, w in ((4, 8), (6, 8), (8, 8), (8, 16), (8, 32))] + [("raid6", 8, 2, 8, 65536, "-", 0, 0)]
 SHAPES += [("schedule", 7, 3, 8, 16384, "-", 2048, 0), ("schedule", 7, 3, 8, MIB, "-", 2048, 0),
-           ("unschedule", 7, 3, 8, 16384, "0,1", 2048, 0), ("unschedule", 7, 3, 8, MIB, "0,1", 2048, 0)]
+           ("unschedule", 7, 3, 8, 16384, "0", 2048, 0), ("unschedule", 7, 3, 8, 16384, "0,1", 2048, 0), ("unschedule", 7, 3, 8, MIB, "0,1", 2048, 0)]
 SHAPES += [("encode", 4, 2, 16, 4096, "-", 0, 0), ("encode", 10, 4, 16, 4096, "-", 0, 0), ("encode", 10, 4, 16, SWIFT, "-", 0, 80),
            ("reconstruct", 10, 4, 16, SWIFT, "2", 0, 80), ("decode", 10, 4, 16, SWIFT, "0,1", 0, 80)]
-SHAPES += [("bits", 10, 4, 4, SWIFT4, "-", 1024, 80), ("unbits", 10, 4, 4, SWIFT4, "0,1", 1024, 80)]
+SHAPES += [("bits", 10, 4, 4, SWIFT4, "-", 1024, 80), ("unbits", 10, 4, 4, 4096, "0,1", 1024, 80), ("unbits", 10, 4, 4, SWIFT4, "0,1", 1024, 80)]
 SHAPES += [("encode", 7, 3, 32, 4096, "-", 0, 0), ("encode", 7, 3, 32, 65536, "-", 0, 0)]
 SHAPES += [("decode", 20, 4, 8, 1400, "3,7", 0, 0)]                                    # a video frame in network packets
 SHAPES += [("decode", k, m, 8, n, "0", 0, 0) for k, m in ((2, 1), (4, 2), (7, 3)) for n in (64, 256, 1024)]     # is the set-up in proportion?
+SHAPES += [("decode", 2, 1, 8, 256, "2", 0, 0), ("encode", 2, 1, 8, 128, "-", 0, 0), ("encode", 2, 2, 8, 512, "-", 0, 0), ("encode", 2, 2, 16, 4096, "-", 0, 0)]
+SHAPES += [("decode", 2, 2, 8, 512, "3", 0, 0)] + [("clay", k, m, 8, n, d, 0, 0) for k, m, d, n in clay_calls.shapes()]
+SHAPES += [("local", 12, 4, w, n, "-", 0, 0) for w, n in ((8, 4096), (16, 65536))] + [("unlocal", 12, 4, w, n, "0,3", 0, 0) for w, n in ((8, 4096), (16, 65536))]
 SHAPES += [("multiply", 2, 1, 8, n, "-", 0, 0) for n in (16, 160)]
 SHAPES += [("multiply", 2, 1, w, n, "-", 0, 0) for w in (8, 16, 32) for n in (4096, 65536)] + [("xor", 2, 1, 8, n, "-", 0, 0) for n in (4096, 65536)]
 
@@ -90,12 +95,14 @@ def show():
 def main():
     if "--show" in sys.argv:
         return show()
-    only = os.environ.get("ONLY")
-    jobs = [(s, c, core) for s in SHAPES for core in rvvcost.CORES for c in [*BUILDS, "isa-l"]
-            if (not only or s[0] == only) and (c != "isa-l" or (s[0], s[3]) == ("encode", 8))]
-    keep = [r for r in csv.reader(open(OUT)) if r[0] not in (HEADER[0], only)] if only and os.path.exists(OUT) else []
-    order = {(tuple(map(str, s)), c, core): i for i, (s, c, core) in enumerate((s, c, core) for s in SHAPES for core in rvvcost.CORES for c in [*BUILDS, "isa-l"])}
-    rows, failed = keep, 0
+    only, codes = os.environ.get("ONLY"), os.environ.get("CODES")
+    every = [(s, c, core) for s in SHAPES for core in rvvcost.CORES for c in [*BUILDS, "isa-l"] if c != "isa-l" or (s[0], s[3]) == ("encode", 8)]
+    jobs = [j for j in every if (not only or j[0][0] == only) and (not codes or j[1] in codes.split(";"))]
+    order = {(tuple(map(str, s)), c, core): i for i, (s, c, core) in enumerate(every)}
+    rows, failed = [], 0
+    if (only or codes) and os.path.exists(OUT):
+        keep = set(order) - {(tuple(map(str, s)), c, core) for s, c, core in jobs}
+        rows = [r for r in csv.reader(open(OUT)) if (tuple(r[:8]), r[8], r[9]) in keep]
     with cf.ThreadPoolExecutor(int(os.environ.get("JOBS", "3"))) as ex:
         futures = {ex.submit(measure, *j): j for j in jobs}
         for i, f in enumerate(cf.as_completed(futures), 1):

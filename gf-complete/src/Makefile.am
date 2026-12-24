@@ -33,6 +33,7 @@ endif
 # Explicit rules instead of a per-target _CFLAGS: automake puts the user's CFLAGS last, so a user
 # -march (e.g. -march=rv64gc_zba_zbb) would override the V -march; here RVV_FLAGS comes after CFLAGS.
 # No link-time optimization of these objects: GCC would compile them again at link time, without V.
+RVV_DEPS = $(srcdir)/rvv/gf_rvv_common.h $(top_srcdir)/include/gf_rvv.h
 EXTRA_DIST = rvv/gf_rvv_common.h rvv/gf_rvv.c rvv/gf_w4_rvv.c rvv/gf_w8_rvv.c rvv/gf_w16_rvv.c rvv/gf_w32_rvv.c
 if HAVE_RVV
 RVV_LOBJS = rvv/gf_rvv.lo rvv/gf_w4_rvv.lo rvv/gf_w8_rvv.lo rvv/gf_w16_rvv.lo rvv/gf_w32_rvv.lo
@@ -41,19 +42,19 @@ EXTRA_libgf_complete_la_DEPENDENCIES = $(RVV_LOBJS)
 RVV_COMPILE = $(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile \
 	$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) \
 	-O3 $(SIMD_FLAGS) -fPIC -Wsign-compare $(CFLAGS) $(RVV_FLAGS) -fno-lto
-rvv/gf_rvv.lo: $(srcdir)/rvv/gf_rvv.c $(srcdir)/rvv/gf_rvv_common.h
+rvv/gf_rvv.lo: $(srcdir)/rvv/gf_rvv.c $(RVV_DEPS)
 	@$(MKDIR_P) rvv
 	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_rvv.c
-rvv/gf_w4_rvv.lo: $(srcdir)/rvv/gf_w4_rvv.c $(srcdir)/rvv/gf_rvv_common.h
+rvv/gf_w4_rvv.lo: $(srcdir)/rvv/gf_w4_rvv.c $(RVV_DEPS)
 	@$(MKDIR_P) rvv
 	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_w4_rvv.c
-rvv/gf_w8_rvv.lo: $(srcdir)/rvv/gf_w8_rvv.c $(srcdir)/rvv/gf_rvv_common.h
+rvv/gf_w8_rvv.lo: $(srcdir)/rvv/gf_w8_rvv.c $(RVV_DEPS)
 	@$(MKDIR_P) rvv
 	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_w8_rvv.c
-rvv/gf_w16_rvv.lo: $(srcdir)/rvv/gf_w16_rvv.c $(srcdir)/rvv/gf_rvv_common.h
+rvv/gf_w16_rvv.lo: $(srcdir)/rvv/gf_w16_rvv.c $(RVV_DEPS)
 	@$(MKDIR_P) rvv
 	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_w16_rvv.c
-rvv/gf_w32_rvv.lo: $(srcdir)/rvv/gf_w32_rvv.c $(srcdir)/rvv/gf_rvv_common.h
+rvv/gf_w32_rvv.lo: $(srcdir)/rvv/gf_w32_rvv.c $(RVV_DEPS)
 	@$(MKDIR_P) rvv
 	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_w32_rvv.c
 clean-local:

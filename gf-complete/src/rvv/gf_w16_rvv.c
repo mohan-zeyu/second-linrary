@@ -136,14 +136,14 @@ one_destination(int k, const uint8_t *how, const uint8_t *tables, uint8_t *const
 {
   gf_rvv_one_destination(k, how, tables, src, dest[0], bytes, add, split_region, TABLES);
 }
-GF_RVV_KERNELS(sum_of_products, one_destination)
+GF_RVV_KERNEL(sum_of_products, 2)
+GF_RVV_KERNEL(sum_of_products, 3)
+GF_RVV_KERNEL(sum_of_products, 4)
 
-int gf_w16_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes)
-{
-  if (gf->multiply_region.w32 != gf_w16_split_4_16_lazy_multiply_region_rvv || bytes % 2 != 0) return 0;
-  gf_rvv_multiply_regions(gf, k, m, matrix, src, dest, bytes, sum_of_products_kernels, gf_rvv_digit_tables, TABLES);
-  return 1;
-}
+const gf_rvv_kernels gf_w16_rvv_kernels = {
+  gf_w16_split_4_16_lazy_multiply_region_rvv, 2,
+  { one_destination, sum_of_products_2, sum_of_products_3, sum_of_products_4 }, gf_rvv_digit_tables, TABLES, 16
+};
 
 void gf_w16_rvv_split_init(gf_t *gf)
 {

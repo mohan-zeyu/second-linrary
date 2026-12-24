@@ -11,14 +11,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Several threads may identify the CPU at the same time; they all find the same.  Whoever sees this flag set must also see the
-   answers below, because scratch sizes and tables depend on them: it is stored last and read first. */
+#include "gf_cpu.h"
+
+/* Several threads may identify the CPU at the same time; they all find the same.  This flag is stored last and read first. */
 int gf_cpu_identified = 0;
 #if defined(__GNUC__)
-#define IDENTIFIED() __atomic_load_n(&gf_cpu_identified, __ATOMIC_ACQUIRE)
 #define SET_IDENTIFIED() __atomic_store_n(&gf_cpu_identified, 1, __ATOMIC_RELEASE)
 #else
-#define IDENTIFIED() gf_cpu_identified
 #define SET_IDENTIFIED() (gf_cpu_identified = 1)
 #endif
 
@@ -63,7 +62,7 @@ void cpuid(int info[4], int InfoType){
 
 void gf_cpu_identify(void)
 {
-  if (IDENTIFIED()) {
+  if (GF_CPU_IDENTIFIED) {
       return;
   }
 
@@ -151,7 +150,7 @@ unsigned long get_hwcap(unsigned long type) {
 
 void gf_cpu_identify(void)
 {
-  if (IDENTIFIED()) {
+  if (GF_CPU_IDENTIFIED) {
       return;
   }
 
@@ -195,15 +194,15 @@ void gf_cpu_identify(void)
 #endif
 #endif
 
-/* Defined in src/rvv/gf_rvv.c (the only object built with V enabled). */
-unsigned long gf_rvv_vlenb(void);
+#include "gf_rvv.h"
 
-/* May this process use the ratified V extension (RVV 1.0)?  The 'V' bit of
-   AT_HWCAP answers "may this process": Linux clears it when vector use is
-   switched off (PR_RISCV_V_SET_CONTROL, abi.riscv_v_default_allow), and then
-   any vector instruction is a SIGILL.  riscv_hwprobe (Linux >= 6.4) describes
-   the CPU and knows nothing of that, but it never reports the pre-ratification
-   "V 0.7.1" of some older vendor kernels, so it gets the second word. */
+/* May this process use the V extension?  The 'V' bit of AT_HWCAP answers "may
+   this process": Linux clears it when vector use is switched off
+   (PR_RISCV_V_SET_CONTROL, abi.riscv_v_default_allow), and then any vector
+   instruction is a SIGILL.  riscv_hwprobe (Linux >= 6.4) describes the CPU and
+   knows nothing of that, so it gets the second word: it reports only the
+   ratified V 1.0.  Older vendor kernels set the bit for V 0.7.1, too, and have
+   no riscv_hwprobe; gf_rvv_vlenb() recognises that. */
 static int gf_cpu_riscv_kernel_has_v(void)
 {
 #if defined(__linux__) && defined(AT_HWCAP)
@@ -227,7 +226,7 @@ static int gf_cpu_riscv_kernel_has_v(void)
 
 void gf_cpu_identify(void)
 {
-  if (IDENTIFIED()) {
+  if (GF_CPU_IDENTIFIED) {
       return;
   }
 
@@ -235,7 +234,8 @@ void gf_cpu_identify(void)
   if (!getenv("GF_COMPLETE_DISABLE_RVV") && gf_cpu_riscv_kernel_has_v()) {
     /* The kernels index 16-entry tables held in one vector register: they
        need VLEN >= 128, which the V extension mandates (Zvl128b); checked
-       anyway so that Zve*-only parts reported as V never get mis-used. */
+       anyway so that Zve*-only parts reported as V never get mis-used.  For
+       V 0.7.1 the answer is 0. */
     gf_cpu_supports_riscv_rvv = gf_rvv_vlenb() >= 16;
   }
 #ifdef DEBUG_CPU_DETECTION

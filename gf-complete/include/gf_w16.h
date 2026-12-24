@@ -65,6 +65,5 @@ void gf_w16_neon_split_init(gf_t *gf);
 
 /* RISC-V Vector (src/rvv/gf_w16_rvv.c) */
 void gf_w16_rvv_split_init(gf_t *gf);
-int gf_w16_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes);
 
 #endif /* GF_COMPLETE_GF_W16_H */

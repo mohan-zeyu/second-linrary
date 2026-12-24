@@ -9,20 +9,13 @@
  */
 
 #include "gf_int.h"
-#if defined(RISCV_RVV)
-#include <stddef.h>
-/* src/rvv/ */
-int gf_w8_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes);
-int gf_w16_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes);
-int gf_w32_rvv_multiply_regions(gf_t *gf, int k, int m, const int *matrix, uint8_t *const *src, uint8_t *const *dest, size_t bytes);
-void gf_rvv_region_xor(const uint8_t *src, uint8_t *dest, size_t bytes);
-void gf_rvv_xor_regions(int groups, const int *sources, uint8_t *const *regions, size_t bytes, size_t stride, size_t total);
-int gf_rvv_raid6_regions(int w, uint32_t poly, int k, uint8_t *const *src, uint8_t *p, uint8_t *q, size_t bytes);
-#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
 #include "gf_cpu.h"
+#if defined(RISCV_RVV)
+#include "gf_rvv.h"
+#endif
 
 int _gf_errno = GF_E_DEFAULT;
 
@@ -247,9 +240,10 @@ int gf_error_check(int w, int mult_type, int region_type, int divide_type,
 #ifdef RISCV_RVV
   if (gf_cpu_supports_riscv_rvv) {
     /* RVV provides the split-table (vrgather) kernels that "sse3" stands for
-       here.  The ALTMAP layouts are not implemented for RVV, so for ALTMAP the
-       scalar-platform rules apply.  No carry-less multiply (pclmul) path. */
-    sse3 = !raltmap;
+       here, up to w = 32.  The ALTMAP layouts are not implemented for RVV, so
+       for ALTMAP the scalar-platform rules apply.  No carry-less multiply
+       (pclmul) path. */
+    sse3 = !raltmap && w <= 32;
   }
 #endif
 
@@ -935,26 +929,152 @@ void gf_multby_zero(void *dest, int bytes, int xor)
    testing, but this seems like it could be a black hole.
  */
 
-/* Many regions in one pass, see gf_complete.h.  Only the RISC-V Vector backend has kernels for these. */
+/* Many regions in one pass, see gf_complete.h.  Only the RISC-V Vector backend has kernels for these.  This part of it is here and not in
+   src/rvv/, because there the compiler may use vector instructions from the first line of a function on. */
+
+#if defined(RISCV_RVV)
+
+/* dest = XOR of the regions with a coefficient of 1; the others are 0 */
+static void gf_rvv_row_of_ones(int k, const int *row, char **src, char *dest, size_t at, size_t bytes)
+{
+  uint8_t *list[2 + GF_RVV_SOURCES];
+  int j, n, add;
+
+  list[0] = list[1] = (uint8_t *) dest + at;
+  n = add = 0;
+  for (j = 0; j < k; j++) {
+    if (row[j] == 0) continue;
+    if (n == GF_RVV_SOURCES) {
+      n += add;
+      gf_rvv_xor_regions(1, &n, add ? list : list+1, bytes, bytes, bytes);
+      add = 1;
+      n = 0;
+    }
+    list[2 + n++] = (uint8_t *) src[j] + at;
+  }
+  n += add;
+  gf_rvv_xor_regions(1, &n, add ? list : list+1, bytes, bytes, bytes);
+}
+
+/* Lists for a kernel what n sources contribute to some rows.  Returns the number of sources; one that no row wants is not among them:
+   it is not read, and may be NULL. */
+static int gf_rvv_list_sources(gf_t *gf, const gf_rvv_kernels *kernels, int rows, int n, int k, const int *matrix, char **src, size_t at,
+                               uint8_t *how, uint8_t *tables, uint8_t **used)
+{
+  const int *element;
+  int s, i, count;
+  uint32_t val, any;
+
+  count = 0;
+  for (s = 0; s < n; s++) {
+    element = matrix + s;
+    how[rows] = 0;
+    any = 0;
+    for (i = 0; i < rows; i++, element += k) {
+      val = (uint32_t) *element;
+      any |= val;
+      if (val <= 1) {
+        how[i] = val ? GF_RVV_ITSELF : GF_RVV_NOTHING;
+      } else {
+        how[i] = GF_RVV_PRODUCT;
+        how[rows]++;
+        kernels->make_tables(gf, val, tables);
+        tables += kernels->table_bytes;
+      }
+    }
+    if (any == 0) continue;
+    used[count++] = (uint8_t *) src[s] + at;
+    how += rows + 1;
+  }
+  return count;
+}
+
+/* At most four rows of the matrix, for a part of the regions */
+static void gf_rvv_rows(gf_t *gf, const gf_rvv_kernels *kernels, int rows, int k, const int *matrix, char **src, char **dest, size_t at,
+                        size_t bytes)
+{
+  const int most = (k < kernels->sources) ? k : kernels->sources;
+  uint8_t how[GF_RVV_SOURCES * 5], tables[(size_t) rows * most * kernels->table_bytes + gf_rvv_vlenb()], *used[GF_RVV_SOURCES], *to[4];
+  int s, i, n, count, add;
+
+  for (i = 0; i < rows; i++) to[i] = (uint8_t *) dest[i] + at;
+  add = 0;
+  for (s = 0; s < k; s += n) {
+    n = (k - s < most) ? k - s : most;
+    count = gf_rvv_list_sources(gf, kernels, rows, n, k, matrix + s, src + s, at, how, tables, used);
+    if (count == 0) continue;
+    kernels->kernel[rows-1](count, how, tables, used, to, bytes, add);
+    add = 1;
+  }
+}
+
+#endif
 
 int gf_multiply_regions(gf_t *gf, int k, int m, const int *matrix, char **src, char **dest, int bytes)
 {
 #if defined(RISCV_RVV)
-  /* asked here and not in src/rvv/: there the compiler may use vector instructions from the first line of a function on */
-  if (!gf_cpu_supports_riscv_rvv) return 0;
-  switch (((gf_internal_t *) gf->scratch)->w) {
-    case 8:  return gf_w8_rvv_multiply_regions(gf, k, m, matrix, (uint8_t *const *) src, (uint8_t *const *) dest, bytes);
-    case 16: return gf_w16_rvv_multiply_regions(gf, k, m, matrix, (uint8_t *const *) src, (uint8_t *const *) dest, bytes);
-    case 32: return gf_w32_rvv_multiply_regions(gf, k, m, matrix, (uint8_t *const *) src, (uint8_t *const *) dest, bytes);
+  const gf_rvv_kernels *kernels;
+  const int *element = matrix;
+  int i, j, coefficients, products, together, ones;
+  uint32_t val, any;
+  size_t at, n, piece;
+
+  kernels = &gf_w8_rvv_kernels;
+  if (gf->multiply_region.w32 != kernels->multiply_region) kernels = &gf_w16_rvv_kernels;
+  if (gf->multiply_region.w32 != kernels->multiply_region) kernels = &gf_w32_rvv_kernels;
+  if (gf->multiply_region.w32 != kernels->multiply_region) return 0;
+  if (bytes % kernels->word_bytes != 0) return 0;
+
+  coefficients = products = 0;            /* that are not 0, and neither 0 nor 1 */
+  for (i = 0; i < m; i++) {
+    any = 0;
+    for (j = 0; j < k; j++) {
+      if (dest[i] == src[j]) return 0;
+      val = (uint32_t) *element++;
+      any |= val;
+      coefficients += (val > 0);
+      products += (val > 1);
+    }
+    if (any == 0) return 0;
   }
-#endif
+
+  if (products == 0) {
+    if (coefficients <= k) {              /* a parity, or several of different sources */
+      for (i = 0; i < m; i++) gf_rvv_row_of_ones(k, matrix + i*k, src, dest[i], 0, bytes);
+      return 1;
+    }
+    kernels = &gf_w8_rvv_kernels;         /* zeros and ones are the same in every field, and with bytes they are the least work */
+  }
+
+  /* Four rows in one pass over their sources, but one after the other if that is as fast: if no source is in two rows, and for w = 16 if
+     most sources have just one product, because the kernels for several destinations load the tables again and again.  In codes with
+     m = 2 that is so: the first row is ones. */
+  together = (coefficients <= k || kernels->kernel[3] == NULL || (kernels->word_bytes == 2 && products <= k)) ? 1 : 4;
+
+  /* Piece by piece if there are several passes, so that the next one finds the sources in the L2 cache */
+  piece = (m > together && coefficients > k) ? 16384 : bytes;
+  for (at = 0; at < (size_t) bytes; at += n) {
+    n = (bytes - at < piece) ? bytes - at : piece;
+    for (i = 0; i < m; i += together) {
+      ones = (together == 1);
+      for (j = 0; j < k && ones; j++) ones = ((uint32_t) matrix[i*k+j] <= 1);
+      if (ones) {
+        gf_rvv_row_of_ones(k, matrix + i*k, src, dest[i], at, n);
+      } else {
+        gf_rvv_rows(gf, kernels, (m - i < together) ? m - i : together, k, matrix + i*k, src, dest + i, at, n);
+      }
+    }
+  }
+  return 1;
+#else
   return 0;
+#endif
 }
 
 int gf_xor_regions(int groups, const int *sources, char **regions, int bytes, int stride, int total)
 {
-  gf_cpu_identify();       /* there may be no field yet */
 #if defined(RISCV_RVV)
+  if (!GF_CPU_IDENTIFIED) gf_cpu_identify();       /* there may be no field yet */
   if (gf_cpu_supports_riscv_rvv) {
     gf_rvv_xor_regions(groups, sources, (uint8_t *const *) regions, bytes, stride, total);
     return 1;
@@ -965,8 +1085,8 @@ int gf_xor_regions(int groups, const int *sources, char **regions, int bytes, in
 
 int gf_raid6_regions(int w, uint32_t poly, int k, char **src, char *p, char *q, int bytes)
 {
-  gf_cpu_identify();
 #if defined(RISCV_RVV)
+  if (!GF_CPU_IDENTIFIED) gf_cpu_identify();
   if (gf_cpu_supports_riscv_rvv) {
     return gf_rvv_raid6_regions(w, poly, k, (uint8_t *const *) src, (uint8_t *) p, (uint8_t *) q, bytes);
   }
@@ -988,7 +1108,7 @@ void gf_multby_one(void *src, void *dest, int bytes, int xor)
       memcpy(dest, src, bytes);
     return;
   }
-  gf_cpu_identify();       /* there may be no field yet */
+  if (!GF_CPU_IDENTIFIED) gf_cpu_identify();       /* there may be no field yet */
   uls = (unsigned long) src;
   uld = (unsigned long) dest;
 

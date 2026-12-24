@@ -16,11 +16,14 @@ vscan() {  # number of gf-complete objects (outside src/rvv) that contain vector
     # count, not grep -q: with pipefail an early grep exit SIGPIPEs objdump and reads as "no match"
     if [ "$(riscv64-linux-gnu-objdump -d "$o" | grep -cP '\tv[a-z0-9.]+\t')" -gt 0 ]; then n=$((n+1)); list="$list $(basename $o)"; fi
   done; echo "$n${list:+:}${list// /;}"; }
-for cfg in patched unpatched patched-debug; do
+for cfg in patched unpatched patched-debug patched-lto patched-cflags-lto; do
   d=$B/$cfg; rm -rf "$d"
   opts="-DCEPH_PATCHED=ON"; [ $cfg = unpatched ] && opts="-DCEPH_PATCHED=OFF"; [ $cfg = patched-debug ] && opts="-DCEPH_PATCHED=ON -DGF_DEBUG_CPU=ON"
+  tool=riscv64-clang
+  [ $cfg = patched-lto ] && { tool=riscv64-gcc; opts="-DCEPH_PATCHED=ON -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON"; }
+  [ $cfg = patched-cflags-lto ] && { tool=riscv64-gcc; opts="-DCEPH_PATCHED=ON -DCMAKE_C_FLAGS=-flto=auto"; }
   echo "== configure $cfg ($opts)" | tee -a "$LOG"
-  cmake -S "$S" -B "$d" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$S/riscv64-clang.cmake" -DCMAKE_BUILD_TYPE=Release $opts >> "$LOG" 2>&1 || { row $cfg configure FAIL "see log"; continue; }
+  cmake -S "$S" -B "$d" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$S/$tool.cmake" -DCMAKE_BUILD_TYPE=Release $opts >> "$LOG" 2>&1 || { row $cfg configure FAIL "see log"; continue; }
   grep -E 'SIMDExt:|RISC-V Extension' "$LOG" | tail -2 | tee -a "$LOG" >/dev/null
   cmake --build "$d" -j 2 >> "$LOG" 2>&1 || { row $cfg build FAIL "see log"; continue; }
   row $cfg build pass "$(ls $d/*_test_gf $d/gf_unit $d/jerasure_bench 2>/dev/null | wc -l) programs"
@@ -37,6 +40,16 @@ for cfg in patched unpatched patched-debug; do
     for cpu in "$(rv_cpu 256)" "$(rv_cpu 128)" "$RV_CPU_NOV"; do
       out=$($Q_RV -cpu $cpu $d/reed_sol_test_gf 7 3 8 1 - 2>&1 | grep '^#' | head -1)
       row $cfg "detected SIMD ($(echo $cpu | grep -o 'v=[a-z]*,vlen=[0-9]*\|v=false'))" info "${out:-none}"
+    done
+    continue
+  fi
+  if [[ $cfg = *lto ]]; then      # GCC with link-time optimization
+    row $cfg "RVV kernels built" $([ "$nrvv" = 5 ] && echo pass || echo FAIL) "$nrvv of 5"
+    out=$($Q_RV -cpu $(rv_cpu 256) $d/gf_region_check 8 quick 2>&1 >/dev/null | tail -1)
+    row $cfg "gf_region_check 8 quick [vlen=256]" $(grep -q 'rvv=1 total mismatches=0' <<< "$out" && echo pass || echo FAIL) "$out"
+    for cpu in "$(rv_cpu 256)" "$RV_CPU_NOV"; do
+      out=$($Q_RV -cpu $cpu $d/jerasure_bench count reed_sol_van 7 3 8 65536 2 2>&1); rc=$?
+      row $cfg "jerasure_bench reed_sol_van 7+3 [$(echo $cpu | grep -o 'vlen=[0-9]*\|v=false')]" $([ $rc = 0 ] && grep -q verify=OK <<< "$out" && echo pass || echo FAIL) "$(echo $out | grep -o 'verify=[A-Z]* coding_hash=[0-9a-f]*')"
     done
     continue
   fi

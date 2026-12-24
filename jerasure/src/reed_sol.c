@@ -98,55 +98,71 @@ int *reed_sol_vandermonde_coding_matrix(int k, int m, int w)
   return dist;
 }
 
+/* In galois.c, for the files of this library only: 2 * 2^(w-1) in the present field */
+#ifdef __ELF__
+__attribute__((visibility("hidden")))
+#endif
+extern uint32_t galois_polynomial(int w);
+
 /* The fields for multiplying regions by two.  Created on first use, see
    galois_init_default_field(), and again after galois_change_technique() to another
    polynomial.  The one before is not freed, because another thread may be using it. */
-static gf_t *multby_2_field(gf_t **field, int w)
+typedef struct {
+  gf_t gf;
+  uint32_t poly;
+} by_two_t;
+
+static by_two_t *by_two[3];       /* w = 8, 16, 32 */
+
+static gf_t *multby_2_field(int w)
 {
-  gf_t *gf, *old;
-  uint32_t high, poly;
+  by_two_t **place, *f, *old;
+  uint32_t poly;
 
-  high = 1U << (w-1);
-  poly = (uint32_t) galois_single_multiply((int) high, 2, w);      /* without its leading 1 */
-  old = __atomic_load_n(field, __ATOMIC_ACQUIRE);
-  if (old != NULL && old->multiply.w32(old, high, 2) == poly) return old;
+  place = &by_two[w/16];
+  poly = galois_polynomial(w);
+  old = __atomic_load_n(place, __ATOMIC_ACQUIRE);
+  if (old != NULL && old->poly == poly) return &old->gf;
 
-  gf = talloc(gf_t, 1);
-  if (gf == NULL ||
-      !gf_init_hard(gf, w, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT, poly, 0, 0, NULL, NULL)) {
+  f = talloc(by_two_t, 1);
+  if (f == NULL ||
+      !gf_init_hard(&f->gf, w, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT, poly, 0, 0, NULL, NULL)) {
     fprintf(stderr, "Error: Can't initialize the GF for reed_sol_galois_w%02d_region_multby_2\n", w);
     assert(0);
   }
-  if (!__atomic_compare_exchange_n(field, &old, gf, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
-    gf_free(gf, 1);
-    free(gf);
-    gf = old;
+  f->poly = poly;
+  if (!__atomic_compare_exchange_n(place, &old, f, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+    gf_free(&f->gf, 1);
+    free(f);
+    f = old;
   }
-  return gf;
+  return &f->gf;
 }
 
-static gf_t *GF08, *GF16, *GF32;
+static void multby_2(char *region, int nbytes, int w)
+{
+  gf_t *gf = multby_2_field(w);
+  gf->multiply_region.w32(gf, region, region, 2, nbytes, 0);
+}
 
 void reed_sol_galois_w08_region_multby_2(char *region, int nbytes)
 {
-  gf_t *gf = multby_2_field(&GF08, 8);
-  gf->multiply_region.w32(gf, region, region, 2, nbytes, 0);
+  multby_2(region, nbytes, 8);
 }
 
 void reed_sol_galois_w16_region_multby_2(char *region, int nbytes)
 {
-  gf_t *gf = multby_2_field(&GF16, 16);
-  gf->multiply_region.w32(gf, region, region, 2, nbytes, 0);
+  multby_2(region, nbytes, 16);
 }
 
 void reed_sol_galois_w32_region_multby_2(char *region, int nbytes)
 {
-  gf_t *gf = multby_2_field(&GF32, 32);
-  gf->multiply_region.w32(gf, region, region, 2, nbytes, 0);
+  multby_2(region, nbytes, 32);
 }
 
 int reed_sol_r6_encode(int k, int w, char **data_ptrs, char **coding_ptrs, int size)
 {
+  gf_t *gf = NULL;
   int i;
 
   /* Both in one pass, if possible */
@@ -164,14 +180,11 @@ int reed_sol_r6_encode(int k, int w, char **data_ptrs, char **coding_ptrs, int s
 
   memcpy(coding_ptrs[1], data_ptrs[k-1], size);
 
-  for (i = k-2; i >= 0; i--) {
-    switch (w) {
-      case 8:  reed_sol_galois_w08_region_multby_2(coding_ptrs[1], size); break;
-      case 16: reed_sol_galois_w16_region_multby_2(coding_ptrs[1], size); break;
-      case 32: reed_sol_galois_w32_region_multby_2(coding_ptrs[1], size); break;
-      default: return 0;
-    }
+  if (w == 8 || w == 16 || w == 32) gf = multby_2_field(w);
 
+  for (i = k-2; i >= 0; i--) {
+    if (gf == NULL) return 0;
+    gf->multiply_region.w32(gf, coding_ptrs[1], coding_ptrs[1], 2, size, 0);
     galois_region_xor(data_ptrs[i], coding_ptrs[1], size);
   }
   return 1;

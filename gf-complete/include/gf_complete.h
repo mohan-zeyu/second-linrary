@@ -186,7 +186,8 @@ extern int gf_free(GFP gf, int recursive);
    tells whether the field has a kernel.
 
    gf_multiply_regions: dest[i] = sum over j of matrix[i*k+j] * src[j], 0 <= i < m, 0 <= j < k, each region of the given bytes.
-                        No destination may overlap a source or another destination.  src[j] is not used if its column is zeros.
+                        src[j] is not used if its column is zeros.  Returns 0 if a row is zeros or a destination is also a source;
+                        otherwise no destination may overlap a source or another destination.
    gf_xor_regions:      for each of the groups: the first region = XOR of the sources[group] >= 1 regions after it; regions lists all
                         of them, group after group.  The groups take effect in the given order, so a group may use what an earlier
                         one produced, and its first region may be one of its own sources; otherwise regions must not overlap.
