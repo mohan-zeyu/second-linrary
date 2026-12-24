@@ -549,3 +549,24 @@ m4/ax_ext.m4:15-24 NEON flags; configure.ac:40-61 --disable-neon; src/Makefile.a
 * liberasurecode `https://github.com/openstack/liberasurecode` (backends README, `test/liberasurecode_test.c`).
 * ISA-L `https://github.com/intel/isa-l` (`erasure_code/riscv64/`, Release_notes "RISCV support", CI riscv64 QEMU job).
 * Library 1 methodology: `/home/user/handover/pocketfft-rvv/docs/{design,performance-report,correctness-report}.md`.
+
+## Appendix: what became of this plan
+
+State after the second round, 2026-11-28 (moved here from `README.md`). The third round removed the GCC pragma again: the new wide kernels do not
+need it ([docs/round3.md](docs/round3.md)).
+
+| Plan item | Status |
+|---|---|
+| S0–S2, A1–A2: detection, w=8 / XOR / w=4 / w=16 / w=32 kernels, all NEON selection sites mirrored | done; plus a w=8 BYTWO_b kernel the plan did not list (jerasure's RAID-6 multiply-by-2 has an SSE2 kernel but no NEON one) |
+| optional w=64 | not done, by decision: jerasure rejects w > 32 and Ceph and liberasurecode accept only w ∈ {8,16,32}, so no framework can reach a w=64 kernel (design.md §7) |
+| C1–C8 correctness matrix | done, plus C1x: the §7 multiplier coverage (w=16 all 65,536, w=32 65,536 random), which C1's full mode did not reach (C7 built by a helper session; `docs/sections/c7-*.md`) |
+| buffer: GCC codegen fixes | done: a GCC-only `no-schedule-insns` pragma in the w=16/w=32 kernels removes GCC's extra spills (w=32 1.59 → 1.23 insns/byte, on par with clang) |
+| P1–P7 performance (counts, VLEN/LMUL sweeps, cross-ISA, rvvclass, native x86) | done; hardware numbers are a procedure, as planned |
+| Ceph patch + CMake emulation, liberasurecode/Swift | done; the emulation runs Ceph's own CMake code and exposed the riscv64 SIMDExt `-march` problem |
+| autotools integration | written and **executed** (the planning session expected it to be blocked), which found and fixed a `CFLAGS` ordering problem |
+
+Deviations from the plan's environment: the downloaded clang 23 and bootlin GCC 15.3 toolchains could not be
+used in this session (the permission classifier blocks running downloaded binaries), so everything was built
+with Ubuntu's clang 18 and GCC 14. Both support the RVV v0.12 intrinsics, including tuple types. The
+prototype's counts reproduce exactly with them. The scalar baseline is 10–12 instructions per byte with GCC 14,
+against the plan's 8.0 with GCC 15.3. QEMU 11.1.3 was built from source with plugins.

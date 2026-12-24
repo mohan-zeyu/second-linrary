@@ -4,8 +4,8 @@ Written 2026-11-28 for whoever continues this work. It records what was done in 
 is, how to rebuild each artifact, and what is still open. Read sections 1, 2, 9 and 12 first.
 
 **Section 12 describes the second round**, done later the same day after the project advanced to the next stage
-of the competition. Where section 12 contradicts an earlier section, section 12 is right; the earlier sections
-are kept as the record of the first round, with the stale lines marked.
+of the competition, **section 13 the third round** (2026-12-23). Where a later section contradicts an earlier one, the later one is right; the earlier sections
+are kept as the record of their rounds.
 
 ## 1. Status in one page
 
@@ -420,3 +420,38 @@ for the pull requests to be merged.
 5. A fused multi-source dot product, or a vector copy in place of glibc's scalar `memcpy` (22 to 37 % of the
    RS(7,3) encode): would need a change to jerasure, which is deliberately unchanged; not attempted.
 6. Nobody has listened to the rebuilt video's audio; the user was asked to watch it once with sound.
+
+## 13. Third round (2026-12-23)
+
+The user's request: look for more room for optimization from new perspectives, applications and open-source projects included; no strange optimizations, and check whether there are any; find real flaws; stop if nothing is
+left. There were real flaws in both repositories. Branch `claude/wizardly-curie-wgg5xu` in both, pushed; no pull request (nobody asked for one).
+
+### 13.1 Where to read what
+
+| | this repository | pocketfft-rvv |
+|---|---|---|
+| What was wrong, what changed, what was tried and left out | [docs/round3.md](docs/round3.md) | `docs/design.md`, sections 2 and 13 |
+| How it works now | [docs/design.md](docs/design.md) | `docs/design.md` (a new engine; the old one and its documents are in `docs/rounds-1-2/`) |
+| Numbers | [docs/performance-report.md](docs/performance-report.md) | `docs/performance-report.md` |
+| Checks | [docs/correctness-report.md](docs/correctness-report.md), C10 to C12 are new | `docs/correctness-report.md` |
+
+### 13.2 What to know before continuing
+
+* **The metric changed.** Rounds 1 and 2 counted instructions. That made both libraries look finished while most of the time went into moving data. `plugins/rvvcost.*` (the same in both repositories) charges measured
+  costs and simulates caches. Its weak points are in the performance reports, section 1. Only a board can settle the rest: section 6.0 of the hardware guide here, `bench/board.py` there.
+* **jerasure's library is no longer unchanged.** `jerasure.c` was largely rewritten around three functions of gf-complete that take several regions at once (their drivers are in `gf.c`, only the kernels in `src/rvv/`). `tests/jerasure_check.c`
+  compares every region function with upstream's, in one program, and `tests/regions_check.c` the three functions with an oracle; change nothing in `jerasure.c` or `gf.c` without running them (`tests/run_correctness.sh c10 c12`).
+* **Passing the tests was not enough.** The first version of this round (commit `61268ee`; `025383b` in pocketfft-rvv) had passed all of them when an adversarial review still found mistakes and calls that had become slower. They are
+  listed in the correctness reports. The tests were then checked with mistakes put in on purpose (`results/mistakes.csv`) and extended until they found each one.
+* **The order of operations is part of the contract.** Ceph passes one zero buffer for all absent shards, and callers may use one buffer twice. `shared_regions()` in `jerasure.c` recognizes this and falls back to
+  upstream's order. The test covers it.
+* **Threads.** Upstream's races are real and were visible in the second round's builds in nearly every process (`results/c11_threads.csv`).
+* The LaTeX report and the video describe the second round and say so. No TeX was installed in this session.
+* Tools: clang 19 for pocketfft, clang 18 here, GCC 14.2, QEMU 11.1.3 with plugins, gem5 26.0 built from source outside of the repositories.
+
+### 13.3 Open
+
+1. A board. Everything about speed is an estimate.
+2. Upstream: nothing was sent to gf-complete, jerasure, Ceph, pocketfft or NumPy. The patches in `dist/` of both repositories apply to the pinned versions. Two findings concern others: the race in jerasure's first calls, and
+   NumPy's forward transforms of single-precision arrays, which run in double precision (`docs/integration.md` of pocketfft-rvv, section 3).
+3. Cores with long vectors, where `vrgather.vv` is slow (design.md, section 7).

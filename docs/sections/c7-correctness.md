@@ -108,22 +108,22 @@ in the C7 table of the performance report (`results/c7_counts.csv`):
 <!-- BEGIN c7:counts -->
 | op | backend | k | m | w | upstream scalar | GCC, RVV disabled | GCC V128 | GCC V256 | GCC V512 | clang, RVV disabled | clang V128 | clang V256 | clang V512 | upstream / GCC V256 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| enc | jerasure_rs_vand | 10 | 4 | 16 | 17.643 | 17.644 | 3.687 | 2.474 | 1.868 | 17.957 | 3.681 | 2.469 | 1.862 | 7.1× |
-| dec | jerasure_rs_vand | 10 | 4 | 16 | 19.703 | 19.703 | 4.322 | 2.993 | 2.328 | 20.058 | 4.323 | 2.994 | 2.329 | 6.6× |
-| enc | jerasure_rs_vand | 4 | 2 | 16 | 5.915 | 5.915 | 1.647 | 1.293 | 1.116 | 6.005 | 1.646 | 1.292 | 1.114 | 4.6× |
-| dec | jerasure_rs_vand | 4 | 2 | 16 | 7.709 | 7.709 | 2.259 | 1.807 | 1.581 | 7.832 | 2.260 | 1.808 | 1.582 | 4.3× |
-| enc | jerasure_rs_vand | 4 | 2 | 8 | 10.590 | 10.590 | 1.549 | 1.241 | 1.088 | 10.589 | 1.548 | 1.240 | 1.086 | 8.5× |
-| dec | jerasure_rs_vand | 4 | 2 | 8 | 13.505 | 13.505 | 2.120 | 1.734 | 1.542 | 13.506 | 2.121 | 1.736 | 1.543 | 7.8× |
-| enc | jerasure_rs_vand | 8 | 3 | 8 | 22.638 | 22.638 | 2.248 | 1.561 | 1.217 | 22.636 | 2.245 | 1.558 | 1.215 | 14.5× |
-| dec | jerasure_rs_vand | 8 | 3 | 8 | 25.552 | 25.553 | 2.819 | 2.053 | 1.671 | 25.555 | 2.821 | 2.055 | 1.673 | 12.4× |
-| enc | jerasure_rs_vand | 6 | 3 | 32 | 14.894 | 14.894 | 5.332 | 3.259 | 2.221 | 19.037 | 5.251 | 3.216 | 2.199 | 4.6× |
-| dec | jerasure_rs_vand | 6 | 3 | 32 | 17.800 | 17.800 | 6.496 | 4.037 | 2.807 | 22.857 | 6.453 | 4.016 | 2.796 | 4.4× |
-| enc | jerasure_rs_cauchy | 10 | 4 | 4 | 10.231 | 10.265 | 3.024 | 2.717 | 2.563 | 10.086 | 2.614 | 2.307 | 2.153 | 3.8× |
-| dec | jerasure_rs_cauchy | 10 | 4 | 4 | 9.253 | 9.281 | 3.345 | 3.093 | 2.967 | 9.207 | 3.082 | 2.830 | 2.704 | 3.0× |
-| enc | jerasure_rs_cauchy | 4 | 2 | 8 | 7.308 | 7.331 | 2.409 | 2.200 | 2.095 | 7.213 | 2.134 | 1.925 | 1.821 | 3.3× |
-| dec | jerasure_rs_cauchy | 4 | 2 | 8 | 7.733 | 7.756 | 2.988 | 2.786 | 2.685 | 7.683 | 2.764 | 2.562 | 2.461 | 2.8× |
-| enc | liberasurecode_rs_vand | 10 | 4 | 16 | 42.093 | 42.094 | 42.093 | 42.093 | 42.093 | 40.341 | 40.341 | 40.341 | 40.341 | 1.0× |
-| dec | liberasurecode_rs_vand | 10 | 4 | 16 | 53.641 | 53.641 | 53.641 | 53.641 | 53.641 | 51.640 | 51.640 | 51.640 | 51.640 | 1.0× |
+| enc | jerasure_rs_vand | 10 | 4 | 16 | 17.646 | 17.645 | 4.138 | 2.591 | 1.816 | 17.959 | 3.928 | 2.485 | 1.762 | 6.8× |
+| dec | jerasure_rs_vand | 10 | 4 | 16 | 19.703 | 19.691 | 4.720 | 3.174 | 2.401 | 20.043 | 4.619 | 3.125 | 2.377 | 6.2× |
+| enc | jerasure_rs_vand | 4 | 2 | 16 | 5.916 | 5.916 | 1.489 | 1.117 | 0.931 | 6.006 | 1.486 | 1.113 | 0.926 | 5.3× |
+| dec | jerasure_rs_vand | 4 | 2 | 16 | 7.710 | 7.708 | 2.199 | 1.741 | 1.512 | 7.831 | 2.210 | 1.747 | 1.516 | 4.4× |
+| enc | jerasure_rs_vand | 4 | 2 | 8 | 10.591 | 10.591 | 1.504 | 1.106 | 0.907 | 10.590 | 1.484 | 1.095 | 0.901 | 9.6× |
+| dec | jerasure_rs_vand | 4 | 2 | 8 | 13.505 | 13.504 | 2.062 | 1.668 | 1.472 | 13.505 | 2.053 | 1.665 | 1.470 | 8.1× |
+| enc | jerasure_rs_vand | 8 | 3 | 8 | 22.640 | 22.640 | 1.832 | 1.268 | 0.986 | 22.638 | 1.822 | 1.262 | 0.982 | 17.9× |
+| dec | jerasure_rs_vand | 8 | 3 | 8 | 25.553 | 25.547 | 2.382 | 1.820 | 1.539 | 25.547 | 2.390 | 1.825 | 1.542 | 14.0× |
+| enc | jerasure_rs_vand | 6 | 3 | 32 | 14.896 | 12.400 | 4.370 | 2.737 | 1.920 | 13.634 | 3.829 | 2.457 | 1.771 | 5.4× |
+| dec | jerasure_rs_vand | 6 | 3 | 32 | 17.800 | 14.715 | 5.500 | 3.583 | 2.624 | 16.114 | 4.865 | 3.259 | 2.455 | 5.0× |
+| enc | jerasure_rs_cauchy | 10 | 4 | 4 | 10.233 | 9.861 | 1.187 | 0.958 | 0.844 | 9.835 | 1.259 | 0.993 | 0.860 | 10.7× |
+| dec | jerasure_rs_cauchy | 10 | 4 | 4 | 9.254 | 8.820 | 1.657 | 1.466 | 1.370 | 8.816 | 1.738 | 1.516 | 1.404 | 6.3× |
+| enc | jerasure_rs_cauchy | 4 | 2 | 8 | 7.309 | 7.061 | 1.053 | 0.885 | 0.800 | 7.044 | 1.107 | 0.911 | 0.814 | 8.3× |
+| dec | jerasure_rs_cauchy | 4 | 2 | 8 | 7.734 | 7.423 | 1.595 | 1.431 | 1.349 | 7.420 | 1.662 | 1.472 | 1.377 | 5.4× |
+| enc | liberasurecode_rs_vand | 10 | 4 | 16 | 42.096 | 42.096 | 42.096 | 42.096 | 42.096 | 40.343 | 40.343 | 40.343 | 40.343 | 1.0× |
+| dec | liberasurecode_rs_vand | 10 | 4 | 16 | 53.642 | 53.642 | 53.642 | 53.642 | 53.642 | 51.641 | 51.641 | 51.641 | 51.641 | 1.0× |
 
 Dynamic instructions per byte of object data for one `liberasurecode_encode` (enc) or one `liberasurecode_decode` with the first m data fragments missing (dec), 1 MiB object, (I(4 reps) − I(1 rep)) / 3 with QEMU's libinsn plugin. Includes all liberasurecode overhead (fragment headers, memcpy into fragments, checksums off). liberasurecode_rs_vand does not use gf-complete (control row). liberasurecode calls getenv() once per fragment (src/erasurecode_helpers.c:481, src/erasurecode_postprocessing.c:61), so its per-call overhead grows with the number of environment variables. These rows were taken in the driver's environment; results/logs/c7_env_sensitivity.log measures the same row (enc jerasure_rs_vand 10 4 16, GCC V256) at 2.4598 in a minimal environment versus 2.4738 here (-0.6%). The effect is liberasurecode's, the same for scalar and RVV builds, and below 1%.
 <!-- END c7:counts -->

@@ -1,0 +1,24 @@
+build,situation,seed,rc,comparisons,failed,one_pass_kernels
+rv-rvv-gcc,vlen=128,1,0,140104,0,yes
+rv-rvv-gcc,vlen=256,2,0,141886,0,yes
+rv-rvv-gcc,vlen=512,3,0,136980,0,yes
+rv-rvv-gcc,vlen=1024,4,0,139400,0,yes
+rv-rvv-gcc,vlen=128 rvv_ta_all_1s=true rvv_ma_all_1s=true,5,0,136984,0,yes
+rv-rvv-gcc,vlen=256 rvv_vl_half_avl=true,6,0,138256,0,yes
+rv-rvv-gcc,vlen=512 rvv_ta_all_1s=true rvv_ma_all_1s=true rvv_vl_half_avl=true,7,0,141509,0,yes
+rv-rvv-gcc,no V,8,0,139579,0,no
+rv-rvv-gcc,vlen=256 GF_COMPLETE_DISABLE_RVV=1,9,0,139005,0,no
+rv-rvv-clang,vlen=128,10,0,136786,0,yes
+rv-rvv-clang,vlen=256,11,0,137799,0,yes
+rv-rvv-clang,vlen=512,12,0,139535,0,yes
+rv-rvv-clang,vlen=1024,13,0,137738,0,yes
+rv-rvv-clang,vlen=128 rvv_ta_all_1s=true rvv_ma_all_1s=true,14,0,140614,0,yes
+rv-rvv-clang,vlen=256 rvv_vl_half_avl=true,15,0,139317,0,yes
+rv-rvv-clang,vlen=512 rvv_ta_all_1s=true rvv_ma_all_1s=true rvv_vl_half_avl=true,16,0,139052,0,yes
+rv-rvv-clang,no V,17,0,139467,0,no
+rv-rvv-clang,vlen=256 GF_COMPLETE_DISABLE_RVV=1,18,0,138511,0,no
+rv-rvv-gcc-ubsan,vlen=256,19,0,138218,0,yes
+rv-scalar-gcc,no V,20,0,140569,0,no
+x86-sse,native,21,0,135569,0,no
+x86-scalar,native,22,0,137115,0,no
+a64-neon,qemu,23,0,140591,0,no

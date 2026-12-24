@@ -1,0 +1,19 @@
+code,build,check,processes,failing
+round 2,r2-rv-rvv-gcc,"1 thread, vlen=256",3,0
+round 2,r2-rv-rvv-gcc,"4 threads, vlen=256",60,60
+round 2,r2-rv-rvv-gcc,"4 threads, no V",60,57
+round 2,x86-64 SSE native,1 thread,3,0
+round 2,x86-64 SSE native,4 threads,300,169
+round 2,x86-64 SSE ThreadSanitizer,4 threads,2,2
+round 2,x86-64 scalar native,1 thread,3,0
+round 2,x86-64 scalar native,4 threads,300,184
+round 2,x86-64 scalar ThreadSanitizer,4 threads,2,2
+now,rv-rvv-gcc,"1 thread, vlen=256",3,0
+now,rv-rvv-gcc,"4 threads, vlen=256",60,0
+now,rv-rvv-gcc,"4 threads, no V",60,0
+now,x86-64 SSE native,1 thread,3,0
+now,x86-64 SSE native,4 threads,300,0
+now,x86-64 SSE ThreadSanitizer,4 threads,10,0
+now,x86-64 scalar native,1 thread,3,0
+now,x86-64 scalar native,4 threads,300,0
+now,x86-64 scalar ThreadSanitizer,4 threads,10,0

@@ -11,7 +11,6 @@ rv-rvv-clang,256,128,128 A -1 -m GROUP 4 8 -,0,0
 rv-rvv-clang,256,128,128 A -1 -m SHIFT -,0,0
 rv-rvv-clang,256,128,128 A -1 -m SPLIT 128 4 -,0,0
 rv-rvv-clang,256,128,128 A -1 -m SPLIT 128 4 -r NOSIMD -,0,0
-rv-rvv-clang,256,128,128 A -1 -m SPLIT 128 4 -r SIMD -,0,0
 rv-rvv-clang,256,128,128 A -1 -m SPLIT 128 8 -,0,0
 rv-rvv-clang,256,16,16 A -1 -,0,0
 rv-rvv-clang,256,16,16 A -1 -m BYTWO_b -,0,0
@@ -105,7 +104,6 @@ rv-rvv-gcc,128,128,128 A -1 -m GROUP 4 8 -,0,0
 rv-rvv-gcc,128,128,128 A -1 -m SHIFT -,0,0
 rv-rvv-gcc,128,128,128 A -1 -m SPLIT 128 4 -,0,0
 rv-rvv-gcc,128,128,128 A -1 -m SPLIT 128 4 -r NOSIMD -,0,0
-rv-rvv-gcc,128,128,128 A -1 -m SPLIT 128 4 -r SIMD -,0,0
 rv-rvv-gcc,128,128,128 A -1 -m SPLIT 128 8 -,0,0
 rv-rvv-gcc,128,16,16 A -1 -,0,0
 rv-rvv-gcc,128,16,16 A -1 -m BYTWO_b -,0,0
@@ -199,7 +197,6 @@ rv-rvv-gcc,256,128,128 A -1 -m GROUP 4 8 -,0,0
 rv-rvv-gcc,256,128,128 A -1 -m SHIFT -,0,0
 rv-rvv-gcc,256,128,128 A -1 -m SPLIT 128 4 -,0,0
 rv-rvv-gcc,256,128,128 A -1 -m SPLIT 128 4 -r NOSIMD -,0,0
-rv-rvv-gcc,256,128,128 A -1 -m SPLIT 128 4 -r SIMD -,0,0
 rv-rvv-gcc,256,128,128 A -1 -m SPLIT 128 8 -,0,0
 rv-rvv-gcc,256,16,16 A -1 -,0,0
 rv-rvv-gcc,256,16,16 A -1 -m BYTWO_b -,0,0
@@ -293,7 +290,6 @@ rv-rvv-gcc,512,128,128 A -1 -m GROUP 4 8 -,0,0
 rv-rvv-gcc,512,128,128 A -1 -m SHIFT -,0,0
 rv-rvv-gcc,512,128,128 A -1 -m SPLIT 128 4 -,0,0
 rv-rvv-gcc,512,128,128 A -1 -m SPLIT 128 4 -r NOSIMD -,0,0
-rv-rvv-gcc,512,128,128 A -1 -m SPLIT 128 4 -r SIMD -,0,0
 rv-rvv-gcc,512,128,128 A -1 -m SPLIT 128 8 -,0,0
 rv-rvv-gcc,512,16,16 A -1 -,0,0
 rv-rvv-gcc,512,16,16 A -1 -m BYTWO_b -,0,0

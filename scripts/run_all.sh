@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Rebuild everything and regenerate every result file from scratch (three to four hours on 4 cores).
+# Rebuild everything and make the result files again (three to four hours on 4 cores), except c9 and mistakes.csv (docs/correctness-report.md).
 #   scripts/run_all.sh            all steps
 #   scripts/run_all.sh <step>...  any of: build correctness oracles ceph autotools c7 counts isal cycles native tables c9
-# Prerequisites: scripts/fetch_upstream.sh (pinned upstream sources), toolchains/QEMU as in scripts/env.sh.
+# Prerequisites: a clone with its whole history (the second round is built from it), scripts/fetch_upstream.sh (pinned upstream sources),
+# toolchains and QEMU as in scripts/env.sh.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$REPO"
@@ -11,7 +12,7 @@ log() { echo "[$(date +%H:%M:%S)] $*"; }
 for s in $steps; do
   log "== $s"
   case $s in
-    build)       scripts/build.sh all r2-rv-rvv-gcc rv-rvv-gcc-dbg rv-scalar-gcc-dbg rv-rvv-gcc-ubsan && plugins/build.sh ;;
+    build)       scripts/build.sh all r2-rv-rvv-gcc rv-rvv-gcc-dbg rv-scalar-gcc-dbg rv-rvv-gcc-ubsan up-x86-sse up-a64-neon && plugins/build.sh ;;
     correctness) JOBS=${JOBS:-3} tests/run_correctness.sh ;;
     oracles)     tests/run_oracles.sh ;;
     ceph)        ceph/run_emulation.sh | tail -1 ;;

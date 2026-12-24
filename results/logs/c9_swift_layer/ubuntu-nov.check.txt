@@ -1,3 +1,5 @@
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+SyntaxError: invalid syntax (sitecustomize.py, line 1)
 RESULT jerasure_rs_vand,10,4,2621443,3,262386,1ea77fbca2ae682967d2851be644cc28267fa7dc9e0acf7d2f179370e26e4c3e,24,0,28,0
 RESULT jerasure_rs_vand,4,2,2621443,3,655602,18e7a33b23bfce6c0b67967149f74c4c906a63312ba9a364d8bdc14bc9e256f6,11,0,12,0
 RESULT jerasure_rs_cauchy,10,4,2621443,3,266480,6f4b057c389c6826275bca25d0baa3c5d94fa2ef6ecdc38b2fae9e84002f3254,24,0,28,0

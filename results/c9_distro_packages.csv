@@ -52,6 +52,6 @@ file,libc6,2.41-6ubuntu1,bb2c0f84bad3d00cd79331ff5e5348c38216bbd60fe7727d60f4031
 file,python3-swift,2.35.0-0ubuntu1,6061ee00350b1270fb2313a267e43e3de34af1cfaab0e28e424029989fc9c489,usr/lib/python3/dist-packages/swift/proxy/controllers/obj.py
 file,python3-swift,2.35.0-0ubuntu1,e0304136616e2919c54e55f81fe128e47cb6fd9d00f06506102176b6e1bb8263,usr/lib/python3/dist-packages/swift/obj/reconstructor.py
 file,python3-swift,2.35.0-0ubuntu1,5a563662dd22d75a07d182d1371de17cd43eff3e2434be395252d987a9d72a3d,usr/lib/python3/dist-packages/swift/common/storage_policy.py
-file,(this repository),dropin-rv64gc,6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103,build/distro/dropin-rv64gc/libgf_complete.so.1
-file,(this repository),dropin-debO1,00855c181453389e0a9e5761c3de63670915a8a023650f4168351328529056ad,build/distro/dropin-debO1/libgf_complete.so.1
-file,(this repository),dropin-zb,4d101fa337670e5c532092a54cc5bad22b32aabe4249ef6d1406eafe79c1aa8c,build/distro/dropin-zb/libgf_complete.so.1
+file,(this repository),dropin-rv64gc,b398fb9bc715149c32df6fdd6782dce6c2a2aeb0050213de784c8ab9c0e06068,build/distro/dropin-rv64gc/libgf_complete.so.1
+file,(this repository),dropin-debO1,bd3826fd6a5d6208d220ea84ec6bc225fcf0eb5bc88c941b3f5ed6637e048f7c,build/distro/dropin-debO1/libgf_complete.so.1
+file,(this repository),dropin-zb,141f0d1ebb14684806efc0d8074ad0e83cd69791f0c8fb19fd181c57e3ebcb73,build/distro/dropin-zb/libgf_complete.so.1

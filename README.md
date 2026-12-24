@@ -1,112 +1,72 @@
-# gf-complete / jerasure for RISC-V Vector: erasure coding for Ceph and OpenStack Swift
+# gf-complete and jerasure for RISC-V vectors: erasure coding for Ceph and OpenStack Swift
 
-This adds a **RISC-V Vector (RVV 1.0) backend to gf-complete**, the Galois-field library under jerasure, which is
-in turn under Ceph's `jerasure` / `shec` / `lrc` / `clay` erasure-code plugins and OpenStack Swift's
-`jerasure_rs_vand` / `jerasure_rs_cauchy` backends. gf-complete has hand-written SSSE3 and NEON kernels and had
-nothing for RISC-V, so riscv64 ran a byte-at-a-time table loop. The new `vrgather.vv` split-table kernels,
-selected at run time, make GF(2^w) region multiplication and region XOR vector-length agnostic. They are
-bit-exact against the scalar code, an independent oracle, Intel ISA-L and liberasurecode, and they require no
-change to jerasure, Ceph, liberasurecode or Swift.
+[gf-complete](gf-complete) is the Galois-field library under [jerasure](jerasure), and jerasure is the erasure-coding library in Ceph's `jerasure`, `shec` and `clay` plugins and in OpenStack Swift's
+`jerasure_rs_vand` and `jerasure_rs_cauchy` policies. gf-complete had kernels for SSE and NEON and nothing for RISC-V, so riscv64 ran a table look-up per byte.
+
+This repository adds RVV 1.0 kernels of any vector length, chosen at run time, and makes jerasure use them well: up to four coding regions are calculated in one pass over the data. (With 32-bit words, and with 16-bit words if there are only two coding regions, matrix codes still calculate one after
+the other.) The interface, the format of the data and
+all other architectures stay as they were, and every result is bit-identical.
 
 <!-- BEGIN TH -->
-| QEMU dynamic instruction count (GCC 14) | scalar (today) | RVV VLEN 128 | RVV VLEN 256 | RVV VLEN 512 | fewer @256 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| GF(2^8) region multiply-XOR (1 MiB), insns/byte | 12.00 | 0.750 | 0.375 | 0.188 | 32.0× |
-| region XOR (1 MiB), insns/byte | 0.875 | 0.070 | 0.035 | 0.018 | 24.9× |
-| Ceph reed_sol_van w=8 7+3 encode, insns/data byte | 21.52 | 1.54 | 0.868 | 0.531 | 24.8× |
-| Ceph reed_sol_van w=8 7+3 decode, insns/data byte | 24.31 | 1.66 | 0.896 | 0.514 | 27.1× |
-| Ceph reed_sol_van w=8 10+4 encode, insns/data byte | 33.37 | 2.27 | 1.23 | 0.704 | 27.2× |
-| Ceph reed_sol_van w=8 10+4 decode, insns/data byte | 36.30 | 2.39 | 1.25 | 0.679 | 29.1× |
-| Swift jerasure_rs_vand w=16 (RS 7+3 encode), insns/data byte | 10.81 | 1.76 | 0.978 | 0.587 | 11.1× |
-| Ceph cauchy_good 7+3 encode, insns/data byte | 6.14 | 1.11 | 0.898 | 0.790 | 6.8× |
-| Ceph reed_sol_r6_op 4+2 encode, insns/data byte | 3.13 | 1.27 | 0.748 | 0.488 | 4.2× |
+| call | X60, cycles per byte of data: scalar → second round → now | times faster than scalar code, four cores | than the second round |
+| --- | ---: | ---: | ---: |
+| Ceph `reed_sol_van` 7+3, 4 KiB: encode | 15.37 → 1.87 → 1.19 | 7.8 to 12.9 | 1.6 to 1.8 |
+| the same, 1 MiB | 15.31 → 1.75 → 1.15 | 7.9 to 13.3 | 1.5 to 1.7 |
+| the same, 4 KiB, three data devices lost: decode | 17.35 → 2.16 → 1.44 | 6.8 to 12.0 | 1.5 to 1.7 |
+| Ceph `reed_sol_van` 4+2, 4 KiB: encode | 7.11 → 1.05 → 0.77 | 5.3 to 9.3 | 1.3 to 1.5 |
+| Ceph `reed_sol_r6_op` 4+2, 4 KiB: encode | 2.39 → 1.19 → 0.34 | 2.5 to 7.1 | 2.9 to 3.7 |
+| Ceph `cauchy_good` 7+3, 1 MiB: encode | 4.82 → 2.23 → 0.93 | 1.8 to 5.2 | 2.4 to 2.7 |
+| Swift `jerasure_rs_vand` 10+4, 1 MiB segment: encode | 10.63 → 4.23 → 3.34 | 1.9 to 3.2 | 1.2 to 1.4 |
+| the same: rebuild one fragment | 0.66 → 0.29 → 0.15 | 1.5 to 4.5 | 2.0 to 2.4 |
 <!-- END TH -->
 
-All numbers are dynamic instruction counts under QEMU (the emulator-admissible trend metric) from
-`results/*.csv`. No RISC-V hardware was available; [docs/hardware-run-guide.md](docs/hardware-run-guide.md)
-gives the procedure for silicon.
+These are **estimates**: cycles from the published cost of each vector instruction on four real cores (SpacemiT X60 and X100, T-Head C920v2, SiFive P870), without the time of cache misses. No RISC-V board was available.
+[docs/performance-report.md](docs/performance-report.md) says how far they can be trusted; [docs/hardware-run-guide.md](docs/hardware-run-guide.md), section 6.0, is how to replace them.
 
-Second round (2026-11-28), added after the first submission:
+## What is where
 
-* **Against ISA-L's RVV assembly** (performance report, T11): on the same Reed-Solomon shapes jerasure on this
-  gf-complete executes 1.1 to 2.5 times fewer instructions per data byte than ISA-L's hand-written RVV code at
-  VLEN 128, between as many and 1.75 times fewer at VLEN 256, and within 25 % either way at VLEN 512
-  (`results/isal_compare.csv`; the report states why this is not a like-for-like comparison).
-* **Distribution binaries** (C9, `docs/sections/c9-distro-swift.md`): the unmodified Ubuntu 25.04 riscv64
-  packages of PyECLib, liberasurecode and libJerasure with only `libgf_complete.so.1` replaced by this build.
-* **CI** (`.github/workflows/ci.yml`): the quick tier of the correctness matrix under QEMU on every push
-  (both compilers, VLEN 128 to 1024, RVV disabled, a CPU without V), plus the x86-64 SSE and AArch64 NEON builds.
-* Four stale statements in the documents corrected, and the ISA-L `vrgather` evidence of C5 now has a results file.
-
-## Deliverables
-
-| Item | Where |
+| | |
 |---|---|
-| Source code | `gf-complete/` (patched, ceph/gf-complete @ a6862d1), `jerasure/` (ceph/jerasure @ de1739c; library unchanged); new code in [`gf-complete/src/rvv/`](gf-complete/src/rvv); patches against upstream in [`dist/`](dist) (`gf-complete/000{1..4}`, cumulative `gf-complete-rvv.patch`, Ceph, jerasure example fix) |
-| Design document | [docs/design.md](docs/design.md): kernel selection, hooks, detection and build, kernels, VLEN/LMUL policy, contract decisions, problems found |
-| Functional correctness report | [docs/correctness-report.md](docs/correctness-report.md): C1–C8 (oracle, gf-complete's suite, jerasure examples, file round trips, ISA-L, liberasurecode, Swift end to end, robustness), Ceph build emulation, autotools |
-| Performance report | [docs/performance-report.md](docs/performance-report.md): region kernels by w/VLEN/size/LMUL/compiler, jerasure encode/decode for Ceph shapes, cross-ISA (x86 SSSE3, AArch64 NEON), instruction classes, native x86 wall-clock |
-| Framework integration | [docs/integration.md](docs/integration.md): Ceph CMake patch + emulation, Swift/liberasurecode chain and packaging |
-| Hardware procedure | [docs/hardware-run-guide.md](docs/hardware-run-guide.md) |
-| Technical report (LaTeX/PDF) | [docs/technical-report/main.pdf](docs/technical-report/main.pdf): all of the above in one 41-page report with 42 figures (24 plots generated from `results/*.csv`, 18 TikZ diagrams) and 19 tables; sources and generators in [`docs/technical-report/`](docs/technical-report) |
-| Plan this work executed | [PLAN.md](PLAN.md) (written 2026-11-08), feasibility prototype in [`prototype/`](prototype) |
+| Kernels | [`gf-complete/src/rvv/`](gf-complete/src/rvv) |
+| Callers | [`jerasure/src/`](jerasure/src): `jerasure.c`, `galois.c`, `reed_sol.c`, `cauchy.c` |
+| Patches against the versions that Ceph uses | [`dist/`](dist): gf-complete `a6862d1`, jerasure `de1739c`, Ceph's build |
+| How it works, and why | [docs/design.md](docs/design.md) |
+| What the third round found and changed | [docs/round3.md](docs/round3.md) |
+| Is it correct? | [docs/correctness-report.md](docs/correctness-report.md) |
+| Is it fast? | [docs/performance-report.md](docs/performance-report.md) |
+| Ceph, Swift and others: what to replace, and what callers can do themselves | [docs/integration.md](docs/integration.md) |
+| Measuring on a board | [docs/hardware-run-guide.md](docs/hardware-run-guide.md) |
+| Record of the second round | [docs/technical-report/main.pdf](docs/technical-report/main.pdf), [demo-video/](demo-video), [PLAN.md](PLAN.md), [HANDOFF.md](HANDOFF.md), [prototype/](prototype) |
+| All measured numbers | [`results/`](results); the tables in the documents are generated from them by `docs/gen_tables.py` |
 
-## What changed in gf-complete
+## Using it
 
-* `src/rvv/`: w=4 single table, w=8 split 8,4 (the jerasure/Ceph/Swift hot path), w=8 BYTWO_b (jerasure's
-  RAID-6 multiply-by-2), w=16 split 4,16 (2-field segment loads), w=32 split 4,32 (4-field segment loads),
-  region XOR: about 600 lines in all.
-* Run-time dispatch: `gf_cpu_identify()` enables RVV when `riscv_hwprobe` (or `AT_HWCAP`) reports V and
-  VLEN ≥ 128; `GF_COMPLETE_DISABLE_RVV=1` forces scalar. Every SSSE3/NEON selection site also consults the RVV
-  flag.
-* Only `src/rvv/*.c` are compiled with the V `-march`, so the library still runs on riscv64 cores without V
-  (verified: 0 vector instructions outside `src/rvv/`, scalar fallback on a no-V CPU).
-* Build integration: autotools (`--disable-rvv`), Ceph CMake (`ceph/0001-*.patch`), and a direct-compile build
-  (`scripts/build.sh`).
-* Two pre-existing bugs fixed in separate commits: an out-of-bounds access in `gf_set_region_data()` (all
-  architectures) and an off-by-one in jerasure's example decoder. A Ceph build issue was found and fixed by the
-  Ceph patch: on riscv64 the V `-march` is applied to all of gf-complete, so the plugin faults on cores without V.
+Two shared libraries belong together: `libgf_complete` has the kernels, `libJerasure` calls them for several regions at once. Each works with an old version of the other one, without the gain that needs both. Ceph compiles both
+into its plugin and needs the patch in `ceph/`. Details, also for Swift's distribution packages: [docs/integration.md](docs/integration.md).
 
-## Execution against PLAN.md
+* Vectors are used if the kernel reports them for the process (`AT_HWCAP`). The same binary runs on a CPU without them.
+* `GF_COMPLETE_DISABLE_RVV=1` in the environment switches them off.
+* GCC 14 or clang 17 is needed for `src/rvv/`; with an older compiler the build leaves the kernels out.
 
-| Plan item | Status |
-|---|---|
-| S0–S2, A1–A2: detection, w=8 / XOR / w=4 / w=16 / w=32 kernels, all NEON selection sites mirrored | done; plus a w=8 BYTWO_b kernel the plan did not list (jerasure's RAID-6 multiply-by-2 has an SSE2 kernel but no NEON one) |
-| optional w=64 | not done, by decision: jerasure rejects w > 32 and Ceph and liberasurecode accept only w ∈ {8,16,32}, so no framework can reach a w=64 kernel (design.md §7) |
-| C1–C8 correctness matrix | done, plus C1x: the §7 multiplier coverage (w=16 all 65,536, w=32 65,536 random), which C1's full mode did not reach (C7 built by a helper session; `docs/sections/c7-*.md`) |
-| buffer: GCC codegen fixes | done: a GCC-only `no-schedule-insns` pragma in the w=16/w=32 kernels removes GCC's extra spills (w=32 1.59 → 1.23 insns/byte, on par with clang) |
-| P1–P7 performance (counts, VLEN/LMUL sweeps, cross-ISA, rvvclass, native x86) | done; hardware numbers are a procedure, as planned |
-| Ceph patch + CMake emulation, liberasurecode/Swift | done; the emulation runs Ceph's own CMake code and exposed the riscv64 SIMDExt `-march` problem |
-| autotools integration | written and **executed** (the planning session expected it to be blocked), which found and fixed a `CFLAGS` ordering problem |
+## Checking it
 
-Deviations from the plan's environment: the downloaded clang 23 and bootlin GCC 15.3 toolchains could not be
-used in this session (the permission classifier blocks running downloaded binaries), so everything was built
-with Ubuntu's clang 18 and GCC 14. Both support the RVV v0.12 intrinsics, including tuple types. The
-prototype's counts reproduce exactly with them. The scalar baseline is 10–12 instructions per byte with GCC 14,
-against the plan's 8.0 with GCC 15.3. QEMU 11.1.3 was built from source with plugins.
+With packages of Ubuntu 24.04 only; this is what the riscv64 job of the CI runs on every push. One test compares with upstream's jerasure, which is in the history of this repository. In a copy without the history (the submission folder, a downloaded archive,
+a shallow clone), run `scripts/fetch_upstream.sh` first, which downloads it from GitHub:
 
-## Repository layout
-
-```
-gf-complete/  jerasure/        patched / vendored sources (the deliverable source tree)
-dist/                          patches against the pinned upstream commits (scripts/make_patches.sh)
-ceph/                          Ceph CMake patch, pinned Ceph files, CMake emulation (run_emulation.sh)
-liberasurecode/                Swift/liberasurecode build recipe and API driver (C7)
-tests/                         correctness checks C1-C8 and their drivers
-bench/                         benchmarks, QEMU count matrix (counts.py), native x86 timing
-plugins/                       rvvclass QEMU plugin (instruction classes)
-scripts/                       env.sh, build.sh, run_all.sh, fetch_upstream.sh, make_patches.sh, check_autotools.sh
-results/                       every measured number (*.csv) and logs
-docs/                          design, reports, integration, hardware guide, gen_tables.py
-prototype/  PLAN.md            planning-session prototype and plan
+```bash
+sudo apt-get install gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross clang-18 lld-18 qemu-user
 ```
 
-## Reproduce
+```bash
+QEMU_PREFIX=/usr scripts/build.sh rv-rvv-gcc rv-rvv-clang rv-scalar-gcc rv-rvv-gcc-ubsan
+```
 
-Requirements: Ubuntu 24.04 with `clang-18 lld-18 gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross
-gcc-14-aarch64-linux-gnu`, cmake and ninja, and QEMU ≥ 9 user mode built with plugins. The paths are in
-`scripts/env.sh`: QEMU 11.1.3 at `/opt/qemu`, built from the source tarball with
-`--target-list=riscv64-linux-user,aarch64-linux-user,x86_64-linux-user --enable-plugins`.
+```bash
+QEMU_PREFIX=/usr scripts/ci_check.sh
+```
+
+The measurements in `results/` again, except C9 (`scripts/run_all.sh c9`, which downloads Ubuntu's riscv64 packages) and `mistakes.csv`, in three to four hours on four cores. This needs a clone with the whole history (the second round is built from it for
+comparison), QEMU 11 built with plugins (paths in `scripts/env.sh`), the cross compilers for riscv64 and AArch64, autotools, CMake and Ninja, and the pinned upstream sources that serve as references:
 
 ```bash
 scripts/fetch_upstream.sh
@@ -116,11 +76,20 @@ scripts/fetch_upstream.sh
 scripts/run_all.sh
 ```
 
-Or step by step: `scripts/build.sh rv-rvv-gcc rv-scalar-gcc`, then
-`qemu-riscv64 -cpu rv64,v=true,vlen=256 build/rv-rvv-gcc/bin/gf_region_check 8 full`, then
-`python3 bench/counts.py region`.
+## Layout
+
+```
+gf-complete/  jerasure/   the two libraries, changed
+dist/                     the changes as patches (scripts/make_patches.sh)
+ceph/                     patch for Ceph's build, and an emulation of that build
+liberasurecode/           Swift's stack: built from source (C7), and with Ubuntu's packages (C9)
+tests/                    the checks C1 to C12
+bench/                    ec_shapes.c: the calls of Ceph and Swift; cycles.py: their estimated cost; counts.py: instruction counts
+                          (against upstream's library, with ec_setup.c for the functions that prepare matrices and schedules)
+plugins/                  QEMU plugins: rvvcost (cost model, simulated caches), rvvclass (instruction classes)
+scripts/  results/  docs/
+```
 
 ## Licence
 
-gf-complete and jerasure are BSD-3-Clause (their `COPYING` / `License.txt` files are kept). The new files in
-`gf-complete/src/rvv/` and everything outside `gf-complete/` and `jerasure/` are offered under the same terms.
+gf-complete and jerasure are BSD-3-Clause (`COPYING`, `License.txt`). The new files are offered under the same terms.

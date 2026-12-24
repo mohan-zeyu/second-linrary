@@ -51,8 +51,8 @@ upstream gf-complete + jerasure: the "before" library a riscv64 distro ships tod
 <!-- BEGIN c7:abi -->
 | library | SONAME | exported symbols (RVV / upstream) | removed | added | status |
 |---|---|---|---|---|---|
-| libgf_complete.so.1 | libgf_complete.so.1 | 95 / 87 | 0 | 8 (gf_cpu_supports_riscv_rvv gf_rvv_region_xor gf_rvv_vlenb gf_w16_rvv_split_init gf_w32_rvv_split_init gf_w4_rvv_single_table_init gf_w8_rvv_bytwo_b_init gf_w8_rvv_split_init) | PASS |
-| libJerasure.so.2 | libJerasure.so.2 | 67 / 67 | 0 | 0 | PASS |
+| libgf_complete.so.1 | libgf_complete.so.1 | 106 / 87 | 0 | 19 (gf_cpu_supports_riscv_rvv gf_w16_rvv_kernels gf_w32_rvv_kernels gf_w8_rvv_kernels gf_multiply_regions gf_raid6_regions gf_rvv_digit_tables gf_rvv_one_destination gf_rvv_raid6_regions gf_rvv_region_xor gf_rvv_split_region gf_rvv_vlenb gf_rvv_xor_regions gf_w16_rvv_split_init gf_w32_rvv_split_init gf_w4_rvv_single_table_init gf_w8_rvv_bytwo_b_init gf_w8_rvv_split_init gf_xor_regions) | PASS |
+| libJerasure.so.2 | libJerasure.so.2 | 70 / 67 | 0 | 3 (galois_multiply_regions galois_raid6_regions galois_xor_regions) | PASS |
 | liberasurecode.so.1 | liberasurecode.so.1 | 39 / 39 | 0 | 0 | PASS |
 | libXorcode.so.1 | libXorcode.so.1 | 5 / 5 | 0 | 0 | PASS |
 | liberasurecode_rs_vand.so.1 | liberasurecode_rs_vand.so.1 | 13 / 13 | 0 | 0 | PASS |

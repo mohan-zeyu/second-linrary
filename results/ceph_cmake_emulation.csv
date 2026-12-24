@@ -49,3 +49,17 @@ patched-debug,non-RVV gf-complete objects containing V instructions,info,0
 patched-debug,detected SIMD (v=true,vlen=256),info,#gf_cpu_supports_riscv_rvv (VLEN=256)
 patched-debug,detected SIMD (v=true,vlen=128),info,#gf_cpu_supports_riscv_rvv (VLEN=128)
 patched-debug,detected SIMD (v=false),info,none
+patched-lto,build,pass,3 programs
+patched-lto,RVV objects in jerasure_vendored,info,5
+patched-lto,non-RVV gf-complete objects containing V instructions,info,0
+patched-lto,RVV kernels built,pass,5 of 5
+patched-lto,gf_region_check 8 quick [vlen=256],pass,rvv=1 total mismatches=0
+patched-lto,jerasure_bench reed_sol_van 7+3 [vlen=256],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched-lto,jerasure_bench reed_sol_van 7+3 [v=false],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched-cflags-lto,build,pass,3 programs
+patched-cflags-lto,RVV objects in jerasure_vendored,info,5
+patched-cflags-lto,non-RVV gf-complete objects containing V instructions,info,0
+patched-cflags-lto,RVV kernels built,pass,5 of 5
+patched-cflags-lto,gf_region_check 8 quick [vlen=256],pass,rvv=1 total mismatches=0
+patched-cflags-lto,jerasure_bench reed_sol_van 7+3 [vlen=256],pass,verify=OK coding_hash=85f94d1964e8bf4c
+patched-cflags-lto,jerasure_bench reed_sol_van 7+3 [v=false],pass,verify=OK coding_hash=85f94d1964e8bf4c

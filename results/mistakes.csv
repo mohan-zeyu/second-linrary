@@ -1,0 +1,101 @@
+id,file,changed line,found by
+c01,cauchy.c,cauchy_n_ones: bits beyond w are counted,changes nothing that a caller can see
+g01,gf.c,row_of_ones: a full list forgets to count dest itself (from the 65th one on),regions_check
+g02,gf.c,"row_of_ones: flushes one source too late, list[] overflows by one",regions_check
+g03,gf.c,"rows: when the first list of sources is empty, the next one adds to the old destination",regions_check
+g04,gf.c,multiply_regions: rows of ones always start at offset 0 (pieces of 16 KiB),jerasure_check
+g05,gf.c,rows: destination without the offset of the piece,jerasure_check
+g06,gf.c,list_sources: source without the offset of the piece,jerasure_check
+g07,gf.c,"multiply_regions: a matrix of 0, 1, 2 counts as zeros and ones",jerasure_check
+g08,gf.c,"multiply_regions: signed comparison, coefficients >= 2^31 count as ones (w = 32)",jerasure_check
+g09,gf.c,multiply_regions: signed comparison when it counts products (w = 32),jerasure_check
+g10,gf.c,"multiply_regions: a row of 0, 1, 2 is taken for ones",jerasure_check
+g11,gf.c,multiply_regions: shared only if the coefficient is not 0 (another row may read it),jerasure_check
+g12,gf.c,rows: how[] too short for 4 rows and more than 25 sources,regions_check
+g13,gf.c,rows: no space for the register that the kernels read beyond the last table,changes nothing that a caller can see
+g14,gf.c,rows: tables[] one row too short,regions_check
+g15,gf.c,row_of_ones: list[] two entries too short,regions_check
+g16,gf.c,"multiply_regions: zeros and ones with the kernels of w = 16, whatever the size (odd sizes with w = 8)",changes nothing that a caller can see
+g17,gf.c,multiply_regions: sizes that are no whole words are accepted,regions_check
+j01,jerasure.c,replace_lost: the additional rows are left as they are,jerasure_check
+j02,jerasure.c,replace_lost: columns do not follow swapped rows in schedules,jerasure_check
+j03,jerasure.c,replace_lost: from[] ignores swapped rows,jerasure_check
+j04,jerasure.c,replace_lost: pivot instead of its inverse,jerasure_check
+j05,jerasure.c,pieces of the decoder: pointers of coding devices do not advance if more devices are lost than there are data devices,jerasure_check
+j06,jerasure.c,pieces of the decoder: destinations do not advance,jerasure_check
+j07,jerasure.c,plan_decoding: the last device from the parity although others are not wanted,jerasure_check
+j08,jerasure.c,plan_decoding: rows do not move up over unwanted devices,jerasure_check
+j09,jerasure.c,plan_decoding: parity device m-1 instead of 0,jerasure_check
+j10,jerasure.c,source_regions: looks only at the first row of the bitmatrix,jerasure_check
+j11,jerasure.c,shared_regions: only the first destination,jerasure_check
+j12,jerasure.c,bitmatrix_products: does not ask for shared regions,jerasure_check
+j13,jerasure.c,run_schedule: a group reads its own destination in the middle,jerasure_check
+j14,jerasure.c,run_schedule: another packet of the same device joins the group,jerasure_check
+j15,jerasure.c,run_schedule: statistics of an incomplete stripe,jerasure_check
+j16,jerasure.c,make_schedule: a word too few for some k*w,jerasure_check
+j17,jerasure.c,make_schedule: no space for the row of zeros,jerasure_check
+j18,jerasure.c,make_schedule: the last best row instead of the first,jerasure_check
+j19,jerasure.c,bits_set: wrong for a byte with 8 ones,jerasure_check
+j20,jerasure.c,run_schedule: list of regions too short for some schedules,jerasure_check
+j21,jerasure.c,plan_decoding: pointers k too short,jerasure_check
+j22,jerasure.c,TALLOC: uses the small array for twice its size,jerasure_check
+j23,jerasure.c,"decode: control, no difference",changes nothing that a caller can see
+j24,jerasure.c,"run_schedule: control, no difference",changes nothing that a caller can see
+j25,jerasure.c,schedule_decode_cache: nothing erased,jerasure_check
+j26,jerasure.c,make_decoding: identity rows of a bitmatrix,jerasure_check
+j27,jerasure.c,plan_decoding: coding rows with one unwanted device stay products of the data devices,jerasure_check
+j28,jerasure.c,"replace_lost: signed comparison, elements >= 2^31 count as 1 (w = 32)",jerasure_check
+l01,galois.c,region_multiply: r2 = NULL with add = 1 adds the region to its product,jerasure_check
+l02,galois.c,raid6: Q in the place of a source,jerasure_check
+l03,galois.c,raid6: always the default polynomials,jerasure_check
+l04,galois.c,"region_xor: control, no difference",changes nothing that a caller can see
+l05,galois.c,region_multiply: by 0 and added,jerasure_check
+l06,galois.c,"single_multiply: control for tables, no difference",changes nothing that a caller can see
+l07,galois.c,single_divide: no answer for a division by 0,jerasure_check
+l08,galois.c,w32_region_multiply: top bit of the multiplier lost,jerasure_check
+l09,galois.c,region_multiply: r2 = region (same buffer) with add = 1 overwrites it,jerasure_check
+n01,galois.c,polynomial kept after galois_change_technique,jerasure_check
+n02,galois.c,polynomial kept after galois_uninit_field,jerasure_check
+n03,jerasure.c,do_parity: into a source,jerasure_check
+n04,jerasure.c,replace_lost: reads gfp_array[w] for bit matrices (only the UBSan build can see it),"jerasure_check, build with -fsanitize=undefined"
+n05,jerasure.c,make_schedule: skips only one device without ones,jerasure_check
+n06,jerasure.c,dumb schedule leaves out a row,jerasure_check
+n07,jerasure.c,smart schedule: XOR instead of copy,jerasure_check
+n08,jerasure.c,do_parity: array too short for more than 64 devices,jerasure_check
+n09,jerasure.c,smart schedule: starts with the last of the best rows,jerasure_check
+n10,jerasure.c,schedule_encode: array too short for more than 256 devices,jerasure_check
+r01,gf_rvv.c,one_destination: from the second page on the first product is added to the old destination,jerasure_check
+r02,gf_rvv.c,one_destination: sources of ones start again after 16 KiB,jerasure_check
+r03,gf_rvv.c,xor_regions: the last slice of a packet runs to the end of the region,regions_check
+r04,gf_rvv.c,xor_regions: rounds the last vector up to 8 bytes (writes beyond the end of odd sizes),regions_check
+r05,gf_rvv.c,one_destination: plain[] too short for 16 ones and dest,regions_check
+r06,gf_rvv.c,"raid6: misaligned pointers accepted (w = 16: odd ones, w = 32: even ones)",regions_check
+r07,gf_w8_rvv.c,"w8 kernel, first source: no difference (equivalent, a control)",changes nothing that a caller can see
+r08,gf_w8_rvv.c,"split_region w8, tail: xor with vl = 16 instead of the whole register (wrong for VLEN > 128)",regions_check
+r09,gf_w8_rvv.c,w8 kernels: only half of the low table is loaded,regions_check
+r10,gf_w16_rvv.c,w16 kernels: the tail stores whole registers,regions_check
+r11,gf_w16_rvv.c,"w16 kernels: control, no difference",changes nothing that a caller can see
+r12,gf_w16_rvv.c,"w16 kernels: control, no difference",changes nothing that a caller can see
+r13,gf_w16_rvv.c,split_region w16: the last 1 to 3 words are left out,regions_check
+r14,gf_w32_rvv.c,split_region w32: the tail reads a whole register of words beyond the end of the source,regions_check
+r15,gf_w32_rvv.c,w32: tables overlap by 16 bytes,regions_check
+r16,gf_w4_rvv.c,w4: upper half of the high table wrong,regions_check
+r17,gf_w8_rvv.c,BYTWO_b: only the highest and the lowest bit of the multiplier count,regions_check
+r18,gf_w8_rvv.c,w8 kernels: the tail reads whole registers beyond the end of the sources but the first,regions_check
+r19,gf_rvv_common.h,store: the third register of a tail is stored whole,regions_check
+r20,gf_rvv.c,CPU check inverted: the vector kernels are never used,"scripts/ci_check.sh, which kernels ran"
+s01,reed_sol.c,multby_2_field: keeps the field after a change of the polynomial,jerasure_check
+s02,reed_sol.c,r6_encode: unknown word size,jerasure_check
+x01,gf_w8_rvv.c,"w8 kernel, more than 32 sources: destinations 2 and 3 are loaded the wrong way round",regions_check
+x02,gf_w8_rvv.c,"w8 kernel, 4 rows: a first source with a single product counts as plain",regions_check
+x03,gf_w8_rvv.c,"w8 kernel, 4 rows: a source with a single product is left out",regions_check
+x04,gf_w16_rvv.c,"w16 kernel, more than 16 sources: the 4th destination forgets the first ones",jerasure_check
+x05,gf.c,rows: the last list of sources reads beyond the end of the rows of the matrix,regions_check
+x06,gf.c,rows: from the third list of sources on the sums start again,regions_check
+x07,gf_rvv.c,one_destination: a product behind source 14 starts again,regions_check
+x09,gf.c,rows: tables[] half as long as needed,regions_check
+x10,gf_rvv.c,one_destination: plain[] too short for more than 6 ones,regions_check
+x11,jerasure.c,bitmatrix_products: list of regions too short for a bit matrix of ones (w = 1: a parity),jerasure_check
+x13,galois.c,raid6: the last source may be P or Q,jerasure_check
+x14,galois.c,"region_xor: fewer than 16 bytes, the odd last one is left out",jerasure_check
+x15,jerasure.c,bitmatrix_products: a row of zeros becomes a group without sources,jerasure_check

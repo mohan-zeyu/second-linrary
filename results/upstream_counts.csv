@@ -1,0 +1,79 @@
+isa,program,arguments,reps,upstream,now,output
+a64,ec_setup,cache 6 2 8 64 R,3,3978613,2550488,cache k=6 m=2 w=8 bytes=64: aa13be23
+a64,ec_setup,cauchy 7 3 8 64 R,3,28943,21936,cauchy k=7 m=3 w=8 bytes=64: b85641a9
+a64,ec_setup,double 1 1 8 4096 R,513,3551,3583,double k=1 m=1 w=8 bytes=4096: 206321f5
+a64,ec_setup,double 1 1 8 64 R,1025,275,307,double k=1 m=1 w=8 bytes=64: 7f46cf95
+a64,ec_setup,dumb 4 2 4 64 R,1025,14660,10775,dumb k=4 m=2 w=4 bytes=64: 6e425007
+a64,ec_setup,dumb 7 3 8 64 R,1025,174747,186778,dumb k=7 m=3 w=8 bytes=64: 3999e1dd
+a64,ec_setup,invert 7 3 8 64 R,1025,18149,18137,invert k=7 m=3 w=8 bytes=64: 58086268
+a64,ec_setup,parity 2 1 8 64 R,1025,231,252,parity k=2 m=1 w=8 bytes=64: 88fe8e9a
+a64,ec_setup,parity 7 3 8 4096 R,74,11700,11626,parity k=7 m=3 w=8 bytes=4096: eca3b477
+a64,ec_setup,smart 4 2 4 64 R,1025,17424,12087,smart k=4 m=2 w=4 bytes=64: 216b490f
+a64,ec_setup,smart 7 3 8 64 R,1025,193243,175906,smart k=7 m=3 w=8 bytes=64: a16347db
+a64,ec_setup,vandermonde 10 4 16 64 R,3,47857,47953,vandermonde k=10 m=4 w=16 bytes=64: 67ce465e
+a64,ec_setup,vandermonde 7 3 8 64 R,3,16080,16116,vandermonde k=7 m=3 w=8 bytes=64: 02da8764
+a64,ec_shapes,bits 10 4 4 106496 R 0 1024,3,5577624,5341608,bits k=10 m=4 w=4 bytes=106496 devices=0: ok
+a64,ec_shapes,decode 2 1 8 1024 R 0,1025,1197,1214,decode k=2 m=1 w=8 bytes=1024 devices=0: ok
+a64,ec_shapes,decode 4 2 8 1024 R 0,513,2451,2442,decode k=4 m=2 w=8 bytes=1024 devices=0: ok
+a64,ec_shapes,decode 7 3 8 4096 R 0,74,12400,12342,decode k=7 m=3 w=8 bytes=4096 devices=0: ok
+a64,ec_shapes,"decode 7 3 8 4096 R 0,1",74,39373,35961,"decode k=7 m=3 w=8 bytes=4096 devices=0,1: ok"
+a64,ec_shapes,"decode 7 3 8 4096 R 0,8,9",74,51991,51986,"decode k=7 m=3 w=8 bytes=4096 devices=0,8,9: ok"
+a64,ec_shapes,"decode 7 3 8 65536 R 0,1,2",5,854630,850416,"decode k=7 m=3 w=8 bytes=65536 devices=0,1,2: ok"
+a64,ec_shapes,encode 10 4 16 104832 R,3,2673574,2673314,encode k=10 m=4 w=16 bytes=104832 devices=-: ok
+a64,ec_shapes,encode 2 1 8 4096 R,257,2102,2110,encode k=2 m=1 w=8 bytes=4096 devices=-: ok
+a64,ec_shapes,encode 2 2 8 256 R,1025,920,879,encode k=2 m=2 w=8 bytes=256 devices=-: ok
+a64,ec_shapes,encode 4 2 8 4096 R,129,15956,15872,encode k=4 m=2 w=8 bytes=4096 devices=-: ok
+a64,ec_shapes,encode 7 3 32 65536 R,5,1549915,1549745,encode k=7 m=3 w=32 bytes=65536 devices=-: ok
+a64,ec_shapes,encode 7 3 8 4096 R,74,51457,51251,encode k=7 m=3 w=8 bytes=4096 devices=-: ok
+a64,ec_shapes,encode 7 3 8 65536 R,5,765632,765532,encode k=7 m=3 w=8 bytes=65536 devices=-: ok
+a64,ec_shapes,multiply 1 1 16 4096 R,513,4960,4965,multiply k=1 m=1 w=16 bytes=4096 devices=-: ok
+a64,ec_shapes,multiply 1 1 32 4096 R,513,8149,8153,multiply k=1 m=1 w=32 bytes=4096 devices=-: ok
+a64,ec_shapes,multiply 1 1 8 4096 R,513,3273,3277,multiply k=1 m=1 w=8 bytes=4096 devices=-: ok
+a64,ec_shapes,multiply 1 1 8 64 R,1025,248,252,multiply k=1 m=1 w=8 bytes=64 devices=-: ok
+a64,ec_shapes,raid6 8 2 8 4096 R,65,52011,51770,raid6 k=8 m=2 w=8 bytes=4096 devices=-: ok
+a64,ec_shapes,schedule 7 3 8 16384 R 0 2048,19,365711,359035,schedule k=7 m=3 w=8 bytes=16384 devices=0: ok
+a64,ec_shapes,"unbits 10 4 4 106496 R 0,1 1024",3,2756598,2589358,"unbits k=10 m=4 w=4 bytes=106496 devices=0,1: ok"
+a64,ec_shapes,"unschedule 7 3 8 1048576 R 0,1 2048",3,15393364,14950956,"unschedule k=7 m=3 w=8 bytes=1048576 devices=0,1: ok"
+a64,ec_shapes,unschedule 7 3 8 16384 R 0 2048,19,130830,61051,unschedule k=7 m=3 w=8 bytes=16384 devices=0: ok
+a64,ec_shapes,"unschedule 7 3 8 16384 R 0,1 2048",19,447245,270995,"unschedule k=7 m=3 w=8 bytes=16384 devices=0,1: ok"
+a64,ec_shapes,xor 1 1 8 4096 R,513,1943,1924,xor k=1 m=1 w=8 bytes=4096 devices=-: ok
+a64,ec_shapes,xor 1 1 8 64 R,1025,178,160,xor k=1 m=1 w=8 bytes=64 devices=-: ok
+x86,ec_setup,cache 6 2 8 64 R,3,4259348,2696668,cache k=6 m=2 w=8 bytes=64: ab87e323
+x86,ec_setup,cauchy 7 3 8 64 R,3,38542,34548,cauchy k=7 m=3 w=8 bytes=64: a14d25a9
+x86,ec_setup,double 1 1 8 4096 R,513,4328,4365,double k=1 m=1 w=8 bytes=4096: 89d939f5
+x86,ec_setup,double 1 1 8 64 R,1025,296,333,double k=1 m=1 w=8 bytes=64: 58a26c95
+x86,ec_setup,dumb 4 2 4 64 R,1025,8800,10025,dumb k=4 m=2 w=4 bytes=64: b6975507
+x86,ec_setup,dumb 7 3 8 64 R,1025,177468,182773,dumb k=7 m=3 w=8 bytes=64: 2290c5dd
+x86,ec_setup,invert 7 3 8 64 R,1025,19382,19054,invert k=7 m=3 w=8 bytes=64: 40ff4668
+x86,ec_setup,parity 2 1 8 64 R,1025,254,268,parity k=2 m=1 w=8 bytes=64: 7cfe4e9a
+x86,ec_setup,parity 7 3 8 4096 R,74,11838,11737,parity k=7 m=3 w=8 bytes=4096: 4e269877
+x86,ec_setup,smart 4 2 4 64 R,1025,11644,12485,smart k=4 m=2 w=4 bytes=64: 69c04e0f
+x86,ec_setup,smart 7 3 8 64 R,1025,192059,183660,smart k=7 m=3 w=8 bytes=64: 8a5a2bdb
+x86,ec_setup,vandermonde 10 4 16 64 R,3,55742,54994,vandermonde k=10 m=4 w=16 bytes=64: 25bba85e
+x86,ec_setup,vandermonde 7 3 8 64 R,3,17992,17734,vandermonde k=7 m=3 w=8 bytes=64: ebd16b64
+x86,ec_shapes,bits 10 4 4 106496 R 0 1024,3,5855403,5593332,bits k=10 m=4 w=4 bytes=106496 devices=0: ok
+x86,ec_shapes,decode 2 1 8 1024 R 0,1025,1321,1438,decode k=2 m=1 w=8 bytes=1024 devices=0: ok
+x86,ec_shapes,decode 4 2 8 1024 R 0,513,2623,2729,decode k=4 m=2 w=8 bytes=1024 devices=0: ok
+x86,ec_shapes,decode 7 3 8 4096 R 0,74,12569,12623,decode k=7 m=3 w=8 bytes=4096 devices=0: ok
+x86,ec_shapes,"decode 7 3 8 4096 R 0,1",74,49812,45906,"decode k=7 m=3 w=8 bytes=4096 devices=0,1: ok"
+x86,ec_shapes,"decode 7 3 8 4096 R 0,8,9",74,68065,68192,"decode k=7 m=3 w=8 bytes=4096 devices=0,8,9: ok"
+x86,ec_shapes,"decode 7 3 8 65536 R 0,1,2",5,1151210,1146388,"decode k=7 m=3 w=8 bytes=65536 devices=0,1,2: ok"
+x86,ec_shapes,encode 10 4 16 104832 R,3,4987305,4987035,encode k=10 m=4 w=16 bytes=104832 devices=-: ok
+x86,ec_shapes,encode 2 1 8 4096 R,257,2164,2189,encode k=2 m=1 w=8 bytes=4096 devices=-: ok
+x86,ec_shapes,encode 2 2 8 256 R,1025,1129,1119,encode k=2 m=2 w=8 bytes=256 devices=-: ok
+x86,ec_shapes,encode 4 2 8 4096 R,129,20051,19988,encode k=4 m=2 w=8 bytes=4096 devices=-: ok
+x86,ec_shapes,encode 7 3 32 65536 R,5,2676095,2675969,encode k=7 m=3 w=32 bytes=65536 devices=-: ok
+x86,ec_shapes,encode 7 3 8 4096 R,74,67537,67331,encode k=7 m=3 w=8 bytes=4096 devices=-: ok
+x86,ec_shapes,encode 7 3 8 65536 R,5,1012176,1011972,encode k=7 m=3 w=8 bytes=65536 devices=-: ok
+x86,ec_shapes,multiply 1 1 16 4096 R,513,8795,8800,multiply k=1 m=1 w=16 bytes=4096 devices=-: ok
+x86,ec_shapes,multiply 1 1 32 4096 R,513,15584,15589,multiply k=1 m=1 w=32 bytes=4096 devices=-: ok
+x86,ec_shapes,multiply 1 1 8 4096 R,513,4597,4603,multiply k=1 m=1 w=8 bytes=4096 devices=-: ok
+x86,ec_shapes,multiply 1 1 8 64 R,1025,312,317,multiply k=1 m=1 w=8 bytes=64 devices=-: ok
+x86,ec_shapes,raid6 8 2 8 4096 R,65,57791,57559,raid6 k=8 m=2 w=8 bytes=4096 devices=-: ok
+x86,ec_shapes,schedule 7 3 8 16384 R 0 2048,19,378091,371103,schedule k=7 m=3 w=8 bytes=16384 devices=0: ok
+x86,ec_shapes,"unbits 10 4 4 106496 R 0,1 1024",3,2905059,2712727,"unbits k=10 m=4 w=4 bytes=106496 devices=0,1: ok"
+x86,ec_shapes,"unschedule 7 3 8 1048576 R 0,1 2048",3,15924639,15465414,"unschedule k=7 m=3 w=8 bytes=1048576 devices=0,1: ok"
+x86,ec_shapes,unschedule 7 3 8 16384 R 0 2048,19,145565,64924,unschedule k=7 m=3 w=8 bytes=16384 devices=0: ok
+x86,ec_shapes,"unschedule 7 3 8 16384 R 0,1 2048",19,469033,286822,"unschedule k=7 m=3 w=8 bytes=16384 devices=0,1: ok"
+x86,ec_shapes,xor 1 1 8 4096 R,513,1964,1942,xor k=1 m=1 w=8 bytes=4096 devices=-: ok
+x86,ec_shapes,xor 1 1 8 64 R,1025,199,178,xor k=1 m=1 w=8 bytes=64 devices=-: ok

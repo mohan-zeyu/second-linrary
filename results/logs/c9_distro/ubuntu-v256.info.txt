@@ -1,4 +1,6 @@
-/home/user/second-linrary/liberasurecode/distro/pyeclib_dropin.py:164: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+SyntaxError: invalid syntax (sitecustomize.py, line 1)
+/home/user/second-linrary/liberasurecode/distro/pyeclib_dropin.py:170: FutureWarning: Jerasure support is deprecated and may be removed in a future release
   drv = ECDriver(k=10, m=4, ec_type='jerasure_rs_vand')
 PYTHON 3.13.3
 PYECLIB 1.6.1

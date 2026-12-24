@@ -145,5 +145,5 @@ build_one() {
 }
 
 [ $# -ge 1 ] || { sed -n 2,16p "$0"; exit 2; }
-if [ "$1" = all ]; then set -- $ALL_VARIANTS; fi
+if [ "$1" = all ]; then shift; set -- $ALL_VARIANTS "$@"; fi          # all and, if there are any, the variants named after it
 for v in "$@"; do build_one "$v"; done

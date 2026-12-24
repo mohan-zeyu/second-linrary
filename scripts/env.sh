@@ -18,9 +18,9 @@ export RV_AR="riscv64-linux-gnu-ar"
 export A64_GCC="aarch64-linux-gnu-gcc-14 -static"
 export A64_AR="aarch64-linux-gnu-ar"
 export X86_GCC="gcc -static"
-# -march strings
-export RV_MARCH_BASE="rv64gc_zba_zbb_zbs"
-export RV_MARCH_V="rv64gcv_zba_zbb_zbs"
+# -march strings; for processors without Zba, Zbb and Zbs set RV_MARCH_BASE=rv64gc RV_MARCH_V=rv64gcv
+export RV_MARCH_BASE="${RV_MARCH_BASE:-rv64gc_zba_zbb_zbs}"
+export RV_MARCH_V="${RV_MARCH_V:-rv64gcv_zba_zbb_zbs}"
 rv_cpu() { echo "rv64,v=true,vlen=${1:-256},elen=64,zba=true,zbb=true,zbs=true"; }
 export RV_CPU_NOV="rv64,v=false,zba=true,zbb=true,zbs=true"
 # count <qemu> <cpu> cmd... -> prints total dynamic instruction count

@@ -5,6 +5,7 @@
     bench/counts.py jerasure  -> results/jerasure_counts.csv  (T2)
     bench/counts.py xisa      -> results/xisa_counts.csv      (T4: x86 / aarch64 / riscv, same benches)
     bench/counts.py rvvclass  -> results/rvvclass.csv         (T6)
+    bench/counts.py upstream  -> results/upstream_counts.csv  (T14: calls on x86-64 and AArch64, this library against upstream's)
     bench/counts.py all
 
 Method: count(N) - count(1) over N-1 repetitions with QEMU's libinsn plugin (exact, deterministic),
@@ -228,10 +229,44 @@ def class_jobs():
     return jobs
 
 
+UPSTREAM_HDR = ["isa", "program", "arguments", "reps", "upstream", "now", "output"]
+# program, arguments without the number of repetitions: what programs call often, first with data, then to prepare for that
+UPSTREAM = [("ec_shapes", a) for a in (
+    "encode 2 1 8 4096 R", "encode 2 2 8 256 R", "encode 4 2 8 4096 R", "encode 7 3 8 4096 R", "encode 7 3 8 65536 R", "encode 10 4 16 104832 R", "encode 7 3 32 65536 R",
+    "decode 2 1 8 1024 R 0", "decode 4 2 8 1024 R 0", "decode 7 3 8 4096 R 0", "decode 7 3 8 4096 R 0,1", "decode 7 3 8 4096 R 0,8,9", "decode 7 3 8 65536 R 0,1,2",
+    "raid6 8 2 8 4096 R", "schedule 7 3 8 16384 R 0 2048", "unschedule 7 3 8 16384 R 0 2048", "unschedule 7 3 8 16384 R 0,1 2048", "unschedule 7 3 8 1048576 R 0,1 2048",
+    "bits 10 4 4 106496 R 0 1024", "unbits 10 4 4 106496 R 0,1 1024", "multiply 1 1 8 64 R", "multiply 1 1 8 4096 R", "multiply 1 1 16 4096 R", "multiply 1 1 32 4096 R",
+    "xor 1 1 8 64 R", "xor 1 1 8 4096 R")]
+UPSTREAM += [("ec_setup", a) for a in (
+    "parity 2 1 8 64 R", "parity 7 3 8 4096 R", "double 1 1 8 64 R", "double 1 1 8 4096 R", "vandermonde 7 3 8 64 R", "vandermonde 10 4 16 64 R", "cauchy 7 3 8 64 R",
+    "invert 7 3 8 64 R", "smart 4 2 4 64 R", "smart 7 3 8 64 R", "dumb 4 2 4 64 R", "dumb 7 3 8 64 R", "cache 6 2 8 64 R")]
+
+
+def upstream_jobs():
+    jobs = []
+    for isa, build in (("x86", "x86-sse"), ("a64", "a64-neon")):
+        for program, args in UPSTREAM:
+            nbytes = int(args.split()[4]) * int(args.split()[1])
+            reps = 3 if program == "ec_setup" and args.split()[0] in ("vandermonde", "cauchy", "cache") else reps_for(nbytes, 2 << 20, 3, 1025)
+            key = [isa, program, args, reps]
+
+            def go(isa=isa, build=build, program=program, args=args, reps=reps, key=key):
+                counts, outputs = [], []
+                for b in (f"up-{build}", build):
+                    v, out = diff_count(isa, "max", lambda r: [f"{REPO}/build/{b}/bin/{program}"] + args.replace("R", str(r)).split(), reps, 1)
+                    counts.append(f"{v:.0f}")
+                    outputs.append(out.split(", ")[0])
+                if outputs[0] != outputs[1]:
+                    raise RuntimeError(f"different results: {outputs}")
+                return key + counts + [outputs[1]]
+            jobs.append((go, key))
+    return jobs
+
+
 def main():
     what = sys.argv[1:] or ["all"]
     if "all" in what:
-        what = ["region", "jerasure", "xisa", "rvvclass"]
+        what = ["region", "jerasure", "xisa", "rvvclass", "upstream"]
     for w in what:
         if w == "region":
             run_jobs(region_jobs(), "region_counts.csv", REGION_HDR)
@@ -243,6 +278,8 @@ def main():
             run_jobs([j for j in jobs if len(j[1]) == len(JER_HDR) - 2], "xisa_jerasure_counts.csv", JER_HDR)
         elif w == "rvvclass":
             run_jobs(class_jobs(), "rvvclass.csv", CLASS_HDR)
+        elif w == "upstream":
+            run_jobs(upstream_jobs(), "upstream_counts.csv", UPSTREAM_HDR)
         else:
             sys.exit(f"unknown target {w}")
 

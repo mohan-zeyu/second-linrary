@@ -1,4 +1,6 @@
-/home/user/second-linrary/liberasurecode/distro/pyeclib_dropin.py:127: FutureWarning: Jerasure support is deprecated and may be removed in a future release
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+SyntaxError: invalid syntax (sitecustomize.py, line 1)
+/home/user/second-linrary/liberasurecode/distro/pyeclib_dropin.py:133: FutureWarning: Jerasure support is deprecated and may be removed in a future release
   drv = ECDriver(k=k, m=m, ec_type=ec_type)
 RESULT jerasure_rs_vand,10,4,1048576,104938,80,ea503079d4ab6c949d395b0ab61d584fbe1ee572e39c13e80b14ed59c2e8d239,4d645cdeb8d128e3f6f3b3b5fe7f3de54b1ad667cd4374d542762d38a876fed7,209,4,0,0,0
 RESULT jerasure_rs_vand,10,4,65543,6636,80,d6ac7bbc51ec8ae16f3030dcf2c3b7a35bf2b9ed95021238b4a688039802f1e9,f9d154f60f8d8c33ceee427d7d18a170ad71cbeb7670ccb9bc13d226d7760559,209,4,0,0,0

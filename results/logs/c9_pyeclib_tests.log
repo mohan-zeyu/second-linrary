@@ -1,4 +1,4 @@
-# C9 PyECLib unit tests, 2026-11-28T10:34:27Z; sdist pyeclib-1.6.1.tar.gz sha256 3a364cefb59c06d0b57e87f0ab7a184b28828220d1c218c4c1c594d5af6ceb9d
+# C9 PyECLib unit tests, 2026-12-24T11:19:51Z; sdist pyeclib-1.6.1.tar.gz sha256 3a364cefb59c06d0b57e87f0ab7a184b28828220d1c218c4c1c594d5af6ceb9d
 
 ## rangeprobe: a byte range ending at the last byte, and one byte past it
 # ubuntu-v256
@@ -15,6 +15,8 @@ RANGEPROBE object=101000 range=(0,101000) one_past_last_byte -> raised ECInvalid
 RANGEPROBE libgf=build/distro/dropin-rv64gc/libgf_complete.so.1 rvv=0
 
 ## ubuntu-v256, seed none
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+SyntaxError: invalid syntax (sitecustomize.py, line 1)
 test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
 test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
 test_isa_l_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available) ... skipped ''
@@ -73,7 +75,7 @@ test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver
 test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 495.333s
+Ran 31 tests in 385.952s
 
 OK (skipped=4)
 TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
@@ -81,154 +83,154 @@ TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_a
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
-test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 135.9824299
-Encode (202-K): 158.1028407
-Encode (303-K): 173.8853491
-Encode (101-K): 105.5917765
-Encode (202-K): 125.9230636
-Encode (303-K): 168.8734602
-Encode (101-K): 104.9425411
-Encode (202-K): 87.92113793
-Encode (303-K): 81.30206947
-Decode (101-K): 219.9790752
-Decode (202-K): 252.3814002
-Decode (303-K): 250.587413
-Decode (101-K): 61.95653409
-Decode (202-K): 104.6674369
-Decode (303-K): 124.3052119
-Decode (101-K): 63.04455037
-Decode (202-K): 72.04336363
-Decode (303-K): 101.6737519
-Range Decode (101-K): 215.7596753
-Range Decode (202-K): 157.2381388
-Range Decode (303-K): 193.5331463
-Range Decode (101-K): 85.46937909
-Range Decode (202-K): 105.1423171
-Range Decode (303-K): 94.08132897
-Range Decode (101-K): 72.16726019
-Range Decode (202-K): 99.08805107
-Range Decode (303-K): 76.63624102
-Reconstruct (101-K): 713.2449473
-Reconstruct (202-K): 816.0124514
-Reconstruct (303-K): 821.8913211
-Reconstruct (101-K): 446.3906259
-Reconstruct (202-K): 1043.963439
-Reconstruct (303-K): 665.6614124
-Reconstruct (101-K): 314.8011087
-Reconstruct (202-K): 458.1212328
-Reconstruct (303-K): 525.7346378
-Encode (101-K): 104.5563535
-Encode (202-K): 131.4033544
-Encode (303-K): 146.9682469
-Encode (101-K): 115.2262513
-Encode (202-K): 138.8642069
-Encode (303-K): 147.8474045
-Encode (101-K): 88.92822215
-Encode (202-K): 70.29779469
-Encode (303-K): 76.26126252
-Decode (101-K): 123.2506194
-Decode (202-K): 195.4128196
-Decode (303-K): 235.9864061
-Decode (101-K): 122.557443
-Decode (202-K): 149.0507904
-Decode (303-K): 155.347251
-Decode (101-K): 92.45309501
-Decode (202-K): 82.86365733
-Decode (303-K): 96.22162937
-Range Decode (101-K): 152.1028552
-Range Decode (202-K): 237.9960864
-Range Decode (303-K): 185.4689593
-Range Decode (101-K): 106.5414293
-Range Decode (202-K): 173.1366535
-Range Decode (303-K): 201.5561665
-Range Decode (101-K): 82.12582276
-Range Decode (202-K): 114.7709399
-Range Decode (303-K): 63.75035237
-Reconstruct (101-K): 194.0117719
-Reconstruct (202-K): 418.233672
-Reconstruct (303-K): 520.1742458
-Reconstruct (101-K): 279.2884388
-Reconstruct (202-K): 466.513635
-Reconstruct (303-K): 418.1167132
-Reconstruct (101-K): 361.7508403
-Reconstruct (202-K): 277.9689659
-Reconstruct (303-K): 447.9246143
-Encode (101-K): 14.06485939
-Encode (202-K): 15.10935827
-Encode (303-K): 17.05410258
-Encode (101-K): 8.96268672
-Encode (202-K): 10.27923391
-Encode (303-K): 10.39415253
-Encode (101-K): 8.771021044
-Encode (202-K): 7.771323325
-Encode (303-K): 7.818113786
-Decode (101-K): 18.06907238
-Decode (202-K): 13.49609378
-Decode (303-K): 13.89645136
-Decode (101-K): 8.309281511
-Decode (202-K): 7.117280585
-Decode (303-K): 8.370280677
-Decode (101-K): 6.776402538
-Decode (202-K): 6.128514869
-Decode (303-K): 6.675310476
-Range Decode (101-K): 13.02872531
-Range Decode (202-K): 12.48312303
-Range Decode (303-K): 12.55114022
-Range Decode (101-K): 8.045388539
-Range Decode (202-K): 10.7457377
-Range Decode (303-K): 11.13751995
-Range Decode (101-K): 7.46098059
-Range Decode (202-K): 9.306232978
-Range Decode (303-K): 8.237876074
-Reconstruct (101-K): 165.4512557
-Reconstruct (202-K): 363.0638401
-Reconstruct (303-K): 166.2866658
-Reconstruct (101-K): 81.70590752
-Reconstruct (202-K): 261.9940344
-Reconstruct (303-K): 153.9706945
-Reconstruct (101-K): 116.1118248
-Reconstruct (202-K): 186.5834683
-Reconstruct (303-K): 175.9957502
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 547.8779426
+Encode (202-K): 637.8833386
+Encode (303-K): 657.2682199
+Encode (101-K): 352.5329161
+Encode (202-K): 390.2486852
+Encode (303-K): 291.2797897
+Encode (101-K): 207.7661071
+Encode (202-K): 279.430291
+Encode (303-K): 286.9010515
+Decode (101-K): 387.1936532
+Decode (202-K): 390.1839855
+Decode (303-K): 609.7044785
+Decode (101-K): 311.9452022
+Decode (202-K): 335.7158342
+Decode (303-K): 182.7404745
+Decode (101-K): 112.9611656
+Decode (202-K): 252.5205602
+Decode (303-K): 218.8471951
+Range Decode (101-K): 281.1363618
+Range Decode (202-K): 268.9031878
+Range Decode (303-K): 273.2251745
+Range Decode (101-K): 209.1560699
+Range Decode (202-K): 167.7864468
+Range Decode (303-K): 239.3806212
+Range Decode (101-K): 124.5456829
+Range Decode (202-K): 149.9498087
+Range Decode (303-K): 137.5245628
+Reconstruct (101-K): 1077.596418
+Reconstruct (202-K): 986.4699058
+Reconstruct (303-K): 1280.193924
+Reconstruct (101-K): 975.2174405
+Reconstruct (202-K): 960.3606901
+Reconstruct (303-K): 868.8668143
+Reconstruct (101-K): 907.6634899
+Reconstruct (202-K): 2100.167091
+Reconstruct (303-K): 2043.370226
+Encode (101-K): 345.8132619
+Encode (202-K): 433.7817026
+Encode (303-K): 481.9028181
+Encode (101-K): 252.0705376
+Encode (202-K): 182.5252612
+Encode (303-K): 338.8609071
+Encode (101-K): 180.0482413
+Encode (202-K): 120.7869811
+Encode (303-K): 126.3931337
+Decode (101-K): 237.0671114
+Decode (202-K): 441.1953071
+Decode (303-K): 467.2588974
+Decode (101-K): 243.4946596
+Decode (202-K): 175.1662572
+Decode (303-K): 332.8472685
+Decode (101-K): 121.9365667
+Decode (202-K): 149.5108197
+Decode (303-K): 256.9010564
+Range Decode (101-K): 173.3339487
+Range Decode (202-K): 202.397334
+Range Decode (303-K): 275.041685
+Range Decode (101-K): 239.2521851
+Range Decode (202-K): 294.094981
+Range Decode (303-K): 165.9345038
+Range Decode (101-K): 88.44327288
+Range Decode (202-K): 234.2448058
+Range Decode (303-K): 204.1272994
+Reconstruct (101-K): 643.9141863
+Reconstruct (202-K): 412.3349725
+Reconstruct (303-K): 465.0446838
+Reconstruct (101-K): 349.6840183
+Reconstruct (202-K): 884.190904
+Reconstruct (303-K): 960.382462
+Reconstruct (101-K): 625.654941
+Reconstruct (202-K): 636.2355316
+Reconstruct (303-K): 463.6263888
+Encode (101-K): 20.02951789
+Encode (202-K): 33.78048701
+Encode (303-K): 44.05404285
+Encode (101-K): 24.16134365
+Encode (202-K): 19.82798977
+Encode (303-K): 20.07162556
+Encode (101-K): 15.96781535
+Encode (202-K): 13.76974992
+Encode (303-K): 14.29427657
+Decode (101-K): 22.6694385
+Decode (202-K): 21.95304954
+Decode (303-K): 24.92580577
+Decode (101-K): 17.18977747
+Decode (202-K): 16.27349806
+Decode (303-K): 15.15846955
+Decode (101-K): 10.77890074
+Decode (202-K): 13.2207937
+Decode (303-K): 11.92285675
+Range Decode (101-K): 34.91280993
+Range Decode (202-K): 24.46609607
+Range Decode (303-K): 28.77758794
+Range Decode (101-K): 17.68920116
+Range Decode (202-K): 16.86573942
+Range Decode (303-K): 17.767227
+Range Decode (101-K): 12.22775504
+Range Decode (202-K): 11.80784395
+Range Decode (303-K): 12.93469735
+Reconstruct (101-K): 344.6372847
+Reconstruct (202-K): 404.3976192
+Reconstruct (303-K): 659.5604806
+Reconstruct (101-K): 327.7281655
+Reconstruct (202-K): 250.9944715
+Reconstruct (303-K): 236.1890279
+Reconstruct (101-K): 97.74969692
+Reconstruct (202-K): 265.3658302
+Reconstruct (303-K): 210.3357947
 ok
 test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
 test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
 test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
 Running tests for flat_xor_hd k=12, m=6, hd=4
-Encode (101-K): 737.8807267
-Encode (202-K): 959.7297327
-Encode (303-K): 993.7166118
-Decode (101-K): 1244.23504
-Decode (202-K): 896.8544263
-Decode (303-K): 1338.875604
-Reconstruct (101-K): 3914.477028
-Reconstruct (202-K): 5555.733823
-Reconstruct (303-K): 6313.647533
+Encode (101-K): 590.557629
+Encode (202-K): 408.9199429
+Encode (303-K): 746.8261809
+Decode (101-K): 1355.382192
+Decode (202-K): 1697.826556
+Decode (303-K): 1724.318022
+Reconstruct (101-K): 3768.232556
+Reconstruct (202-K): 5244.827337
+Reconstruct (303-K): 6062.75218
 
 Running tests for flat_xor_hd k=10, m=5, hd=4
-Encode (101-K): 507.6997891
-Encode (202-K): 717.7585822
-Encode (303-K): 571.163974
-Decode (101-K): 1361.83079
-Decode (202-K): 1286.928546
-Decode (303-K): 915.4636566
-Reconstruct (101-K): 1383.896978
-Reconstruct (202-K): 3020.173985
-Reconstruct (303-K): 3000.245785
+Encode (101-K): 814.5062565
+Encode (202-K): 972.4638538
+Encode (303-K): 1017.945255
+Decode (101-K): 1356.119803
+Decode (202-K): 1542.86595
+Decode (303-K): 1583.091397
+Reconstruct (101-K): 1490.481683
+Reconstruct (202-K): 4965.709811
+Reconstruct (303-K): 5601.772434
 
 Running tests for flat_xor_hd k=10, m=5, hd=3
-Encode (101-K): 663.4997792
-Encode (202-K): 804.8422689
-Encode (303-K): 943.6109591
-Decode (101-K): 1071.843494
-Decode (202-K): 1524.542786
-Decode (303-K): 1656.941476
-Reconstruct (101-K): 3856.041362
-Reconstruct (202-K): 5601.648979
-Reconstruct (303-K): 6569.522419
+Encode (101-K): 985.8615406
+Encode (202-K): 1243.486326
+Encode (303-K): 1092.698667
+Decode (101-K): 2024.587574
+Decode (202-K): 2462.433249
+Decode (303-K): 2385.095173
+Reconstruct (101-K): 4363.66609
+Reconstruct (202-K): 6202.865568
+Reconstruct (303-K): 7208.997175
 ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 70.835s
+Ran 4 tests in 38.456s
 
 OK (skipped=2)
 TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
@@ -244,6 +246,8 @@ DISPATCH gf_cpu_supports_riscv_rvv=n/a vlen=- GF_COMPLETE_DISABLE_RVV=unset
 EXIT 0
 
 ## rvv-v256, seed none
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+SyntaxError: invalid syntax (sitecustomize.py, line 1)
 test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
 test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
 test_isa_l_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available) ... skipped ''
@@ -302,7 +306,7 @@ test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver
 test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 590.417s
+Ran 31 tests in 437.715s
 
 OK (skipped=4)
 TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
@@ -310,161 +314,161 @@ TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_a
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
-test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 90.03961937
-Encode (202-K): 89.34035276
-Encode (303-K): 94.0781253
-Encode (101-K): 51.10931931
-Encode (202-K): 53.97232156
-Encode (303-K): 54.83157196
-Encode (101-K): 32.74249591
-Encode (202-K): 32.5157564
-Encode (303-K): 31.71682411
-Decode (101-K): 91.83160505
-Decode (202-K): 84.77368567
-Decode (303-K): 93.34278204
-Decode (101-K): 46.78852445
-Decode (202-K): 49.47129804
-Decode (303-K): 47.68735132
-Decode (101-K): 33.63379443
-Decode (202-K): 33.00081555
-Decode (303-K): 29.17007198
-Range Decode (101-K): 81.23710685
-Range Decode (202-K): 88.18092772
-Range Decode (303-K): 84.63782027
-Range Decode (101-K): 41.85080249
-Range Decode (202-K): 39.09623416
-Range Decode (303-K): 52.45249451
-Range Decode (101-K): 33.47882951
-Range Decode (202-K): 34.02799386
-Range Decode (303-K): 34.69482218
-Reconstruct (101-K): 1069.084426
-Reconstruct (202-K): 432.7293291
-Reconstruct (303-K): 580.6073965
-Reconstruct (101-K): 615.6440982
-Reconstruct (202-K): 494.0978854
-Reconstruct (303-K): 524.0545104
-Reconstruct (101-K): 354.3938629
-Reconstruct (202-K): 399.2429378
-Reconstruct (303-K): 494.3804313
-Encode (101-K): 182.9793767
-Encode (202-K): 232.9457751
-Encode (303-K): 241.7397307
-Encode (101-K): 127.6116398
-Encode (202-K): 155.7798851
-Encode (303-K): 179.7894532
-Encode (101-K): 109.3829119
-Encode (202-K): 123.8252354
-Encode (303-K): 132.8836637
-Decode (101-K): 161.782677
-Decode (202-K): 233.7014103
-Decode (303-K): 238.4365777
-Decode (101-K): 133.1236362
-Decode (202-K): 160.6577268
-Decode (303-K): 176.2009628
-Decode (101-K): 88.76722258
-Decode (202-K): 136.1979655
-Decode (303-K): 152.8354459
-Range Decode (101-K): 211.7827024
-Range Decode (202-K): 267.3562895
-Range Decode (303-K): 291.2063719
-Range Decode (101-K): 150.1007005
-Range Decode (202-K): 183.578446
-Range Decode (303-K): 193.5965317
-Range Decode (101-K): 107.7179926
-Range Decode (202-K): 129.8331221
-Range Decode (303-K): 148.3858217
-Reconstruct (101-K): 405.922427
-Reconstruct (202-K): 516.0585271
-Reconstruct (303-K): 566.8913843
-Reconstruct (101-K): 398.473083
-Reconstruct (202-K): 531.2541356
-Reconstruct (303-K): 587.4103831
-Reconstruct (101-K): 350.2651674
-Reconstruct (202-K): 544.6132636
-Reconstruct (303-K): 643.7282762
-Encode (101-K): 60.30991795
-Encode (202-K): 61.20408755
-Encode (303-K): 53.81687121
-Encode (101-K): 25.19513517
-Encode (202-K): 25.82845165
-Encode (303-K): 22.95297122
-Encode (101-K): 17.11738072
-Encode (202-K): 18.27961581
-Encode (303-K): 15.56307431
-Decode (101-K): 27.66702134
-Decode (202-K): 29.27468216
-Decode (303-K): 26.31881207
-Decode (101-K): 17.83921822
-Decode (202-K): 18.65490413
-Decode (303-K): 18.03283197
-Decode (101-K): 13.45364809
-Decode (202-K): 14.06666213
-Decode (303-K): 14.17349691
-Range Decode (101-K): 28.96876288
-Range Decode (202-K): 31.24698163
-Range Decode (303-K): 33.13724826
-Range Decode (101-K): 19.16794019
-Range Decode (202-K): 18.05212499
-Range Decode (303-K): 18.92969895
-Range Decode (101-K): 13.48007935
-Range Decode (202-K): 13.21754111
-Range Decode (303-K): 14.1212879
-Reconstruct (101-K): 365.6854943
-Reconstruct (202-K): 401.1806524
-Reconstruct (303-K): 368.6278816
-Reconstruct (101-K): 226.6051352
-Reconstruct (202-K): 271.190103
-Reconstruct (303-K): 229.0247036
-Reconstruct (101-K): 179.8227788
-Reconstruct (202-K): 251.8442557
-Reconstruct (303-K): 156.8947457
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 124.4688358
+Encode (202-K): 131.0594293
+Encode (303-K): 132.9974174
+Encode (101-K): 66.08861286
+Encode (202-K): 69.18100638
+Encode (303-K): 69.30748971
+Encode (101-K): 45.60631044
+Encode (202-K): 46.95385291
+Encode (303-K): 46.70878514
+Decode (101-K): 110.9368865
+Decode (202-K): 120.3857188
+Decode (303-K): 119.4367695
+Decode (101-K): 61.4705201
+Decode (202-K): 63.44921386
+Decode (303-K): 64.54889324
+Decode (101-K): 41.50408296
+Decode (202-K): 44.0016644
+Decode (303-K): 43.8564249
+Range Decode (101-K): 109.0298821
+Range Decode (202-K): 120.6370106
+Range Decode (303-K): 120.2950703
+Range Decode (101-K): 59.98166446
+Range Decode (202-K): 63.24847752
+Range Decode (303-K): 63.17087112
+Range Decode (101-K): 42.0515413
+Range Decode (202-K): 43.1050848
+Range Decode (303-K): 44.09851119
+Reconstruct (101-K): 943.9894465
+Reconstruct (202-K): 864.3990859
+Reconstruct (303-K): 951.6519739
+Reconstruct (101-K): 657.3838147
+Reconstruct (202-K): 762.7449005
+Reconstruct (303-K): 708.3511853
+Reconstruct (101-K): 456.5216544
+Reconstruct (202-K): 602.0047237
+Reconstruct (303-K): 604.3119681
+Encode (101-K): 237.6202919
+Encode (202-K): 306.4292899
+Encode (303-K): 334.3895174
+Encode (101-K): 173.0952679
+Encode (202-K): 214.6108778
+Encode (303-K): 232.2626952
+Encode (101-K): 133.5736122
+Encode (202-K): 164.1361383
+Encode (303-K): 177.1371621
+Decode (101-K): 244.8938358
+Decode (202-K): 307.2415898
+Decode (303-K): 335.3424505
+Decode (101-K): 170.6409555
+Decode (202-K): 211.6509681
+Decode (303-K): 231.4058729
+Decode (101-K): 131.1474747
+Decode (202-K): 162.0360827
+Decode (303-K): 175.8476895
+Range Decode (101-K): 243.8436544
+Range Decode (202-K): 313.1836291
+Range Decode (303-K): 320.9472574
+Range Decode (101-K): 170.0395789
+Range Decode (202-K): 218.1029874
+Range Decode (303-K): 233.255105
+Range Decode (101-K): 132.301272
+Range Decode (202-K): 164.4406893
+Range Decode (303-K): 178.029977
+Reconstruct (101-K): 469.7077293
+Reconstruct (202-K): 616.8363557
+Reconstruct (303-K): 684.3289369
+Reconstruct (101-K): 472.3842013
+Reconstruct (202-K): 614.1891813
+Reconstruct (303-K): 682.3155456
+Reconstruct (101-K): 472.4579586
+Reconstruct (202-K): 614.6927136
+Reconstruct (303-K): 686.4914231
+Encode (101-K): 60.01591037
+Encode (202-K): 60.88324479
+Encode (303-K): 60.87360659
+Encode (101-K): 31.05361377
+Encode (202-K): 31.24285656
+Encode (303-K): 31.22608332
+Encode (101-K): 20.92084392
+Encode (202-K): 21.01129063
+Encode (303-K): 20.98718073
+Decode (101-K): 34.5450894
+Decode (202-K): 36.22629717
+Decode (303-K): 35.66631077
+Decode (101-K): 22.69816491
+Decode (202-K): 22.26171301
+Decode (303-K): 22.43142447
+Decode (101-K): 16.87019247
+Decode (202-K): 16.22258043
+Decode (303-K): 17.05549183
+Range Decode (101-K): 34.34294604
+Range Decode (202-K): 35.61174732
+Range Decode (303-K): 35.76073982
+Range Decode (101-K): 22.67373372
+Range Decode (202-K): 22.09621171
+Range Decode (303-K): 22.82255746
+Range Decode (101-K): 16.64420736
+Range Decode (202-K): 16.53520284
+Range Decode (303-K): 16.82640686
+Reconstruct (101-K): 365.6129045
+Reconstruct (202-K): 392.2868676
+Reconstruct (303-K): 573.685544
+Reconstruct (101-K): 264.8316479
+Reconstruct (202-K): 390.9527802
+Reconstruct (303-K): 306.5634504
+Reconstruct (101-K): 221.1538924
+Reconstruct (202-K): 332.0749586
+Reconstruct (303-K): 268.8736046
 ok
 test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
 test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
 test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
 Running tests for flat_xor_hd k=12, m=6, hd=4
-Encode (101-K): 715.0266752
-Encode (202-K): 871.7903051
-Encode (303-K): 771.0538651
-Decode (101-K): 1013.213834
-Decode (202-K): 1494.87342
-Decode (303-K): 1402.901138
-Reconstruct (101-K): 2114.423279
-Reconstruct (202-K): 3525.798618
-Reconstruct (303-K): 4945.227877
+Encode (101-K): 789.7552274
+Encode (202-K): 1011.870643
+Encode (303-K): 1105.165584
+Decode (101-K): 1313.687177
+Decode (202-K): 1824.631537
+Decode (303-K): 1796.796426
+Reconstruct (101-K): 3596.135008
+Reconstruct (202-K): 5690.056467
+Reconstruct (303-K): 6681.075134
 
 Running tests for flat_xor_hd k=10, m=5, hd=4
-Encode (101-K): 609.1725802
-Encode (202-K): 873.5250412
-Encode (303-K): 893.2769939
-Decode (101-K): 1132.868118
-Decode (202-K): 1024.151012
-Decode (303-K): 910.6096258
-Reconstruct (101-K): 3227.370897
-Reconstruct (202-K): 4515.53274
-Reconstruct (303-K): 3026.611365
+Encode (101-K): 868.724272
+Encode (202-K): 1070.773343
+Encode (303-K): 1136.21045
+Decode (101-K): 1468.777144
+Decode (202-K): 1722.681892
+Decode (303-K): 1741.901769
+Reconstruct (101-K): 3800.688175
+Reconstruct (202-K): 5187.029558
+Reconstruct (303-K): 5905.548848
 
 Running tests for flat_xor_hd k=10, m=5, hd=3
-Encode (101-K): 567.9148231
-Encode (202-K): 689.5662855
-Encode (303-K): 763.1548331
-Decode (101-K): 1782.482134
-Decode (202-K): 2127.911915
-Decode (303-K): 2083.844282
-Reconstruct (101-K): 3755.205248
-Reconstruct (202-K): 5439.105142
-Reconstruct (303-K): 6405.292636
+Encode (101-K): 1025.5022
+Encode (202-K): 1318.922457
+Encode (303-K): 1438.242377
+Decode (101-K): 1999.833376
+Decode (202-K): 2525.785261
+Decode (303-K): 2634.26356
+Reconstruct (101-K): 4409.083097
+Reconstruct (202-K): 6473.482641
+Reconstruct (303-K): 7595.924404
 ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 44.529s
+Ran 4 tests in 35.243s
 
 OK (skipped=2)
 TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
 TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
 TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
 PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
-LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 b398fb9bc715149c32df6fdd6782dce6c2a2aeb0050213de784c8ab9c0e06068
 LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
 LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
 LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
@@ -473,6 +477,8 @@ DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=256 GF_COMPLETE_DISABLE_RVV=unset
 EXIT 0
 
 ## rvv-nov, seed none
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+SyntaxError: invalid syntax (sitecustomize.py, line 1)
 test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
 test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
 test_isa_l_rs_cauchy_available (test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_available) ... skipped ''
@@ -531,7 +537,7 @@ test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver
 test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 450.514s
+Ran 31 tests in 244.246s
 
 OK (skipped=4)
 TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
@@ -539,161 +545,161 @@ TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_a
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
-test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 211.6980351
-Encode (202-K): 284.0754701
-Encode (303-K): 309.9405694
-Encode (101-K): 158.3004634
-Encode (202-K): 178.5272797
-Encode (303-K): 180.6566135
-Encode (101-K): 107.9232618
-Encode (202-K): 131.8694593
-Encode (303-K): 133.0586858
-Decode (101-K): 245.8275037
-Decode (202-K): 305.8275698
-Decode (303-K): 324.1223758
-Decode (101-K): 143.1972444
-Decode (202-K): 186.1783815
-Decode (303-K): 188.5757356
-Decode (101-K): 127.2738674
-Decode (202-K): 120.3332275
-Decode (303-K): 122.9890472
-Range Decode (101-K): 228.7921623
-Range Decode (202-K): 290.0684757
-Range Decode (303-K): 304.5921302
-Range Decode (101-K): 178.3450177
-Range Decode (202-K): 191.7821453
-Range Decode (303-K): 186.9955493
-Range Decode (101-K): 118.5607586
-Range Decode (202-K): 104.2263085
-Range Decode (303-K): 111.8532256
-Reconstruct (101-K): 1162.175809
-Reconstruct (202-K): 1788.955676
-Reconstruct (303-K): 1613.43961
-Reconstruct (101-K): 1027.965795
-Reconstruct (202-K): 1202.608065
-Reconstruct (303-K): 1002.140197
-Reconstruct (101-K): 409.576239
-Reconstruct (202-K): 410.1869786
-Reconstruct (303-K): 438.1629507
-Encode (101-K): 84.8139955
-Encode (202-K): 208.6738966
-Encode (303-K): 249.7522103
-Encode (101-K): 76.66874266
-Encode (202-K): 115.2688917
-Encode (303-K): 145.624041
-Encode (101-K): 59.39957542
-Encode (202-K): 116.2413387
-Encode (303-K): 129.4105901
-Decode (101-K): 118.6188553
-Decode (202-K): 169.5224372
-Decode (303-K): 187.3693905
-Decode (101-K): 103.0877567
-Decode (202-K): 123.8447832
-Decode (303-K): 138.7762578
-Decode (101-K): 81.01013983
-Decode (202-K): 113.1152966
-Decode (303-K): 118.6041321
-Range Decode (101-K): 165.7775767
-Range Decode (202-K): 212.138515
-Range Decode (303-K): 231.6522051
-Range Decode (101-K): 98.60520045
-Range Decode (202-K): 99.07704311
-Range Decode (303-K): 155.0540439
-Range Decode (101-K): 90.37249901
-Range Decode (202-K): 110.2649495
-Range Decode (303-K): 88.33415666
-Reconstruct (101-K): 240.3639884
-Reconstruct (202-K): 372.0379253
-Reconstruct (303-K): 405.2674399
-Reconstruct (101-K): 267.8270378
-Reconstruct (202-K): 372.2177153
-Reconstruct (303-K): 423.7560684
-Reconstruct (101-K): 340.132403
-Reconstruct (202-K): 338.743941
-Reconstruct (303-K): 398.0612129
-Encode (101-K): 28.0457381
-Encode (202-K): 28.23465415
-Encode (303-K): 29.13367473
-Encode (101-K): 14.51321732
-Encode (202-K): 15.52499453
-Encode (303-K): 26.10602339
-Encode (101-K): 17.46163606
-Encode (202-K): 21.73034471
-Encode (303-K): 14.44403277
-Decode (101-K): 20.98749959
-Decode (202-K): 25.16624012
-Decode (303-K): 31.39749265
-Decode (101-K): 23.73794213
-Decode (202-K): 17.67670106
-Decode (303-K): 16.86247445
-Decode (101-K): 14.74650797
-Decode (202-K): 7.541395664
-Decode (303-K): 7.571128968
-Range Decode (101-K): 13.95719398
-Range Decode (202-K): 13.78321958
-Range Decode (303-K): 15.90074987
-Range Decode (101-K): 9.75021489
-Range Decode (202-K): 10.37533078
-Range Decode (303-K): 8.833843018
-Range Decode (101-K): 5.014547424
-Range Decode (202-K): 5.52358943
-Range Decode (303-K): 5.389563736
-Reconstruct (101-K): 199.0595988
-Reconstruct (202-K): 429.1152334
-Reconstruct (303-K): 124.6063737
-Reconstruct (101-K): 103.6380571
-Reconstruct (202-K): 194.3910281
-Reconstruct (303-K): 134.1767753
-Reconstruct (101-K): 59.15909937
-Reconstruct (202-K): 78.00094715
-Reconstruct (303-K): 78.54356244
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 579.9423706
+Encode (202-K): 373.546994
+Encode (303-K): 385.4520979
+Encode (101-K): 370.1977629
+Encode (202-K): 419.2353103
+Encode (303-K): 431.7487768
+Encode (101-K): 187.7286442
+Encode (202-K): 182.5697058
+Encode (303-K): 307.2913638
+Decode (101-K): 575.7491424
+Decode (202-K): 662.286136
+Decode (303-K): 352.8715964
+Decode (101-K): 151.1514831
+Decode (202-K): 337.4769603
+Decode (303-K): 401.7684977
+Decode (101-K): 114.7676751
+Decode (202-K): 280.9657495
+Decode (303-K): 280.1003507
+Range Decode (101-K): 468.1815413
+Range Decode (202-K): 580.3555142
+Range Decode (303-K): 659.1841656
+Range Decode (101-K): 351.2467904
+Range Decode (202-K): 253.4072518
+Range Decode (303-K): 346.8552349
+Range Decode (101-K): 252.3904221
+Range Decode (202-K): 274.8008225
+Range Decode (303-K): 195.6879879
+Reconstruct (101-K): 2187.127389
+Reconstruct (202-K): 2935.518703
+Reconstruct (303-K): 2971.484281
+Reconstruct (101-K): 1971.447803
+Reconstruct (202-K): 2302.933971
+Reconstruct (303-K): 2413.724288
+Reconstruct (101-K): 1950.65941
+Reconstruct (202-K): 2155.796056
+Reconstruct (303-K): 2451.389989
+Encode (101-K): 354.1005935
+Encode (202-K): 308.5507149
+Encode (303-K): 249.0742793
+Encode (101-K): 150.6365781
+Encode (202-K): 325.1910109
+Encode (303-K): 236.915968
+Encode (101-K): 102.5527026
+Encode (202-K): 130.6219766
+Encode (303-K): 267.2446913
+Decode (101-K): 347.2504418
+Decode (202-K): 226.1001881
+Decode (303-K): 255.1510302
+Decode (101-K): 248.5243723
+Decode (202-K): 292.8112694
+Decode (303-K): 296.2493384
+Decode (101-K): 191.2690949
+Decode (202-K): 162.2216111
+Decode (303-K): 251.233382
+Range Decode (101-K): 341.3712913
+Range Decode (202-K): 408.7443654
+Range Decode (303-K): 291.9294779
+Range Decode (101-K): 246.5815889
+Range Decode (202-K): 323.0274847
+Range Decode (303-K): 232.5414878
+Range Decode (101-K): 191.0077842
+Range Decode (202-K): 246.1160001
+Range Decode (303-K): 170.4395674
+Reconstruct (101-K): 654.0244303
+Reconstruct (202-K): 891.8227069
+Reconstruct (303-K): 999.0520345
+Reconstruct (101-K): 669.2967801
+Reconstruct (202-K): 898.2997848
+Reconstruct (303-K): 517.9229323
+Reconstruct (101-K): 288.2702778
+Reconstruct (202-K): 519.2720123
+Reconstruct (303-K): 795.5443302
+Encode (101-K): 58.52552246
+Encode (202-K): 48.01645613
+Encode (303-K): 52.70803954
+Encode (101-K): 25.05587584
+Encode (202-K): 28.1505611
+Encode (303-K): 26.01220447
+Encode (101-K): 19.0924281
+Encode (202-K): 17.15716047
+Encode (303-K): 18.36326117
+Decode (101-K): 34.10052661
+Decode (202-K): 26.46071718
+Decode (303-K): 30.97745154
+Decode (101-K): 19.73460939
+Decode (202-K): 18.67110575
+Decode (303-K): 18.33740079
+Decode (101-K): 15.94742565
+Decode (202-K): 13.56210107
+Decode (303-K): 15.90226797
+Range Decode (101-K): 29.40882435
+Range Decode (202-K): 33.59333375
+Range Decode (303-K): 31.9108004
+Range Decode (101-K): 16.49424016
+Range Decode (202-K): 20.97980806
+Range Decode (303-K): 15.35559223
+Range Decode (101-K): 11.35660347
+Range Decode (202-K): 13.67503333
+Range Decode (303-K): 12.73576131
+Reconstruct (101-K): 339.50272
+Reconstruct (202-K): 632.2756776
+Reconstruct (303-K): 517.2525965
+Reconstruct (101-K): 150.7926132
+Reconstruct (202-K): 175.1307736
+Reconstruct (303-K): 518.9041553
+Reconstruct (101-K): 275.4082475
+Reconstruct (202-K): 169.4295501
+Reconstruct (303-K): 246.3402181
 ok
 test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
 test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
 test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
 Running tests for flat_xor_hd k=12, m=6, hd=4
-Encode (101-K): 359.8426027
-Encode (202-K): 334.065172
-Encode (303-K): 157.8090448
-Decode (101-K): 474.4368955
-Decode (202-K): 701.6209613
-Decode (303-K): 527.0690284
-Reconstruct (101-K): 1382.948237
-Reconstruct (202-K): 449.9537475
-Reconstruct (303-K): 2141.032568
+Encode (101-K): 838.5121118
+Encode (202-K): 1064.370307
+Encode (303-K): 1147.827052
+Decode (101-K): 1572.941868
+Decode (202-K): 1857.962343
+Decode (303-K): 1864.463289
+Reconstruct (101-K): 4079.590755
+Reconstruct (202-K): 5961.926733
+Reconstruct (303-K): 6675.810853
 
 Running tests for flat_xor_hd k=10, m=5, hd=4
-Encode (101-K): 102.7250384
-Encode (202-K): 394.1134862
-Encode (303-K): 417.7181691
-Decode (101-K): 468.3316426
-Decode (202-K): 621.1460385
-Decode (303-K): 417.4273
-Reconstruct (101-K): 760.2331246
-Reconstruct (202-K): 631.1076575
-Reconstruct (303-K): 710.7757294
+Encode (101-K): 918.2284686
+Encode (202-K): 590.405363
+Encode (303-K): 598.0471483
+Decode (101-K): 532.2453312
+Decode (202-K): 837.5340134
+Decode (303-K): 1643.442535
+Reconstruct (101-K): 4100.519834
+Reconstruct (202-K): 5496.266027
+Reconstruct (303-K): 6307.380575
 
 Running tests for flat_xor_hd k=10, m=5, hd=3
-Encode (101-K): 182.0960909
-Encode (202-K): 360.1439336
-Encode (303-K): 460.1098841
-Decode (101-K): 957.2358016
-Decode (202-K): 1073.323547
-Decode (303-K): 925.9488907
-Reconstruct (101-K): 3450.836624
-Reconstruct (202-K): 2447.848746
-Reconstruct (303-K): 1750.418864
+Encode (101-K): 1134.901557
+Encode (202-K): 1407.063819
+Encode (303-K): 1517.624714
+Decode (101-K): 2181.046718
+Decode (202-K): 2697.731032
+Decode (303-K): 2437.052451
+Reconstruct (101-K): 4662.389434
+Reconstruct (202-K): 6692.862059
+Reconstruct (303-K): 7771.504385
 ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 57.069s
+Ran 4 tests in 32.898s
 
 OK (skipped=2)
 TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
 TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
 TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
 PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
-LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 b398fb9bc715149c32df6fdd6782dce6c2a2aeb0050213de784c8ab9c0e06068
 LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
 LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
 LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
@@ -702,6 +708,8 @@ DISPATCH gf_cpu_supports_riscv_rvv=0 vlen=- GF_COMPLETE_DISABLE_RVV=unset
 EXIT 0
 
 ## ubuntu-v256, seed 7
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+SyntaxError: invalid syntax (sitecustomize.py, line 1)
 TESTSEED 7
 test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
 test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
@@ -761,7 +769,7 @@ test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver
 test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 497.685s
+Ran 31 tests in 273.419s
 
 OK (skipped=4)
 TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
@@ -769,154 +777,154 @@ TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_a
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
-test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 171.4697958
-Encode (202-K): 218.4561497
-Encode (303-K): 193.371775
-Encode (101-K): 114.1076644
-Encode (202-K): 52.42302568
-Encode (303-K): 108.9048716
-Encode (101-K): 51.6983055
-Encode (202-K): 77.87555234
-Encode (303-K): 112.5928795
-Decode (101-K): 236.7438465
-Decode (202-K): 233.3377604
-Decode (303-K): 198.6799392
-Decode (101-K): 90.27832147
-Decode (202-K): 92.55287813
-Decode (303-K): 96.11625486
-Decode (101-K): 62.96686614
-Decode (202-K): 67.97714073
-Decode (303-K): 71.71073347
-Range Decode (101-K): 193.0146548
-Range Decode (202-K): 224.3133341
-Range Decode (303-K): 245.3301788
-Range Decode (101-K): 120.6495512
-Range Decode (202-K): 119.9409119
-Range Decode (303-K): 91.23537555
-Range Decode (101-K): 70.92944706
-Range Decode (202-K): 105.5438966
-Range Decode (303-K): 118.7951531
-Reconstruct (101-K): 750.176561
-Reconstruct (202-K): 974.8808027
-Reconstruct (303-K): 1700.325264
-Reconstruct (101-K): 740.5508426
-Reconstruct (202-K): 921.2437022
-Reconstruct (303-K): 1062.550467
-Reconstruct (101-K): 724.7146543
-Reconstruct (202-K): 1448.091557
-Reconstruct (303-K): 1272.413733
-Encode (101-K): 155.8572584
-Encode (202-K): 225.7080693
-Encode (303-K): 239.9600679
-Encode (101-K): 96.05871666
-Encode (202-K): 276.6881033
-Encode (303-K): 344.7709832
-Encode (101-K): 205.9209535
-Encode (202-K): 211.8086453
-Encode (303-K): 166.8150928
-Decode (101-K): 186.4463289
-Decode (202-K): 178.7231088
-Decode (303-K): 187.1607816
-Decode (101-K): 110.2988268
-Decode (202-K): 109.2714639
-Decode (303-K): 122.2163561
-Decode (101-K): 76.4961021
-Decode (202-K): 85.24725071
-Decode (303-K): 134.4986927
-Range Decode (101-K): 143.6142521
-Range Decode (202-K): 161.9301684
-Range Decode (303-K): 209.603135
-Range Decode (101-K): 120.1417749
-Range Decode (202-K): 148.6295561
-Range Decode (303-K): 145.3999538
-Range Decode (101-K): 80.42753666
-Range Decode (202-K): 107.2564
-Range Decode (303-K): 120.231908
-Reconstruct (101-K): 301.5573175
-Reconstruct (202-K): 381.5802808
-Reconstruct (303-K): 530.0211496
-Reconstruct (101-K): 358.0391014
-Reconstruct (202-K): 401.5247801
-Reconstruct (303-K): 412.8412895
-Reconstruct (101-K): 335.8129704
-Reconstruct (202-K): 342.4641299
-Reconstruct (303-K): 423.6755451
-Encode (101-K): 22.0688901
-Encode (202-K): 22.81505555
-Encode (303-K): 21.27436373
-Encode (101-K): 11.60778136
-Encode (202-K): 11.272999
-Encode (303-K): 13.59581939
-Encode (101-K): 8.708236492
-Encode (202-K): 5.982845854
-Encode (303-K): 7.832817146
-Decode (101-K): 15.61781728
-Decode (202-K): 12.7880449
-Decode (303-K): 12.35678287
-Decode (101-K): 8.545789608
-Decode (202-K): 8.817454044
-Decode (303-K): 8.560792375
-Decode (101-K): 6.759062319
-Decode (202-K): 6.679285049
-Decode (303-K): 7.138717917
-Range Decode (101-K): 12.34193511
-Range Decode (202-K): 13.2332103
-Range Decode (303-K): 13.92709601
-Range Decode (101-K): 8.582803706
-Range Decode (202-K): 8.969077837
-Range Decode (303-K): 10.34690067
-Range Decode (101-K): 6.989579336
-Range Decode (202-K): 7.873122697
-Range Decode (303-K): 8.992062654
-Reconstruct (101-K): 301.381396
-Reconstruct (202-K): 321.4135789
-Reconstruct (303-K): 363.5774623
-Reconstruct (101-K): 155.8888029
-Reconstruct (202-K): 303.2106561
-Reconstruct (303-K): 171.6907898
-Reconstruct (101-K): 86.62515009
-Reconstruct (202-K): 137.6846549
-Reconstruct (303-K): 133.6713958
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 555.4422615
+Encode (202-K): 333.2505007
+Encode (303-K): 359.1470365
+Encode (101-K): 226.2396548
+Encode (202-K): 404.9736429
+Encode (303-K): 419.1537309
+Encode (101-K): 272.5501538
+Encode (202-K): 147.9753962
+Encode (303-K): 189.3373745
+Decode (101-K): 538.5516196
+Decode (202-K): 604.4010615
+Decode (303-K): 607.0049444
+Decode (101-K): 150.807107
+Decode (202-K): 324.4401161
+Decode (303-K): 378.4379512
+Decode (101-K): 243.39533
+Decode (202-K): 220.7603197
+Decode (303-K): 256.5779313
+Range Decode (101-K): 380.7691376
+Range Decode (202-K): 639.6072956
+Range Decode (303-K): 650.7225282
+Range Decode (101-K): 335.8928504
+Range Decode (202-K): 363.8746647
+Range Decode (303-K): 393.8423458
+Range Decode (101-K): 242.3357516
+Range Decode (202-K): 267.7297099
+Range Decode (303-K): 280.5659808
+Reconstruct (101-K): 2018.029268
+Reconstruct (202-K): 2488.83558
+Reconstruct (303-K): 2992.263402
+Reconstruct (101-K): 1958.686443
+Reconstruct (202-K): 2081.387039
+Reconstruct (303-K): 2430.387853
+Reconstruct (101-K): 1840.566145
+Reconstruct (202-K): 2087.541044
+Reconstruct (303-K): 2491.42151
+Encode (101-K): 350.7059275
+Encode (202-K): 450.257431
+Encode (303-K): 491.324276
+Encode (101-K): 254.6556122
+Encode (202-K): 319.4491437
+Encode (303-K): 342.1368338
+Encode (101-K): 193.500438
+Encode (202-K): 244.137359
+Encode (303-K): 262.2110672
+Decode (101-K): 336.7338908
+Decode (202-K): 442.0608518
+Decode (303-K): 475.0274213
+Decode (101-K): 243.9405409
+Decode (202-K): 307.6331594
+Decode (303-K): 204.3879594
+Decode (101-K): 107.1068437
+Decode (202-K): 136.977679
+Decode (303-K): 149.3264501
+Range Decode (101-K): 196.217023
+Range Decode (202-K): 235.9506983
+Range Decode (303-K): 283.958046
+Range Decode (101-K): 140.1074571
+Range Decode (202-K): 171.9322393
+Range Decode (303-K): 189.8260645
+Range Decode (101-K): 112.0063202
+Range Decode (202-K): 140.2737775
+Range Decode (303-K): 154.183645
+Reconstruct (101-K): 374.4020646
+Reconstruct (202-K): 509.36634
+Reconstruct (303-K): 574.9312873
+Reconstruct (101-K): 380.9266372
+Reconstruct (202-K): 513.0025782
+Reconstruct (303-K): 571.7601303
+Reconstruct (101-K): 380.6767528
+Reconstruct (202-K): 506.7129619
+Reconstruct (303-K): 571.4079394
+Encode (101-K): 33.8122892
+Encode (202-K): 34.26752217
+Encode (303-K): 34.16096845
+Encode (101-K): 17.65375831
+Encode (202-K): 17.61501031
+Encode (303-K): 17.7215562
+Encode (101-K): 11.75472635
+Encode (202-K): 11.86366775
+Encode (303-K): 11.9689747
+Decode (101-K): 19.70550015
+Decode (202-K): 19.19405979
+Decode (303-K): 25.57710383
+Decode (101-K): 21.64095399
+Decode (202-K): 22.69947239
+Decode (303-K): 22.78755665
+Decode (101-K): 16.11655225
+Decode (202-K): 14.83315612
+Decode (303-K): 16.632068
+Range Decode (101-K): 34.1819724
+Range Decode (202-K): 34.36333818
+Range Decode (303-K): 33.79774003
+Range Decode (101-K): 22.20646319
+Range Decode (202-K): 22.50469705
+Range Decode (303-K): 22.3243106
+Range Decode (101-K): 15.3874127
+Range Decode (202-K): 16.28157582
+Range Decode (303-K): 16.49206333
+Reconstruct (101-K): 336.8008205
+Reconstruct (202-K): 383.4002652
+Reconstruct (303-K): 665.4592501
+Reconstruct (101-K): 299.4152724
+Reconstruct (202-K): 368.3132602
+Reconstruct (303-K): 329.632262
+Reconstruct (101-K): 187.2374382
+Reconstruct (202-K): 170.9594536
+Reconstruct (303-K): 251.782885
 ok
 test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
 test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
 test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
 Running tests for flat_xor_hd k=12, m=6, hd=4
-Encode (101-K): 420.5379554
-Encode (202-K): 717.163179
-Encode (303-K): 865.2170828
-Decode (101-K): 1087.416136
-Decode (202-K): 1365.43015
-Decode (303-K): 1397.793788
-Reconstruct (101-K): 3244.923049
-Reconstruct (202-K): 4576.757822
-Reconstruct (303-K): 5539.99177
+Encode (101-K): 774.1113661
+Encode (202-K): 942.9073596
+Encode (303-K): 1010.659588
+Decode (101-K): 1433.731695
+Decode (202-K): 1719.186332
+Decode (303-K): 1693.234534
+Reconstruct (101-K): 3810.94552
+Reconstruct (202-K): 5105.142251
+Reconstruct (303-K): 6145.426074
 
 Running tests for flat_xor_hd k=10, m=5, hd=4
-Encode (101-K): 765.1627484
-Encode (202-K): 965.1854137
-Encode (303-K): 683.0967137
-Decode (101-K): 623.5276774
-Decode (202-K): 644.1687636
-Decode (303-K): 917.0093673
-Reconstruct (101-K): 3320.46327
-Reconstruct (202-K): 1603.393971
-Reconstruct (303-K): 2670.520734
+Encode (101-K): 835.7824725
+Encode (202-K): 975.0939797
+Encode (303-K): 1033.617542
+Decode (101-K): 1353.476801
+Decode (202-K): 1565.414718
+Decode (303-K): 1536.765233
+Reconstruct (101-K): 3528.14778
+Reconstruct (202-K): 4795.118049
+Reconstruct (303-K): 5260.458264
 
 Running tests for flat_xor_hd k=10, m=5, hd=3
-Encode (101-K): 526.4053482
-Encode (202-K): 738.8588192
-Encode (303-K): 844.3504714
-Decode (101-K): 1059.00881
-Decode (202-K): 1555.099681
-Decode (303-K): 1703.904368
-Reconstruct (101-K): 1565.790811
-Reconstruct (202-K): 5746.401302
-Reconstruct (303-K): 3565.464347
+Encode (101-K): 996.1311731
+Encode (202-K): 1191.613913
+Encode (303-K): 1334.4752
+Decode (101-K): 2021.399551
+Decode (202-K): 2470.691147
+Decode (303-K): 2533.792117
+Reconstruct (101-K): 4258.81878
+Reconstruct (202-K): 6234.359146
+Reconstruct (303-K): 6899.425147
 ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 67.910s
+Ran 4 tests in 34.361s
 
 OK (skipped=2)
 TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
@@ -932,6 +940,8 @@ DISPATCH gf_cpu_supports_riscv_rvv=n/a vlen=- GF_COMPLETE_DISABLE_RVV=unset
 EXIT 0
 
 ## rvv-v256, seed 7
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+SyntaxError: invalid syntax (sitecustomize.py, line 1)
 TESTSEED 7
 test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
 test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
@@ -991,7 +1001,7 @@ test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver
 test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 303.473s
+Ran 31 tests in 316.961s
 
 OK (skipped=4)
 TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
@@ -999,161 +1009,161 @@ TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_a
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
-test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 90.87012379
-Encode (202-K): 94.85625257
-Encode (303-K): 96.16178208
-Encode (101-K): 48.11511335
-Encode (202-K): 49.58534438
-Encode (303-K): 52.10982082
-Encode (101-K): 31.94472166
-Encode (202-K): 32.43005316
-Encode (303-K): 32.70810598
-Decode (101-K): 83.18992039
-Decode (202-K): 80.67720412
-Decode (303-K): 87.85801623
-Decode (101-K): 43.70234046
-Decode (202-K): 44.70503667
-Decode (303-K): 47.09219022
-Decode (101-K): 30.72576346
-Decode (202-K): 31.42904443
-Decode (303-K): 38.24898347
-Range Decode (101-K): 96.9510499
-Range Decode (202-K): 101.4628635
-Range Decode (303-K): 97.92617223
-Range Decode (101-K): 50.54879763
-Range Decode (202-K): 49.11761615
-Range Decode (303-K): 48.23470852
-Range Decode (101-K): 31.30584186
-Range Decode (202-K): 34.39426503
-Range Decode (303-K): 33.01846494
-Reconstruct (101-K): 817.1930477
-Reconstruct (202-K): 783.2717698
-Reconstruct (303-K): 1088.543137
-Reconstruct (101-K): 597.3528265
-Reconstruct (202-K): 441.1240969
-Reconstruct (303-K): 558.1377661
-Reconstruct (101-K): 424.9803914
-Reconstruct (202-K): 453.4042983
-Reconstruct (303-K): 466.2081571
-Encode (101-K): 175.0848112
-Encode (202-K): 233.414258
-Encode (303-K): 256.1740043
-Encode (101-K): 134.8062842
-Encode (202-K): 163.7620965
-Encode (303-K): 165.5997967
-Encode (101-K): 93.27283664
-Encode (202-K): 132.8306082
-Encode (303-K): 143.3009056
-Decode (101-K): 194.9070859
-Decode (202-K): 209.9173234
-Decode (303-K): 257.0034018
-Decode (101-K): 138.6823665
-Decode (202-K): 167.263084
-Decode (303-K): 189.1877092
-Decode (101-K): 89.42739071
-Decode (202-K): 116.0967098
-Decode (303-K): 129.2479194
-Range Decode (101-K): 183.9575064
-Range Decode (202-K): 203.0064401
-Range Decode (303-K): 214.7817091
-Range Decode (101-K): 106.1484599
-Range Decode (202-K): 144.640802
-Range Decode (303-K): 177.5182022
-Range Decode (101-K): 99.79004419
-Range Decode (202-K): 125.1662963
-Range Decode (303-K): 144.7219221
-Reconstruct (101-K): 335.5097725
-Reconstruct (202-K): 456.6496033
-Reconstruct (303-K): 509.5910085
-Reconstruct (101-K): 362.5123689
-Reconstruct (202-K): 463.7329684
-Reconstruct (303-K): 516.4307532
-Reconstruct (101-K): 355.008635
-Reconstruct (202-K): 450.453728
-Reconstruct (303-K): 481.4026501
-Encode (101-K): 44.8294816
-Encode (202-K): 49.25072622
-Encode (303-K): 48.95576795
-Encode (101-K): 25.07370173
-Encode (202-K): 26.04329747
-Encode (303-K): 26.49997439
-Encode (101-K): 17.35275002
-Encode (202-K): 18.62065739
-Encode (303-K): 16.58774995
-Decode (101-K): 31.49338046
-Decode (202-K): 24.89684685
-Decode (303-K): 30.15416478
-Decode (101-K): 18.21964157
-Decode (202-K): 19.30836704
-Decode (303-K): 18.24944904
-Decode (101-K): 13.35672949
-Decode (202-K): 14.68648316
-Decode (303-K): 14.3042919
-Range Decode (101-K): 29.54379976
-Range Decode (202-K): 28.18139511
-Range Decode (303-K): 30.09610898
-Range Decode (101-K): 18.23897799
-Range Decode (202-K): 18.65531489
-Range Decode (303-K): 18.48023759
-Range Decode (101-K): 13.62391829
-Range Decode (202-K): 13.27549316
-Range Decode (303-K): 14.62714704
-Reconstruct (101-K): 332.4945875
-Reconstruct (202-K): 363.7918572
-Reconstruct (303-K): 556.5709521
-Reconstruct (101-K): 274.7455729
-Reconstruct (202-K): 348.8288269
-Reconstruct (303-K): 302.8349474
-Reconstruct (101-K): 180.6548159
-Reconstruct (202-K): 198.7430116
-Reconstruct (303-K): 256.0104171
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 124.6262912
+Encode (202-K): 132.1236338
+Encode (303-K): 133.6782854
+Encode (101-K): 65.18185601
+Encode (202-K): 68.68817517
+Encode (303-K): 69.89134213
+Encode (101-K): 45.50060138
+Encode (202-K): 46.70047778
+Encode (303-K): 47.30888211
+Decode (101-K): 118.413945
+Decode (202-K): 122.4885185
+Decode (303-K): 128.4531248
+Decode (101-K): 61.41250736
+Decode (202-K): 63.72188793
+Decode (303-K): 64.81994551
+Decode (101-K): 42.14755999
+Decode (202-K): 43.06501146
+Decode (303-K): 43.97267653
+Range Decode (101-K): 115.5058688
+Range Decode (202-K): 121.6948682
+Range Decode (303-K): 123.6568006
+Range Decode (101-K): 61.18128216
+Range Decode (202-K): 63.77666582
+Range Decode (303-K): 65.04141425
+Range Decode (101-K): 42.30434423
+Range Decode (202-K): 43.35217897
+Range Decode (303-K): 44.13997237
+Reconstruct (101-K): 872.985006
+Reconstruct (202-K): 982.5573856
+Reconstruct (303-K): 1551.473633
+Reconstruct (101-K): 780.5872563
+Reconstruct (202-K): 636.3693371
+Reconstruct (303-K): 772.5631528
+Reconstruct (101-K): 639.8198218
+Reconstruct (202-K): 620.2320669
+Reconstruct (303-K): 849.8215345
+Encode (101-K): 237.275581
+Encode (202-K): 299.4491362
+Encode (303-K): 331.282043
+Encode (101-K): 174.8824294
+Encode (202-K): 214.6462187
+Encode (303-K): 231.3898626
+Encode (101-K): 133.9562878
+Encode (202-K): 163.8488718
+Encode (303-K): 174.9259983
+Decode (101-K): 243.8871736
+Decode (202-K): 315.6949235
+Decode (303-K): 329.1805964
+Decode (101-K): 171.8314657
+Decode (202-K): 207.501
+Decode (303-K): 230.8396989
+Decode (101-K): 132.2079576
+Decode (202-K): 162.9382186
+Decode (303-K): 175.3931365
+Range Decode (101-K): 248.1516847
+Range Decode (202-K): 297.2481618
+Range Decode (303-K): 344.5438509
+Range Decode (101-K): 170.6808318
+Range Decode (202-K): 207.6652764
+Range Decode (303-K): 226.4448402
+Range Decode (101-K): 131.3935728
+Range Decode (202-K): 165.501997
+Range Decode (303-K): 176.0040373
+Reconstruct (101-K): 468.8136519
+Reconstruct (202-K): 608.962415
+Reconstruct (303-K): 674.5795334
+Reconstruct (101-K): 469.317451
+Reconstruct (202-K): 605.4852161
+Reconstruct (303-K): 667.2936551
+Reconstruct (101-K): 466.3364604
+Reconstruct (202-K): 605.5674419
+Reconstruct (303-K): 671.8762652
+Encode (101-K): 60.16806648
+Encode (202-K): 60.65211597
+Encode (303-K): 60.98692044
+Encode (101-K): 30.88147803
+Encode (202-K): 31.29288007
+Encode (303-K): 31.03764944
+Encode (101-K): 20.85508256
+Encode (202-K): 20.96821906
+Encode (303-K): 20.94541082
+Decode (101-K): 35.91814464
+Decode (202-K): 34.43332034
+Decode (303-K): 34.35540502
+Decode (101-K): 21.84157143
+Decode (202-K): 23.07124924
+Decode (303-K): 23.13639138
+Decode (101-K): 16.74468158
+Decode (202-K): 16.44713024
+Decode (303-K): 16.94479838
+Range Decode (101-K): 35.16865225
+Range Decode (202-K): 35.08889364
+Range Decode (303-K): 37.4710385
+Range Decode (101-K): 22.44997297
+Range Decode (202-K): 22.83914593
+Range Decode (303-K): 22.78418216
+Range Decode (101-K): 16.59169782
+Range Decode (202-K): 16.52811279
+Range Decode (303-K): 16.90240537
+Reconstruct (101-K): 366.033062
+Reconstruct (202-K): 381.7900584
+Reconstruct (303-K): 691.2898167
+Reconstruct (101-K): 303.1412244
+Reconstruct (202-K): 391.3970693
+Reconstruct (303-K): 337.5486684
+Reconstruct (101-K): 193.8315667
+Reconstruct (202-K): 213.2088701
+Reconstruct (303-K): 148.1460802
 ok
 test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
 test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
 test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
 Running tests for flat_xor_hd k=12, m=6, hd=4
-Encode (101-K): 415.4283036
-Encode (202-K): 812.6001381
-Encode (303-K): 894.1505868
-Decode (101-K): 914.4031773
-Decode (202-K): 851.4042608
-Decode (303-K): 1209.101135
-Reconstruct (101-K): 2862.522495
-Reconstruct (202-K): 4553.390702
-Reconstruct (303-K): 5345.422132
+Encode (101-K): 796.9011908
+Encode (202-K): 1036.847306
+Encode (303-K): 1124.219658
+Decode (101-K): 1309.544975
+Decode (202-K): 1815.093637
+Decode (303-K): 1865.640211
+Reconstruct (101-K): 3621.033456
+Reconstruct (202-K): 5811.835698
+Reconstruct (303-K): 6796.845181
 
 Running tests for flat_xor_hd k=10, m=5, hd=4
-Encode (101-K): 551.9755873
-Encode (202-K): 625.1517469
-Encode (303-K): 732.1799993
-Decode (101-K): 1145.643789
-Decode (202-K): 1312.262883
-Decode (303-K): 1297.790282
-Reconstruct (101-K): 3050.512739
-Reconstruct (202-K): 4240.699775
-Reconstruct (303-K): 4888.541416
+Encode (101-K): 878.5795549
+Encode (202-K): 1077.527894
+Encode (303-K): 1151.23751
+Decode (101-K): 1464.917021
+Decode (202-K): 1734.744898
+Decode (303-K): 1707.636231
+Reconstruct (101-K): 3826.435769
+Reconstruct (202-K): 5365.394263
+Reconstruct (303-K): 6052.357901
 
 Running tests for flat_xor_hd k=10, m=5, hd=3
-Encode (101-K): 833.8248283
-Encode (202-K): 1116.844502
-Encode (303-K): 1152.81439
-Decode (101-K): 1628.135993
-Decode (202-K): 1925.391801
-Decode (303-K): 1966.01917
-Reconstruct (101-K): 3528.73556
-Reconstruct (202-K): 5120.56937
-Reconstruct (303-K): 6038.841112
+Encode (101-K): 1037.126534
+Encode (202-K): 1351.727705
+Encode (303-K): 1453.307846
+Decode (101-K): 2052.345836
+Decode (202-K): 2600.599797
+Decode (303-K): 2650.194169
+Reconstruct (101-K): 4499.943743
+Reconstruct (202-K): 6627.420275
+Reconstruct (303-K): 7692.942567
 ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 44.154s
+Ran 4 tests in 35.199s
 
 OK (skipped=2)
 TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
 TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
 TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
 PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
-LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 b398fb9bc715149c32df6fdd6782dce6c2a2aeb0050213de784c8ab9c0e06068
 LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
 LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
 LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1
@@ -1162,6 +1172,8 @@ DISPATCH gf_cpu_supports_riscv_rvv=1 vlen=256 GF_COMPLETE_DISABLE_RVV=unset
 EXIT 0
 
 ## rvv-nov, seed 7
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+SyntaxError: invalid syntax (sitecustomize.py, line 1)
 TESTSEED 7
 test_flat_xor_hd_3_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_3_available) ... ok
 test_flat_xor_hd_4_available (test.test_pyeclib_api.TestBackendsEnabled.test_flat_xor_hd_4_available) ... ok
@@ -1221,7 +1233,7 @@ test_verify_fragment_inline_chksum_fail (test.test_pyeclib_api.TestPyECLibDriver
 test_verify_fragment_inline_chksum_succeed (test.test_pyeclib_api.TestPyECLibDriver.test_verify_fragment_inline_chksum_succeed) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 230.781s
+Ran 31 tests in 248.315s
 
 OK (skipped=4)
 TESTS module=test.test_pyeclib_api ran=31 passed=27 failures=0 errors=0 skipped=4 result=OK
@@ -1229,161 +1241,161 @@ TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_cauchy_a
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_isa_l_rs_vand_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_libphazr_available 
 TESTDETAIL SKIP test.test_pyeclib_api.TestBackendsEnabled.test_shss_available 
-test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 573.5431473
-Encode (202-K): 674.3576052
-Encode (303-K): 699.7743057
-Encode (101-K): 366.3179274
-Encode (202-K): 415.7850764
-Encode (303-K): 424.8653107
-Encode (101-K): 267.4719215
-Encode (202-K): 290.2145339
-Encode (303-K): 299.1312594
-Decode (101-K): 541.8997416
-Decode (202-K): 538.9455857
-Decode (303-K): 552.9217749
-Decode (101-K): 296.0588617
-Decode (202-K): 330.8211117
-Decode (303-K): 333.5382471
-Decode (101-K): 230.1132595
-Decode (202-K): 212.474742
-Decode (303-K): 266.1655819
-Range Decode (101-K): 556.9538975
-Range Decode (202-K): 649.183517
-Range Decode (303-K): 625.2301734
-Range Decode (101-K): 333.6126696
-Range Decode (202-K): 373.7546245
-Range Decode (303-K): 410.2929194
-Range Decode (101-K): 235.9079946
-Range Decode (202-K): 251.4108119
-Range Decode (303-K): 260.550493
-Reconstruct (101-K): 2019.472298
-Reconstruct (202-K): 2513.944003
-Reconstruct (303-K): 2896.381129
-Reconstruct (101-K): 1735.242305
-Reconstruct (202-K): 2312.046413
-Reconstruct (303-K): 1935.007327
-Reconstruct (101-K): 1814.549405
-Reconstruct (202-K): 2160.854416
-Reconstruct (303-K): 2585.968282
-Encode (101-K): 351.3895535
-Encode (202-K): 441.7635139
-Encode (303-K): 488.281284
-Encode (101-K): 259.9674164
-Encode (202-K): 318.950074
-Encode (303-K): 323.8514651
-Encode (101-K): 196.5392842
-Encode (202-K): 237.4404914
-Encode (303-K): 251.8502446
-Decode (101-K): 300.7181776
-Decode (202-K): 382.7818777
-Decode (303-K): 408.0088455
-Decode (101-K): 186.7002367
-Decode (202-K): 266.9208257
-Decode (303-K): 266.6810992
-Decode (101-K): 153.7451246
-Decode (202-K): 213.4263891
-Decode (303-K): 239.71068
-Range Decode (101-K): 288.3330638
-Range Decode (202-K): 326.0633031
-Range Decode (303-K): 419.4857777
-Range Decode (101-K): 189.9193939
-Range Decode (202-K): 224.1145605
-Range Decode (303-K): 256.8870357
-Range Decode (101-K): 150.9731799
-Range Decode (202-K): 240.244032
-Range Decode (303-K): 271.6593623
-Reconstruct (101-K): 637.3938551
-Reconstruct (202-K): 881.7432021
-Reconstruct (303-K): 965.8125576
-Reconstruct (101-K): 613.655359
-Reconstruct (202-K): 809.3244636
-Reconstruct (303-K): 973.8648194
-Reconstruct (101-K): 644.7570187
-Reconstruct (202-K): 832.007039
-Reconstruct (303-K): 954.7332807
-Encode (101-K): 58.45929602
-Encode (202-K): 55.4271843
-Encode (303-K): 55.14015325
-Encode (101-K): 29.12817258
-Encode (202-K): 30.3508162
-Encode (303-K): 30.71513691
-Encode (101-K): 22.40452211
-Encode (202-K): 21.78821119
-Encode (303-K): 19.51951303
-Decode (101-K): 29.63475711
-Decode (202-K): 32.05191442
-Decode (303-K): 28.76883911
-Decode (101-K): 20.00805301
-Decode (202-K): 21.61561724
-Decode (303-K): 21.04646068
-Decode (101-K): 14.57565182
-Decode (202-K): 15.76202017
-Decode (303-K): 14.90007766
-Range Decode (101-K): 30.27523443
-Range Decode (202-K): 32.06270967
-Range Decode (303-K): 32.50885288
-Range Decode (101-K): 19.05734207
-Range Decode (202-K): 20.43102335
-Range Decode (303-K): 16.13818643
-Range Decode (101-K): 15.51764421
-Range Decode (202-K): 13.76081531
-Range Decode (303-K): 16.383303
-Reconstruct (101-K): 331.0913058
-Reconstruct (202-K): 350.9572505
-Reconstruct (303-K): 603.3365356
-Reconstruct (101-K): 253.5141645
-Reconstruct (202-K): 350.1797534
-Reconstruct (303-K): 304.4440081
-Reconstruct (101-K): 175.1774846
-Reconstruct (202-K): 194.4383163
-Reconstruct (303-K): 241.1507526
+test_codes (test.test_pyeclib_c.TestPyECLib.test_codes) ... Encode (101-K): 581.327127
+Encode (202-K): 687.9313798
+Encode (303-K): 333.4209895
+Encode (101-K): 181.0021637
+Encode (202-K): 277.677441
+Encode (303-K): 429.3856278
+Encode (101-K): 269.0107662
+Encode (202-K): 292.5170843
+Encode (303-K): 180.475234
+Decode (101-K): 585.044268
+Decode (202-K): 655.8876324
+Decode (303-K): 698.2709692
+Decode (101-K): 350.9150961
+Decode (202-K): 200.4436872
+Decode (303-K): 229.9837515
+Decode (101-K): 251.4108119
+Decode (202-K): 279.6599544
+Decode (303-K): 181.5620039
+Range Decode (101-K): 560.9140194
+Range Decode (202-K): 669.8894715
+Range Decode (303-K): 676.9006024
+Range Decode (101-K): 347.1935221
+Range Decode (202-K): 208.1494422
+Range Decode (303-K): 248.2020874
+Range Decode (101-K): 248.874785
+Range Decode (202-K): 279.0318134
+Range Decode (303-K): 190.5692771
+Reconstruct (101-K): 760.0421695
+Reconstruct (202-K): 1018.757179
+Reconstruct (303-K): 1405.49215
+Reconstruct (101-K): 771.6015883
+Reconstruct (202-K): 807.4424931
+Reconstruct (303-K): 1545.943912
+Reconstruct (101-K): 1090.747989
+Reconstruct (202-K): 1561.548571
+Reconstruct (303-K): 1310.598348
+Encode (101-K): 357.8183342
+Encode (202-K): 457.6856717
+Encode (303-K): 494.4843049
+Encode (101-K): 260.5782729
+Encode (202-K): 175.268806
+Encode (303-K): 229.7513363
+Encode (101-K): 202.0281297
+Encode (202-K): 249.2775163
+Encode (303-K): 182.2109659
+Decode (101-K): 186.5851119
+Decode (202-K): 349.789407
+Decode (303-K): 480.3346091
+Decode (101-K): 252.5905743
+Decode (202-K): 310.8430679
+Decode (303-K): 347.1299837
+Decode (101-K): 196.3206866
+Decode (202-K): 243.5205546
+Decode (303-K): 147.1009347
+Range Decode (101-K): 348.6680472
+Range Decode (202-K): 426.7721486
+Range Decode (303-K): 398.2870119
+Range Decode (101-K): 124.8102482
+Range Decode (202-K): 145.193307
+Range Decode (303-K): 312.1260102
+Range Decode (101-K): 131.0456449
+Range Decode (202-K): 170.8246786
+Range Decode (303-K): 256.29386
+Reconstruct (101-K): 663.6972865
+Reconstruct (202-K): 895.4042485
+Reconstruct (303-K): 1004.127612
+Reconstruct (101-K): 676.4358318
+Reconstruct (202-K): 660.9840911
+Reconstruct (303-K): 554.1779441
+Reconstruct (101-K): 371.5354359
+Reconstruct (202-K): 393.0293354
+Reconstruct (303-K): 428.5993134
+Encode (101-K): 47.08808983
+Encode (202-K): 57.00224228
+Encode (303-K): 56.0639109
+Encode (101-K): 22.35846424
+Encode (202-K): 22.6366834
+Encode (303-K): 27.8229182
+Encode (101-K): 15.07927742
+Encode (202-K): 18.49107905
+Encode (303-K): 15.74540652
+Decode (101-K): 34.86221374
+Decode (202-K): 30.27631631
+Decode (303-K): 27.68293155
+Decode (101-K): 19.86865242
+Decode (202-K): 19.05702487
+Decode (303-K): 16.97758739
+Decode (101-K): 12.78307084
+Decode (202-K): 13.10958706
+Decode (303-K): 13.17814397
+Range Decode (101-K): 32.3768878
+Range Decode (202-K): 24.69585695
+Range Decode (303-K): 26.54233581
+Range Decode (101-K): 20.96265757
+Range Decode (202-K): 15.92744128
+Range Decode (303-K): 16.19404647
+Range Decode (101-K): 13.88555587
+Range Decode (202-K): 12.60271886
+Range Decode (303-K): 15.65761682
+Reconstruct (101-K): 425.0145014
+Reconstruct (202-K): 435.24353
+Reconstruct (303-K): 766.8340747
+Reconstruct (101-K): 348.2925158
+Reconstruct (202-K): 449.4667975
+Reconstruct (303-K): 373.1499536
+Reconstruct (101-K): 212.9677018
+Reconstruct (202-K): 218.6427516
+Reconstruct (303-K): 187.7023039
 ok
 test_libphazr (test.test_pyeclib_c.TestPyECLib.test_libphazr) ... skipped 'libphazr backend is not available'
 test_shss (test.test_pyeclib_c.TestPyECLib.test_shss) ... skipped 'shss backend is not available'
 test_xor_code (test.test_pyeclib_c.TestPyECLib.test_xor_code) ... 
 Running tests for flat_xor_hd k=12, m=6, hd=4
-Encode (101-K): 589.005734
-Encode (202-K): 536.1693265
-Encode (303-K): 686.2578836
-Decode (101-K): 603.2477558
-Decode (202-K): 1062.848157
-Decode (303-K): 1307.631637
-Reconstruct (101-K): 3195.961554
-Reconstruct (202-K): 4313.457937
-Reconstruct (303-K): 4604.95004
+Encode (101-K): 426.8775106
+Encode (202-K): 428.6636451
+Encode (303-K): 675.2820748
+Decode (101-K): 1540.677568
+Decode (202-K): 1828.924788
+Decode (303-K): 1864.490643
+Reconstruct (101-K): 4042.220458
+Reconstruct (202-K): 5671.772714
+Reconstruct (303-K): 6869.218485
 
 Running tests for flat_xor_hd k=10, m=5, hd=4
-Encode (101-K): 683.4199723
-Encode (202-K): 834.9752715
-Encode (303-K): 647.8267424
-Decode (101-K): 768.9684226
-Decode (202-K): 763.7212183
-Decode (303-K): 588.9020185
-Reconstruct (101-K): 1753.631262
-Reconstruct (202-K): 2213.700018
-Reconstruct (303-K): 3047.659741
+Encode (101-K): 435.4873802
+Encode (202-K): 521.5511474
+Encode (303-K): 543.9570749
+Decode (101-K): 923.3722133
+Decode (202-K): 690.4035333
+Decode (303-K): 969.8071732
+Reconstruct (101-K): 3930.45745
+Reconstruct (202-K): 5187.347138
+Reconstruct (303-K): 2120.774488
 
 Running tests for flat_xor_hd k=10, m=5, hd=3
-Encode (101-K): 522.5096565
-Encode (202-K): 498.8015849
-Encode (303-K): 678.2046406
-Decode (101-K): 1082.442518
-Decode (202-K): 1135.890558
-Decode (303-K): 1252.783912
-Reconstruct (101-K): 2260.899312
-Reconstruct (202-K): 3336.284339
-Reconstruct (303-K): 4149.115612
+Encode (101-K): 186.1693814
+Encode (202-K): 337.5119142
+Encode (303-K): 757.279549
+Decode (101-K): 1056.052012
+Decode (202-K): 1590.182823
+Decode (303-K): 1229.703634
+Reconstruct (101-K): 1457.307455
+Reconstruct (202-K): 2853.075862
+Reconstruct (303-K): 3529.029523
 ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 30.271s
+Ran 4 tests in 34.423s
 
 OK (skipped=2)
 TESTS module=test.test_pyeclib_c ran=4 passed=2 failures=0 errors=0 skipped=2 result=OK
 TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_libphazr libphazr backend is not available
 TESTDETAIL SKIP test.test_pyeclib_c.TestPyECLib.test_shss shss backend is not available
 PYECLIB_FILE <sysroot>/usr/lib/python3/dist-packages/pyeclib/__init__.py
-LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103
+LIB libgf_complete build/distro/dropin-rv64gc/libgf_complete.so.1 b398fb9bc715149c32df6fdd6782dce6c2a2aeb0050213de784c8ab9c0e06068
 LIB libJerasure <sysroot>/usr/lib/riscv64-linux-gnu/libJerasure.so.2.0.0 91bdfb839e4c1c927af5ee3be2397d0e4e75432a278523faeadb1e2680240ad8
 LIB liberasurecode.so <sysroot>/usr/lib/riscv64-linux-gnu/liberasurecode.so.1.6.3 6ac5fee45841587cb7da8572c318cfa6c04f2e1dc9c66d1036eb2e14a07ccbc4
 LIB pyeclib_c <sysroot>/usr/lib/python3/dist-packages/pyeclib_c.abi3.so 1b9688c593bf724022ddf41fa5291a5e002800ed7f673635febf69c94e3c0aa1

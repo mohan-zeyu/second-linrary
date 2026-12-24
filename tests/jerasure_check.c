@@ -176,13 +176,20 @@ static int *random_matrix(int k, int m, int w)
   return a;
 }
 
+/* n different ones of so many devices, -1 */
+static void random_order(int devices, int n, int *e)
+{
+  int all[devices];
+  for (int i = 0; i < devices; i++) all[i] = i;
+  for (int i = 0; i < n; i++) { int j = i + below(devices - i), t = all[i]; all[i] = all[j]; all[j] = t; e[i] = all[i]; }
+  e[n] = -1;
+}
+
 /* a random list of 1..m erased devices */
 static int random_erasures(int k, int m, int *e)
 {
-  int n = 1 + below(m), all[MAXDEV];
-  for (int i = 0; i < k + m; i++) all[i] = i;
-  for (int i = 0; i < n; i++) { int j = i + below(k + m - i), t = all[i]; all[i] = all[j]; all[j] = t; e[i] = all[i]; }
-  e[n] = -1;
+  int n = 1 + below(m);
+  random_order(k + m, n, e);
   return n;
 }
 
@@ -630,6 +637,56 @@ static void rare_case(void)
   drop(&x); drop(&y);
 }
 
+/* More devices than the arrays on the stack have room for: 300 in all, nearly all of them with data or a third of them with parity */
+static void many_devices(void)
+{
+  enum { N = 300, SIZE = 192, OPS = 500 };
+  char *mem[3], *x[N], *y[N];
+  int operation[OPS+1][5], *schedule[OPS+1];
+
+  for (int i = 0; i < 3; i++) mem[i] = malloc(N * SIZE);
+  for (int i = 0; i < N; i++) { x[i] = mem[0] + i * SIZE; y[i] = mem[1] + i * SIZE; }
+  for (int round = 0; round < 4; round++) {
+    int k = round & 1 ? N - 4 : 200, m = N - k, w = round & 2 ? 8 : 16, e[5], *a = random_matrix(k, m, w), *b = malloc(sizeof(int) * k * m * 16), bad;
+
+    for (int i = 0; i < N * SIZE; i++) mem[0][i] = mem[1][i] = (char) rnd();
+    jerasure_matrix_encode(k, m, w, a, x, x + k, SIZE); ref_jerasure_matrix_encode(k, m, w, a, y, y + k, SIZE);
+    check(memcmp(mem[0], mem[1], N * SIZE) != 0, "matrix_encode, 300 devices", k, m, w, SIZE, 0);
+    memcpy(mem[2], mem[0], N * SIZE);
+    random_order(N, m < 4 ? m : 4, e);
+    for (int i = 0; e[i] >= 0; i++) memset(x[e[i]], i, SIZE);
+    bad = jerasure_matrix_decode(k, m, w, a, 0, e, x, x + k, SIZE);
+    check(bad == 0 && memcmp(mem[0], mem[2], N * SIZE), "matrix_decode, 300 devices", k, m, w, SIZE, 0);
+
+    w = 4;
+    memcpy(mem[0], mem[1], N * SIZE);
+    for (int i = 0; i < k * m * w * w; i++) b[i] = below(8) == 0;
+    jerasure_bitmatrix_encode(k, m, w, b, x, x + k, SIZE, 16); ref_jerasure_bitmatrix_encode(k, m, w, b, y, y + k, SIZE, 16);
+    check(memcmp(mem[0], mem[1], N * SIZE) != 0, "bitmatrix_encode, 300 devices", k, m, w, SIZE, 16);
+    memcpy(mem[2], mem[0], N * SIZE);
+    for (int way = 0; way < 2; way++) {
+      memcpy(mem[0], mem[2], N * SIZE);
+      for (int i = 0; e[i] >= 0; i++) memset(x[e[i]], i, SIZE);
+      bad = way ? jerasure_schedule_decode_lazy(k, m, w, b, e, x, x + k, SIZE, 16, 1) : jerasure_bitmatrix_decode(k, m, w, b, 0, e, x, x + k, SIZE, 16);
+      check(bad == 0 && memcmp(mem[0], mem[2], N * SIZE), "bitmatrix_decode and schedule_decode_lazy, 300 devices", k, m, w, SIZE, way);
+    }
+
+    memcpy(mem[0], mem[1], N * SIZE);
+    for (int i = 0; i <= OPS; i++) {
+      for (int j = 0; j < 5; j++) operation[i][j] = i == OPS ? -1 : below(j == 4 ? 2 : j & 1 ? w : N);
+      schedule[i] = operation[i];
+      if (operation[i][0] == operation[i][2] && operation[i][1] == operation[i][3]) operation[i][4] = 1;
+    }
+    jerasure_schedule_encode(k, m, w, schedule, x, x + k, SIZE, 16); ref_jerasure_schedule_encode(k, m, w, schedule, y, y + k, SIZE, 16);
+    check(memcmp(mem[0], mem[1], N * SIZE) != 0, "schedule_encode, 300 devices", k, m, w, SIZE, 16);
+    jerasure_do_parity(N - 1, x, x[N-1], SIZE); ref_jerasure_do_parity(N - 1, y, y[N-1], SIZE);
+    check(memcmp(mem[0], mem[1], N * SIZE) != 0, "do_parity, 300 devices", N - 1, 1, 0, SIZE, 0);
+    { double t[3]; jerasure_get_stats(t); ref_jerasure_get_stats(t); }
+    free(a); free(b);
+  }
+  for (int i = 0; i < 3; i++) free(mem[i]);
+}
+
 /* Arrays and pointers that nothing is read from need not be there */
 static void nothing_there(void)
 {
@@ -779,6 +836,7 @@ int main(int argc, char **argv)
   for (int i = 0; i < cases; i++) { matrix_case(); sharing_case(); bitmatrix_case(); other_case(); rare_case(); }
   for (int i = 0; i < 9; i++) every_pair(2 + i % 3, 8 << i / 3, 480);
   nothing_there();
+  many_devices();
   small_stack();
   for (int i = 0; i < 50; i++) odd_erasures();
   blaum_roth_7();

@@ -62,9 +62,9 @@ to the contents of the verified `.deb` files:
 | `usr/lib/python3/dist-packages/swift/proxy/controllers/obj.py` | python3-swift 2.35.0-0ubuntu1 | `6061ee00350b1270fb2313a267e43e3de34af1cfaab0e28e424029989fc9c489` |
 | `usr/lib/python3/dist-packages/swift/obj/reconstructor.py` | python3-swift 2.35.0-0ubuntu1 | `e0304136616e2919c54e55f81fe128e47cb6fd9d00f06506102176b6e1bb8263` |
 | `usr/lib/python3/dist-packages/swift/common/storage_policy.py` | python3-swift 2.35.0-0ubuntu1 | `5a563662dd22d75a07d182d1371de17cd43eff3e2434be395252d987a9d72a3d` |
-| `build/distro/dropin-rv64gc/libgf_complete.so.1` | this repository, `dropin-rv64gc` | `6f44b4a0ca720fffea85c9dbfbda7fd90ce1b6317170e3e69e9c49abbe94f103` |
-| `build/distro/dropin-debO1/libgf_complete.so.1` | this repository, `dropin-debO1` | `00855c181453389e0a9e5761c3de63670915a8a023650f4168351328529056ad` |
-| `build/distro/dropin-zb/libgf_complete.so.1` | this repository, `dropin-zb` | `4d101fa337670e5c532092a54cc5bad22b32aabe4249ef6d1406eafe79c1aa8c` |
+| `build/distro/dropin-rv64gc/libgf_complete.so.1` | this repository, `dropin-rv64gc` | `b398fb9bc715149c32df6fdd6782dce6c2a2aeb0050213de784c8ab9c0e06068` |
+| `build/distro/dropin-debO1/libgf_complete.so.1` | this repository, `dropin-debO1` | `bd3826fd6a5d6208d220ea84ec6bc225fcf0eb5bc88c941b3f5ed6637e048f7c` |
+| `build/distro/dropin-zb/libgf_complete.so.1` | this repository, `dropin-zb` | `141f0d1ebb14684806efc0d8074ad0e83cd69791f0c8fb19fd181c57e3ebcb73` |
 <!-- END c9:files -->
 
 **ABI.** Exported dynamic symbols, SONAME, `DT_NEEDED` and glibc symbol versions of our library against
@@ -74,11 +74,11 @@ Ubuntu's (`run_distro_swift.sh abi` → `results/c9_distro_abi.csv`). Our librar
 <!-- BEGIN c9:abi -->
 | our build | SONAME (ours / Ubuntu) | highest glibc symbol version (ours / Ubuntu) | exported symbols (ours / Ubuntu) | removed | added | symbols Ubuntu's libJerasure.so.2 imports / missing in ours | status |
 |---|---|---|---|---|---|---|---|
-| `dropin-rv64gc` | libgf_complete.so.1 / libgf_complete.so.1 | GLIBC_2.27 / GLIBC_2.27 | 95 / 87 | 0 | 8 | 4 / 0 | PASS |
-| `dropin-debO1` | libgf_complete.so.1 / libgf_complete.so.1 | GLIBC_2.27 / GLIBC_2.27 | 95 / 87 | 0 | 8 | 4 / 0 | PASS |
-| `dropin-zb` | libgf_complete.so.1 / libgf_complete.so.1 | GLIBC_2.27 / GLIBC_2.27 | 95 / 87 | 0 | 8 | 4 / 0 | PASS |
+| `dropin-rv64gc` | libgf_complete.so.1 / libgf_complete.so.1 | GLIBC_2.27 / GLIBC_2.27 | 106 / 87 | 0 | 19 | 4 / 0 | PASS |
+| `dropin-debO1` | libgf_complete.so.1 / libgf_complete.so.1 | GLIBC_2.27 / GLIBC_2.27 | 106 / 87 | 0 | 19 | 4 / 0 | PASS |
+| `dropin-zb` | libgf_complete.so.1 / libgf_complete.so.1 | GLIBC_2.27 / GLIBC_2.27 | 106 / 87 | 0 | 19 | 4 / 0 | PASS |
 
-Added symbols: `gf_cpu_supports_riscv_rvv`, `gf_rvv_region_xor`, `gf_rvv_vlenb`, `gf_w16_rvv_split_init`, `gf_w32_rvv_split_init`, `gf_w4_rvv_single_table_init`, `gf_w8_rvv_bytwo_b_init`, `gf_w8_rvv_split_init`. Imported by Ubuntu's `libJerasure.so.2`: `gf_free`, `gf_init_easy`, `gf_init_hard`, `gf_scratch_size`.
+Added symbols: `gf_cpu_supports_riscv_rvv`, `gf_w16_rvv_kernels`, `gf_w32_rvv_kernels`, `gf_w8_rvv_kernels`, `gf_multiply_regions`, `gf_raid6_regions`, `gf_rvv_digit_tables`, `gf_rvv_one_destination`, `gf_rvv_raid6_regions`, `gf_rvv_region_xor`, `gf_rvv_split_region`, `gf_rvv_vlenb`, `gf_rvv_xor_regions`, `gf_w16_rvv_split_init`, `gf_w32_rvv_split_init`, `gf_w4_rvv_single_table_init`, `gf_w8_rvv_bytwo_b_init`, `gf_w8_rvv_split_init`, `gf_xor_regions`. Imported by Ubuntu's `libJerasure.so.2`: `gf_free`, `gf_init_easy`, `gf_init_hard`, `gf_scratch_size`.
 <!-- END c9:abi -->
 
 **The workload.** `liberasurecode/distro/pyeclib_dropin.py` runs inside Ubuntu's `python3.13` under
@@ -130,31 +130,31 @@ fragment headers and copies, jerasure and gf-complete together, not the kernel a
 <!-- BEGIN c9:counts -->
 | situation | CPU | library | RS-Vand 10+4 encode | RS-Vand 10+4 decode | RS-Vand 4+2 encode | RS-Vand 8+4 encode | Cauchy 10+4 encode | Cauchy 10+4 decode | fewer than Ubuntu: Vand 10+4 enc / dec, Cauchy enc | fewer than our own scalar path: Vand 10+4 enc |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|---:|
-| `ubuntu-nov` | no V | Ubuntu package | 24.5766 | 27.4608 | 8.0347 | 23.9581 | 10.5225 | 9.6128 | 1.00× / 1.00× / 1.00× | 0.75× |
-| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | 24.5774 | 27.4606 | 8.0342 | 23.9576 | 10.5225 | 9.6130 | 1.00× / 1.00× / 1.00× | 0.75× |
-| `rvv-v128` | V, VLEN 128 | ours, `-O3` | 3.6125 | 4.2908 | 1.8213 | 3.5907 | 3.2225 | 3.6268 | 6.80× / 6.40× / 3.27× | 5.12× |
-| `rvv-v256` | V, VLEN 256 | ours, `-O3` | 2.3562 | 2.9142 | 1.4546 | 2.3702 | 2.9163 | 3.3756 | 10.43× / 9.42× / 3.61× | 7.85× |
-| `rvv-v512` | V, VLEN 512 | ours, `-O3` | 1.7297 | 2.2253 | 1.2720 | 1.7601 | 2.7613 | 3.2492 | 14.21× / 12.34× / 3.81× | 10.70× |
-| `rvv-v1024` | V, VLEN 1024 | ours, `-O3` | 1.4162 | 1.8822 | 1.1808 | 1.4550 | 2.6866 | 3.1883 | 17.35× / 14.59× / 3.92× | 13.06× |
-| `rvv-nov` | no V | ours, `-O3` | 18.5027 | 20.7101 | 6.3473 | 18.0521 | 10.4650 | 9.5633 | 1.33× / 1.33× / 1.01× | 1.00× |
-| `rvv-nov-nozb` | no V, no Zba/Zbb/Zbs | ours, `-O3` | 18.5027 | 20.7081 | 6.3476 | 18.0512 | 10.4641 | 9.5653 | 1.33× / 1.33× / 1.01× | 1.00× |
-| `rvv-v256-disabled` | V, VLEN 256, `GF_COMPLETE_DISABLE_RVV=1` | ours, `-O3` | 18.5023 | 20.7080 | 6.3470 | 18.0515 | 10.4646 | 9.5632 | 1.33× / 1.33× / 1.01× | 1.00× |
-| `rvvO1-v256` | V, VLEN 256 | ours, `-O1` (package level) | 2.3588 | 2.9171 | 1.4553 | 2.3715 | 2.8566 | 3.3281 | 10.42× / 9.41× / 3.68× | 7.84× |
-| `rvvO1-nov` | no V | ours, `-O1` (package level) | 24.5783 | 27.4588 | 8.0348 | 23.9579 | 10.5665 | 9.6492 | 1.00× / 1.00× / 1.00× | 0.75× |
-| `rvvzb-v256` | V, VLEN 256 | ours, C7 build (Zb* hooks) | 2.3071 | 2.8593 | 1.4429 | 2.3231 | 2.9163 | 3.3751 | 10.65× / 9.60× / 3.61× | 8.02× |
+| `ubuntu-nov` | no V | Ubuntu package | 24.5790 | 27.4618 | 8.0352 | 23.9595 | 10.5247 | 9.6134 | 1.00× / 1.00× / 1.00× | 0.75× |
+| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | 24.5790 | 27.4618 | 8.0364 | 23.9595 | 10.5235 | 9.6134 | 1.00× / 1.00× / 1.00× | 0.75× |
+| `rvv-v128` | V, VLEN 128 | ours, `-O3` | 3.5705 | 4.2444 | 1.8173 | 3.5587 | 3.2087 | 3.6139 | 6.88× / 6.47× / 3.28× | 5.18× |
+| `rvv-v256` | V, VLEN 256 | ours, `-O3` | 2.3172 | 2.8664 | 1.4501 | 2.3385 | 2.9017 | 3.3622 | 10.61× / 9.58× / 3.63× | 7.98× |
+| `rvv-v512` | V, VLEN 512 | ours, `-O3` | 1.6883 | 2.1795 | 1.2684 | 1.7288 | 2.7466 | 3.2364 | 14.56× / 12.60× / 3.83× | 10.96× |
+| `rvv-v1024` | V, VLEN 1024 | ours, `-O3` | 1.3742 | 1.8365 | 1.1764 | 1.4238 | 2.6698 | 3.1734 | 17.89× / 14.95× / 3.94× | 13.46× |
+| `rvv-nov` | no V | ours, `-O3` | 18.5020 | 20.7091 | 6.3479 | 18.0522 | 10.3209 | 9.4456 | 1.33× / 1.33× / 1.02× | 1.00× |
+| `rvv-nov-nozb` | no V, no Zba/Zbb/Zbs | ours, `-O3` | 18.5034 | 20.7091 | 6.3479 | 18.0531 | 10.3209 | 9.4456 | 1.33× / 1.33× / 1.02× | 1.00× |
+| `rvv-v256-disabled` | V, VLEN 256, `GF_COMPLETE_DISABLE_RVV=1` | ours, `-O3` | 18.5048 | 20.7099 | 6.3469 | 18.0529 | 10.3217 | 9.4464 | 1.33× / 1.33× / 1.02× | 1.00× |
+| `rvvO1-v256` | V, VLEN 256 | ours, `-O1` (package level) | 2.4891 | 3.0542 | 1.4997 | 2.5049 | 3.0707 | 3.5036 | 9.87× / 8.99× / 3.43× | 7.43× |
+| `rvvO1-nov` | no V | ours, `-O1` (package level) | 24.5794 | 27.4602 | 8.0346 | 23.9601 | 10.8001 | 9.8371 | 1.00× / 1.00× / 0.97× | 0.75× |
+| `rvvzb-v256` | V, VLEN 256 | ours, C7 build (Zb* hooks) | 2.2734 | 2.8200 | 1.4393 | 2.2974 | 2.9001 | 3.3622 | 10.81× / 9.74× / 3.63× | 8.14× |
 
-72 measurements, each from runs with 1, 17 and 33 repetitions; 0 failed. Repeatability: the cost per call from the first half of the repetitions and from the second half differ by at most 0.00528 instructions per data byte (`halves_differ_insns_per_data_byte` in `results/c9_distro_counts.csv`).
+72 measurements, each from runs with 1, 17 and 33 repetitions; 0 failed. Repeatability: the cost per call from the first half of the repetitions and from the second half differ by at most 0.00600 instructions per data byte (`halves_differ_insns_per_data_byte` in `results/c9_distro_counts.csv`).
 <!-- END c9:counts -->
 
 <!-- BEGIN c9:headline -->
-* Stock Ubuntu stack, `jerasure_rs_vand` 10+4, one 1 MiB segment: **24.5766** instructions per data byte to encode, 27.4608 to decode with four data fragments missing.
-* Same stack with only `libgf_complete.so.1` replaced, VLEN 128: **3.6125** to encode (6.80× fewer), 4.2908 to decode (6.40× fewer); fragments identical: yes.
-* Same stack with only `libgf_complete.so.1` replaced, VLEN 256: **2.3562** to encode (10.43× fewer), 2.9142 to decode (9.42× fewer); fragments identical: yes.
-* Same stack with only `libgf_complete.so.1` replaced, VLEN 512: **1.7297** to encode (14.21× fewer), 2.2253 to decode (12.34× fewer); fragments identical: yes.
-* Same stack with only `libgf_complete.so.1` replaced, VLEN 1024: **1.4162** to encode (17.35× fewer), 1.8822 to decode (14.59× fewer); fragments identical: yes.
-* Replaced library on a CPU without V: dispatch scalar, 18.5027 to encode, fragments identical: yes, status PASS.
-* Replaced library with `GF_COMPLETE_DISABLE_RVV=1`: dispatch scalar, 18.5023 to encode, fragments identical: yes, status PASS.
-* Replaced library compiled at the package's `-O1`: 2.3588 to encode at VLEN 256 (10.42× fewer than Ubuntu), 24.5783 on a CPU without V (Ubuntu's own library: 24.5766).
+* Stock Ubuntu stack, `jerasure_rs_vand` 10+4, one 1 MiB segment: **24.5790** instructions per data byte to encode, 27.4618 to decode with four data fragments missing.
+* Same stack with only `libgf_complete.so.1` replaced, VLEN 128: **3.5705** to encode (6.88× fewer), 4.2444 to decode (6.47× fewer); fragments identical: yes.
+* Same stack with only `libgf_complete.so.1` replaced, VLEN 256: **2.3172** to encode (10.61× fewer), 2.8664 to decode (9.58× fewer); fragments identical: yes.
+* Same stack with only `libgf_complete.so.1` replaced, VLEN 512: **1.6883** to encode (14.56× fewer), 2.1795 to decode (12.60× fewer); fragments identical: yes.
+* Same stack with only `libgf_complete.so.1` replaced, VLEN 1024: **1.3742** to encode (17.89× fewer), 1.8365 to decode (14.95× fewer); fragments identical: yes.
+* Replaced library on a CPU without V: dispatch scalar, 18.5020 to encode, fragments identical: yes, status PASS.
+* Replaced library with `GF_COMPLETE_DISABLE_RVV=1`: dispatch scalar, 18.5048 to encode, fragments identical: yes, status PASS.
+* Replaced library compiled at the package's `-O1`: 2.4891 to encode at VLEN 256 (9.87× fewer than Ubuntu), 24.5794 on a CPU without V (Ubuntu's own library: 24.5790).
 * 12 of 12 situations PASS.
 <!-- END c9:headline -->
 
@@ -181,20 +181,20 @@ response-part iterators, decoding on eventlet green threads), and the reconstruc
 <!-- BEGIN c9:swift -->
 | situation | CPU | library | dispatch | Swift | SHA-256 over all fragment archives | equal to stock | GETs / failed | rebuilds / failed | PUT, RS-Vand 10+4 | GET, RS-Vand 10+4 | PUT, Cauchy 10+4 | GET, Cauchy 10+4 | fewer than Ubuntu: Vand PUT / GET | status |
 |---|---|---|---|---|---|---|---|---|---:|---:|---:|---:|---|---|
-| `ubuntu-nov` | no V | Ubuntu package | no RVV code | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 25.6375 | 29.1319 | 11.5916 | 11.2848 | 1.00× / 1.00× | PASS |
-| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | no RVV code | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 25.6397 | 29.1255 | 11.5912 | 11.2854 | 1.00× / 1.00× | PASS |
-| `rvv-v128` | V, VLEN 128 | ours, `-O3` | RVV, VLEN 128 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 4.6698 | 5.9593 | 4.2950 | 5.2984 | 5.49× / 4.89× | PASS |
-| `rvv-v256` | V, VLEN 256 | ours, `-O3` | RVV, VLEN 256 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 3.4152 | 4.5867 | 3.9804 | 5.0499 | 7.51× / 6.35× | PASS |
-| `rvv-v512` | V, VLEN 512 | ours, `-O3` | RVV, VLEN 512 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 2.7923 | 3.8973 | 3.8307 | 4.9250 | 9.18× / 7.47× | PASS |
-| `rvv-v1024` | V, VLEN 1024 | ours, `-O3` | RVV, VLEN 1024 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 2.4786 | 3.5526 | 3.7542 | 4.8610 | 10.34× / 8.20× | PASS |
-| `rvv-nov` | no V | ours, `-O3` | scalar | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 19.5656 | 22.3803 | 11.5332 | 11.2396 | 1.31× / 1.30× | PASS |
-| `rvv-nov-nozb` | no V, no Zba/Zbb/Zbs | ours, `-O3` | scalar | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 19.5699 | 22.3812 | 11.5339 | 11.2371 | 1.31× / 1.30× | PASS |
-| `rvv-v256-disabled` | V, VLEN 256, `GF_COMPLETE_DISABLE_RVV=1` | ours, `-O3` | scalar | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 19.5589 | 22.3757 | 11.5290 | 11.2365 | 1.31× / 1.30× | PASS |
-| `rvvO1-v256` | V, VLEN 256 | ours, `-O1` (package level) | RVV, VLEN 256 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 3.4208 | 4.5875 | 3.9237 | 4.9985 | 7.49× / 6.35× | PASS |
-| `rvvO1-nov` | no V | ours, `-O1` (package level) | scalar | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 25.6358 | 29.1311 | 11.6388 | 11.3217 | 1.00× / 1.00× | PASS |
-| `rvvzb-v256` | V, VLEN 256 | ours, C7 build (Zb* hooks) | RVV, VLEN 256 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 3.3652 | 4.5258 | 3.9880 | 5.0489 | 7.62× / 6.44× | PASS |
+| `ubuntu-nov` | no V | Ubuntu package | no RVV code | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 25.6416 | 29.1063 | 11.5699 | 11.2866 | 1.00× / 1.00× | PASS |
+| `ubuntu-v256` | V, VLEN 256 | Ubuntu package | no RVV code | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 25.6523 | 29.1398 | 11.5828 | 11.2852 | 1.00× / 1.00× | PASS |
+| `rvv-v128` | V, VLEN 128 | ours, `-O3` | RVV, VLEN 128 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 4.6444 | 5.9114 | 4.2758 | 5.2834 | 5.52× / 4.92× | PASS |
+| `rvv-v256` | V, VLEN 256 | ours, `-O3` | RVV, VLEN 256 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 3.3693 | 4.5455 | 3.9687 | 5.0331 | 7.61× / 6.40× | PASS |
+| `rvv-v512` | V, VLEN 512 | ours, `-O3` | RVV, VLEN 512 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 2.7517 | 3.8515 | 3.8149 | 4.9065 | 9.32× / 7.56× | PASS |
+| `rvv-v1024` | V, VLEN 1024 | ours, `-O3` | RVV, VLEN 1024 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 2.4370 | 3.4917 | 3.7384 | 4.8437 | 10.52× / 8.34× | PASS |
+| `rvv-nov` | no V | ours, `-O3` | scalar | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 19.5663 | 22.3763 | 11.3896 | 11.1175 | 1.31× / 1.30× | PASS |
+| `rvv-nov-nozb` | no V, no Zba/Zbb/Zbs | ours, `-O3` | scalar | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 19.5663 | 22.3762 | 11.3892 | 11.1017 | 1.31× / 1.30× | PASS |
+| `rvv-v256-disabled` | V, VLEN 256, `GF_COMPLETE_DISABLE_RVV=1` | ours, `-O3` | scalar | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 19.5718 | 22.3762 | 11.3895 | 11.1123 | 1.31× / 1.30× | PASS |
+| `rvvO1-v256` | V, VLEN 256 | ours, `-O1` (package level) | RVV, VLEN 256 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 3.5406 | 4.7313 | 4.1394 | 5.1718 | 7.24× / 6.15× | PASS |
+| `rvvO1-nov` | no V | ours, `-O1` (package level) | scalar | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 25.6422 | 29.1160 | 11.8673 | 11.5097 | 1.00× / 1.00× | PASS |
+| `rvvzb-v256` | V, VLEN 256 | ours, C7 build (Zb* hooks) | RVV, VLEN 256 | 2.35.0, from the package: yes | `09ded33b9942fef6…` | yes | 59 / 0 | 68 / 0 | 3.3363 | 4.4875 | 3.9689 | 5.0323 | 7.69× / 6.49× | PASS |
 
-Object of 2621443 bytes for the checks (3 policies); the counts use an object of 4194304 bytes, in instructions per object byte for the whole PUT transform or GET decode. 48 count measurements, 0 failed; the two halves of the repetitions differ by at most 0.01912 instructions per byte.
+Object of 2621443 bytes for the checks (3 policies); the counts use an object of 4194304 bytes, in instructions per object byte for the whole PUT transform or GET decode. 48 count measurements, 0 failed; the two halves of the repetitions differ by at most 0.10059 instructions per byte.
 <!-- END c9:swift -->
 
 ### PyECLib's own unit tests
