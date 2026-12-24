@@ -1,9 +1,9 @@
 bench,x86_scalar_MBps,x86_sse_MBps,speedup,scalar_range,sse_range,runs,host
-region multiply-xor w=8 1 MiB,1109.6,13430.3,12.1x,790.0-1232.9,5830.0-15733.7,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-region multiply-xor w=16 1 MiB,2384.1,6023.1,2.5x,2036.5-2522.6,4914.4-7681.6,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-region multiply-xor w=32 1 MiB,2295.8,3978.8,1.7x,1527.8-2543.1,2930.1-4518.7,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-region XOR 1 MiB,20698.2,18213.9,0.9x,12732.8-25008.1,12239.2-25174.4,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure reed_sol_van 7+3 1 MiB chunks encode,523.7,3322.7,6.3x,389.1-679.0,3042.9-3887.2,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure reed_sol_van 7+3 1 MiB chunks decode,531.1,3699.8,7.0x,323.6-590.7,1958.7-4255.6,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure cauchy_good 7+3 1 MiB chunks encode,3641.0,3801.7,1.0x,2673.4-4038.9,2616.9-4630.3,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure cauchy_good 7+3 1 MiB chunks decode,2586.8,2638.7,1.0x,1567.8-2784.7,1604.1-2729.9,9,Intel(R) Xeon(R) Processor @ 2.10GHz
+region multiply-xor w=8 1 MiB,1333.6,19675.0,14.8x,1325.5-1346.7,11080.9-20780.9,9,Intel(R) Xeon(R) Processor @ 2.30GHz
+region multiply-xor w=16 1 MiB,2980.5,10219.9,3.4x,2922.3-2986.9,9984.3-10352.5,9,Intel(R) Xeon(R) Processor @ 2.30GHz
+region multiply-xor w=32 1 MiB,3240.1,5697.0,1.8x,2439.9-3248.5,5523.8-5718.6,9,Intel(R) Xeon(R) Processor @ 2.30GHz
+region XOR 1 MiB,27401.0,27797.3,1.0x,23620.7-29061.7,20473.1-28816.2,9,Intel(R) Xeon(R) Processor @ 2.30GHz
+jerasure reed_sol_van 7+3 1 MiB chunks encode,785.8,5505.9,7.0x,758.3-788.8,4691.9-5734.6,9,Intel(R) Xeon(R) Processor @ 2.30GHz
+jerasure reed_sol_van 7+3 1 MiB chunks decode,703.5,5122.4,7.3x,690.0-708.3,4964.1-5216.0,9,Intel(R) Xeon(R) Processor @ 2.30GHz
+jerasure cauchy_good 7+3 1 MiB chunks encode,5255.4,5265.8,1.0x,5020.9-5303.4,5202.8-5319.7,9,Intel(R) Xeon(R) Processor @ 2.30GHz
+jerasure cauchy_good 7+3 1 MiB chunks decode,3506.6,3514.7,1.0x,3386.7-3527.1,3457.0-3545.5,9,Intel(R) Xeon(R) Processor @ 2.30GHz

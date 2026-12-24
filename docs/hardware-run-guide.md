@@ -227,5 +227,5 @@ the ratios to the scalar code and to the second round per row, and next to them 
 below the estimate: latencies and dependencies, and large chunks that are
 memory-bound for both codes. Argument for a speedup above it: the scalar table loop is a chain of dependent
 byte loads, slower per instruction than the average; on the x86 build host the SSSE3 twin of the w=8 kernel is
-about 12 times faster for 7.5 times fewer instructions (performance report, T5). Report both ratios, and do
+about 15 times faster for 7.5 times fewer instructions (performance report, T5). Report both ratios, and do
 not tune the tables to match.

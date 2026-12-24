@@ -479,20 +479,20 @@ the smart schedule of a larger matrix; for the others it depends on the compiler
 <!-- BEGIN T5 -->
 | benchmark (native x86-64, one pinned thread) | scalar MB/s (min–max) | SSSE3 MB/s (min–max) | time ratio | instruction ratio (T4) |
 | --- | ---: | ---: | ---: | ---: |
-| region multiply-xor w=8 1 MiB | 1110 (790.0-1232.9) | 13430 (5830.0-15733.7) | 12.1x | 7.5× |
-| region multiply-xor w=16 1 MiB | 2384 (2036.5-2522.6) | 6023 (4914.4-7681.6) | 2.5x | 3.1× |
-| region multiply-xor w=32 1 MiB | 2296 (1527.8-2543.1) | 3979 (2930.1-4518.7) | 1.7x | 1.7× |
-| region XOR 1 MiB | 20698 (12732.8-25008.1) | 18214 (12239.2-25174.4) | 0.9x | 1.0× |
-| jerasure reed_sol_van 7+3 1 MiB chunks encode | 524 (389.1-679.0) | 3323 (3042.9-3887.2) | 6.3x | 6.3× |
-| jerasure reed_sol_van 7+3 1 MiB chunks decode | 531 (323.6-590.7) | 3700 (1958.7-4255.6) | 7.0x | 6.6× |
-| jerasure cauchy_good 7+3 1 MiB chunks encode | 3641 (2673.4-4038.9) | 3802 (2616.9-4630.3) | 1.0x | 1.0× |
-| jerasure cauchy_good 7+3 1 MiB chunks decode | 2587 (1567.8-2784.7) | 2639 (1604.1-2729.9) | 1.0x | 1.0× |
+| region multiply-xor w=8 1 MiB | 1334 (1325.5-1346.7) | 19675 (11080.9-20780.9) | 14.8x | 7.5× |
+| region multiply-xor w=16 1 MiB | 2980 (2922.3-2986.9) | 10220 (9984.3-10352.5) | 3.4x | 3.1× |
+| region multiply-xor w=32 1 MiB | 3240 (2439.9-3248.5) | 5697 (5523.8-5718.6) | 1.8x | 1.7× |
+| region XOR 1 MiB | 27401 (23620.7-29061.7) | 27797 (20473.1-28816.2) | 1.0x | 1.0× |
+| jerasure reed_sol_van 7+3 1 MiB chunks encode | 786 (758.3-788.8) | 5506 (4691.9-5734.6) | 7.0x | 6.3× |
+| jerasure reed_sol_van 7+3 1 MiB chunks decode | 704 (690.0-708.3) | 5122 (4964.1-5216.0) | 7.3x | 6.6× |
+| jerasure cauchy_good 7+3 1 MiB chunks encode | 5255 (5020.9-5303.4) | 5266 (5202.8-5319.7) | 1.0x | 1.0× |
+| jerasure cauchy_good 7+3 1 MiB chunks decode | 3507 (3386.7-3527.1) | 3515 (3457.0-3545.5) | 1.0x | 1.0× |
 
-Host: Intel(R) Xeon(R) Processor @ 2.10GHz; median of 9 interleaved runs per build.
+Host: Intel(R) Xeon(R) Processor @ 2.30GHz; median of 9 interleaved runs per build.
 <!-- END T5 -->
 
-This is the only wall-clock evidence available here for what a split-table kernel buys over gf-complete's scalar code. Where the SIMD kernel replaces table look-ups (w = 8), the ratio of the times matches or exceeds the
-ratio of the instructions, because the scalar loop is a chain of dependent loads. For w = 16 and 32 it is somewhat below. Region XOR and the Cauchy codes show 1.0× in both columns: SSE2 is part of the x86-64 baseline, so the compiler
+This is the only wall-clock evidence available here for what a split-table kernel buys over gf-complete's scalar code. The ratios of the times are a little above those of the
+instructions, and twice as high for a single region with w = 8: its scalar loop is a chain of dependent loads. Region XOR and the Cauchy codes show 1.0× in both columns: SSE2 is part of the x86-64 baseline, so the compiler
 vectorizes the scalar XOR loop anyway. It is a shared cloud machine; read the time ratios as ±25 %.
 
 ## 7. What did not get faster, and what was tried and left out
