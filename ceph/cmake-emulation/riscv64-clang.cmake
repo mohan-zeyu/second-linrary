@@ -1,4 +1,7 @@
-# Cross toolchain for the Ceph CMake emulation: clang 18 -> riscv64 Linux, distro baseline rv64gc.
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the gf-complete-rvv authors
+#
+# clang 18 for riscv64 Linux with the baseline of the distributions, rv64gc.
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR riscv64)
 set(CMAKE_C_COMPILER clang-18)
