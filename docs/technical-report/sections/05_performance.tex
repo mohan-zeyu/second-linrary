@@ -60,8 +60,8 @@ words and on the number of products.
 \begin{itemize}
 \item \textbf{Reed--Solomon codes with 8-bit words} gain most, because scalar code looks up every
   byte by itself. An encoder for 7+3 needs \costSevenXsixty{} cycles for each byte of data on the
-  X60 and \costSevenOthers{} on the other cores. For each GHz of its clock rate, a core of the X60
-  thus encodes \speedSeven{} gigabytes in a second; with scalar code it is \speedSevenScalar.
+  X60 and \costSevenOthers{} on the other cores. For each GHz of its clock rate, the X60 thus
+  encodes \speedSeven{} gigabytes of data in a second, and with scalar code \speedSevenScalar.
 \item \textbf{Wider words} need more look-ups, while scalar code handles a whole word at a time.
   With 16-bit words, the same 10+4 code costs \sixteenAgainstEight{} times as much as with 8-bit
   words. Swift pays this price with the type \code{jerasure\_rs\_vand}.
@@ -97,8 +97,8 @@ it without a product, because that row consists of ones.
 
 \subsection{What one pass brings}\label{sec:cyclesgo}
 
-What do the kernels give, and what does the new jerasure add? \figref{fig:both} separates the two.
-The light points are the kernels for one region under upstream's jerasure, which goes region by
+What do the kernels give, and what does the changed jerasure add? \figref{fig:both} separates the
+two. The light points are the kernels for one region under upstream's jerasure, which goes region by
 region. The dark points are both libraries of this work.
 
 \begin{figure}[!htbp]\centering
@@ -237,7 +237,7 @@ several times as long as in one of 128~bits (\secref{sec:choices}).
 \end{minipage}
 \end{figure}
 
-\paragraph{Compilers} The kernels are C code, so the compiler counts. Compiled with clang~18, the
+\paragraph{Compilers} The kernels are C code, so the compiler matters. Compiled with clang~18, the
 calls take \clangRange{} times the cycles of GCC~14, and \clangMean{} times in the mean.
 
 \paragraph{x86-64 and AArch64} There, jerasure is new code on the old kernels. Encoding takes

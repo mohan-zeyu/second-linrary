@@ -53,12 +53,12 @@ This is the method of Plank, Greenan and Miller~\cite{plank13}, which gf-complet
 \subsection{The vector extension in brief}\label{sec:rvv}
 
 The RISC-V Vector extension 1.0 (RVV, or V)~\cite{rvv} has 32 vector registers. Their length \vlen{}
-is a property of the processor: 128~bits on the C920v2 of T-Head, 256~bits on the X60 of SpacemiT,
-and up to 65,536~bits by the specification. In every turn of a loop, a program asks how many
-elements it gets (\figref{fig:rvv}a). So the same program runs on all of these processors, and it
-needs no separate loop for the remainder. An instruction can also work on a group of registers;
-\lmul{} is the size of the group (\figref{fig:rvv}b). Segment loads separate the bytes of wider
-words (\figref{fig:rvv}c).
+is a property of the processor: 128~bits on the XuanTie C920v2, 256~bits on the SpacemiT X60, and up
+to 65,536~bits by the specification. In every turn of a loop, a program asks how many elements it
+gets (\figref{fig:rvv}a). So the same program runs on all of these processors, and it needs no
+separate loop for the remainder. An instruction can also work on a group of registers; \lmul{} is
+the size of the group (\figref{fig:rvv}b). Segment loads separate the bytes of wider words
+(\figref{fig:rvv}c).
 
 \begin{figure}[!htbp]\centering
 \diagram{rvv}

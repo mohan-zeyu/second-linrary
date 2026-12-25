@@ -56,7 +56,7 @@ also a source, the functions therefore work region by region, in upstream's orde
 The kernel for 8-bit words is \figref{fig:split} in a loop: load, separate the digits, look up
 twice, add, store. It loads groups of four registers and looks up in single ones
 (\secref{sec:costs}). With registers of 128~bits, a group is one line of the cache, so that each
-line is visited once. The 4-bit words of Swift's Cauchy code use the same loop with other tables.
+line is visited once. For 4-bit words, two in each byte, it is the same loop with other tables.
 
 Wider words need more look-ups, because every digit of a word contributes to every byte of the
 product (\figref{fig:lookups}). Segment loads put the bytes of the words into registers of their
@@ -116,8 +116,8 @@ and written, which makes $1 + 2\cdot\frac{3}{7} = \dramLeast$ bytes.
 One pass is not always best. \file{gf-complete/src/gf\_regions.c} looks at the matrix and makes
 these exceptions:
 \begin{itemize}
-\item \textbf{Rows that share no source}, such as local parities, gain nothing from each other. Each
-  becomes an XOR of its own.
+\item \textbf{Rows that share no source} gain nothing from each other. Each is calculated by itself,
+  a local parity as a plain XOR.
 \item \textbf{32-bit words}: a product takes 32~look-ups in 32~tables. Loading the sources once
   saves next to nothing, so the destinations are calculated one after the other, and half of the
   tables stay in registers.
@@ -224,10 +224,10 @@ the flag.
 
 jerasure makes its fields and their tables when they are used for the first time. In upstream's
 code, two threads that arrive at the same moment get in each other's way (\figref{fig:threads}a).
-Here a thread makes a field in private and publishes it with one atomic operation. If two threads
-make the same field, the second one throws its own away (\figref{fig:threads}b). The tables behind
-Cauchy matrices had the same flaw; here they are constant data. And the answers about the processor
-become visible only when all of them are there.
+Here a thread makes a field in private and publishes it with one atomic operation of GCC and clang.
+If two threads make the same field, the second one throws its own away (\figref{fig:threads}b). The
+tables behind Cauchy matrices had the same flaw; here they are constant data. And the answers about
+the processor become visible only when all of them are there.
 
 \begin{figure}[!htbp]\centering
 \diagram{threads}

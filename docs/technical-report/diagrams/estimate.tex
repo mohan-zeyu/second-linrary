@@ -12,9 +12,9 @@
   {\textbf{cost of each instruction}\\[-1pt]{\smallsans measured on four real cores by rvv-bench}};
 \node[box,thing,text width=3.35cm] (cache) at (8.85,-0.72)
   {\textbf{caches of the core}\\[-1pt]{\smallsans L1, L2 and address translation, simulated}};
-\node[okbox,thing,text width=3.1cm] (cycles) at (13.4,0.72)
+\node[okbox,thing,text width=3.1cm] (cycles) at (13.34,0.72)
   {\textbf{estimated cycles}\\[-1pt]{\smallsans the sum of all costs}};
-\node[okbox,thing,text width=3.1cm] (misses) at (13.4,-0.72)
+\node[okbox,thing,text width=3.1cm] (misses) at (13.34,-0.72)
   {\textbf{misses, bytes from DRAM}\\[-1pt]{\smallsans counted, but not charged}};
 \draw[flow] (calls) -- (qemu);
 \draw[flow] (qemu.east) -- ++(0.35,0) |- (table.west);

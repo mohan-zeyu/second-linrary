@@ -124,7 +124,8 @@ estimates. One command measures the same calls on a board.
 \begin{rules}{Words of this report}
 \small
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.9cm}X@{}}
-chunk & what one storage device keeps of a stripe; jerasure calls it a device, Swift a fragment\\
+stripe & data that is encoded in one piece, together with what is calculated from it\\
+chunk & the part of a stripe on one storage device; jerasure calls it a device, Swift a fragment\\
 7+3, $k+m$ & a code with 7 data chunks and 3 coding chunks; in general $k$ and $m$\\
 region & a stretch of memory that is processed as one: a chunk, or a piece of it\\
 word, $w$ & the number that a code calculates with, and its size: 8, 16 or 32 bits\\

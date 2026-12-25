@@ -504,7 +504,7 @@ def cores_table() -> str:
     """The four cores and what the estimates assume about them."""
     where = {
         "x60": ("SpacemiT X60", "K1 (Banana Pi BPI-F3)", "in order"),
-        "c920v2": ("T-Head C920v2", "Sophgo SG2044", "out of order"),
+        "c920v2": ("XuanTie C920v2", "Sophgo SG2044", "out of order"),
         "x100": ("SpacemiT X100", "K3", "out of order"),
         "p870": ("SiFive P870", "no board known", "out of order"),
     }
