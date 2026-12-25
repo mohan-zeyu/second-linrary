@@ -27,6 +27,16 @@ AC_CHECK_LIB([gf_complete], [gf_init_easy], [],
                   gf_complete is available from http://jerasure.org/jerasure/gf-complete])
              ])
 
+# The functions for several regions, of which the encoders and decoders are made
+AC_CHECK_FUNCS([gf_multby_one gf_multiply_regions gf_raid6_regions gf_regions_in_one_pass \
+                gf_xor_regions],
+               [],
+               [AC_MSG_FAILURE(
+                 [Your gf_complete is too old: it does not have all of these functions.
+                  You need libgf_complete.so.1.1.0 or later.  It comes with this Jerasure,
+                  in the directory gf-complete beside this one.])
+               ])
+
 # Checks for header files.
 AC_CHECK_HEADERS([stddef.h stdint.h stdlib.h string.h sys/time.h unistd.h])
 AC_CHECK_HEADERS([gf_complete.h gf_general.h gf_method.h gf_rand.h])

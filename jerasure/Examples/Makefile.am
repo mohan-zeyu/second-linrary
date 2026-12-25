@@ -29,7 +29,7 @@ check_PROGRAMS =
 
 TESTS=test_all_gfs.sh encode_decode.sh $(check_PROGRAMS)
 
-dist_noinst_SCRIPTS = test_all_gfs.sh time_all_gfs_argv_init.sh
+dist_noinst_SCRIPTS = test_all_gfs.sh encode_decode.sh time_all_gfs_argv_init.sh
 
 test_galois_SOURCES = test_galois.c
 check_PROGRAMS += test_galois
