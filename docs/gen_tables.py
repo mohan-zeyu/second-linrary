@@ -207,10 +207,10 @@ def speed() -> str:
     operations = {
         "Ceph, `reed_sol_van` 7+3, chunks of 4 KiB: encode": CEPH_ENCODE,
         "the same: decode, three data chunks lost": Call("decode", 7, 3, 8, 4 * KIB, "0,1,2"),
+        "the same: decode, one data chunk lost": Call("decode", 7, 3, 8, 4 * KIB, "0"),
         "Ceph, `reed_sol_r6_op` 4+2, chunks of 4 KiB: encode": Call("raid6", 4, 2, 8, 4 * KIB),
         "Ceph, `cauchy_good` 7+3, chunks of 16 KiB: encode": CAUCHY_ENCODE._replace(bytes=16 * KIB),
         "Swift, `jerasure_rs_vand` 10+4, segments of 1 MiB: encode": SWIFT_ENCODE,
-        "the same: rebuild one fragment": SWIFT_REBUILD,
     }
     body = [[label, *ratios(call)] for label, call in operations.items()]
     return table(["operation", *CORES.values()], body)
