@@ -17,8 +17,8 @@ for b in rv-rvv-gcc rv-scalar-gcc; do
   objs=""
   for f in $ISAL_C; do o=$O/isal_$(basename ${f%.c}).o; $RV_GCC -O2 -march=$RV_MARCH_V $ISAL_DEFS -c $f -o $o || exit 1; objs="$objs $o"; done
   for f in $ISAL_S; do o=$O/isal_$(basename ${f%.S}).o; $RV_GCC -O2 -march=$RV_MARCH_V -D__ASSEMBLY__ $ISAL_DEFS -c $f -o $o || exit 1; objs="$objs $o"; done
-  $RV_GCC -O2 -march=$RV_MARCH_BASE $INC -I$I/include "$REPO/tests/isal_oracle.c" $objs $L/lib/libJerasure.a $L/lib/libgf_complete.a -o $O/isal_oracle.$b || exit 1
-  $RV_GCC -O2 -march=$RV_MARCH_BASE $INC -I$U/liberasurecode/include/rs_vand "$REPO/tests/rsvand16_oracle.c" \
+  $RV_GCC -O2 -march=$RV_MARCH_BASE $INC -I$I/include -I$REPO/tests "$REPO/tests/isal_oracle.c" "$REPO/tests/common.c" $objs $L/lib/libJerasure.a $L/lib/libgf_complete.a -o $O/isal_oracle.$b || exit 1
+  $RV_GCC -O2 -march=$RV_MARCH_BASE $INC -I$U/liberasurecode/include/rs_vand -I$REPO/tests "$REPO/tests/rsvand16_oracle.c" "$REPO/tests/common.c" \
      $U/liberasurecode/src/builtin/rs_vand/rs_galois.c $L/lib/libJerasure.a $L/lib/libgf_complete.a -o $O/rsvand16_oracle.$b || exit 1
 done
 c5=$R/c5_isal_oracle.csv; c6=$R/c6_rsvand16_oracle.csv

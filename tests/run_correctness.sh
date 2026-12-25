@@ -14,7 +14,7 @@
 #   C4  jerasure encoder/decoder file round trip for the Ceph techniques; sha256 of the restored file.
 #   C8  robustness: UBSan (trap) RVV build, RVV binary on a CPU without V (dispatch must fall back), a simulated CPU with the draft
 #       V 0.7.1 (tests/v071_check), every function that can be the first call of a process (tests/first_call), VLEN 1024 (in C1).
-#   C10 tests/jerasure_check: every region function of jerasure against upstream's jerasure on scalar code: random shapes, matrices,
+#   C10 tests/jerasure: jerasure_check, every region function of jerasure against upstream's jerasure on scalar code: random shapes, matrices,
 #       alignments and erasures, guard bytes and inaccessible pages.  Also with agnostic elements set to ones and with vl below VLMAX
 #       where the standard allows it, on a CPU without V, with RVV disabled, on x86-64 SSE and AArch64 NEON.
 #   C11 tests/jerasure_threads: four threads whose first calls coincide, in fresh processes, and under ThreadSanitizer on x86-64.
@@ -218,7 +218,7 @@ c8() {
   done
   for b in rv-rvv-gcc rv-rvv-clang rv-rvv-gcc-ubsan x86-sse; do
     local q="" n=40; case $b in rv-*) q="$Q_RV -cpu $(rv_cpu 128)" n=15 ;; esac
-    out=$($q $B/$b/bin/alloc_check $n 2>&1); rc=$?
+    out=$($q $B/$b/bin/alloc_check 1 $n 2>&1); rc=$?
     echo "every allocation fails once,$b,$([ -n "$q" ] && echo vlen=128 || echo native),$([ $rc = 0 ] && echo pass || echo FAIL),rc=$rc $(echo "$out" | tail -1 | sed 's/^alloc_check: //; s/,/;/g')" >> "$R/c8_robustness.csv"
   done
   # no vector instruction may appear in objects outside src/rvv (loadable on non-V cores)
@@ -239,9 +239,8 @@ random_cases() {
   local program=$1 n=$2 csv=$3 jobs=$L/$1.jobs D seed=1; D=$(mktemp -d); : > "$jobs"
   local ones=,rvv_ta_all_1s=true,rvv_ma_all_1s=true half=,rvv_vl_half_avl=true
   add() {
-    local args="$n $seed" last="s/.* ([0-9]+) checks, ([0-9]+) failed, [^:]*: (.*)/\\1,\\2,\\3/"
-    [ $program = gf_regions_test ] && args="$seed $n" last="s/.*kernels: ([a-z]+),.* ([0-9]+) comparisons, ([0-9]+) failed/\\2,\\3,\\1/"
-    echo "$4 $3 $B/$1/bin/$program $args > $D/$seed.out 2>&1; echo \"$1,$2,$seed,\$?,\$(tail -1 $D/$seed.out | sed -E '$last')\" > $D/$seed.row" >> "$jobs"; seed=$((seed+1))
+    local last="s/.*kernels: ([a-z]+),.* ([0-9]+) comparisons, ([0-9]+) failed/\\2,\\3,\\1/"
+    echo "$4 $3 $B/$1/bin/$program $seed $n > $D/$seed.out 2>&1; echo \"$1,$2,$seed,\$?,\$(tail -1 $D/$seed.out | sed -E '$last')\" > $D/$seed.row" >> "$jobs"; seed=$((seed+1))
   }
   for b in rv-rvv-gcc rv-rvv-clang; do
     for v in 128 256 512 1024; do add $b "vlen=$v" "-cpu $(rv_cpu $v)" $Q_RV; done
@@ -253,7 +252,7 @@ random_cases() {
   add rv-scalar-gcc "no V" "-cpu $RV_CPU_NOV" $Q_RV; add x86-sse native "" ""; add x86-scalar native "" ""; add a64-neon qemu "" $Q_A64
   par < "$jobs"
   { echo "build,situation,seed,rc,comparisons,failed,one_pass_kernels"; for i in $(seq 1 $((seed-1))); do cat $D/$i.row | sed 's/,rvv_/ rvv_/g'; done; } > "$csv"
-  awk -F, -v p=$program 'NR>1{n++; s+=$5; if($4!=0||$6!=0)b++; if(($1~/^rv-rvv/ && $2~/vlen/ && $2!~/DISABLE/) != ($7=="RVV"||$7=="yes"))k++}
+  awk -F, -v p=$program 'NR>1{n++; s+=$5; if($4!=0||$6!=0)b++; if(($1~/^rv-rvv/ && $2~/vlen/ && $2!~/DISABLE/) != ($7=="yes"))k++}
     END{printf "%s: %d runs, %.3e comparisons, %d runs failing, %d runs with other kernels than expected\n", p, n, s, b, k}' "$csv"
   rm -rf "$D" "$jobs"
 }

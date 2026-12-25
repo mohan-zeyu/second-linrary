@@ -9,7 +9,7 @@
 #   2. tests/v071_check: no RVV kernels on a CPU with the draft V 0.7.1 (simulated).
 #   3. gf-complete's own unit test for the default method of each width, and jerasure encode + decode
 #      (verify=OK) for the three technique families, at VLEN 256.
-#   4. tests/jerasure_check: every region function of jerasure against upstream's jerasure on scalar code, random shapes, matrices,
+#   4. tests/jerasure: jerasure_check, every region function of jerasure against upstream's jerasure on scalar code, random shapes, matrices,
 #      alignments and erasures; also with agnostic elements set to ones and with vl below VLMAX where the standard allows it.
 #      gf-complete/test/gf_regions_test: gf-complete's functions for many regions called directly, in the same situations.
 #      tests/alloc_check: every single allocation of jerasure's functions fails once.
@@ -70,10 +70,10 @@ note "gf_unit (w = 4, 8, 16, 32) and jerasure encode/decode (5 configurations x 
 # ---- 4. jerasure against upstream's jerasure, gf-complete's functions for many regions
 N=${CASES:-120}; seed=1; jobs=$T/jobs4; : > "$jobs"
 check() {      # both programs must succeed, and say whether they used the vector kernels
-  local jc="kernels: RVV" rg="kernels: yes"
-  case "$2 $3" in *v=false*|*DISABLE*) jc="kernels: none" rg="kernels: no" ;; esac
-  echo "$Q_RV $3 -cpu $2 $B/$1/bin/jerasure_check $N $seed > $T/jc_$seed.out 2>&1 && grep -q '$jc' $T/jc_$seed.out || echo '$1 $2 $3 seed $seed' > $T/jc_$seed.bad" >> "$jobs"
-  echo "$Q_RV $3 -cpu $2 $B/$1/bin/gf_regions_test $seed $((10*N)) > $T/rg_$seed.out 2>&1 && grep -q '$rg' $T/rg_$seed.out || echo '$1 $2 $3 seed $seed' > $T/rg_$seed.bad" >> "$jobs"
+  local kernels="kernels: yes"
+  case "$2 $3" in *v=false*|*DISABLE*) kernels="kernels: no" ;; esac
+  echo "$Q_RV $3 -cpu $2 $B/$1/bin/jerasure_check $seed $N > $T/jc_$seed.out 2>&1 && grep -q '$kernels' $T/jc_$seed.out || echo '$1 $2 $3 seed $seed' > $T/jc_$seed.bad" >> "$jobs"
+  echo "$Q_RV $3 -cpu $2 $B/$1/bin/gf_regions_test $seed $((10*N)) > $T/rg_$seed.out 2>&1 && grep -q '$kernels' $T/rg_$seed.out || echo '$1 $2 $3 seed $seed' > $T/rg_$seed.bad" >> "$jobs"
   seed=$((seed+1))
 }
 ones=,rvv_ta_all_1s=true,rvv_ma_all_1s=true; half=,rvv_vl_half_avl=true
@@ -90,10 +90,10 @@ xargs -d '\n' -P "${JOBS:-$(nproc)}" -I{} bash -c '{}' < "$jobs"
 for f in "$T"/jc_*.bad; do [ -e "$f" ] && bad "jerasure_check $(cat "$f"): $(tail -3 "${f%.bad}.out")"; done
 for f in "$T"/rg_*.bad; do [ -e "$f" ] && bad "gf_regions_test $(cat "$f"): $(tail -3 "${f%.bad}.out")"; done
 for b in rv-rvv-gcc rv-rvv-gcc-ubsan; do
-  $Q_RV -cpu "$(rv_cpu 128)" "$B/$b/bin/alloc_check" 15 > "$T/alloc.out" 2>&1 || bad "alloc_check $b: $(grep -m 3 FAILED "$T/alloc.out")"
+  $Q_RV -cpu "$(rv_cpu 128)" "$B/$b/bin/alloc_check" 1 15 > "$T/alloc.out" 2>&1 || bad "alloc_check $b: $(grep -m 3 FAILED "$T/alloc.out")"
   note "$(tail -1 "$T/alloc.out")"
 done
-note "jerasure_check: $((seed-1)) runs, $(sed -n 's/.*, \([0-9]*\) checks.*/\1/p' "$T"/jc_*.out | awk '{s+=$1} END {print s}') comparisons with upstream's jerasure"
+note "jerasure_check: $((seed-1)) runs, $(sed -n 's/.*, \([0-9]*\) comparisons.*/\1/p' "$T"/jc_*.out | awk '{s+=$1} END {print s}') comparisons with upstream's jerasure"
 note "gf_regions_test: $((seed-1)) runs, $(sed -n 's/.*, \([0-9]*\) comparisons.*/\1/p' "$T"/rg_*.out | awk '{s+=$1} END {print s}') comparisons with a bit-serial reference"
 
 # ---- 5. first calls, threads

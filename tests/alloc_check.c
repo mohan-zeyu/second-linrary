@@ -1,186 +1,385 @@
-/* alloc_check.c - jerasure when memory runs out.
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (C) 2026 the gf-complete-rvv authors
+ *
+ * alloc_check [seed] [cases] [test[:number]]
+ *
+ * jerasure when memory runs out.  Every function that allocates memory is called again and again,
+ * and each time another one of its allocations fails.  It must report the error, or do without that
+ * memory and give the right result; and it must not leave any memory behind.
+ *
+ * Linked with -Wl,--wrap=malloc,--wrap=calloc,--wrap=free.
+ */
 
-   Every function that allocates is called again and again, and each time another one of its allocations fails.  It has to report the
-   error, or to do without that memory and give the right result.  Nothing may leak, and nothing may crash.
-
-     alloc_check [cases [seed]]        exit status 1 if something is wrong
-
-   Linked with -Wl,--wrap=malloc,--wrap=calloc,--wrap=free. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "jerasure.h"
-#include "reed_sol.h"
+
 #include "cauchy.h"
-#include "liberation.h"
+#include "common.h"
 #include "galois.h"
+#include "jerasure.h"
+#include "liberation.h"
+#include "reed_sol.h"
 
-#define MAX 120                          /* devices */
-#define SIZE 8192
+/* ---- allocations that fail ---- */
 
-void *__real_malloc(size_t n);
-void *__real_calloc(size_t n, size_t s);
+void *__real_malloc(size_t bytes);
+void *__real_calloc(size_t n, size_t bytes);
 void __real_free(void *p);
-static long left = -1;                   /* the allocation that fails, counted from the next one; -1: none */
-static long calls, live;                 /* allocations since the start of the call, blocks in use */
 
-static void *watch(void *p) { if (p != NULL) live++; return p; }
-static int fails(void) { calls++; return left >= 0 && left-- == 0; }
-void *__wrap_malloc(size_t n) { return fails() ? NULL : watch(__real_malloc(n)); }
-void *__wrap_calloc(size_t n, size_t s) { return fails() ? NULL : watch(__real_calloc(n, s)); }
-void __wrap_free(void *p) { if (p != NULL) live--; __real_free(p); }
+static long until_failure = -1; /* allocations before the one that fails; -1: none fails */
+static long blocks;             /* that are in use */
 
-static int k, m, w, size, packetsize, rowk, *matrix, *bits, **operations, erasures[MAX+1], ids[MAX];
-static char *dev[MAX], *want[MAX];
-
-/* 1: done, 0: the function has reported an error */
-static int freed(void *p) { int done = p != NULL; free(p); return done; }
-static int schedule(int **s) { if (s == NULL) return 0; jerasure_free_schedule(s); return 1; }
-static int dumb(void) { return schedule(jerasure_dumb_bitmatrix_to_schedule(k, m, w, bits)); }
-static int smart(void) { return schedule(jerasure_smart_bitmatrix_to_schedule(k, m, w, bits)); }
-static int cache(void)
+static int fails(void)
 {
-  int ***c = jerasure_generate_schedule_cache(k, m, w, bits, 1), done = 1;
-
-  if (c == NULL) return 0;
-  /* a schedule for which there was no memory is missing: the decoder must say so */
-  if (jerasure_schedule_decode_cache(k, m, w, c, erasures, dev, dev+k, size, packetsize) != 0) done = 0;
-  jerasure_free_schedule_cache(k, m, c);
-  return done;
-}
-static int lazy_dumb(void) { return jerasure_schedule_decode_lazy(k, m, w, bits, erasures, dev, dev+k, size, packetsize, 0) == 0; }
-static int lazy_smart(void) { return jerasure_schedule_decode_lazy(k, m, w, bits, erasures, dev, dev+k, size, packetsize, 1) == 0; }
-static int bitmatrix_decode(void) { return jerasure_bitmatrix_decode(k, m, w, bits, 0, erasures, dev, dev+k, size, packetsize) == 0; }
-static int matrix_decode(void) { return jerasure_matrix_decode(k, m, w, matrix, rowk, erasures, dev, dev+k, size) == 0; }
-static int parity(void) { jerasure_do_parity(k, dev, dev[k], size); return 1; }
-static int bitmatrix_encode(void) { jerasure_bitmatrix_encode(k, m, w, bits, dev, dev+k, size, packetsize); return 1; }
-static int matrix_encode(void) { jerasure_matrix_encode(k, m, w, matrix, dev, dev+k, size); return 1; }
-static int schedule_encode(void) { jerasure_schedule_encode(k, m, w, operations, dev, dev+k, size, packetsize); return 1; }
-static int matrix_dotprod(void)
-{ int i; for (i = 0; i < m; i++) jerasure_matrix_dotprod(k, w, matrix+i*k, ids, k+i, dev, dev+k, size); return 1; }
-static int bitmatrix_dotprod(void)
-{ int i; for (i = 0; i < m; i++) jerasure_bitmatrix_dotprod(k, w, bits+i*k*w*w, ids, k+i, dev, dev+k, size, packetsize); return 1; }
-static int product(void) { return freed(jerasure_matrix_multiply(matrix, matrix, m, k, k < m ? k : m, k, w)); }
-static int bitmatrix(void) { return freed(jerasure_matrix_to_bitmatrix(k, m, w, matrix)); }
-static int vandermonde(void) { return freed(reed_sol_vandermonde_coding_matrix(k, m, w)); }
-static int r6(void) { return freed(reed_sol_r6_coding_matrix(k, w)); }
-static int cauchy_good(void) { return freed(cauchy_good_general_coding_matrix(k, m, w)); }
-static int cauchy_original(void) { return freed(cauchy_original_coding_matrix(k, m, w)); }
-static int liberation(void) { return freed(liberation_coding_bitmatrix(k < 7 ? k : 7, 7)); }
-static int blaum_roth(void) { return freed(blaum_roth_coding_bitmatrix(k < 6 ? k : 6, 6)); }
-static int liber8tion(void) { return freed(liber8tion_coding_bitmatrix(k < 8 ? k : 8)); }
-
-#define WORDS 1                          /* only for w = 8, 16 and 32 */
-#define RAID6 2                          /* only for m = 2 */
-static struct { const char *name; int (*call)(void); int needs; char code; long refused, managed; } what[] = {
-  /* code: the regions are those of 'm' matrix, 'b' bit matrix, 'p' parity; capitals: of a decoder */
-  { "dumb schedule", dumb, 0, 0, 0, 0 }, { "smart schedule", smart, 0, 0, 0, 0 }, { "schedule cache", cache, RAID6, 'B', 0, 0 },
-  { "schedule_decode_lazy, dumb", lazy_dumb, 0, 'B', 0, 0 }, { "schedule_decode_lazy, smart", lazy_smart, 0, 'B', 0, 0 },
-  { "bitmatrix_decode", bitmatrix_decode, 0, 'B', 0, 0 }, { "matrix_decode", matrix_decode, WORDS, 'M', 0, 0 },
-  { "do_parity", parity, 0, 'p', 0, 0 }, { "bitmatrix_encode", bitmatrix_encode, 0, 'b', 0, 0 }, { "matrix_encode", matrix_encode, WORDS, 'm', 0, 0 },
-  { "bitmatrix_dotprod", bitmatrix_dotprod, 0, 'b', 0, 0 }, { "matrix_dotprod", matrix_dotprod, WORDS, 'm', 0, 0 },
-  { "schedule_encode", schedule_encode, 0, 'b', 0, 0 },
-  { "matrix_multiply", product, 0, 0, 0, 0 }, { "matrix_to_bitmatrix", bitmatrix, 0, 0, 0, 0 }, { "vandermonde", vandermonde, 0, 0, 0, 0 },
-  { "r6 matrix", r6, WORDS|RAID6, 0, 0, 0 }, { "cauchy_good", cauchy_good, 0, 0, 0, 0 }, { "cauchy_original", cauchy_original, 0, 0, 0, 0 },
-  { "liberation", liberation, 0, 0, 0, 0 }, { "blaum_roth", blaum_roth, 0, 0, 0, 0 }, { "liber8tion", liber8tion, 0, 0, 0, 0 } };
-#define N ((int) (sizeof what/sizeof *what))
-
-static long checks, failed;
-static void check(int ok, const char *text, int f, long n)
-{
-  checks++;
-  if (ok) return;
-  if (failed++ < 20) printf("FAILED %s: %s, allocation %ld, k=%d m=%d w=%d size=%d\n", what[f].name, text, n, k, m, w, size);
+  return until_failure >= 0 && until_failure-- == 0;
 }
 
-/* The right content of all devices, in want[]; those that the function has to make are destroyed in dev[] */
-static void set_up(char code)
+static void *counted(void *p)
+{
+  if (p != NULL) blocks++;
+  return p;
+}
+
+void *__wrap_malloc(size_t bytes)
+{
+  return fails() ? NULL : counted(__real_malloc(bytes));
+}
+
+void *__wrap_calloc(size_t n, size_t bytes)
+{
+  return fails() ? NULL : counted(__real_calloc(n, bytes));
+}
+
+void __wrap_free(void *p)
+{
+  if (p != NULL) blocks--;
+  __real_free(p);
+}
+
+/* ---- the functions ---- */
+
+/* The arguments for all of them */
+static int k, m, w, size, packetsize;
+static int *matrix, *bitmatrix, **schedule;
+static int ids[MAX_REGIONS], erasures[MAX_REGIONS];
+static regions_t devices, expected;
+static char **data = devices.region, **coding;
+
+/* Every function returns 1 if it has done its work, and 0 if it has reported an error */
+
+static int is_made(int *array)
+{
+  const int made = (array != NULL);
+
+  free(array);
+  return made;
+}
+
+static int is_schedule(int **operations)
+{
+  if (operations == NULL) return 0;
+  jerasure_free_schedule(operations);
+  return 1;
+}
+
+static int dumb_schedule(void)
+{
+  return is_schedule(jerasure_dumb_bitmatrix_to_schedule(k, m, w, bitmatrix));
+}
+
+static int smart_schedule(void)
+{
+  return is_schedule(jerasure_smart_bitmatrix_to_schedule(k, m, w, bitmatrix));
+}
+
+/* A schedule that there was no memory for is missing in the cache: the decoder must say so */
+static int schedule_cache(void)
+{
+  int ***cache = jerasure_generate_schedule_cache(k, m, w, bitmatrix, 1);
+  int result;
+
+  if (cache == NULL) return 0;
+  result = jerasure_schedule_decode_cache(k, m, w, cache, erasures, data, coding, size, packetsize);
+  jerasure_free_schedule_cache(k, m, cache);
+  return result == 0;
+}
+
+static int decode_lazy_dumb(void)
+{
+  return jerasure_schedule_decode_lazy(k, m, w, bitmatrix, erasures, data, coding, size, packetsize,
+                                       0) == 0;
+}
+
+static int decode_lazy_smart(void)
+{
+  return jerasure_schedule_decode_lazy(k, m, w, bitmatrix, erasures, data, coding, size, packetsize,
+                                       1) == 0;
+}
+
+static int decode_bitmatrix(void)
+{
+  return jerasure_bitmatrix_decode(k, m, w, bitmatrix, 0, erasures, data, coding, size,
+                                   packetsize) == 0;
+}
+
+static int decode_matrix(void)
+{
+  return jerasure_matrix_decode(k, m, w, matrix, 1, erasures, data, coding, size) == 0;
+}
+
+static int encode_parity(void)
+{
+  jerasure_do_parity(k, data, coding[0], size);
+  return 1;
+}
+
+static int encode_matrix(void)
+{
+  jerasure_matrix_encode(k, m, w, matrix, data, coding, size);
+  return 1;
+}
+
+static int encode_bitmatrix(void)
+{
+  jerasure_bitmatrix_encode(k, m, w, bitmatrix, data, coding, size, packetsize);
+  return 1;
+}
+
+static int encode_schedule(void)
+{
+  jerasure_schedule_encode(k, m, w, schedule, data, coding, size, packetsize);
+  return 1;
+}
+
+static int matrix_dotprods(void)
+{
+  int i;
+
+  for (i = 0; i < m; i++) {
+    jerasure_matrix_dotprod(k, w, matrix + i * k, ids, k + i, data, coding, size);
+  }
+  return 1;
+}
+
+static int bitmatrix_dotprods(void)
+{
+  int i;
+
+  for (i = 0; i < m; i++) {
+    jerasure_bitmatrix_dotprod(k, w, bitmatrix + i * k * w * w, ids, k + i, data, coding, size,
+                               packetsize);
+  }
+  return 1;
+}
+
+static int multiply_matrices(void)
+{
+  return is_made(jerasure_matrix_multiply(matrix, matrix, m, k, k < m ? k : m, k, w));
+}
+
+static int make_bitmatrix(void)
+{
+  return is_made(jerasure_matrix_to_bitmatrix(k, m, w, matrix));
+}
+
+static int make_vandermonde(void)
+{
+  return is_made(reed_sol_vandermonde_coding_matrix(k, m, w));
+}
+
+static int make_raid6(void)
+{
+  return is_made(reed_sol_r6_coding_matrix(k, w));
+}
+
+static int make_cauchy_good(void)
+{
+  return is_made(cauchy_good_general_coding_matrix(k, m, w));
+}
+
+static int make_cauchy_original(void)
+{
+  return is_made(cauchy_original_coding_matrix(k, m, w));
+}
+
+static int make_liberation(void)
+{
+  return is_made(liberation_coding_bitmatrix(k < 7 ? k : 7, 7));
+}
+
+static int make_blaum_roth(void)
+{
+  return is_made(blaum_roth_coding_bitmatrix(k < 6 ? k : 6, 6));
+}
+
+static int make_liber8tion(void)
+{
+  return is_made(liber8tion_coding_bitmatrix(k < 8 ? k : 8));
+}
+
+/* What a function does with the regions of the devices */
+typedef enum {
+  NOTHING,
+  PARITY,
+  ENCODE_WITH_MATRIX,
+  DECODE_WITH_MATRIX,
+  ENCODE_WITH_BITMATRIX,
+  DECODE_WITH_BITMATRIX
+} work_t;
+
+typedef struct {
+  const char *name;
+  int (*call)(void);
+  work_t work;
+  int only_words; /* only for w = 8, 16 and 32 */
+  int only_raid6; /* only for m = 2 */
+} function_t;
+
+static const function_t functions[] = {
+    {"jerasure_dumb_bitmatrix_to_schedule", dumb_schedule, NOTHING, 0, 0},
+    {"jerasure_smart_bitmatrix_to_schedule", smart_schedule, NOTHING, 0, 0},
+    {"jerasure_generate_schedule_cache", schedule_cache, DECODE_WITH_BITMATRIX, 0, 1},
+    {"jerasure_schedule_decode_lazy, dumb", decode_lazy_dumb, DECODE_WITH_BITMATRIX, 0, 0},
+    {"jerasure_schedule_decode_lazy, smart", decode_lazy_smart, DECODE_WITH_BITMATRIX, 0, 0},
+    {"jerasure_bitmatrix_decode", decode_bitmatrix, DECODE_WITH_BITMATRIX, 0, 0},
+    {"jerasure_matrix_decode", decode_matrix, DECODE_WITH_MATRIX, 1, 0},
+    {"jerasure_do_parity", encode_parity, PARITY, 0, 0},
+    {"jerasure_matrix_encode", encode_matrix, ENCODE_WITH_MATRIX, 1, 0},
+    {"jerasure_bitmatrix_encode", encode_bitmatrix, ENCODE_WITH_BITMATRIX, 0, 0},
+    {"jerasure_schedule_encode", encode_schedule, ENCODE_WITH_BITMATRIX, 0, 0},
+    {"jerasure_matrix_dotprod", matrix_dotprods, ENCODE_WITH_MATRIX, 1, 0},
+    {"jerasure_bitmatrix_dotprod", bitmatrix_dotprods, ENCODE_WITH_BITMATRIX, 0, 0},
+    {"jerasure_matrix_multiply", multiply_matrices, NOTHING, 0, 0},
+    {"jerasure_matrix_to_bitmatrix", make_bitmatrix, NOTHING, 0, 0},
+    {"reed_sol_vandermonde_coding_matrix", make_vandermonde, NOTHING, 0, 0},
+    {"reed_sol_r6_coding_matrix", make_raid6, NOTHING, 1, 1},
+    {"cauchy_good_general_coding_matrix", make_cauchy_good, NOTHING, 0, 0},
+    {"cauchy_original_coding_matrix", make_cauchy_original, NOTHING, 0, 0},
+    {"liberation_coding_bitmatrix", make_liberation, NOTHING, 0, 0},
+    {"blaum_roth_coding_bitmatrix", make_blaum_roth, NOTHING, 0, 0},
+    {"liber8tion_coding_bitmatrix", make_liber8tion, NOTHING, 0, 0},
+};
+
+/* ---- the test ---- */
+
+static void xor_data(char *to)
 {
   int i, j;
 
-  for (i = 0; i < k; i++) for (j = 0; j < size; j++) dev[i][j] = (char) rand();
-  if (code == 'm' || code == 'M') jerasure_matrix_encode(k, m, w, matrix, dev, dev+k, size);
-  if (code == 'b' || code == 'B') jerasure_bitmatrix_encode(k, m, w, bits, dev, dev+k, size, packetsize);
-  if (code == 'p') for (j = 0; j < size; j++) for (dev[k][j] = 0, i = 0; i < k; i++) dev[k][j] ^= dev[i][j];
-  for (i = 0; i < k+m; i++) memcpy(want[i], dev[i], size);
-  if (code == 'M' || code == 'B') for (i = 0; erasures[i] >= 0; i++) memset(dev[erasures[i]], 0x55, size);
-  if (code == 'm' || code == 'b') for (i = k; i < k+m; i++) memset(dev[i], 0x55, size);
-  if (code == 'p') memset(dev[k], 0x55, size);
+  memset(to, 0, size);
+  for (i = 0; i < k; i++) {
+    for (j = 0; j < size; j++) {
+      to[j] ^= data[i][j];
+    }
+  }
 }
 
-static void run(int f)
+/* The right contents of all devices go to `expected`; those that the function has to make are
+   destroyed */
+static void prepare(work_t work)
 {
-  long n, before;
-  int i, done, missed;
+  const int is_decoder = (work == DECODE_WITH_MATRIX || work == DECODE_WITH_BITMATRIX);
+  int i;
 
-  /* each of the first 40 allocations, then some of them: a schedule has one per operation */
-  for (n = 0; ; n += (n < 40) ? 1 : 1+n/6+rand()%7) {
-    if (what[f].code) set_up(what[f].code);
-    before = live;
-    calls = 0;
-    left = n;
-    done = what[f].call();
-    missed = left < 0;
-    left = -1;
-    check(live == before, "blocks left behind", f, n);
-    check(done || missed, "an error without a failure", f, n);
-    if (done && what[f].code) {
-      for (i = 0; i < k+m; i++) if (memcmp(dev[i], want[i], size) != 0) break;
-      check(i == k+m, "wrong data", f, n);
+  if (work == PARITY) xor_data(coding[0]);
+  if (work == ENCODE_WITH_MATRIX || work == DECODE_WITH_MATRIX) encode_matrix();
+  if (work == ENCODE_WITH_BITMATRIX || work == DECODE_WITH_BITMATRIX) encode_bitmatrix();
+  copy_regions(&expected, &devices);
+  if (is_decoder) {
+    for (i = 0; erasures[i] >= 0; i++) {
+      memset(devices.region[erasures[i]], 0x55, size);
     }
-    if (!missed) return;
-    if (done) what[f].managed++; else what[f].refused++;
+  } else {
+    for (i = 0; i < (work == PARITY ? 1 : m); i++) {
+      memset(coding[i], 0x55, size);
+    }
   }
+}
+
+/* Lets each of the first 40 allocations fail, then some of the others: a schedule has one for
+   each operation */
+static void run_out_of_memory(const function_t *f)
+{
+  long n, blocks_before;
+  int is_done, has_failed;
+
+  for (n = 0;; n += (n < 40) ? 1 : 1 + n / 6 + below(7)) {
+    describe("%s without allocation %ld, k=%d m=%d w=%d size=%d packetsize=%d", f->name, n, k, m, w,
+             size, packetsize);
+    if (f->work != NOTHING) prepare(f->work);
+    blocks_before = blocks;
+    until_failure = n;
+    is_done = f->call();
+    has_failed = (until_failure < 0);
+    until_failure = -1;
+    check(blocks == blocks_before, "%ld blocks left behind", blocks - blocks_before);
+    check(is_done || has_failed, "an error although no allocation has failed");
+    if (f->work != NOTHING) {
+      check(!is_done || different_region(&devices, &expected) < 0, "wrong data without an error");
+      free_regions(&expected);
+    }
+    if (!has_failed) break;
+  }
+}
+
+/* All functions with one random code.  With 65 and more devices the lists do not fit into the
+   arrays on the stack. */
+static void every_function(int number)
+{
+  static const int widths[] = {3, 4, 5, 7, 8, 8, 16, 32};
+  size_t i;
+  int j, all[MAX_REGIONS], n;
+
+  w = widths[below(8)];
+  m = (number % 3 == 0) ? 1 + below(4) : 2;
+  k = (number % 5 == 4) ? 65 + below(40) : 1 + below(12);
+  if (w < 8 && k + m > (1 << w)) k = (1 << w) - m;
+  packetsize = 8 * (1 + below(4));
+  size = packetsize * w * (1 + below(3));
+  matrix = reed_sol_vandermonde_coding_matrix(k, m, w);
+  bitmatrix = jerasure_matrix_to_bitmatrix(k, m, w, matrix);
+  schedule = jerasure_smart_bitmatrix_to_schedule(k, m, w, bitmatrix);
+  make_regions(&devices, k + m, size, 16);
+  coding = data + k;
+
+  for (j = 0; j < k + m; j++) {
+    all[j] = ids[j] = j;
+  }
+  n = 1 + below(m);
+  for (j = 0; j < n; j++) {
+    const int other = j + below(k + m - j);
+
+    erasures[j] = all[other];
+    all[other] = all[j];
+  }
+  erasures[n] = -1;
+
+  for (i = 0; i < sizeof(functions) / sizeof(functions[0]); i++) {
+    if (functions[i].only_words && w != 8 && w != 16 && w != 32) continue;
+    if (functions[i].only_raid6 && m != 2) continue;
+    if (functions[i].call == schedule_cache && k * w > 200) continue; /* (k+m)^2/2 schedules */
+    run_out_of_memory(&functions[i]);
+  }
+  free_regions(&devices);
+  jerasure_free_schedule(schedule);
+  free(bitmatrix);
+  free(matrix);
 }
 
 int main(int argc, char **argv)
 {
-  static const int widths[] = { 8, 8, 16, 32, 4, 3, 5, 7 };
-  int cases = argc > 1 ? atoi(argv[1]) : 40, c, f, i, lost;
+  static const test_t tests[] = {{"every-function", every_function, 0}, {NULL, NULL, 0}};
+  static const int widths[] = {3, 4, 5, 6, 7, 8, 16, 32};
+  int i;
 
-  srand(argc > 2 ? atoi(argv[2]) : 1);
-  for (i = 0; i < MAX; i++) {
-    ids[i] = i;
-    dev[i] = (char *) malloc(SIZE);
-    want[i] = (char *) malloc(SIZE);
-    if (dev[i] == NULL || want[i] == NULL) return 2;
-  }
-  for (i = 0; i < 8; i++) if (galois_init_default_field(widths[i]) != 0) return 2;      /* without memory for a field, jerasure gives up */
-  reed_sol_galois_w08_region_multby_2(dev[0], 64);
-
-  for (c = 0; c < cases; c++) {
-    w = widths[rand()%8];
-    m = (c%3) ? 2 : 1+rand()%4;
-    k = (c%5 == 4) ? 65+rand()%40 : 1+rand()%12;                    /* 65 and more: the lists do not fit on the stack */
-    if (w < 8 && k+m > (1<<w)) k = (1<<w)-m;
-    packetsize = 8*(1+rand()%4);
-    size = packetsize*w*(1+rand()%3);
-    if (size > SIZE) size = packetsize*w;
-    rowk = 1;
-    matrix = reed_sol_vandermonde_coding_matrix(k, m, w);
-    if (matrix == NULL) return 2;
-    bits = jerasure_matrix_to_bitmatrix(k, m, w, matrix);
-    if (bits == NULL) return 2;
-    operations = jerasure_smart_bitmatrix_to_schedule(k, m, w, bits);
-    if (operations == NULL) return 2;
-    lost = 1+rand()%m;
-    for (i = 0; i < lost; ) {
-      erasures[i] = rand()%(k+m);
-      for (f = 0; erasures[f] != erasures[i]; f++) ;
-      if (f == i) i++;
+  /* Without memory for a field jerasure gives up, so all fields are made before */
+  for (i = 0; i < 8; i++) {
+    if (galois_init_default_field(widths[i]) != 0) {
+      fprintf(stderr, "alloc_check: no field for w = %d\n", widths[i]);
+      return 2;
     }
-    erasures[lost] = -1;
-    for (f = 0; f < N; f++) {
-      if ((what[f].needs & WORDS) && w != 8 && w != 16 && w != 32) continue;
-      if ((what[f].needs & RAID6) && m != 2) continue;
-      if (what[f].call == cache && k*w > 200) continue;                                  /* (k+m)^2/2 schedules */
-      run(f);
-    }
-    free(matrix);
-    free(bits);
-    jerasure_free_schedule(operations);
   }
-  for (f = 0; f < N; f++) printf("%-28s %6ld errors reported, %5ld times right without the memory\n", what[f].name, what[f].refused, what[f].managed);
-  printf("alloc_check: %d cases, %ld checks, %ld failed\n", cases, checks, failed);
-  return failed != 0;
+  return run_tests(argc, argv, "alloc_check", 40, tests);
 }

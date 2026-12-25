@@ -24,7 +24,7 @@ JER_SRCS="cauchy galois jerasure liberation reed_sol timing"
 GF_TOOLS="test/gf_unit tools/gf_time tools/gf_methods tools/gf_mult tools/gf_div tools/gf_inline_time"
 JER_EXAMPLES="jerasure_01 jerasure_02 jerasure_03 jerasure_04 jerasure_05 jerasure_06 jerasure_07 jerasure_08
   reed_sol_01 reed_sol_02 reed_sol_03 reed_sol_04 cauchy_01 cauchy_02 cauchy_03 cauchy_04 liberation_01
-  reed_sol_test_gf reed_sol_time_gf encoder decoder"
+  reed_sol_test_gf reed_sol_time_gf encoder decoder test_round_trip"
 ALL_VARIANTS="rv-scalar-clang rv-scalar-gcc rv-rvv-clang rv-rvv-gcc x86-sse x86-scalar a64-neon a64-scalar"
 ROUND2=dcfccda          # the last commit of the second round
 
@@ -113,20 +113,21 @@ build_one() {
   for e in $JER_EXAMPLES; do run $CC $JCF "$J/Examples/$e.c" $LIBS -lm -o "$O/bin/$e"; done
   waitall
   # our own tests and benchmarks, when present
-  local T REF WRAP
-  for T in $REPO/tests/*.c $REPO/gf-complete/test/gf_regions_test.c $REPO/bench/*.c; do
+  local T WRAP MORE
+  for T in $REPO/tests/*.c $REPO/tests/jerasure/main.c $REPO/gf-complete/test/gf_regions_test.c $REPO/bench/*.c; do
     [ -e "$T" ] || continue
-    REF="" WRAP=""
+    WRAP="" MORE="" B=$(basename ${T%.c})
     case $(basename $T) in
-      isal_oracle.c|rsvand16_oracle.c|isal_bench.c) continue ;;                             # built by their scripts
-      jerasure_check.c) REF=$O/obj/ref.o
+      common.c|isal_oracle.c|rsvand16_oracle.c|isal_bench.c) continue ;;                   # part of others; built by their scripts
+      main.c) B=jerasure_check; T=$(ls $REPO/tests/jerasure/*.c); MORE="$REPO/tests/common.c $O/obj/ref.o"
         case $v in up-*|r2-*) continue ;; esac ;;                                            # needs gf_regions_in_one_pass()
       gf_regions_test.c) case $v in up-*|r2-*) continue ;; esac ;;                           # likewise
       v071_check.c) case $v in rv-rvv-*) WRAP="-Wl,--wrap=getauxval,--wrap=syscall" ;; *) continue ;; esac ;;
       first_call.c) case $v in up-*) continue ;; esac ;;                                     # reads gf_cpu_supports_riscv_rvv
-      alloc_check.c) WRAP="-Wl,--wrap=malloc,--wrap=calloc,--wrap=free"; case $v in up-*|r2-*) continue ;; esac ;;   # upstream's code needs its memory
+      alloc_check.c) MORE=$REPO/tests/common.c; WRAP="-Wl,--wrap=malloc,--wrap=calloc,--wrap=free"
+        case $v in up-*|r2-*) continue ;; esac ;;                                            # upstream's code needs its memory
     esac
-    run $CC $JCF -I$REPO/tests "$T" $REF $LIBS -lm $WRAP -o "$O/bin/$(basename ${T%.c})"
+    run $CC $JCF -I$REPO/tests $T $MORE $LIBS -lm $WRAP -o "$O/bin/$B"
   done
   waitall
   echo "built $v -> $O ($(ls "$O/bin" | wc -l) programs)"
