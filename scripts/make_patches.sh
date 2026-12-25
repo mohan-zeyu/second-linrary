@@ -22,14 +22,19 @@ checkout() {
   git -C "$work/$1" checkout -q "$(git -C "upstream/$1" rev-parse HEAD)"
 }
 
-# compare <library> <file that this repository leaves out>
+# The first commit of this repository has upstream's files without the manuals.  They are not part of
+# the patches.
+MANUAL_OF_GF_COMPLETE=manual
+MANUAL_OF_JERASURE=Manual.pdf
+
+# compare <library> <manual>
 compare() {
   diff -r -q -x .git -x "$2" "$work/$1" "$1" || die "the patches of $1 do not give $1/"
 }
 
-# series <library> <file that this repository leaves out>: one patch for each commit, and a trial
+# series <library> <manual>: one patch for each commit, and a trial
 series() {
-  git format-patch -q --relative="$1" -o "$work/dist/$1" "$base"..HEAD -- "$1"
+  git format-patch -q --relative="$1" -o "$work/dist/$1" "$base"..HEAD -- "$1" ":!$1/$2"
   checkout "$1"
   git -C "$work/$1" -c user.name=trial -c user.email=trial@example.invalid \
     am -q --whitespace=nowarn "$work/dist/$1"/*.patch
@@ -56,14 +61,15 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/dist/ceph"
 cp ceph/*.patch "$work/dist/ceph"
-series gf-complete manual
-series jerasure Manual.pdf
+series gf-complete $MANUAL_OF_GF_COMPLETE
+series jerasure $MANUAL_OF_JERASURE
 
-git diff "$base" HEAD --relative=gf-complete -- gf-complete > "$work/dist/gf-complete-rvv.patch"
+git diff "$base" HEAD --relative=gf-complete -- gf-complete ":!gf-complete/$MANUAL_OF_GF_COMPLETE" \
+  > "$work/dist/gf-complete-rvv.patch"
 rm -rf "$work/gf-complete"
 checkout gf-complete
 patch -s -p1 -d "$work/gf-complete" < "$work/dist/gf-complete-rvv.patch"
-compare gf-complete manual
+compare gf-complete $MANUAL_OF_GF_COMPLETE
 
 rm -rf dist
 mv "$work/dist" dist
