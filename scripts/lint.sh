@@ -31,6 +31,7 @@ need clang-format-18 clang-format-18
 need ruff "pipx, then: pipx install ruff"
 need shellcheck shellcheck
 cd "$REPO"
+git rev-parse --git-dir > /dev/null 2>&1 || die "this is no clone; git has to list the files"
 if ((format)); then
   own_files '*.c' '*.h' | xargs -0 clang-format-18 -i
   ruff check --fix
