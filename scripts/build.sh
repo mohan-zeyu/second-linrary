@@ -31,6 +31,7 @@
 #   V=1             show the commands
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+unset MAKEFLAGS MFLAGS MAKELEVEL # of the make that may have started this script
 
 CLANG=${CLANG:-clang-18}
 
@@ -161,7 +162,7 @@ build() {
   else
     mv "$out/settings.new" "$out/settings.mk" # everything is compiled again
   fi
-  env -u MAKEFLAGS -u MAKELEVEL make "${silent[@]}" -j "$jobs" -f scripts/build.mk OUT="$out" "$2" ||
+  make "${silent[@]}" -j "$jobs" -f scripts/build.mk OUT="$out" "$2" ||
     die "$1 cannot be built"
   echo "built $out"
 }
