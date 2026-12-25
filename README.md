@@ -19,19 +19,20 @@ How many times as fast as scalar code, estimated for four cores:
 | :--- | ---: | ---: | ---: | ---: |
 | Ceph, `reed_sol_van` 7+3, chunks of 4 KiB: encode | 12.9 | 12.5 | 12.5 | 7.8 |
 | the same: decode, three data chunks lost | 12.0 | 11.7 | 11.6 | 6.8 |
+| the same: decode, one data chunk lost | 3.9 | 2.9 | 3.6 | 1.4 |
 | Ceph, `reed_sol_r6_op` 4+2, chunks of 4 KiB: encode | 7.1 | 5.2 | 5.8 | 2.5 |
 | Ceph, `cauchy_good` 7+3, chunks of 16 KiB: encode | 4.7 | 3.6 | 4.4 | 1.7 |
 | Swift, `jerasure_rs_vand` 10+4, segments of 1 MiB: encode | 3.2 | 3.1 | 3.0 | 1.9 |
-| the same: rebuild one fragment | 4.5 | 3.3 | 4.1 | 1.5 |
 <!-- /gen -->
 
 7+3 stands for seven data chunks and three coding chunks. SpacemiT X60 and X100 have vector
 registers of 256 bits, XuanTie C920v2 and SiFive P870 of 128 bits; the X60 works in order.
 
 **These numbers are estimates**: no RISC-V board was available. They add up the published cost of
-each vector instruction. The [performance report](docs/performance-report.md) says how far to trust
-them and what is not faster, and the [hardware guide](docs/hardware-run-guide.md) how to measure on
-a board.
+each vector instruction. The time of waiting for main memory is not in them, so for data beyond the
+caches the real gain is smaller. The [performance report](docs/performance-report.md) says how far
+to trust them and what is not faster, and the [hardware guide](docs/hardware-run-guide.md) how to
+measure on a board.
 
 ## Build and install
 
