@@ -5,7 +5,7 @@
 line-length = 100
 target-version = "py312"
 # besides build/: other projects, and the programs that belong to records of the work
-extend-exclude = ["build", "upstream", "demo-video", "docs/development", "docs/technical-report"]
+extend-exclude = ["build", "upstream", "demo-video", "docs/development"]
 
 [lint]
 select = ["B", "C4", "E", "F", "I", "PIE", "RUF", "SIM", "UP", "W"]

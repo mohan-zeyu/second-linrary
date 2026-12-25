@@ -44,12 +44,14 @@ endif
 
 # Those of this project, each from <name>.c in tests/ or bench/, or from what <name>_SOURCES says.
 # <name>_FLAGS and <name>_OBJECTS are added to the command that builds it.
-OWN := gf_region_check regions_check jerasure_check alloc_check first_call \
+OWN := gf_region_check gf_regions_test jerasure_check alloc_check first_call \
   jerasure_threads jerasure_threads_upstream \
   ec_shapes ec_setup gf_region_bench jerasure_bench jerasure_bench_shared
 
-jerasure_check_FLAGS := -Wno-unused-parameter
+gf_regions_test_SOURCES := $(GF)/test/gf_regions_test.c
+jerasure_check_SOURCES := $(wildcard tests/jerasure/*.c) tests/common.c
 jerasure_check_OBJECTS = $(OUT)/obj/reference.o
+alloc_check_SOURCES := tests/alloc_check.c tests/common.c
 alloc_check_FLAGS := -Wl,--wrap=malloc,--wrap=calloc,--wrap=free
 jerasure_threads_upstream_SOURCES := tests/jerasure_threads.c
 jerasure_threads_upstream_OBJECTS = $(UPSTREAM_JERASURE)
@@ -63,6 +65,7 @@ endif
 # Programs that compare with other projects need their sources: scripts/fetch_upstream.sh.
 ifneq ($(and $(filter rv-%-gcc,$(VARIANT)),$(wildcard $(ISAL)/erasure_code)),)
 OWN += isal_oracle isal_bench
+isal_oracle_SOURCES := tests/isal_oracle.c tests/common.c
 isal_oracle_FLAGS := -I$(ISAL)/include
 isal_oracle_OBJECTS = $(ISAL_OBJECTS)
 isal_bench_FLAGS := -I$(ISAL)/include
@@ -70,6 +73,7 @@ isal_bench_OBJECTS = $(ISAL_OBJECTS)
 endif
 ifneq ($(and $(filter rv-%-gcc,$(VARIANT)),$(wildcard $(LIBERASURECODE)/src)),)
 OWN += rsvand16_oracle
+rsvand16_oracle_SOURCES := tests/rsvand16_oracle.c tests/common.c
 rsvand16_oracle_FLAGS := -I$(LIBERASURECODE)/include/rs_vand
 rsvand16_oracle_OBJECTS = $(OUT)/obj/rs_galois.o
 endif

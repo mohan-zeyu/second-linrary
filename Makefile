@@ -20,7 +20,7 @@ OTHERS := --builds 'x86-*,a64-*'
 .DEFAULT_GOAL := help
 .NOTPARALLEL:
 .PHONY: help build check check-riscv64 check-other-architectures check-build-systems check-files \
-  check-all check-swift check-ubuntu bench tables dist upstream lint format clean
+  check-all check-swift check-ubuntu bench tables report dist upstream lint format clean
 
 help: ## this list
 	@echo "make <target> [JOBS=n] [UPDATE=1]"
@@ -44,9 +44,10 @@ check-build-systems: ## autotools with `make check` of both libraries, and Ceph'
 	scripts/check_autotools.sh -j $(JOBS) --quick
 	ceph/check_build.py -j $(JOBS) $(UPDATE_OPTION)
 
-check-files: ## the driver of the checks, the tables in the documents, shared files
+check-files: ## the driver of the checks, the numbers in the documents, shared files
 	tests/test_driver.py
 	docs/gen_tables.py --check
+	$(MAKE) --no-print-directory -C docs/technical-report check
 	cd plugins && sha256sum --check --quiet SHA256SUMS
 
 check-all: check check-swift ## the complete matrix of checks (hours; needs `make upstream`)
@@ -73,6 +74,9 @@ bench: ## instructions, estimated cycles, time on x86-64 (hours; needs `make ups
 
 tables: ## write the tables in the documents from results/
 	docs/gen_tables.py
+
+report: ## the technical report (needs LaTeX, see docs/technical-report/README.md)
+	$(MAKE) --no-print-directory -C docs/technical-report
 
 dist: ## the patches for upstream, in dist/ (needs `make upstream`)
 	scripts/make_patches.sh

@@ -35,7 +35,7 @@ class JerasureUpstream(RandomCases):
     about = "every region function of jerasure against upstream's jerasure on scalar code"
     results = "jerasure_upstream.csv"
     program = "jerasure_check"
-    arguments = "{cases} {seed}"
+    arguments = "{seed} {cases}"
     cases_for_riscv = 120
     cases_for_others = 300
     complete_cases = 1500

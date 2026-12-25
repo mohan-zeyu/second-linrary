@@ -49,5 +49,6 @@ while IFS= read -r file; do
   failed=1
 done < <(git grep -L SPDX-License-Identifier: -- Makefile '*.mk' '*.cmake' '*.yml' '*.toml' \
   bench ceph/*.py ceph/cmake-emulation liberasurecode plugins/*.[ch] plugins/*.py plugins/*.sh \
-  scripts submission/*.sh tests/*.py tests/checks docs/*.py ':!ceph/upstream-files' ':!*.md' ':!*.csv')
+  scripts submission/*.sh tests docs/*.py docs/technical-report/tools \
+  ':!tests/reference' ':!ceph/upstream-files' ':!*.md' ':!*.csv')
 exit "$failed"

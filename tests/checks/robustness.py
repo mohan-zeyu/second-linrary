@@ -113,7 +113,7 @@ def first_calls(situations: list[Situation]) -> list[Job]:
 def failing_allocations(situations: list[Situation], cases: int) -> list[Job]:
     texts = {"quoted": r"^alloc_check: (.*)", "required": " 0 failed"}
     label = "every allocation fails once"
-    return [Probe(s, "alloc_check", (cases,), label, **texts) for s in situations]
+    return [Probe(s, "alloc_check", (1, cases), label, **texts) for s in situations]  # seed 1
 
 
 def vectors_only_in_kernels() -> list[Job]:

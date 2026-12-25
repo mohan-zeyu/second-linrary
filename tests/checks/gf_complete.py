@@ -93,8 +93,8 @@ class RegionFunctions(RandomCases):
     name = "region-functions"
     about = "gf-complete's functions for many regions, called directly, with random arguments"
     results = "region_functions.csv"
-    program = "regions_check"
-    arguments = "{cases} {seed}"
+    program = "gf_regions_test"
+    arguments = "{seed} {cases}"
     cases_for_riscv = 1200
     cases_for_others = 5000
     complete_cases = 10000

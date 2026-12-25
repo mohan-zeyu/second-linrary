@@ -54,12 +54,12 @@ others, put `RV_MARCH_BASE=rv64gc RV_MARCH_V=rv64gcv` before the command.
 ## 3. First check that the results are right
 
 ```bash
-build/rv-rvv-gcc/bin/jerasure_check 1500 1
+build/rv-rvv-gcc/bin/jerasure_check 1 1500
 for w in 4 8 16 32; do build/rv-rvv-gcc/bin/gf_region_check $w quick > /dev/null; done
 ```
 
-The first program compares with upstream's jerasure. Its last line has to say `0 failed` and
-`kernels: RVV`. The second one compares with a multiplication bit by bit and has to say `rvv=1 total
+The first program compares with upstream's jerasure. Its last line has to say `vector kernels: yes`
+and `0 failed`. The second one compares with a multiplication bit by bit and has to say `rvv=1 total
 mismatches=0` four times. If the kernels are not used, section 6 has the usual reasons.
 
 ## 4. Measure
