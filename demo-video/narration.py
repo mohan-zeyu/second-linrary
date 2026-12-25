@@ -223,7 +223,7 @@ SCENES = {
             "these allow less than a rounding error."
         ),
         Caption(
-            "The work also uncovered {defects} older [defects]defects. In one of them, a thread "
+            "[defects]The work also uncovered {defects} older defects. In one of them, a thread "
             "[prepares]prepares its tables, and a second one [reads]reads them too early."
         ),
         Caption(

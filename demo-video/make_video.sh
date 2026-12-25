@@ -5,7 +5,7 @@
 # Make demo.mp4, demo.srt and script.md from the narration, the results of both repositories and the
 # recorded terminal sessions.
 #
-#   demo-video/make_video.sh          the film: about a quarter of an hour on four free cores
+#   demo-video/make_video.sh          the film: about ten minutes on four free processors
 #   demo-video/make_video.sh record   run the commands of the terminal scenes again, then the film
 #   demo-video/make_video.sh draft    only build/draft.mp4, small and coarse, to look at
 #
@@ -81,7 +81,7 @@ fi
 "$PYTHON" make_audio.py
 ./make_page_data.py
 if [[ $task == draft ]]; then
-  node render.js --scale 0.5 --crf 30 build/pictures.mp4
+  node render.js --browsers 2 --scale 0.5 --crf 30 build/pictures.mp4
   join build/pictures.mp4 build/draft.mp4
   check_film build/draft.mp4
 else

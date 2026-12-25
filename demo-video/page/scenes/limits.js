@@ -15,7 +15,7 @@
     });
   }
 
-  addSpans("the estimate", 200, scene.at("unknown", 1.6), [
+  addSpans("the estimate", 200, scene.at("unknown"), [
     ["loads", 0, 0, 360, "neutral"],
     ["arithmetic", 370, 0, 460, "neutral"],
     ["stores", 840, 0, 260, "neutral"],

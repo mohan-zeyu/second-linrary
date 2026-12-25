@@ -6,9 +6,29 @@
 {
   const scene = new Scene("measure");
 
+  /** The race of the scene before, with vectors on RISC-V. */
+  function addVectorCode() {
+    scene.title("This work: vector code for RISC-V", 0, "board");
+    const layer = scene.layer(0, "board");
+    addRace(scene, layer, {
+      name: "x86, ARM<span>vector code</span>",
+      y: 250,
+      begin: scene.at(0),
+      start: scene.at(-10), // it has ended
+      lanes: 4,
+    });
+    addRace(scene, layer, {
+      name: "RISC-V<span>vector code</span>",
+      y: 580,
+      begin: scene.at(0.1),
+      start: scene.at(0.9),
+      lanes: 4,
+    });
+  }
+
   function addNoBoard() {
-    scene.title("Every speed in this film is an estimate", 0, "prices");
-    const layer = scene.layer(0, "prices");
+    scene.title("Every speed in this film is an estimate", "board", "prices");
+    const layer = scene.layer("board", "prices");
     const pins = Array.from({ length: 6 }, (_, i) => {
       const y = 372 + i * 34;
       return `<path d="M392 ${y}h34M694 ${y}h34" stroke="#a8a69e" stroke-width="8"/>`;
@@ -185,6 +205,7 @@
     addTimes(layer);
   }
 
+  addVectorCode();
   addNoBoard();
   addModel();
   addCount();

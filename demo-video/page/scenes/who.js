@@ -97,46 +97,22 @@
     });
   }
 
-  /** 16 numbers, of which one instruction after the other takes so many. */
-  function addRace(layer, { name, y, begin, start, lanes, className }) {
-    const cell = { w: 68, h: 92, gap: 8 };
-    const step = cell.w + cell.gap;
-    const clock = 0.36; // seconds for an instruction
-    const label = add(layer, "row-name", { html: name, x: LEFT, y, w: 420, h: cell.h });
-    scene.show(label, begin, FADE);
-    const cells = addCells(layer, 16, { ...cell, x: 600, y });
-    cells.forEach((element) => scene.show(element, begin, FADE));
-    const frame = add(layer, "frame", { x: 592, y: y - 8, w: lanes * step + 8, h: cell.h + 16 });
-    scene.show(frame, begin, FADE);
-    const counter = add(layer, "race-count", { x: 600, y: y + cell.h + 22 });
-    const count = 16 / lanes;
-    scene.paint(start, start + count * clock, (progress) => {
-      const done = Math.floor(progress * count + 1e-6);
-      const at = Math.min(done, count - 1);
-      frame.style.transform = `translateX(${at * lanes * step}px)`;
-      counter.textContent = done ? `${done} instruction${done === 1 ? "" : "s"}` : "";
-      cells.forEach((element, i) => element.classList.toggle(className, i < done * lanes));
-    });
-  }
-
   function addGap() {
     scene.title("What they lack on RISC-V", "x86");
     const layer = scene.layer("x86");
-    addRace(layer, {
+    addRace(scene, layer, {
       name: "x86, ARM<span>vector code</span>",
       y: 250,
       begin: scene.at("x86", 0.2),
-      start: scene.at("many"),
+      start: scene.at("many", -0.6),
       lanes: 4,
-      className: "blue",
     });
-    addRace(layer, {
+    addRace(scene, layer, {
       name: "RISC-V<span>scalar code</span>",
       y: 580,
       begin: scene.at("riscv"),
       start: scene.at("riscv", 0.8),
       lanes: 1,
-      className: "grey",
     });
   }
 

@@ -122,8 +122,8 @@ const film = {
     for (const part of this.parts) part.seek(t);
   },
 
-  /** The begin and end of every movement. */
+  /** The begin and end of every movement that can be seen. */
   spans() {
-    return this.parts.flatMap((part) => part.spans);
+    return this.parts.flatMap((part) => part.spans.filter(([, end]) => end >= part.start));
   },
 };

@@ -43,16 +43,15 @@
       ["PyECLib", "for Swift"],
     ].forEach(([name, part], i) => {
       const x = LEFT + i * (w + 24);
-      const html = `<div>${name}<span>${part}</span></div>`;
-      const suite = add(layer, "box suite", { html, x, y: 270, w, h: 210 });
+      const what = `<div>${name}<span>${part}</span></div>`;
+      const suite = add(layer, "box suite", { html: what, x, y: 270, w, h: 210 });
       scene.show(suite, scene.at("suites", 0.45 * i));
-      const result = { x, y: 510, w, h: 140 };
-      const passed = add(layer, "box passed", { html: "✓ pass", ...result });
-      scene.show(passed, scene.at("ubuntu", 0.15 * i - 0.8), FADE);
-      if (name === "SciPy") {
-        const except = add(layer, "box passed except", { html: "✓ all but two", ...result });
-        scene.show(except, scene.at("scipy", -1.0), FADE);
-      }
+      const isScipy = name === "SciPy";
+      const html = isScipy ? "✓ all but two" : "✓ pass";
+      const className = `box passed ${isScipy ? "except" : ""}`;
+      const result = add(layer, className, { html, x, y: 510, w, h: 140 });
+      const begin = isScipy ? scene.at("scipy", -1.2) : scene.at("ubuntu", 0.15 * i - 0.8);
+      scene.show(result, begin, FADE);
     });
     const note = "Ubuntu 25.04 for RISC-V, in the emulator";
     scene.show(add(layer, "subtitle", { html: note, x: LEFT, y: 700 }), scene.at("ubuntu"), FADE);

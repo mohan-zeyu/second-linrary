@@ -46,6 +46,31 @@ function arrow(x1, y1, x2, y2, both = false) {
     marker-end="url(#head)"/>`;
 }
 
+/**
+ * 16 numbers, of which one instruction after the other takes as many as there are lanes. They are
+ * there from the time begin on, and the first instruction runs at the time start.
+ */
+function addRace(scene, layer, { name, y, begin, start, lanes }) {
+  const cell = { w: 68, h: 92, gap: 8 };
+  const step = cell.w + cell.gap;
+  const clock = 0.36; // seconds for an instruction
+  scene.show(add(layer, "row-name", { html: name, x: LEFT, y, w: 420, h: cell.h }), begin, FADE);
+  const cells = addCells(layer, 16, { ...cell, x: 600, y });
+  cells.forEach((element) => scene.show(element, begin, FADE));
+  const frame = add(layer, "frame", { x: 592, y: y - 8, w: lanes * step + 8, h: cell.h + 16 });
+  scene.show(frame, begin, FADE);
+  const counter = add(layer, "race-count", { x: 600, y: y + cell.h + 22 });
+  const count = 16 / lanes;
+  scene.paint(start, start + count * clock, (progress) => {
+    const done = Math.floor(progress * count + 1e-6);
+    const at = Math.min(done, count - 1);
+    frame.style.transform = `translateX(${at * lanes * step}px)`;
+    counter.textContent = done ? `${done} instruction${done === 1 ? "" : "s"}` : "";
+    const className = lanes > 1 ? "blue" : "grey";
+    cells.forEach((element, i) => element.classList.toggle(className, i < done * lanes));
+  });
+}
+
 /** Name and length of the vector registers of the four cores, above their columns. */
 function addCoreNames(scene, parent, y, begin) {
   DATA.cores.forEach(({ name, bits }, i) => {
