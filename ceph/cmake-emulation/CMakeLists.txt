@@ -4,8 +4,8 @@
 # Builds jerasure and gf-complete for riscv64 with Ceph's own CMake code, taken from the files in
 # ceph/upstream-files:
 #   * cmake/modules/SIMDExt.cmake, which finds out what the compiler can do
-#   * the block "if(NOT WITH_SYSTEM_JERASURE) ... endif()" of src/erasure-code/jerasure/CMakeLists.txt,
-#     with ceph/0001-*.patch (CEPH_PATCHED=ON) or as it is
+#   * the block "if(NOT WITH_SYSTEM_JERASURE) ... endif()" of the file CMakeLists.txt in
+#     src/erasure-code/jerasure, with ceph/0001-*.patch (CEPH_PATCHED=ON) or as it is
 # The block is evaluated in a directory in which gf-complete/ and jerasure/ are the sources of this
 # repository, as if Ceph's submodules pointed to them.  Test programs are linked with the resulting
 # library jerasure_vendored.  ceph/check_build.py configures, builds and runs them.
@@ -56,12 +56,14 @@ endif()
 add_subdirectory("${directory}" jerasure)
 
 # The programs also need create_gf_from_argv() and jerasure's timing.c, which Ceph leaves out.
-add_library(test_support STATIC "${REPO}/gf-complete/src/gf_method.c" "${REPO}/jerasure/src/timing.c")
+add_library(test_support STATIC
+  "${REPO}/gf-complete/src/gf_method.c" "${REPO}/jerasure/src/timing.c")
 
 add_executable(reed_sol_test_gf "${REPO}/jerasure/Examples/reed_sol_test_gf.c")
 target_link_libraries(reed_sol_test_gf test_support jerasure_vendored m)
 
-file(WRITE "${CMAKE_BINARY_DIR}/autoconf/config.h" "/* gf_unit.c includes the file of autoconf */\n")
+# gf_unit.c includes the file that configure makes
+file(WRITE "${CMAKE_BINARY_DIR}/autoconf/config.h" "/* empty */\n")
 add_executable(gf_unit "${REPO}/gf-complete/test/gf_unit.c")
 target_include_directories(gf_unit PRIVATE "${CMAKE_BINARY_DIR}/autoconf")
 target_link_libraries(gf_unit test_support jerasure_vendored)

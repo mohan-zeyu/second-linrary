@@ -14,10 +14,10 @@
 #   --verify-index   check the list itself: the signature of Ubuntu's index, and that every package
 #                    stands in the index as in packages.csv
 #
-# The packages stand with version and SHA-256 in packages.csv.  Each is downloaded, compared with its
-# SHA-256 and unpacked with dpkg-deb; nothing is installed on this machine, and no maintainer script
-# runs.  What is there already is not downloaded again.  The result has a list of its packages,
-# MANIFEST.csv.
+# The packages stand with version and SHA-256 in packages.csv.  Each is downloaded, compared with
+# its SHA-256 and unpacked with dpkg-deb; nothing is installed on this machine, and no maintainer
+# script runs.  What is there already is not downloaded again.  The result has a list of its
+# packages, MANIFEST.csv.
 #
 # environment variables:
 #   UBUNTU_SYSROOT   where to unpack, build/ubuntu/sysroot

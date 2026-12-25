@@ -22,8 +22,8 @@ checkout() {
   git -C "$work/$1" checkout -q "$(git -C "upstream/$1" rev-parse HEAD)"
 }
 
-# The first commit of this repository has upstream's files without the manuals.  They are not part of
-# the patches.
+# The first commit of this repository has upstream's files without the manuals.  They are not part
+# of the patches.
 MANUAL_OF_GF_COMPLETE=manual
 MANUAL_OF_JERASURE=Manual.pdf
 

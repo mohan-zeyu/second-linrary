@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (C) 2026 the gf-complete-rvv authors
 #
-# The brace style is upstream's. `make format` applies this to the C files of this project; upstream's
-# files in gf-complete/ and jerasure/ keep the format of upstream. clang-format 18.
+# The brace style is upstream's. `make format` applies this to the C files of this project. The
+# files of upstream in gf-complete/ and jerasure/ keep their format. clang-format 18.
 BasedOnStyle: LLVM
 ColumnLimit: 100
 BreakBeforeBraces: Linux

@@ -18,8 +18,8 @@
 #   fixed-length   everything compiled for V with registers of 256 bits: the kernels must stay
 #                  independent of the length
 #
-# Those for riscv64 run gf_unit in QEMU, on processors with V and without.  So many configurations as
-# -j says run at a time.
+# Those for riscv64 run gf_unit in QEMU, on processors with V and without.  So many configurations
+# as -j says run at a time.
 #
 #   --quick    without the unit tests of gf-complete for w = 64 and 128, which jerasure does not use
 #              and which take longer than everything else, and in QEMU on one processor only
