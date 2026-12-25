@@ -7,165 +7,165 @@ Many programs are built on the same few libraries. This film is about making two
 The first one is pocketfft. It finds the frequencies in a signal: for NumPy, SciPy, PyTorch and ITK.
 
 3
-00:00:18,330 --> 00:00:28,321
+00:00:18,330 --> 00:00:28,066
 The second is a pair: gf-complete and jerasure. It adds coding chunks to the data, so that lost chunks can be restored: for Ceph and OpenStack Swift.
 
 4
-00:00:28,821 --> 00:00:35,068
+00:00:28,566 --> 00:00:34,812
 On x86 and ARM, both have vector code: one instruction works on many numbers at once.
 
 5
-00:00:35,568 --> 00:00:41,849
+00:00:35,312 --> 00:00:41,593
 On RISC-V, as most Linux distributions build them, they handle one number after the other: scalar code.
 
 6
-00:00:44,149 --> 00:00:52,625
+00:00:43,893 --> 00:00:52,370
 This work adds the vector code. How fast is it? No RISC-V board was available, so every speed in this film is an estimate.
 
 7
-00:00:53,125 --> 00:00:58,745
+00:00:52,870 --> 00:00:58,489
 The cost of each vector instruction has been measured on four real processor cores, and published.
 
 8
-00:00:59,245 --> 00:01:04,643
+00:00:58,989 --> 00:01:04,388
 An emulator runs the complete program, adds up these costs, and simulates the caches.
 
 9
-00:01:05,743 --> 00:01:11,857
-Why not just count instructions? This one takes pairs of numbers apart: the work of two plain loads.
+00:01:05,488 --> 00:01:11,891
+So why not just count instructions? This one takes pairs of numbers apart: the work of two plain loads.
 
 10
-00:01:12,357 --> 00:01:18,749
+00:01:12,391 --> 00:01:18,783
 But only one of the four cores is as fast with it. The others need about three times as long.
 
 11
-00:01:21,049 --> 00:01:29,403
+00:01:21,083 --> 00:01:29,438
 One call of NumPy's FFT transforms many lines of numbers, and each line takes several steps. Three ideas make this fast.
 
 12
-00:01:29,903 --> 00:01:37,514
+00:01:29,938 --> 00:01:37,549
 First: complex numbers come in pairs, but vectors work best on plain arrays. So the first step takes the pairs apart.
 
 13
-00:01:38,014 --> 00:01:44,069
+00:01:38,049 --> 00:01:44,104
 All steps in between work on two plain arrays. Only the last step puts the pairs together again.
 
 14
-00:01:45,069 --> 00:01:55,125
+00:01:45,104 --> 00:01:55,160
 Second: many lines move in lock step. Every line has its own place in the vector. Nothing is rearranged between the steps, and the vectors stay full to the last one.
 
 15
-00:01:56,125 --> 00:02:05,623
+00:01:56,160 --> 00:02:05,658
 Third: a long line does not fit into the cache. So it is folded into a matrix. First all columns are transformed, then all rows.
 
 16
-00:02:06,123 --> 00:02:11,436
+00:02:06,158 --> 00:02:11,470
 Rows move in lock step, too. In a plain matrix, their numbers would lie far apart.
 
 17
-00:02:11,936 --> 00:02:18,211
+00:02:11,970 --> 00:02:18,246
 Here, they are stored in the order in which they are read. And the data goes to main memory and back only twice.
 
 18
-00:02:20,111 --> 00:02:27,392
+00:02:20,146 --> 00:02:27,427
 This is PyTorch for RISC-V, as Ubuntu ships it. The vector code comes as an extension. One line loads it.
 
 19
-00:02:27,892 --> 00:02:32,578
+00:02:27,927 --> 00:02:32,613
 The rest of the program stays as it is. And the result agrees with NumPy's.
 
 20
-00:02:33,878 --> 00:02:45,355
+00:02:33,913 --> 00:02:45,390
 The extension's architecture tag does not mention vectors. So the same file runs on five processors: with vectors of 128 to 1,024 bits, and without.
 
 21
-00:02:45,855 --> 00:02:48,548
+00:02:45,890 --> 00:02:48,583
 The differences from NumPy are rounding errors.
 
 22
-00:02:50,648 --> 00:03:02,021
+00:02:50,683 --> 00:03:02,056
 Whole calls of NumPy are on average 1.5 to 2.2 times as fast as scalar code, depending on the core. Those of SciPy, 1.9 to 3 times.
 
 23
-00:03:02,521 --> 00:03:12,094
+00:03:02,556 --> 00:03:12,129
 PyTorch gains most, 2.8 to 4.8 times. It mostly works in single precision, where twice as many numbers fit into a vector.
 
 24
-00:03:13,194 --> 00:03:19,789
+00:03:13,229 --> 00:03:19,824
 And the call that you have just seen, one layer of a vision model, is 7 to 13 times as fast.
 
 25
-00:03:22,089 --> 00:03:32,945
+00:03:22,124 --> 00:03:32,980
 The other two libraries protect stored data. From seven data chunks, they calculate three coding chunks. Any three of the ten can get lost: the others are enough to restore them.
 
 26
-00:03:33,445 --> 00:03:39,861
+00:03:33,480 --> 00:03:39,896
 For that, every byte is multiplied by a constant, in a special arithmetic. Two small tables do it.
 
 27
-00:03:40,361 --> 00:03:48,018
-The lower four bits of the byte look into one table, the upper four bits into the other. One vector instruction looks up a whole register.
+00:03:40,396 --> 00:03:48,413
+The lower four bits of the byte select a number in one table, the upper four bits in the other. One vector instruction looks up a whole register.
 
 28
-00:03:49,118 --> 00:03:57,217
+00:03:49,513 --> 00:03:57,612
 With that, moving the data is about half of the work. The original code passes over the memory 21 times, once for each product.
 
 29
-00:03:58,717 --> 00:04:05,509
+00:03:59,112 --> 00:04:05,903
 One pass is enough: take a small piece of all seven data chunks, keep the three sums in registers, and store them once.
 
 30
-00:04:07,809 --> 00:04:14,415
+00:04:08,203 --> 00:04:14,810
 This program encodes a file the way Ceph does: for every seven data chunks, it writes three coding chunks.
 
 31
-00:04:14,915 --> 00:04:23,019
+00:04:15,310 --> 00:04:23,413
 At four vector lengths, without vectors, and with the vector code switched off, the bytes are the same: those of the original libraries.
 
 32
-00:04:25,719 --> 00:04:33,869
+00:04:26,113 --> 00:04:34,264
 The cost model adds up the cycles for each byte of the file: 5 to 15 with the original, 0.7 to 1.2 here.
 
 33
-00:04:36,169 --> 00:04:43,959
+00:04:36,564 --> 00:04:44,354
 In Ceph's jerasure plugin, the default code, Reed-Solomon 7+3, is 8 to 13 times as fast.
 
 34
-00:04:44,459 --> 00:04:52,059
+00:04:44,854 --> 00:04:52,453
 RAID-6, 2.5 to 7 times. A Cauchy code, 1.7 to 4.7 times.
 
 35
-00:04:52,559 --> 00:05:02,764
+00:04:52,953 --> 00:05:03,158
 A 10+4 code in Swift gains less, 1.9 to 3.2 times: there, jerasure works with numbers of 16 bits, which need more tables.
 
 36
-00:05:03,264 --> 00:05:08,511
-And restoring one lost chunk is 1.4 to 3.9 times as fast.
+00:05:03,658 --> 00:05:08,813
+Restoring a lost chunk is 1.4 to 3.9 times as fast.
 
 37
-00:05:10,811 --> 00:05:19,874
+00:05:11,113 --> 00:05:20,257
 Are the results right? They were compared with NumPy and FFTW, with Intel's ISA-L, with liberasurecode, and with the original code.
 
 38
-00:05:20,374 --> 00:05:31,317
+00:05:20,757 --> 00:05:31,700
 NumPy, SciPy, PyTorch and Swift's library have tests of their own. They pass with Ubuntu's packages, except for two of SciPy: these allow less than a rounding error.
 
 39
-00:05:31,817 --> 00:05:39,625
+00:05:32,200 --> 00:05:40,008
 The work also uncovered nine older defects. In one of them, a thread prepares its tables, and a second one reads them too early.
 
 40
-00:05:40,125 --> 00:05:44,683
+00:05:40,508 --> 00:05:45,066
 The coding chunks are wrong, and nobody notices. All nine are fixed here.
 
 41
-00:05:46,783 --> 00:05:56,711
+00:05:47,166 --> 00:05:57,094
 What is still unknown? The speed on a real board. The estimate does not see how instructions overlap, nor how long memory takes: large chunks will gain less.
 
 42
-00:05:57,211 --> 00:06:01,472
+00:05:57,594 --> 00:06:01,855
 One command measures the real speed, and shows it next to the estimates.
 
 43
-00:06:03,772 --> 00:06:08,585
+00:06:04,155 --> 00:06:08,968
 Code, documents and all results are in the two repositories. Thank you for watching.

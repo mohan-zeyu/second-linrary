@@ -43,7 +43,7 @@ check_tools() {
 # join <pictures> <film>: add the sound, at the loudness that is usual for speech
 join() {
   ffmpeg -y -loglevel error -i "$1" -i "$FILM/build/narration.wav" -c:v copy \
-    -af loudnorm=I=-16:TP=-1.5 -c:a aac -b:a 96k -ar 48000 -ac 1 -movflags +faststart "$2"
+    -af loudnorm=I=-16:TP=-2 -c:a aac -b:a 96k -ar 48000 -ac 1 -movflags +faststart "$2"
 }
 
 # check_film <film>: length and size

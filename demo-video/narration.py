@@ -17,7 +17,7 @@ from speech import span, whole_in_words
 class Caption(NamedTuple):
     text: str
     pause: float = 0.0  # seconds of silence after it, in addition to the usual ones
-    take: int = 0  # the voice speaks a little differently in each take
+    take: int = 0  # the voice speaks a little differently in each take; listen.py helps to choose
 
 
 def numbers() -> dict[str, str]:
@@ -46,7 +46,8 @@ SCENES = {
         Caption(
             "The second is a pair: [ec]gf-complete and jerasure. "
             "It adds [coding]coding chunks to the data, so that [lost]lost chunks can be "
-            "[restored]restored: for [ceph]Ceph and [swift]OpenStack Swift."
+            "[restored]restored: for [ceph]Ceph and [swift]OpenStack Swift.",
+            take=1,
         ),
         Caption(
             "On [x86]x86 and ARM, both have vector code: "
@@ -73,7 +74,7 @@ SCENES = {
             pause=0.6,
         ),
         Caption(
-            "Why not just [count]count instructions? This one takes pairs of numbers apart: "
+            "So why not just [count]count instructions? This one takes pairs of numbers apart: "
             "the work of [plain]two plain loads."
         ),
         Caption(
@@ -164,8 +165,8 @@ SCENES = {
             "Two small [tables]tables do it."
         ),
         Caption(
-            "The [low]lower four bits of the byte look into one table, "
-            "the [high]upper four bits into the other. "
+            "The [low]lower four bits of the byte select a number in one table, "
+            "the [high]upper four bits in the other. "
             "One vector instruction looks up a [register]whole register.",
             pause=0.6,
         ),
@@ -208,7 +209,7 @@ SCENES = {
             "there, jerasure works with numbers of 16 bits, which need more tables."
         ),
         Caption(
-            "And [repair]restoring one lost chunk is {repair} times as fast.",
+            "[repair]Restoring a lost chunk is {repair} times as fast.",
             pause=1.0,
         ),
     ],
@@ -216,7 +217,8 @@ SCENES = {
         Caption(
             "Are the [compare]results right? They were compared with [numpy]NumPy and FFTW, "
             "with Intel's [isal]ISA-L, with liberasurecode, "
-            "and with the [original]original code."
+            "and with the [original]original code.",
+            take=1,
         ),
         Caption(
             "[suites]NumPy, SciPy, PyTorch and Swift's library have tests of their own. "
