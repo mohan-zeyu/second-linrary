@@ -17,15 +17,9 @@ function addCells(parent, n, { x, y, w, h, gap, className = () => "", html = () 
   );
 }
 
-function addDrawing(parent, content, { x = 0, y = 0, w = 1920, h = 948 } = {}) {
+/** Lines and curves on the whole stage, with its coordinates. */
+function addDrawing(parent, content) {
   const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  drawing.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  Object.assign(drawing.style, {
-    left: `${x}px`,
-    top: `${y}px`,
-    width: `${w}px`,
-    height: `${h}px`,
-  });
   drawing.innerHTML = content;
   parent.append(drawing);
   return drawing;
@@ -112,8 +106,8 @@ function addReference(scene, parent, { y, h, scale, begin, name }) {
     const line = add(parent, "reference", { x: x + scale - 1, y, h });
     scene.show(line, begin, FADE);
   });
-  if (name)
-    scene.show(add(parent, "key", { html: `<i></i> ${name}`, x: LEFT, y: y - 84 }), begin, FADE);
+  const key = add(parent, "key", { html: `<i></i> ${name}`, x: LEFT, y: y - 84 });
+  scene.show(key, begin, FADE);
 }
 
 // ---- terminals ----

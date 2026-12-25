@@ -11,13 +11,11 @@
   --deep: #0b2f5e;
   --blue: #2a78d6;
   --light-blue: #cde2fb;
-  --blue-fill: #e8f1fc;
   --orange: #eb6834;
   --light-orange: #fbd9ca;
   --orange-fill: #fdf0ea;
   --green: #148a5f;
   --green-fill: #e2f5ec;
-  --red: #d03b3b;
   --red-fill: #fbe4e4;
   --ink: #1a1a19;
   --grey: #52514e;
@@ -80,6 +78,7 @@ body {
 
 svg {
   position: absolute;
+  inset: 0;
   overflow: visible;
 }
 
