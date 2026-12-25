@@ -1,92 +1,176 @@
 #!/usr/bin/env python3
-"""Run a program under the rvvcost plugin and return its estimated cost.
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the pocketfft-rvv and gf-complete-rvv authors
+"""Run a riscv64 program under the rvvcost plugin and report its estimated cost on a real core.
 
-    plugins/rvvcost.py <core> [--syms N] <program> [arguments]      one run, printed as the plugin writes it
+As a module: run() returns the numbers of one run, per_call() those of one repetition, from two
+runs that differ in the number of repetitions, so that start-up, set-up and printing cancel.
 
-As a module:  run(core, argv) -> dict of the plugin's numbers;  per_call(core, argv_for, a, b) -> the difference between b and a
-repetitions, divided by b - a: start-up, set-up of the benchmark and printing cancel.
+The four cores are those in rvv-bench whose vector unit implements RVV 1.0 with registers of 128 or
+256 bits. Sizes and ways of the caches are from the Linux device trees of the boards; the SiFive
+P870 is a configurable core without a board: assumed are 64 KiB and 2 MiB. The program runs with the
+register length of the core, so that the measured costs apply.
 
-The four cores are those with a page in rvv-bench whose vector unit implements RVV 1.0 with VLEN 128 or 256.  Cache sizes and
-ways are from the Linux device trees of the boards; the SiFive P870 is a configurable core without a board: assumed 64 KiB, 2 MiB.
-Where the vector register file is 256 bits wide the program runs with VLEN 256, so that the measured costs apply.
+rvv-bench measures vector instructions only. The costs of the scalar ones are assumptions: one
+over the width of the decoder for integer operations; one load or store per cycle on the X60, two on
+the others, three on the P870, as many as it does vector loads; one floating-point pipe on the X60,
+two on the others. They matter for comparisons with scalar code and hardly for those of two vector
+versions.
 
-rvv-bench measures vector instructions only.  Those of the scalar ones are assumptions: 1/width of the decoder for integer
-operations; one load or store per cycle on the X60, two on the others (three on the P870, as many as it does vector loads); one
-floating-point pipe on the X60, two on the others.  They matter for comparisons with scalar code, hardly for those of two vector versions.
+environment variables:
+  QEMU_PREFIX      an installation of QEMU, if qemu-riscv64 is not in PATH
+  RVVCOST_QEMU     the emulator to use, or a script that starts it
+  RVVCOST_PLUGIN   the plugin, if it is not build/plugins/librvvcost.so
 """
+
+import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import NamedTuple
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-LIB = os.environ.get("RVVCOST", os.path.join(os.path.dirname(HERE), "build", "plugins", "librvvcost.so"))
-QEMU = os.environ.get("Q_RV", "/opt/qemu/bin/qemu-riscv64")
+HERE = Path(__file__).resolve().parent
+PLUGIN = Path(os.environ.get("RVVCOST_PLUGIN", HERE.parent / "build/plugins/librvvcost.so"))
 
-#        name                                VLEN   L1D KiB:ways  L2 KiB:ways  scalar costs: integer:memory:floating point:branch
+
+class Core(NamedTuple):
+    name: str
+    vlen: int  # bits of a vector register
+    l1: str  # KiB:ways
+    l2: str
+    scalar: str  # cycles of integer:memory:floating-point:branch instructions
+
+
 CORES = {
-    "x60": ("SpacemiT X60 (K1)", 256, "32:4", "512:16", "0.5:1:1:1"),                 # in order, two instructions per cycle
-    "c920v2": ("XuanTie C920v2 (SG2044)", 128, "64:2", "2048:16", "0.33:0.5:0.5:1"),    # out of order, three
-    "x100": ("SpacemiT X100 (K3)", 256, "64:4", "4096:16", "0.25:0.5:0.5:1"),           # out of order, four
-    "p870": ("SiFive P870", 128, "64:8", "2048:16", "0.17:0.33:0.5:0.5"),               # out of order, six
+    # in order, two instructions per cycle
+    "x60": Core("SpacemiT X60 (K1)", 256, "32:4", "512:16", "0.5:1:1:1"),
+    # out of order: three, four and six
+    "c920v2": Core("XuanTie C920v2 (SG2044)", 128, "64:2", "2048:16", "0.33:0.5:0.5:1"),
+    "x100": Core("SpacemiT X100 (K3)", 256, "64:4", "4096:16", "0.25:0.5:0.5:1"),
+    "p870": Core("SiFive P870", 128, "64:8", "2048:16", "0.17:0.33:0.5:0.5"),
 }
 
 
-def cpu(vlen):
-    v = f"v=true,vlen={vlen},elen=64," if vlen else "v=false,"
-    return f"rv64,{v}zba=true,zbb=true,zbs=true"
+def emulator() -> str:
+    """qemu-riscv64: RVVCOST_QEMU, or from PATH, or from QEMU_PREFIX."""
+    installed = os.path.join(os.environ.get("QEMU_PREFIX", ""), "bin", "qemu-riscv64")
+    found = os.environ.get("RVVCOST_QEMU") or shutil.which("qemu-riscv64")
+    found = found or shutil.which(installed)
+    if not found:
+        raise FileNotFoundError("qemu-riscv64 is not in PATH; set QEMU_PREFIX to its installation")
+    return found
 
 
-def command(core, argv, log, syms=0, vlen=None):
-    _, v, l1, l2, scalar = CORES[core]
-    v = v if vlen is None else vlen
-    plugin = f"{LIB},table={HERE}/costs/{core}.tsv,vlen={v or 128},l1={l1},l2={l2},scalar={scalar},syms={syms}"
-    return [QEMU, "-cpu", cpu(v), "-plugin", plugin, "-d", "plugin", "-D", log] + [str(a) for a in argv]
+def cpu(vlen: int) -> str:
+    """QEMU's name for a processor with vector registers of so many bits; 0: without vectors."""
+    vectors = f"v=true,vlen={vlen},elen=64" if vlen else "v=false"
+    return f"rv64,{vectors},zba=true,zbb=true,zbs=true"
 
 
-def run(core, argv, syms=0, vlen=None):
-    """{'insns.total': ..., 'cycles.serial': ..., 'cycles.vload': ..., 'mem.l1miss': ..., 'output': stdout, 'warnings': [...], 'syms': [...]}"""
-    with tempfile.TemporaryDirectory() as d:
-        log = os.path.join(d, "log")
-        cmd = command(core, argv, log, syms, vlen)
-        p = subprocess.run(cmd, capture_output=True, text=True)
-        if p.returncode:
-            raise RuntimeError(f"{' '.join(cmd)}: exit code {p.returncode}\n{p.stdout[-300:]}{p.stderr[-300:]}")
-        text = open(log).read()
-    r = {"output": p.stdout.strip(), "warnings": [], "syms": []}
+def command(core, argv, log, syms=0, vlen=None, marks=0) -> list[str]:
+    """The command that runs argv as on that core and writes the plugin's output to the file log."""
+    if not PLUGIN.exists():
+        raise FileNotFoundError(f"{PLUGIN} does not exist: run plugins/build.sh")
+    c = CORES[core]
+    vlen = c.vlen if vlen is None else vlen
+    options = {
+        "table": HERE / "costs" / f"{core}.tsv",
+        "vlen": vlen or 128,
+        "l1": c.l1,
+        "l2": c.l2,
+        "scalar": c.scalar,
+        "syms": syms,
+        "marks": marks,
+    }
+    plugin = ",".join([str(PLUGIN), *(f"{name}={value}" for name, value in options.items())])
+    qemu = [emulator(), "-cpu", cpu(vlen), "-plugin", plugin, "-d", "plugin", "-D", str(log)]
+    return qemu + [str(a) for a in argv]
+
+
+def parse(text: str) -> dict:
+    """The plugin's output as {"insns.total": ..., "cycles.serial": ..., "mem.l1miss": ...}.
+
+    Three keys hold lists: "marks" the same numbers up to every mark, "syms" the lines of the most
+    expensive functions, "warnings" everything else.
+    """
+    result = {"warnings": [], "syms": [], "marks": []}
+    numbers = result
     for line in text.splitlines():
         kind = line.split(" ", 1)[0]
-        if kind == "sym":
-            r["syms"].append(line)
+        if kind == "mark":
+            numbers = {}
+            result["marks"].append(numbers)
+        elif kind == "exit":
+            numbers = result
+        elif kind == "sym":
+            result["syms"].append(line)
         elif kind in ("insns", "cycles", "mem"):
             for name, value in re.findall(r"(\w+)=(\d+)", line):
-                r[f"{kind}.{name}"] = int(value)
+                numbers[f"{kind}.{name}"] = int(value)
         else:
-            r["warnings"].append(line)
+            result["warnings"].append(line)
+    return result
+
+
+def run(core: str, argv: Sequence, syms: int = 0, vlen: int | None = None, marks: int = 0) -> dict:
+    """What parse() makes of one run, and "output": what the program printed."""
+    with tempfile.TemporaryDirectory() as directory:
+        log = Path(directory, "log")
+        cmd = command(core, argv, log, syms, vlen, marks)
+        p = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        if p.returncode:
+            tail = p.stdout[-300:] + p.stderr[-300:]
+            raise RuntimeError(f"{' '.join(cmd)}: exit status {p.returncode}\n{tail}")
+        result = parse(log.read_text())
+    result["output"] = p.stdout.strip()
+    return result
+
+
+def per_call(
+    core: str, argv_for: Callable[[int], Sequence], a: int = 1, b: int = 3, vlen: int | None = None
+) -> dict:
+    """The numbers of one repetition: the difference of runs with b and with a, divided by b - a.
+
+    argv_for(n) is the command with n repetitions. "cycles.overlapped" is the time of the busiest of
+    three units (memory, vector arithmetic, scalar) if they overlapped perfectly; the truth lies
+    between it and "cycles.serial".
+    """
+    first, second = run(core, argv_for(a), vlen=vlen), run(core, argv_for(b), vlen=vlen)
+    r = {k: (v - first[k]) / (b - a) for k, v in second.items() if isinstance(v, int)}
+    memory = r["cycles.vload"] + r["cycles.vstore"] + r["cycles.smem"]
+    r["cycles.overlapped"] = max(memory, r["cycles.varith"], r["cycles.salu"] + r["cycles.vset"])
+    r["output"], r["warnings"] = second["output"], second["warnings"]
     return r
 
 
-def per_call(core, argv_for, a=1, b=3, vlen=None):
-    """argv_for(repetitions) -> argv.  Adds 'cycles.overlapped': the busiest of three units (memory, vector arithmetic, scalar)
-    if they overlapped perfectly; the truth lies between it and 'cycles.serial'."""
-    x, y = run(core, argv_for(a), vlen=vlen), run(core, argv_for(b), vlen=vlen)
-    r = {k: (v - x[k]) / (b - a) for k, v in y.items() if isinstance(v, int)}
-    r["cycles.overlapped"] = max(r["cycles.vload"] + r["cycles.vstore"] + r["cycles.smem"], r["cycles.varith"],
-                                 r["cycles.salu"] + r["cycles.vset"])
-    r["output"], r["warnings"] = y["output"], y["warnings"]
-    return r
+def main() -> int:
+    description, _, epilog = __doc__.partition("\n")
+    parser = argparse.ArgumentParser(
+        description=description,
+        epilog=epilog,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("core", choices=CORES, help="core whose costs are charged")
+    parser.add_argument("--syms", type=int, default=0, help="also print the N dearest functions")
+    parser.add_argument("program", nargs=argparse.REMAINDER, help="riscv64 program and arguments")
+    args = parser.parse_args()
+    if not args.program:
+        parser.error("no program given")
+    with tempfile.TemporaryDirectory() as directory:
+        log = Path(directory, "log")
+        status = subprocess.call(command(args.core, args.program, log, args.syms))
+        if log.exists():
+            print(log.read_text(), end="")
+    return status
 
 
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    if len(args) < 2 or args[0] not in CORES:
-        sys.exit(__doc__ + "\ncores: " + ", ".join(CORES))
-    core, syms = args.pop(0), 0
-    if args[0] == "--syms":
-        syms, args = int(args[1]), args[2:]
-    with tempfile.TemporaryDirectory() as d:
-        log = os.path.join(d, "log")
-        rc = subprocess.call(command(core, args, log, syms))
-        print(open(log).read(), end="")
-    sys.exit(rc)
+    try:
+        sys.exit(main())
+    except FileNotFoundError as e:
+        sys.exit(f"rvvcost.py: {e}")

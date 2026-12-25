@@ -47,7 +47,7 @@ def run_counted(isa, cpu, argv, plugin=None):
         log = open(t.name).read()
     if p.returncode != 0:
         raise RuntimeError(f"{' '.join(cmd)} failed rc={p.returncode}: {p.stderr[-400:]}")
-    if "rvvclass" in plugin:
+    if "instruction_classes" in plugin:
         return dict((k, int(v)) for k, v in re.findall(r"(\w+)=(\d+)", log)), p.stdout.strip()
     m = re.search(r"total insns: *(\d+)", log)
     return int(m.group(1)), p.stdout.strip()

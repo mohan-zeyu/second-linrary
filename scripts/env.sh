@@ -9,7 +9,7 @@ export PL_INSN="$QEMU_BUILD/tests/tcg/plugins/libinsn.so"
 export PL_HOTBLOCKS="$QEMU_BUILD/contrib/plugins/libhotblocks.so"
 : "${REPO:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 export REPO
-export PL_RVVCLASS="$REPO/build/plugins/librvvclass.so"
+export PL_RVVCLASS="$REPO/build/plugins/libinstruction_classes.so"
 # riscv64 compilers (Ubuntu 24.04 packages)
 : "${CLANG:=clang-18}"
 export RV_CLANG="$CLANG --target=riscv64-linux-gnu --gcc-toolchain=/usr -fuse-ld=lld-18 -static"
