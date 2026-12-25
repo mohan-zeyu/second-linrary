@@ -1,19 +1,17 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (C) 2026 the gf-complete-rvv authors
 #
-# For the C files of this project (`make format`).  Upstream's files in gf-complete/ and jerasure/
-# keep upstream's style.  clang-format 18.
+# The brace style is upstream's. `make format` applies this to the C files of this project; upstream's
+# files in gf-complete/ and jerasure/ keep the format of upstream. clang-format 18.
 BasedOnStyle: LLVM
 ColumnLimit: 100
 BreakBeforeBraces: Linux
-AllowShortFunctionsOnASingleLine: Empty
-AllowShortIfStatementsOnASingleLine: Never
-AllowShortLoopsOnASingleLine: false
-AllowShortBlocksOnASingleLine: Never
-AllowShortEnumsOnASingleLine: true
 AlignEscapedNewlines: Left
-AlignConsecutiveMacros: Consecutive
-IncludeBlocks: Preserve
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
 IndentCaseLabels: true
+IndentPPDirectives: AfterHash
 SpaceAfterCStyleCast: true
 SpacesBeforeTrailingComments: 2

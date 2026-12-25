@@ -4,13 +4,9 @@
 # Linter and formatter of the Python files (`make lint`, `make format`).
 line-length = 100
 target-version = "py312"
-# makers' notes, and the generators of the report and of the video, which are records of their time
-extend-exclude = ["build", "demo-video", "docs/development", "docs/technical-report", "upstream"]
+# besides build/: other projects, and the programs that belong to records of the work
+extend-exclude = ["build", "upstream", "demo-video", "docs/development", "docs/technical-report"]
 
 [lint]
 select = ["B", "C4", "E", "F", "I", "PIE", "RUF", "SIM", "UP", "W"]
-ignore = [
-    "RUF001", # the documents use characters such as the multiplication sign
-    "RUF002",
-    "RUF003",
-]
+allowed-confusables = ["×", "–"]

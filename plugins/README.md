@@ -16,7 +16,7 @@ caches. The numbers are for comparing two versions of a program; they do not pre
 
 ```bash
 plugins/build.sh
-plugins/rvvcost.py x60 --syms 10 ./program
+plugins/rvvcost.py --syms 10 x60 ./program
 ```
 
 QEMU has to be configured with `--enable-plugins`; tested with 11.1.3. If it is not in `PATH`, set
@@ -24,10 +24,14 @@ QEMU has to be configured with `--enable-plugins`; tested with 11.1.3. If it is 
 
 ## Two repositories, the same files
 
-The files above and this one are the same in the repositories pocketfft-rvv and gf-complete-rvv.
-`SHA256SUMS` lists them. `sha256sum --check SHA256SUMS`, a part of `make check`, finds a file that was
-changed in only one place. To change one, run `sha256sum <files> > SHA256SUMS` and copy all of them
-to the other repository.
+The files above, this one and `.clang-format` are the same in the repositories pocketfft-rvv and
+gf-complete-rvv. `SHA256SUMS` lists them. `sha256sum --check SHA256SUMS`, a part of `make check`, finds
+a file that was changed in only one place. To change one, write `SHA256SUMS` anew and copy all files
+that it lists to the other repository:
+
+```bash
+cd plugins && sha256sum $(cut -c67- SHA256SUMS) > new && mv new SHA256SUMS
+```
 
 gf-complete-rvv also has `instruction_classes.c`, which counts the executed instructions of a
 program, for RISC-V by class.

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the pocketfft-rvv and gf-complete-rvv authors
+#
+# These files are the same in two repositories with different styles, so they bring their own.
+BasedOnStyle: LLVM
+ColumnLimit: 100
+BreakBeforeBraces: Linux
+AlignEscapedNewlines: Left
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
+IndentCaseLabels: true
+IndentPPDirectives: AfterHash
+SpaceAfterCStyleCast: true
+SpacesBeforeTrailingComments: 2

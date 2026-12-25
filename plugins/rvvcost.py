@@ -18,8 +18,8 @@ two on the others. They matter for comparisons with scalar code and hardly for t
 versions.
 
 environment variables:
+  QEMU_RV          the emulator to use, or a script that starts it; else qemu-riscv64 from PATH
   QEMU_PREFIX      an installation of QEMU, if qemu-riscv64 is not in PATH
-  RVVCOST_QEMU     the emulator to use, or a script that starts it
   RVVCOST_PLUGIN   the plugin, if it is not build/plugins/librvvcost.so
 """
 
@@ -57,10 +57,10 @@ CORES = {
 
 
 def emulator() -> str:
-    """qemu-riscv64: RVVCOST_QEMU, or from PATH, or from QEMU_PREFIX."""
-    installed = os.path.join(os.environ.get("QEMU_PREFIX", ""), "bin", "qemu-riscv64")
-    found = os.environ.get("RVVCOST_QEMU") or shutil.which("qemu-riscv64")
-    found = found or shutil.which(installed)
+    """The command that emulates riscv64: QEMU_RV, or from PATH, or from QEMU_PREFIX."""
+    prefix = os.environ.get("QEMU_PREFIX")
+    found = os.environ.get("QEMU_RV") or shutil.which("qemu-riscv64")
+    found = found or (prefix and shutil.which(f"{prefix}/bin/qemu-riscv64"))
     if not found:
         raise FileNotFoundError("qemu-riscv64 is not in PATH; set QEMU_PREFIX to its installation")
     return found

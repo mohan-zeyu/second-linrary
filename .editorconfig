@@ -8,7 +8,7 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{c,h,sh,yml,cmake,json,toml}]
+[*.{c,cpp,h,sh,yml,toml,cmake}]
 indent_style = space
 indent_size = 2
 
@@ -19,13 +19,13 @@ indent_size = 4
 [{Makefile,*.mk,*.am}]
 indent_style = tab
 
-# upstream's files and patches stay as they are
+# two spaces at the end of a line mean something in Markdown; patches stay as they are
+[*.{md,patch}]
+trim_trailing_whitespace = false
+
+# upstream's files have several styles
 [{gf-complete,jerasure}/**]
-insert_final_newline = unset
-trim_trailing_whitespace = unset
 indent_style = unset
 indent_size = unset
-
-[*.patch]
-trim_trailing_whitespace = false
 insert_final_newline = unset
+trim_trailing_whitespace = unset

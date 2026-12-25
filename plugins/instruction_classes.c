@@ -41,22 +41,17 @@ static int class_of(uint32_t code, size_t length)
   enum { VRGATHER = 0x0c, VRGATHEREI16_OR_VSLIDEUP = 0x0e }; /* bits 31 to 26 */
   uint32_t opcode = code & 0x7f, funct3 = (code >> 12) & 7, funct6 = code >> 26;
 
-  if (!is_riscv || length != 4)
-    return SCALAR;
+  if (!is_riscv || length != 4) return SCALAR;
   if (opcode == OP_V) {
-    if (funct3 == OPCFG)
-      return VSETVL;
+    if (funct3 == OPCFG) return VSETVL;
     if (funct6 == VRGATHER && (funct3 == OPIVV || funct3 == OPIVI || funct3 == OPIVX))
       return VGATHER;
-    if (funct6 == VRGATHEREI16_OR_VSLIDEUP && funct3 == OPIVV)
-      return VGATHER;
+    if (funct6 == VRGATHEREI16_OR_VSLIDEUP && funct3 == OPIVV) return VGATHER;
     return VALU;
   }
   if (funct3 == 0 || funct3 >= 5) { /* the widths of vector elements */
-    if (opcode == LOAD_FP)
-      return VLOAD;
-    if (opcode == STORE_FP)
-      return VSTORE;
+    if (opcode == LOAD_FP) return VLOAD;
+    if (opcode == STORE_FP) return VSTORE;
   }
   return SCALAR;
 }

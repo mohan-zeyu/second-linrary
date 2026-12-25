@@ -128,8 +128,7 @@ static void exec_vset(unsigned int cpu, void *data)
   uint64_t vlmax, avl;
 
   charge(in, cost_integer);
-  if (form == VSETVL)
-    return; /* vtype comes from a register: only used to restore a context */
+  if (form == VSETVL) return; /* vtype comes from a register: only used to restore a context */
   sew = (vtype >> 3) & 7;
   lmul = vlmul < 4 ? M1 + vlmul : vlmul - 5;
   vlmax = (uint64_t) vlen >> (3 + sew);
@@ -149,12 +148,10 @@ static void warn_no_cost(Insn *in, int width, int column)
 {
   char *text;
 
-  if (in->warned)
-    return;
+  if (in->warned) return;
   in->warned = 1;
   text = g_strdup_printf("no cost for %s e%d column %d\n", in->mnemonic, 8 << width, column);
-  if (g_hash_table_add(warnings, text))
-    qemu_plugin_outs(text);
+  if (g_hash_table_add(warnings, text)) qemu_plugin_outs(text);
 }
 
 static void exec_vector(unsigned int cpu, void *data)
@@ -244,8 +241,7 @@ static int cache_access(Cache *c, uint64_t line, int store, uint64_t *evicted)
     else if (set[victim].valid && set[i].used < set[victim].used)
       victim = i;
   }
-  if (set[victim].valid && set[victim].dirty)
-    *evicted = set[victim].line;
+  if (set[victim].valid && set[victim].dirty) *evicted = set[victim].line;
   set[victim] = (Way){line, ++clock_ticks, (uint8_t) store, 1};
   return 0;
 }
@@ -254,16 +250,14 @@ static void tlb_access(uint64_t page)
 {
   int victim = 0, i;
 
-  if (page == last_page)
-    return;
+  if (page == last_page) return;
   last_page = page;
   for (i = 0; i < TLB_ENTRIES; i++) {
     if (tlb_page[i] == page + 1) { /* 0: an empty entry */
       tlb_used[i] = ++clock_ticks;
       return;
     }
-    if (tlb_used[i] < tlb_used[victim])
-      victim = i;
+    if (tlb_used[i] < tlb_used[victim]) victim = i;
   }
   tlb_misses++;
   tlb_page[victim] = page + 1;
@@ -278,31 +272,24 @@ static void memory_access(unsigned int cpu, qemu_plugin_meminfo_t info, uint64_t
   uint64_t size = 1ull << qemu_plugin_mem_size_shift(info);
   int store = qemu_plugin_mem_is_store(info);
 
-  if ((in->group == VLOAD || in->group == VSTORE) && address % size != 0)
-    misaligned++;
-  if (line == last_line && (last_store || !store))
-    return;
+  if ((in->group == VLOAD || in->group == VSTORE) && address % size != 0) misaligned++;
+  if (line == last_line && (last_store || !store)) return;
   last_line = line;
   last_store = store;
   l1_accesses++;
   tlb_access(address >> PAGE_SHIFT);
-  if (cache_access(&l1, line, store, &evicted))
-    return;
+  if (cache_access(&l1, line, store, &evicted)) return;
   l1_misses++;
-  if (in->symbol)
-    in->symbol->l1_misses++;
+  if (in->symbol) in->symbol->l1_misses++;
   if (evicted != NOTHING) {
     cache_access(&l2, evicted, 1, &evicted2);
-    if (evicted2 != NOTHING)
-      l2_writebacks++;
+    if (evicted2 != NOTHING) l2_writebacks++;
   }
   if (!cache_access(&l2, line, 0, &evicted2)) {
     l2_misses++;
-    if (in->symbol)
-      in->symbol->l2_misses++;
+    if (in->symbol) in->symbol->l2_misses++;
   }
-  if (evicted2 != NOTHING)
-    l2_writebacks++;
+  if (evicted2 != NOTHING) l2_writebacks++;
 }
 
 /* ---- translation: classify each instruction once ---- */
@@ -331,8 +318,7 @@ static Symbol *symbol_of(struct qemu_plugin_insn *insn)
   const char *name = qemu_plugin_insn_symbol(insn);
   Symbol *s;
 
-  if (!name)
-    name = "?";
+  if (!name) name = "?";
   s = g_hash_table_lookup(symbols, name);
   if (!s) {
     s = g_new0(Symbol, 1);
@@ -368,8 +354,7 @@ static void classify_vector_memory(Insn *in, char *name, size_t size)
     return;
   }
   /* rvv-bench has no indexed accesses: they are charged like strided ones, a lower bound */
-  if (mode == INDEXED_UNORDERED || mode == INDEXED_ORDERED)
-    width = 3;
+  if (mode == INDEXED_UNORDERED || mode == INDEXED_ORDERED) width = 3;
   in->eew = width;
   if (fields > 1)
     snprintf(name, size, "v%c%sseg%de%d.v", way, mode ? "s" : "", fields, 8 << width);
@@ -393,13 +378,11 @@ static void classify_vector(Insn *in, struct qemu_plugin_insn *insn)
   snprintf(name, sizeof name, "%s", text);
   if (in->group == VARITH) {
     for (i = 0; i < G_N_ELEMENTS(alias); i++)
-      if (!strcmp(name, alias[i][0]))
-        snprintf(name, sizeof name, "%s", alias[i][1]);
+      if (!strcmp(name, alias[i][0])) snprintf(name, sizeof name, "%s", alias[i][1]);
   } else {
     classify_vector_memory(in, name, sizeof name);
   }
-  if (in->fixed < 0)
-    in->row = row_of(name);
+  if (in->fixed < 0) in->row = row_of(name);
   if (in->row && g_str_has_prefix(name, "vmv") && g_str_has_suffix(name, "r.v"))
     in->fixed = in->row->full[0][M1]; /* vmv2r.v ...: does not depend on vtype */
   in->mnemonic = g_strdup(name);
@@ -418,8 +401,7 @@ static double scalar_cost(uint32_t code, size_t length)
 {
   uint32_t op = code & 0x7f, funct3 = (code >> 12) & 7, funct7 = code >> 25;
 
-  if (length != 4)
-    return cost_integer;
+  if (length != 4) return cost_integer;
   switch (op) {
     case OP_INTEGER:
     case OP_INTEGER_32:
@@ -450,8 +432,7 @@ static void translate_instruction(struct qemu_plugin_insn *insn)
   in->eew = -1;
   in->fixed = -1;
   qemu_plugin_insn_data(insn, &in->code, sizeof in->code);
-  if (max_symbols)
-    in->symbol = symbol_of(insn);
+  if (max_symbols) in->symbol = symbol_of(insn);
   op = length == 4 ? in->code & 0x7f : 0;
   width = (in->code >> 12) & 7;
   if (op == OP_VECTOR && width == 7) {
@@ -553,8 +534,7 @@ static void at_exit(void *data)
   g_autoptr(GString) s = g_string_new("exit\n");
 
   print_totals(s);
-  if (max_symbols)
-    print_symbols(s);
+  if (max_symbols) print_symbols(s);
   qemu_plugin_outs(s->str);
 }
 
@@ -583,8 +563,7 @@ static void vcpu_init(unsigned int cpu, void *data)
       }
     }
   }
-  if (found != 32)
-    qemu_plugin_outs("rvvcost: integer registers not found, vl is unknown\n");
+  if (found != 32) qemu_plugin_outs("rvvcost: integer registers not found, vl is unknown\n");
 }
 
 /* A line of the table: mnemonic, then "full/one", "both" or "-" for each width and LMUL. */
@@ -596,8 +575,7 @@ static void read_row(char *line)
 
   line[strcspn(line, "\n")] = 0;
   cell = g_strsplit(line, "\t", 0);
-  if (g_strv_length(cell) != 1 + WIDTHS * LMULS)
-    return;
+  if (g_strv_length(cell) != 1 + WIDTHS * LMULS) return;
   row = g_new(Row, 1);
   for (width = 0; width < WIDTHS; width++) {
     for (column = 0; column < LMULS; column++) {
@@ -615,11 +593,9 @@ static int read_table(const char *path)
   FILE *f = path ? fopen(path, "r") : NULL;
   char line[4096];
 
-  if (!f)
-    return 0;
+  if (!f) return 0;
   while (fgets(line, sizeof line, f))
-    if (line[0] != '#' && !g_str_has_prefix(line, "mnemonic"))
-      read_row(line);
+    if (line[0] != '#' && !g_str_has_prefix(line, "mnemonic")) read_row(line);
   fclose(f);
   return 1;
 }
@@ -634,8 +610,7 @@ static int read_option(const char *argument, Options *o)
 {
   const char *value = strchr(argument, '=');
 
-  if (!value)
-    return 0;
+  if (!value) return 0;
   value++;
   if (g_str_has_prefix(argument, "table="))
     o->table = value;
@@ -681,8 +656,7 @@ QEMU_PLUGIN_EXPORT int qemu_plugin_install(qemu_plugin_id_t id, const qemu_info_
   cache_init(&l2, o.l2_kilobytes, o.l2_ways);
   qemu_plugin_register_vcpu_init_cb(id, vcpu_init, NULL);
   qemu_plugin_register_vcpu_tb_trans_cb(id, translate, NULL);
-  if (o.marks)
-    qemu_plugin_register_vcpu_syscall_cb(id, on_syscall, NULL);
+  if (o.marks) qemu_plugin_register_vcpu_syscall_cb(id, on_syscall, NULL);
   qemu_plugin_register_atexit_cb(id, at_exit, NULL);
   return 0;
 }
