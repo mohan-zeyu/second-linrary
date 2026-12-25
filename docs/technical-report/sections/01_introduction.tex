@@ -6,8 +6,13 @@
 
 A storage system that keeps three copies of everything needs three times the space. An erasure code needs less. It cuts an
 object into $k$ \emph{data chunks}, calculates $m$ \emph{coding chunks} from them, and puts every chunk on a device of its own.
-Any $k$ of the $k+m$ chunks restore the object, so $m$ devices may fail. With 7+3, the default of Ceph's plugin
-\code{jerasure}, this costs 43\,\% more space instead of 200\,\%.
+Any $k$ of the $k+m$ chunks restore the object, so $m$ devices may fail (\figref{fig:stripe}).
+
+\begin{figure}[!htbp]\centering
+\diagram{stripe}
+\caption{A 7+3 code survives the loss of any three devices and needs 43\,\% more space than the data. Three full copies survive two and need
+200\,\% more. 7+3 is the default of Ceph's plugin \code{jerasure}.}\label{fig:stripe}
+\end{figure}
 
 Space is paid for with arithmetic. Every write calculates the coding chunks. Every read calculates while a device is missing, and
 so does every repair. In Ceph and in OpenStack Swift, much of this work ends in two C libraries by James Plank and his

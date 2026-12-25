@@ -1,25 +1,36 @@
-# Technical report (LaTeX)
+# Technical report
 
-`main.pdf` is the consolidated technical report of the gf-complete / jerasure RISC-V Vector backend: design,
-kernels, verification (C1-C8, C1x, Ceph emulation, autotools), performance (QEMU instruction counts, cross-ISA,
-native x86 timing, the Swift path), Ceph and Swift integration, and the hardware procedure. It draws on every
-document in `docs/`, on `PLAN.md` and on every result file in `results/`.
+`main.pdf` is the technical report of gf-complete-rvv: what erasure coding in Ceph and OpenStack Swift
+needs, how the vector kernels and the new jerasure work, how they were checked, how fast they are by
+estimate, and how to use them. It is written for readers who do not know the project.
 
-**It is the record of the second round** (commit `dcfccda`): the generators read `results/` as of that commit. What changed
-afterwards is in the Markdown documents, first of all [`../round3.md`](../round3.md).
-
-Build from this directory:
+To build it from the results in this repository, in this directory:
 
 ```bash
-python3 tools/make_figures.py      # results/*.csv -> figures/*.pdf (matplotlib; PREVIEW=<dir> also writes PNGs)
-python3 tools/make_tables.py       # results/*.csv -> tables/*.tex
-latexmk -xelatex main.tex          # needs TeX Live with XeLaTeX, TeX Gyre Pagella, Inter, Inconsolata
+python3 tools/make_tables.py     # the numbers and tables in tables/
+python3 tools/make_figures.py    # the plots in figures/
+latexmk -xelatex main.tex
 ```
 
-Layout: `main.tex` + `style.tex`; `sections/` (text); `diagrams/` (TikZ, drawn from the code and documents);
-`figures/` (generated plots); `tables/` (generated tables); `tools/` (generators; `data.py` is the CSV access layer).
-All data are read with `git show` (the "before" bars of the GCC scheduling-pragma figures from commit a845e81), so the generators
-need the git history.
+This needs Python 3.12 with matplotlib and fontTools, XeLaTeX with latexmk (in Ubuntu: `latexmk`,
+`texlive-xetex`, `texlive-latex-extra`, `texlive-science`), and the fonts TeX Gyre Pagella, Inter and
+Inconsolata (`fonts-texgyre`, `fonts-texgyre-math`, `fonts-inter`, `fonts-inconsolata`).
 
-It replaces the earlier, shorter report and unfinished draft that lived in `docs/report/` (removed; still in the git
-history, e.g. at commit 413f69b).
+| directory | content |
+|:---|:---|
+| `sections/` | the text, a file for each chapter |
+| `diagrams/` | diagrams in TikZ, drawn by hand |
+| `tools/` | the programs that make `tables/` and `figures/` |
+
+**Where the numbers come from.** No measured number is typed into the text. `tools/make_tables.py`
+defines a LaTeX macro for each of them from `results/`, `plugins/costs/` and the code; only
+`tools/results.py` knows the names of files and columns. The program also tests what the text says in
+words, such as "on all four cores", and stops with the statement that does not hold any more. After
+new measurements, this shows what is left to do:
+
+```bash
+python3 tools/make_tables.py --check
+```
+
+It fails if a table is out of date, if the text does not use a number, or if the text names a file
+that does not exist. The style is that of the report of pocketfft-rvv.

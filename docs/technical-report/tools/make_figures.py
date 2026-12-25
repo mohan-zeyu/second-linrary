@@ -261,6 +261,71 @@ def chunk_sizes() -> Figure:
     return fig
 
 
+def small_regions() -> Figure:
+    """The gain by the size of the regions, for four kinds of calls."""
+    names = {16: "16", 128: "128", 1 * KIB: "1 Ki", 8 * KIB: "8 Ki", 64 * KIB: "64 Ki", MIB: "1 Mi"}
+    cycles = results.Cycles()
+    lines = {
+        "encode 7+3": (style.ENGINE, "-", [c for c in cycles.of("encode") if c[1:4] == (7, 3, 8)]),
+        "multiply one region": (style.COST, "-", [c for c in cycles.of("multiply") if c.w == 8]),
+        "restore one chunk of 7+3": (
+            style.OLDER,
+            "-",
+            [c for c in cycles.of("decode") if c[1:4] == (7, 3, 8) and c.devices == "0"],
+        ),
+        "XOR one region": (style.INK2, "--", cycles.of("xor")),
+    }
+    fig, axes = plt.subplots(1, len(CORES), figsize=(style.TEXT_WIDTH, 2.1), sharey=True)
+    fig.subplots_adjust(left=0.05, right=0.99, top=0.79, bottom=0.2, wspace=0.09)
+    for ax, core, title in zip(axes, CORES, core_titles(), strict=True):
+        for colour, dashes, calls in lines.values():
+            calls = sorted(calls, key=lambda c: c.bytes)
+            ratios = [cycles.ratio(c, core) for c in calls]
+            look = {"marker": "o", "markersize": 4.2, "markeredgecolor": "white", "ls": dashes}
+            ax.plot([c.bytes for c in calls], ratios, color=colour, markeredgewidth=0.7, **look)
+        ax.set_title(title, pad=4)
+        ax.axhline(1, color=style.INK2, linewidth=0.8, zorder=1.5)
+        for axis, ticks in ((ax.xaxis, list(names)), (ax.yaxis, (0.5, 1, 2, 4, 8, 16))):
+            getattr(ax, f"set_{axis.axis_name}scale")("log", base=2)
+            axis.set_major_locator(FixedLocator(ticks))
+            axis.set_minor_locator(NullLocator())
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: names[int(v)]))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}×"))
+        ax.set_xlim(9, 1.9 * MIB)
+        ax.set_ylim(0.45, 18)
+        ax.grid(False, axis="x")
+    keys = [
+        Line2D([], [], color=c, ls=d, marker="o", ms=4.2, label=name)
+        for name, (c, d, _) in lines.items()
+    ]
+    legend_above(fig, keys)
+    axis_below(fig, "bytes per region")
+    return fig
+
+
+def memory_traffic() -> Figure:
+    """Bytes from and to main memory for an encoder with chunks that do not fit into the caches."""
+    call = Call("encode", 7, 3, 8, MIB)
+    ways = {"scalar code": ("scalar", style.SCALAR), "this work": ("present", style.ENGINE)}
+    cycles = results.Cycles()
+    fig, ax = plt.subplots(figsize=(HALF_WIDTH, 1.75))
+    fig.subplots_adjust(left=0.15, right=0.96, top=0.88, bottom=0.21)
+    for row, core in enumerate(CORES):
+        for shift, (code, colour) in zip((-0.2, 0.2), ways.values(), strict=True):
+            traffic = cycles.get(call, code, core, "dram_bytes")
+            ax.barh(row + shift, traffic, height=0.34, color=colour)
+            write(ax, f"{traffic:.1f}", traffic, row + shift)
+    ax.set_yticks(range(len(CORES)), CORES.values(), color=style.INK)
+    ax.set_ylim(len(CORES) - 0.45, -0.55)
+    ax.set_xlim(0, 10)
+    ax.set_xlabel("bytes per byte of data")
+    ax.grid(False, axis="y")
+    ax.spines["left"].set_visible(False)
+    keys = [plt.Rectangle((0, 0), 1, 1, color=c, label=name) for name, (_, c) in ways.items()]
+    legend_above(fig, keys, bbox_to_anchor=(0.55, 1.03))
+    return fig
+
+
 def overlap() -> Figure:
     """The ratios of typical_calls under the two extreme assumptions about the units of a core."""
     groups = results.TYPICAL_CALLS
@@ -362,6 +427,34 @@ def both_libraries() -> Figure:
     return fig
 
 
+def two_measures() -> Figure:
+    """Swift's encoder in version 2.0 relative to version 1.1: instructions and cycles."""
+    call = results.TYPICAL_CALLS["Swift, 10+4 with 16-bit words, 1 MiB"]["encode a segment"]
+    cycles = results.Cycles()
+    measures = {
+        "instructions": ("instructions", {"color": "white", "markeredgecolor": style.INK2}),
+        "cycles": ("cycles", {"color": style.ENGINE}),
+    }
+    fig, ax = plt.subplots(figsize=(HALF_WIDTH, 1.6))
+    fig.subplots_adjust(left=0.27, right=0.97, top=0.87, bottom=0.235)
+    for row, core in enumerate(CORES):
+        for column, look in measures.values():
+            ratio = cycles.ratio(call, core, "present", "1.1", column)
+            ax.plot(ratio, row, "o", markersize=5, zorder=3, **look)
+            side = {"dx": 6} if ratio > 1 else {"dx": -6, "ha": "right"}
+            write(ax, f"{ratio:.2f}", ratio, row, **side)
+    ax.axvline(1, color=style.INK2, linewidth=0.8, zorder=1.5)
+    ax.set_yticks(range(len(CORES)), core_titles(), color=style.INK)
+    ax.set_ylim(len(CORES) - 0.5, -0.5)
+    ax.set_xlim(0.62, 1.28)
+    ax.set_xlabel("version 2.0 / version 1.1")
+    ax.grid(False, axis="y")
+    ax.spines["left"].set_visible(False)
+    keys = [Line2D([], [], marker="o", ls="", ms=5, label=n, **k) for n, (_, k) in measures.items()]
+    legend_above(fig, keys, bbox_to_anchor=(0.62, 1.03))
+    return fig
+
+
 FIGURE_MAKERS: dict[str, Callable[[], Figure]] = {
     f.__name__: f
     for f in (
@@ -371,11 +464,14 @@ FIGURE_MAKERS: dict[str, Callable[[], Figure]] = {
         encoding,
         decoding,
         where_cycles_go,
+        memory_traffic,
         chunk_sizes,
         overlap,
         native_x86,
         register_lengths,
+        small_regions,
         both_libraries,
+        two_measures,
     )
 }
 

@@ -2,6 +2,10 @@
 % Copyright (C) 2026 the gf-complete-rvv authors
 \section{Design}\label{sec:design}
 
+The design follows from these costs. Look-ups happen in single vector registers, data moves in groups of registers, and every region passes through
+the caches once. For the last point, the library that knows the whole operation must tell it to the library that does the work. This chapter begins with
+that interface, goes on to the kernels, and ends with the choice between them.
+
 \subsection{Three functions for many regions}\label{sec:structure}
 
 Every operation of jerasure is the product of a small matrix with a list of regions. jerasure describes it as such, and one of three
@@ -14,7 +18,13 @@ vector code.
 their arguments and their results.}\label{fig:operations}
 \end{figure}
 
-The new functions are public and exist on every architecture. Where gf-complete has kernels for a single region only, as on x86-64 and ARM,
+\begin{figure}[!htbp]
+\lstinputlisting[style=cpp]{tables/functions.txt}
+\caption{A whole operation is one call. The first function multiplies a matrix of $m$ rows and $k$ columns with $k$ regions; the second one works off a list of
+XORs, each with a destination and its sources; the third one makes the two coding chunks of RAID-6.}\label{fig:functions}
+\end{figure}
+
+\figref{fig:functions} shows the declarations. The new functions are public and exist on every architecture. Where gf-complete has kernels for a single region only, as on x86-64 and ARM,
 they work region by region, as upstream's jerasure does. So each code exists once in jerasure, and an architecture that adds kernels for
 many regions gains without a change there.
 
@@ -65,6 +75,7 @@ regions once.}\label{fig:onepass}
 The kernel for several destinations keeps their sums in registers while the sources go by (\figref{fig:onepass}). Its loop works on
 pieces of four registers:
 
+\begin{minipage}{\linewidth}
 \begin{lstlisting}
 for each piece of the regions:
     for each source s:
@@ -73,6 +84,7 @@ for each piece of the regions:
             sum[i] = sum[i] XOR product of the piece with matrix[i][s]    # 2 look-ups per register
     store the sums                                          # the only access to the destinations
 \end{lstlisting}
+\end{minipage}
 
 The number of registers limits it to four destinations (\figref{fig:registers}). A matrix with more rows takes several passes. A factor 0 costs
 nothing, and a factor 1 is an XOR without look-ups. In jerasure's Reed--Solomon matrices, $k+m-1$ of the $k\cdot m$ factors are ones.
@@ -96,6 +108,20 @@ One pass is not always best. \file{gf-complete/src/gf\_regions.c} looks at the m
   keep its tables in registers.
 \item \textbf{More than one pass}: the passes work on pieces of 16\,KiB, so that the next one finds the sources in the L2 cache.
 \end{itemize}
+
+\begin{rules}{One call from beginning to end: Ceph writes 28\,KiB with 7+3, core X60}
+\small
+\begin{enumerate}
+\item Ceph's plugin calls the encoder of jerasure with the coding matrix, pointers to seven data chunks and three coding chunks, and the
+  size of a chunk, 4,096~bytes.
+\item jerasure takes the field for 8-bit words, which the first call of the process has made, and hands everything to gf-complete in one call.
+\item gf-complete looks at the 21~factors: nine are ones, twelve are products, and the rows share their sources. So one pass for three
+  destinations is best. It puts the tables of the twelve factors side by side, 384~bytes in all.
+\item The kernel makes \callTurns{} turns. In each one, it reads 128~bytes of every data chunk and writes 128~bytes of every coding chunk.
+\item The call has executed \callInstructions{} instructions, in an estimated \callCycles{} cycles. The scalar code executes
+  \callInstructionsScalar{} in \callCyclesScalar{} cycles.
+\end{enumerate}
+\end{rules}
 
 \subsection{XOR of many regions}\label{sec:xor}
 

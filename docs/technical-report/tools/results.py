@@ -6,6 +6,7 @@ File names, column names and spellings of the result files are known in this mod
 """
 
 import csv
+import fnmatch
 import math
 import re
 import sys
@@ -57,6 +58,12 @@ def result_file(name: str) -> Path:
     if not path.exists() and name in OLD_FILE_NAMES:
         path = path.with_name(OLD_FILE_NAMES[name])
     return path
+
+
+def has_result_file(pattern: str) -> bool:
+    """Whether results/ has a file of this name, in which * stands for any text."""
+    old = [name for name in OLD_FILE_NAMES if result_file(name).exists()]
+    return bool(fnmatch.filter(old, pattern)) or any((ROOT / "results").glob(pattern))
 
 
 @cache
@@ -462,6 +469,18 @@ def library_version() -> str:
     if not path.exists():
         return "2.0"
     return re.search(r"^## (\d+(?:\.\d+)+)", path.read_text(), re.MULTILINE)[1]
+
+
+def declarations(*functions: str) -> str:
+    """The declarations of these functions in gf_complete.h, a line for each parameter list."""
+    text = (ROOT / "gf-complete" / "include" / "gf_complete.h").read_text()
+    found = []
+    for name in functions:
+        m = re.search(rf"^extern (\w+ {name}\([^)]*\);)", text, re.MULTILINE)
+        if m is None:
+            raise MissingResult(f"gf_complete.h does not declare {name}")
+        found.append(re.sub(r"\s+", " ", m[1]))
+    return "\n".join(found)
 
 
 def kernel_lines() -> int:

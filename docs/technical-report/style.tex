@@ -2,7 +2,7 @@
 % Copyright (C) 2026 the pocketfft-rvv and gf-complete-rvv authors
 %
 % Preamble of the technical report (XeLaTeX): page, fonts, colours, boxes, captions and the styles
-% of the diagrams. The report on erasure coding (gf-complete-rvv) has the same look.
+% of the diagrams. The reports of pocketfft-rvv and gf-complete-rvv have the same look.
 
 \usepackage[a4paper,margin=2.25cm,top=2.5cm,bottom=2.4cm,headsep=0.75cm]{geometry}
 \usepackage{fontspec}
@@ -11,11 +11,10 @@
 \setmainfont{TeX Gyre Pagella}[Numbers=Lining]
 \setmathfont{TeX Gyre Pagella Math}
 \setsansfont{Inter}[BoldFont={Inter SemiBold},Scale=0.92]
-\setmonofont{Inconsolata}[Scale=MatchLowercase,BoldFont=Inconsolata]
+\setmonofont{Inconsolata}[Scale=MatchLowercase,BoldFont=Inconsolata,HyphenChar=None]
 \usepackage{xcolor,graphicx,booktabs,tabularx,array}
 \usepackage{enumitem,microtype,caption,fancyhdr,titlesec,multicol}
-\usepackage[section]{placeins}
-\usepackage{needspace}
+\usepackage[section,below]{placeins}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,backgrounds,decorations.pathreplacing}
 \usepackage[most]{tcolorbox}
@@ -51,6 +50,9 @@
 \newcommand{\secref}[1]{Section~\ref{#1}}
 \newcommand{\appref}[1]{Appendix~\ref{#1}}
 \newcommand{\x}{\ensuremath{\times}}
+% text and a listing that stay on one page, and with the heading before them
+\newenvironment{together}%
+  {\par\begin{minipage}{\linewidth}\setlength{\parskip}{0.4em}}{\end{minipage}\par}
 % long names in code may break after an underscore
 \let\plainunderscore\_\renewcommand{\_}{\plainunderscore\allowbreak}
 \emergencystretch=2.5em
@@ -83,13 +85,13 @@
 \tcbset{report/.style={enhanced,boxrule=0.5pt,arc=1.5pt,left=6pt,right=6pt,
   title={\sffamily\bfseries #1},fonttitle=\small,coltitle=black,before skip=8pt,after skip=8pt}}
 \newtcolorbox{keybox}[1][Key result]{report={#1},colback=rvfill,colframe=rvblue,boxrule=0.6pt,
-  coltitle=white,top=4pt,bottom=4pt}
+  coltitle=white,top=4pt,bottom=4pt,before upper={\setlength{\parskip}{0.4em}}}
 \newtcolorbox{rules}[1]{report={#1},colback=white,colframe=rvlightgrey,colbacktitle=rvgreyfill}
 \newtcolorbox{caveat}[1][Caveat]{report={#1},colback=rvyellow!55,colframe=rvorange,
   colbacktitle=rvyellow}
 % \tile{what}{number}{more about it}: one of four in a row
 \newcommand{\tile}[3]{\begin{minipage}[t]{0.235\textwidth}{\smallsans\color{rvgrey}#1}\\[1pt]
-  {\sffamily\fontsize{21}{23}\selectfont\color{rvblue}#2}\\[2pt]
+  {\sffamily\fontsize{21}{23}\selectfont\color{rvblue}\strut\smash{#2}}\\[2pt]
   {\footnotesize\raggedright #3\par}\end{minipage}}
 
 % ---- code ----
@@ -106,6 +108,7 @@
 \tikzset{
   >={Stealth[length=2.2mm]},
   every picture/.append style={font=\sffamily\footnotesize},
+  every node/.append style={execute at begin node={\hyphenpenalty=10000\relax}},
   box/.style={draw=rvlightgrey,rounded corners=2pt,fill=white,align=center,inner sep=3pt,
     minimum height=0.7cm},
   oldbox/.style={box,fill=rvgreyfill,draw=rvlightgrey},

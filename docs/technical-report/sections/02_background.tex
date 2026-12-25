@@ -82,7 +82,7 @@ length (\secref{sec:raid6}). It is shortened from \file{gf-complete/src/rvv/gf\_
 and 32~bits.}\label{fig:code}
 \end{figure}
 
-\subsection{What instructions cost}\label{sec:costs}
+\subsection{What instructions and memory traffic cost}\label{sec:costs}
 
 The number of instructions says little about the time of a program. The project rvv-bench~\cite{rvvbench} measures on real cores how
 many cycles each vector instruction occupies. \figref{fig:costs} shows its results for the instructions that the kernels are made of. Three
@@ -96,9 +96,13 @@ per register than in single ones.}\label{fig:costs}
 \end{figure}
 
 \begin{itemize}
-\item \textbf{Moving data is not free.} Loading or storing a register costs \moveToLookUp{} times as much as a look-up in it. Data that is
-  not in the first cache costs more, every time that it is visited; the figure does not show this.
+\item \textbf{Moving data is not free.} Loading or storing a register costs \moveToLookUp{} times as much as a look-up in it.
 \item \textbf{Look-ups belong into single registers.} In a group, every element may come from any place of the group, and most cores pay for
   that. A look-up in two registers at once costs \lookUpTwo{} times as much per register, in four \lookUpFour{} times.
 \item \textbf{Separating bytes has a price}, up to \segmentTwo{} times that of a plain load.
 \end{itemize}
+
+The figure is for data in the first cache. Memory costs more, and it moves in lines of 64~bytes. A line that is not in a cache is
+read from main memory, also when the program only writes it, and a line that was changed is written back later. So each pass over a region that
+does not fit into the caches moves the whole region again: once if it is read, twice if it is written. This traffic matters twice in a storage
+server, because all of its cores share one memory.

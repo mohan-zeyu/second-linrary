@@ -100,9 +100,9 @@ segment of 1\,MiB. Ubuntu compiles its library with \code{-O1}, which explains t
 
 \subsection{Would the checks notice a mistake?}\label{sec:mistakes}
 
-This was tried. \mistakesAll{} versions of the libraries were made with one wrong line each: a wrong row, one chunk too many, a missing test, two
-steps in the wrong order. For \mistakesNothing{} of them the change has no effect that a caller could see. The checks find all \mistakesReal{}
-others. The comparison with upstream's jerasure and the test of the functions for many regions find \mistakesMain{} of them. One, a read behind the end
+This was tried. \mistakesAll{} versions of the libraries were made with one wrong line each. In one, a decoder uses a factor in the place of its inverse. In
+another, a comparison takes factors from $2^{31}$ on for ones. In a third, a kernel stores a whole register at the end of a region, behind the
+last byte. For \mistakesNothing{} versions the change has no effect that a caller could see. The checks find all \mistakesReal{} others. The comparison with upstream's jerasure and the test of the functions for many regions find \mistakesMain{} of them. One, a read behind the end
 of a table, shows only in the build with the sanitizer. The last one keeps the kernels from being used, which the check of the chosen kernels
 notices.
 
@@ -130,3 +130,10 @@ Ceph & the flags for V apply to all of gf-complete & the plugin crashes on proce
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\paragraph{Who can meet them} The first defect needs two threads whose first calls coincide. Ceph makes the fields for all sizes of words when it loads its
+plugin, and it makes matrices one at a time, so most of its codes are safe. The encoder for RAID-6 is not: it has fields of its own, which upstream
+makes in the first call. The second defect does not need a first call. It concerns every program with 32-bit words and several threads on RISC-V,
+also Ceph, as long as gf-complete has no kernels there. And in an old pool with Blaum--Roth codes and $w=7$, some losses of two chunks cannot be restored
+by anybody; with $k=5$ these are 4 of the 21~pairs. The repaired decoder says so. These statements come from reading the code of Ceph, not from a test
+with Ceph.

@@ -1,0 +1,3 @@
+int gf_multiply_regions(gf_t *gf, int k, int m, const int *matrix, char **src, char **dest, int bytes);
+int gf_xor_regions(int groups, const int *sources, char **regions, int bytes, int stride, int total);
+int gf_raid6_regions(int w, uint32_t poly, int k, char **src, char *p, char *q, int bytes);

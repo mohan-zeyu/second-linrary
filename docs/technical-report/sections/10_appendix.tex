@@ -28,30 +28,30 @@ those that jerasure calculates for this code.
 
 \begin{table}[!htbp]\centering\small
 \caption{The files behind the figures, tables and numbers. Those without a directory are in \file{results/}.}\label{tab:sources}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.3cm}@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.0cm}@{}}
 \toprule
 file & content & used in\\\midrule
 \file{cycles.csv} & estimated cycles, instructions and traffic to main memory of \callsAll{} calls &
-  Figures~\ref{fig:typical}, \ref{fig:encoding}--\ref{fig:overlap}, Tables~\ref{tab:byhand} and~\ref{tab:calls}\\
+  Figures~\ref{fig:typical}, \ref{fig:encoding}--\ref{fig:overlap}, \ref{fig:small} and~\ref{fig:measures}, Tables~\ref{tab:byhand} and~\ref{tab:calls}\\
 \file{plugins/costs/*.tsv} & measured costs of vector instructions & \figref{fig:costs}, \tabref{tab:byhand}\\
 \file{plugins/rvvcost.py} & assumptions about the four cores & \tabref{tab:cores}\\
-\file{instructions\_jerasure.csv}, \file{instructions\_jerasure\_other\_isa.csv}, \file{instructions\_regions\_other\_isa.csv}, \file{isal\_compare.csv} &
+\file{instructions\_jerasure*.csv}, \file{instructions\_regions\_*.csv}, \file{isal\_compare.csv} &
   numbers of executed instructions & Figures~\ref{fig:native} and~\ref{fig:lengths}\\
 \file{instructions\_upstream.csv} & the same against upstream's libraries & \secref{sec:counts}\\
 \file{native\_x86.csv} & time on x86-64 & \figref{fig:native}\\
-\file{region\_kernels.csv}, \file{region\_kernels\_exhaustive.csv}, \file{region\_functions.csv}, \file{jerasure\_upstream.csv}, \file{isal\_oracle.csv},
-  \file{liberasurecode\_oracle.csv}, \file{gf\_unit.csv}, \file{jerasure\_examples.csv}, \file{encoder\_decoder.csv} & comparisons with the
-  references & \tabref{tab:checks}\\
+\file{region\_*.csv}, \file{jerasure\_*.csv}, \file{*\_oracle.csv}, \file{gf\_unit.csv}, \file{encoder\_decoder.csv} & comparisons with the references &
+  \tabref{tab:checks}\\
 \file{robustness.csv}, \file{threads.csv}, \file{mistakes.csv} & unusual situations; four threads; versions with one wrong line &
   Sections~\ref{sec:situations} and~\ref{sec:mistakes}\\
-\file{swift\_interoperability.csv}, \file{swift\_cross\_builds.csv}, \file{ubuntu\_liberasurecode.csv} & the libraries of Swift & \tabref{tab:checks},
-  \figref{fig:ubuntu}\\
+\file{swift\_*.csv}, \file{ubuntu\_liberasurecode.csv} & the libraries of Swift & \tabref{tab:checks}, \figref{fig:ubuntu}\\
 \file{ceph\_build.csv} & Ceph's build files & \secref{sec:ceph}\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Estimated cycles of single calls}\label{app:calls}
+
+The figures of \secref{sec:performance} show ratios. \tabref{tab:calls} has the cycles behind them.
 
 \begin{table}[!htbp]\centering\small
 \caption{Cycles for each byte of data, for the calls of Figures~\ref{fig:encoding} and~\ref{fig:decodingspeed}: scalar code and vector

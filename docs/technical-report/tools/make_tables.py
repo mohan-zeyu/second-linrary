@@ -11,6 +11,7 @@ program says which one and writes nothing.
 import argparse
 import re
 import sys
+import textwrap
 from collections.abc import Iterable
 from itertools import pairwise
 
@@ -189,6 +190,16 @@ def design_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         ],
     )
     say.check("Schedules are made several times faster.", min(cheaper) > 3)
+
+    # the box about one call, on the X60
+    turns = SEVEN.bytes // (4 * results.core_model("x60").vlen // 8)
+    n["callTurns"] = count(turns)
+    n["callCycles"] = count(cycles.get(SEVEN, "present", "x60") * SEVEN.data)
+    n["callCyclesScalar"] = count(cycles.get(SEVEN, "scalar", "x60") * SEVEN.data)
+    n["callInstructions"] = count(cycles.get(SEVEN, "present", "x60", "instructions") * SEVEN.data)
+    n["callInstructionsScalar"] = count(
+        cycles.get(SEVEN, "scalar", "x60", "instructions") * SEVEN.data
+    )
 
 
 def verification_numbers(n: Numbers, say: Statements) -> None:
@@ -388,7 +399,6 @@ def development_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         for core in ("c920v2", "x60")
     }
     n["moreInstructionsShort"] = two_digits(more["c920v2"])
-    n["moreInstructionsLong"] = two_digits(more["x60"])
     n.span("fewerCycles", cycles.ratios(SWIFT, "1.1"))
     say.check(
         "Swift's encoder takes more instructions than in version 1.1 and fewer cycles.",
@@ -536,6 +546,20 @@ def calls_table() -> str:
     return text.replace(r"\toprule", "\\toprule\n & " + names + "\\\\\n" + rules, 1)
 
 
+def functions() -> str:
+    """The new functions of gf-complete that work on many regions, as its header declares them."""
+    text = results.declarations("gf_multiply_regions", "gf_xor_regions", "gf_raid6_regions")
+    lines = []
+    for line in text.replace("GFP ", "gf_t *").split("\n"):
+        name, parameters = line.split("(", 1)
+        parts = [p.replace(" ", "\0") for p in parameters.split(", ")]  # breaks only after a comma
+        indent = " " * (len(name) + 1)
+        lines += textwrap.wrap(
+            name.replace(" ", "\0") + "(" + ", ".join(parts), 108, subsequent_indent=indent
+        )
+    return "\n".join(lines).replace("\0", " ") + "\n"
+
+
 # ---- files ----
 
 
@@ -556,6 +580,7 @@ def generated() -> dict[str, str]:
         "cores.tex": cores_table(),
         "by_hand.tex": by_hand_table(),
         "calls.tex": calls_table(),
+        "functions.txt": functions(),
     }
 
 
@@ -575,9 +600,8 @@ def missing_files(text: str) -> list[str]:
     names = [n.replace(r"\_", "_") for n in re.findall(r"\\file\{((?:[^{}\\]|\\_)+)\}", text)]
     missing = []
     for name in dict.fromkeys(names):
-        in_results = name.startswith("results/") or ("/" not in name and name.endswith(".csv"))
-        if in_results and "*" not in name:
-            found = results.result_file(name.removeprefix("results/")).exists()
+        if name.endswith(".csv") and name.removeprefix("results/").count("/") == 0:
+            found = results.has_result_file(name.removeprefix("results/"))
         else:
             found = any(results.ROOT.glob(name.rstrip("/")))
         if not found:
