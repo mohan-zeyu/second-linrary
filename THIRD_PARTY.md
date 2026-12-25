@@ -1,0 +1,31 @@
+# Work of others
+
+[LICENSE](LICENSE) holds for the files of this project. This page lists the rest. "To be checked"
+means that the files do not say under which licence they are.
+
+## In this repository
+
+| Where | What | From | Licence |
+|:---|:---|:---|:---|
+| `gf-complete/` | gf-complete, without `manual/`, changed by this project | <https://github.com/ceph/gf-complete>, a6862d1 | BSD, three clauses: `gf-complete/COPYING`, and the head of `src/neon/*.c` |
+| `jerasure/` | jerasure, without `Manual.pdf`, changed by this project | <https://github.com/ceph/jerasure>, de1739c | BSD, three clauses: `jerasure/COPYING` |
+| `gf-complete/m4/`, `jerasure/m4/` | macros for Autoconf, part of the two libraries | Autoconf Archive | in most of the files: GPL 3 or later, with an exception for the `configure` that is made with them, or permission to copy with the notice |
+| `dist/` | the changes of this project as patches | | that of the files which they change |
+| `ceph/upstream-files/` | two files of Ceph's build, unchanged | <https://github.com/ceph/ceph>, 08f4d0f | to be checked: Ceph's `COPYING` |
+| `plugins/costs/` | cycles for each vector instruction on four cores, taken from tables of measurements | <https://camel-cdr.github.io/rvv-bench-results/> | to be checked |
+| `docs/technical-report/main.pdf`, `demo-video/demo.mp4` | embedded or drawn fonts: Inter, Inconsolata, TeX Gyre Pagella | | to be checked |
+| `demo-video/demo.mp4` | narration by the voice `en_US-ryan-high` of Piper TTS | | to be checked |
+
+## Used by the checks, not in this repository
+
+`scripts/fetch_upstream.sh` downloads the first three, always the same revision, and
+`liberasurecode/ubuntu/fetch_sysroot.sh` the packages.
+
+| What | From | Licence |
+|:---|:---|:---|
+| ISA-L, to compare results and speed | <https://github.com/intel/isa-l>, ab01645 | BSD, three clauses: `LICENSE` |
+| liberasurecode, the library between OpenStack Swift and jerasure | <https://github.com/openstack/liberasurecode>, 8005b07 | BSD, two clauses: `COPYING` |
+| zlib, which liberasurecode needs | <https://github.com/madler/zlib>, v1.3.1 | zlib: `LICENSE` |
+| Python, PyECLib, liberasurecode, jerasure, gf-complete and Swift as packages | Ubuntu 25.04, the list is `liberasurecode/ubuntu/packages.csv` | in each package: `usr/share/doc/<package>/copyright` |
+| PyECLib's unit tests | <https://pypi.org/project/pyeclib/1.6.1/> | to be checked |
+| QEMU's header for plugins, included by `plugins/*.c` | the installed QEMU 11.1.3 | GPL 2 or later: head of `qemu-plugin.h` |
