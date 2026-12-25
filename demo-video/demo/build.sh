@@ -12,8 +12,8 @@
 #
 # environment variables:
 #   POCKETFFT_RVV    a checkout of pocketfft-rvv, by default beside this repository
-#   UBUNTU_RISCV64   a directory with the unpacked packages of Ubuntu 25.04 for riscv64: PyTorch, its
-#                    headers and all that it needs; by default build/distro/root in pocketfft-rvv
+#   UBUNTU_RISCV64   a directory with the unpacked packages of Ubuntu 25.04 for riscv64: PyTorch,
+#                    its headers and what it needs; by default build/distro/root in pocketfft-rvv
 #   QEMU_PREFIX      an installation of QEMU, if qemu-riscv64 is not in PATH
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib.sh"

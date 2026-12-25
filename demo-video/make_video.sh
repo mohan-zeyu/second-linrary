@@ -51,9 +51,10 @@ check_film() {
   local seconds bytes
   seconds=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$1")
   bytes=$(stat --format=%s "$1")
-  printf '%s: %d:%02d minutes, %d.%d MB\n' "${1##*/}" $((${seconds%.*} / 60)) $((${seconds%.*} % 60)) \
+  seconds=${seconds%.*}
+  printf '%s: %d:%02d minutes, %d.%d MB\n' "${1##*/}" $((seconds / 60)) $((seconds % 60)) \
     $((bytes / 1000000)) $((bytes / 100000 % 10))
-  ((${seconds%.*} >= SHORTEST && ${seconds%.*} < LONGEST)) ||
+  ((seconds >= SHORTEST && seconds < LONGEST)) ||
     die "the film should take $SHORTEST to $LONGEST seconds: shorten or extend narration.py"
   ((bytes <= LARGEST * 1000000)) ||
     die "the film should have at most $LARGEST MB: see render.js --crf"

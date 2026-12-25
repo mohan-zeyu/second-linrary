@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (C) 2026 the gf-complete-rvv authors
 #
-# Python with NumPy and PyTorch as Ubuntu ships them for riscv64, in the emulator QEMU.  The packages
-# are in ubuntu/ beside this script: demo/build.sh links both into build/demo/.
+# Python with NumPy and PyTorch as Ubuntu ships them for riscv64, in the emulator QEMU.  The
+# packages are in ubuntu/ beside this script: demo/build.sh links both into build/demo/.
 #
 #   riscv64-python3 [argument]...
 #
