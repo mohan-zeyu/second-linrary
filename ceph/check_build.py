@@ -3,13 +3,14 @@
 # Copyright (C) 2026 the gf-complete-rvv authors
 """Build both libraries for riscv64 with Ceph's CMake files, and run test programs with them.
 
-ceph/cmake-emulation evaluates Ceph's own code, with the patch of this repository and without it. In
-the patched builds only the RVV kernels may contain vector instructions, and the programs have to
-work on processors with V and without, also after link-time optimization.
+ceph/cmake-emulation evaluates Ceph's own code, with the patch and the libraries of this repository.
+Only the RVV kernels may contain vector instructions, and the programs have to work on processors
+with V and without, also after link-time optimization. The configuration "unpatched" shows what Ceph
+builds today, with upstream's libraries.
 
-Needs cmake, ninja, clang-18, lld-18 and gcc-14 for riscv64. The result is
-build/results/ceph_build.csv, the output of the builds build/logs/ceph-<name>.log. Exit status 1 if
-a build or a program fails.
+Needs cmake, ninja, clang-18, lld-18 and gcc-14 for riscv64, and scripts/fetch_upstream.sh for the
+unpatched build. The result is build/results/ceph_build.csv, the output of the builds
+build/logs/ceph-<name>.log. Exit status 1 if a build or a program fails.
 """
 
 import os
@@ -29,6 +30,7 @@ RESULT = "ceph_build.csv"
 HEADER = ["config", "check", "result", "detail"]
 SIGILL = 128 + 4  # the exit status after an illegal instruction
 PROGRAMS = ("reed_sol_test_gf", "gf_unit", "jerasure_bench", "gf_region_check")
+UPSTREAM = REPO / "upstream/gf-complete"
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,10 @@ class Configuration:
     @property
     def directory(self) -> Path:
         return BUILD / "ceph" / self.name
+
+    @property
+    def programs(self) -> tuple[str, ...]:
+        return PROGRAMS if self.is_patched else PROGRAMS[:-1]
 
 
 @dataclass(frozen=True)
@@ -146,7 +152,7 @@ def build(configuration: Configuration, jobs: int) -> str:
         log.write_text(text)
         if r.status:
             return f"{' '.join(command[:2])}: exit status {r.status}, see {toolchain.relative(log)}"
-    missing = [program for program in PROGRAMS if not (directory / program).exists()]
+    missing = [p for p in configuration.programs if not (directory / p).exists()]
     return f"no {', '.join(missing)}" if missing else ""
 
 
@@ -209,7 +215,8 @@ def check(configuration: Configuration, jobs: int) -> list[Row]:
     problem = build(configuration, jobs)
     if problem:
         return [[configuration.name, "build", "FAIL", problem]]
-    rows: list[Row] = [["build", "pass", f"{len(PROGRAMS)} programs"], *inspect(configuration)]
+    programs = f"{len(configuration.programs)} programs"
+    rows: list[Row] = [["build", "pass", programs], *inspect(configuration)]
     tests = tests_of(configuration)
     rows += toolchain.in_parallel(lambda test: execute(configuration, test), tests, jobs)
     if not configuration.is_patched:
@@ -221,6 +228,7 @@ def main() -> int:
     parser = toolchain.argument_parser(__doc__)
     names = [c.name for c in CONFIGURATIONS]
     parser.add_argument("configurations", nargs="*", metavar="name", help=f"of {', '.join(names)}")
+    parser.add_argument("--quick", action="store_true", help="only the patched builds")
     parser.add_argument(
         "--update", action="store_true", help="copy the result to results/ if all is well"
     )
@@ -228,20 +236,27 @@ def main() -> int:
     args = parser.parse_args()
     if unknown := set(args.configurations) - set(names):
         parser.error(f"unknown configuration {', '.join(unknown)}; there are {', '.join(names)}")
-    if args.update and args.configurations:
+    if args.update and (args.configurations or args.quick):
         parser.error("--update needs all configurations")
+    chosen = [c for c in CONFIGURATIONS if c.name in (args.configurations or names)]
+    if args.quick:
+        chosen = [c for c in chosen if c.is_patched]
     for tool, package in (("cmake", "cmake"), ("ninja", "ninja-build"), ("patch", "patch")):
         toolchain.find_tool(tool, package)
+    if not all(c.is_patched for c in chosen) and not UPSTREAM.exists():
+        raise toolchain.Missing(
+            f"{toolchain.relative(UPSTREAM)} does not exist: run scripts/fetch_upstream.sh"
+        )
 
     rows = []
-    for configuration in CONFIGURATIONS:
-        if not args.configurations or configuration.name in args.configurations:
-            of_this = check(configuration, args.jobs)
-            failed = [row for row in of_this if row[2] == "FAIL"]
-            print(f"{'FAILED' if failed else 'ok    '}  {configuration.name}: {len(of_this)} rows")
-            for _, name, _, detail in failed:
-                print(f"        {name}: {detail}")
-            rows += of_this
+    for configuration in chosen:
+        of_this = check(configuration, args.jobs)
+        failed = [row for row in of_this if row[2] == "FAIL"]
+        status = "FAILED" if failed else "ok    "
+        print(f"{status}  {configuration.name}: {len(of_this)} rows", flush=True)
+        for _, name, _, detail in failed:
+            print(f"        {name}: {detail}")
+        rows += of_this
     result_files.write(RESULT, HEADER, rows)
     if any(row[2] == "FAIL" for row in rows):
         return 1

@@ -42,7 +42,7 @@ check-other-architectures: ## the part of `make check` for x86-64 and AArch64
 
 check-build-systems: ## autotools with `make check` of both libraries, and Ceph's CMake files
 	scripts/check_autotools.sh -j $(JOBS) --quick
-	ceph/check_build.py -j $(JOBS) $(UPDATE_OPTION)
+	ceph/check_build.py -j $(JOBS) --quick
 
 check-files: ## the driver of the checks, the numbers in the documents, shared files
 	tests/test_driver.py
@@ -52,6 +52,7 @@ check-files: ## the driver of the checks, the numbers in the documents, shared f
 
 check-all: check check-swift ## the complete matrix of checks (hours; needs `make upstream`)
 	scripts/check_autotools.sh -j $(JOBS) $(UPDATE_OPTION)
+	ceph/check_build.py -j $(JOBS) $(UPDATE_OPTION)
 	$(BUILD) $$(tests/run.py --list-builds)
 	$(RUN) $(UPDATE_OPTION)
 
