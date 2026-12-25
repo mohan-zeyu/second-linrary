@@ -16,11 +16,13 @@ environment variable:
 
 import argparse
 import hashlib
+import itertools
 import json
 import os
 import re
 import sys
 import wave
+from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
 
@@ -72,10 +74,7 @@ def with_sound_lengths(model: bytes) -> bytes:
     return model + protobuf_field(7, protobuf_field(12, protobuf_field(1, b"w_ceil")))
 
 
-def load_voice() -> PiperVoice:
-    path = Path(os.environ.get("VOICE", "en_US-ryan-high.onnx"))
-    if not path.exists():
-        sys.exit(f"make_audio.py: no voice {path}; VOICE has to name en_US-ryan-high.onnx")
+def load_voice(path: Path) -> PiperVoice:
     options = onnxruntime.SessionOptions()
     options.intra_op_num_threads = THREADS
     session = onnxruntime.InferenceSession(
@@ -92,12 +91,13 @@ def phonemes(voice: PiperVoice, text: str) -> str:
 class Speaker:
     """Speaks sentences, and remembers in audio/ those that it has spoken."""
 
-    def __init__(self) -> None:
-        self.voice = load_voice()
+    def __init__(self, voice: Path) -> None:
+        self.voice = load_voice(voice)
+        self.manner = f"{voice.name} {PACE}"
         CACHE.mkdir(exist_ok=True)
 
     def say(self, text: str) -> list[Sentence]:
-        name = hashlib.sha256(f"{PACE} {text}".encode()).hexdigest()[:16]
+        name = hashlib.sha256(f"{self.manner} {text}".encode()).hexdigest()[:16]
         path = CACHE / f"{name}.npz"
         if not path.exists():
             self.speak(text, path)
@@ -231,6 +231,21 @@ def script(scenes: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def write_files(timeline: Timeline) -> None:
+    BUILD.mkdir(exist_ok=True)
+    write_wav(BUILD / "narration.wav", timeline.track(), timeline.rate)
+    data = {"length": timeline.now, "scenes": timeline.scenes}
+    (BUILD / "timeline.json").write_text(json.dumps(data, indent=1))
+    (HERE / "demo.srt").write_text(subtitles(timeline.scenes))
+    (HERE / "script.md").write_text(script(timeline.scenes))
+
+
+def print_phonemes(speaker: Speaker, captions: Iterable[narration.Caption]) -> None:
+    for caption in captions:
+        text = MARK.sub("", caption.text)
+        print(f"{text}\n    {phonemes(speaker.voice, speech.spoken(text))}")
+
+
 def main() -> int:
     summary, _, details = __doc__.partition("\n")
     parser = argparse.ArgumentParser(
@@ -239,30 +254,23 @@ def main() -> int:
     parser.add_argument("--phonemes", action="store_true", help="print how the voice reads it")
     args = parser.parse_args()
 
-    speaker = Speaker()
+    path = Path(os.environ.get("VOICE", "en_US-ryan-high.onnx"))
+    if not path.exists():
+        sys.exit(f"make_audio.py: no voice {path}; VOICE has to name en_US-ryan-high.onnx")
+    speaker = Speaker(path)
     wrong = speech.wrong_names(lambda text: phonemes(speaker.voice, text))
     if wrong:
         sys.exit("make_audio.py: the voice mispronounces\n  " + "\n  ".join(wrong))
     scenes = narration.scenes()
     if args.phonemes:
-        for captions in scenes.values():
-            for caption in captions:
-                text = MARK.sub("", caption.text)
-                print(f"{text}\n    {phonemes(speaker.voice, speech.spoken(text))}")
+        print_phonemes(speaker, itertools.chain(*scenes.values()))
         return 0
 
     timeline = Timeline(speaker)
     for name, captions in scenes.items():
         timeline.add_scene(name, captions)
-    BUILD.mkdir(exist_ok=True)
-    write_wav(BUILD / "narration.wav", timeline.track(), timeline.rate)
-    data = {"length": timeline.now, "scenes": timeline.scenes}
-    (BUILD / "timeline.json").write_text(json.dumps(data, indent=1))
-    (HERE / "demo.srt").write_text(subtitles(timeline.scenes))
-    (HERE / "script.md").write_text(script(timeline.scenes))
-    for scene in timeline.scenes:
-        print(f"{scene['start']:6.1f} to {scene['end']:6.1f}  {scene['name']}")
-    print(f"{timeline.now:.1f} seconds")
+        print(f"{timeline.scenes[-1]['start']:6.1f} to {timeline.now:6.1f}  {name}", flush=True)
+    write_files(timeline)
     return 0
 
 
