@@ -17,10 +17,11 @@ BUILD = Path(__file__).resolve().parent / "build"
 def main() -> int:
     argparse.ArgumentParser(description=__doc__).parse_args()
     timeline = json.loads((BUILD / "timeline.json").read_text())
+    defects = results.fixed_defects()
     data = {
         "timeline": timeline,
         "sessions": results.sessions(),
-        "defects": whole_in_words(results.fixed_defects()),
+        "defects": {"number": defects, "words": whole_in_words(defects)},
         **results.film_data(),
     }
     (BUILD / "data.js").write_text(f"const DATA = {json.dumps(data, indent=1)};\n")

@@ -75,14 +75,31 @@
     }
   }
 
+  /** A square for each defect: the third one is the example, and in the end all are fixed. */
+  function addSquares(layer) {
+    const { number } = DATA.defects;
+    const place = (i) => ({ x: 1824 + 12 - 64 * (number - i), y: 68, w: 52, h: 48 });
+    for (let i = 0; i < number; i++) {
+      const square = add(layer, "span neutral", place(i));
+      scene.show(square, scene.at("defects", 0.6 + 0.12 * i), FADE, 0.3);
+      const fixed = add(layer, "span good strong", { html: "✓", ...place(i) });
+      scene.show(fixed, scene.at("fixed", 0.06 * i), FADE, 0.3);
+    }
+    const example = add(layer, "span bad", place(2));
+    scene.show(example, scene.at("prepares", -1.0), FADE, 0.3);
+    scene.hide(example, scene.at("fixed", 0.12));
+  }
+
   function addDefects() {
-    const number = DATA.defects[0].toUpperCase() + DATA.defects.slice(1);
+    const { words } = DATA.defects;
+    const number = words[0].toUpperCase() + words.slice(1);
     scene.title(`${number} older defects, for example this one`, "defects");
     const layer = scene.layer("defects");
+    addSquares(layer);
     addThreads(layer, {
       y: 268,
       name: "before",
-      begin: scene.at("defects", 0.4),
+      begin: scene.at("prepares", -1.0),
       spans: [
         [0, "prepares the tables", "neutral", 0, 620, scene.at("prepares"), 3.0],
         [1, "reads half a table", "bad", 240, 380, scene.at("reads", -0.3), 1.2],
