@@ -14,6 +14,7 @@ import sys
 import textwrap
 from collections.abc import Iterable
 from itertools import pairwise
+from statistics import median
 
 import results
 from results import CORES, KIB, MIB, SEGMENT, Call, Cycles, geometric_mean
@@ -31,7 +32,8 @@ ONE_LOST = Call("decode", 7, 3, 8, 4 * KIB, "0")
 ALL_WANTED = Call("decode", 7, 3, 8, 4 * KIB, "0,8,9")
 DATA_WANTED = Call("repair", 7, 3, 8, 4 * KIB, "0,8,9")
 RAID = Call("raid6", 8, 2, 8, 4 * KIB)
-CAUCHY = Call("schedule", 7, 3, 8, MIB, "-", 2048)
+CAUCHY = Call("schedule", 7, 3, 8, 16 * KIB, "-", 2048)
+CAUCHY_LONG = Call("schedule", 7, 3, 8, MIB, "-", 2048)
 LAZY = Call("unschedule", 7, 3, 8, 16 * KIB, "0,1", 2048)
 LAZY_LONG = Call("unschedule", 7, 3, 8, MIB, "0,1", 2048)
 SWIFT = Call("encode", 10, 4, 16, SEGMENT, "-", 0, results.HEADER)
@@ -115,8 +117,7 @@ def summary_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         "The typical calls are faster on all four cores.",
         min(r for call in typical for r in cycles.ratios(call)) > 1.05,
     )
-    sizes = [Call("encode", 7, 3, 8, size) for size in (4 * KIB, 64 * KIB, MIB)]
-    n.span("isalSeven", [r for c in sizes for r in cycles.ratios(c, "isa-l")], tile=True)
+    n.span("isalSeven", cycles.ratios(SEVEN, "isa-l"), tile=True)
 
     traffic = {
         code: [cycles.get(SEVEN_LONG, code, core, "dram_bytes") for core in CORES]
@@ -314,6 +315,7 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         "With perfect overlap the typical calls are faster on three cores.",
         min(min(r[:3]) for r in overlapped.values()) > 1,
     )
+    trust_numbers(n, say, cycles)
     single = (ONE_LOST, SWIFT_REBUILD)
     say.check(
         "With perfect overlap, restoring one chunk gains nothing on the P870; the others do.",
@@ -369,6 +371,75 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
     )
 
 
+def trust_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
+    """How far the estimates can be trusted: main memory, scalar instructions, the mean."""
+    # time for the memory moves the ratio of the cycles towards that of the traffic
+    longer = cycles.ratios(SEVEN_LONG)
+    moved = cycles.ratios(SEVEN_LONG, column="dram_bytes")
+    n.span("longCycles", longer)
+    n.span("longTraffic", moved)
+    say.check(
+        "Waiting for memory makes the gain of 7+3 with 1 MiB smaller, on all four cores.",
+        all(m < c for m, c in zip(moved, longer, strict=True)),
+    )
+    n.span("byRegionTraffic", cycles.ratios(SEVEN_LONG, "1.1", column="dram_bytes"))
+    say.check(
+        "Against region by region one pass saves more traffic than cycles, on all four cores.",
+        all(
+            m > c
+            for m, c in zip(
+                cycles.ratios(SEVEN_LONG, "1.1", column="dram_bytes"),
+                cycles.ratios(SEVEN_LONG, "1.1"),
+                strict=True,
+            )
+        ),
+    )
+    say.check(
+        "With chunks of 1 MiB the Cauchy code moves equally many bytes with and without kernels.",
+        all(0.95 < m < 1.05 for m in cycles.ratios(CAUCHY_LONG, column="dram_bytes")),
+    )
+    say.check(
+        "The typical calls of Ceph do not need main memory.",
+        all(
+            cycles.get(call, code, core, "dram_bytes") < 0.01
+            for call in results.in_order(results.TYPICAL_CALLS)
+            if call.bytes <= 16 * KIB
+            for code in ("scalar", "present")
+            for core in CORES
+        ),
+    )
+
+    # scalar instructions; the same definitions as in docs/gen_tables.py
+    whole = cycles.whole()
+
+    def scalar_part(call: Call, core: str) -> float:
+        """The part of the kernels' cycles that scalar instructions take."""
+        parts = ("scalar_memory", "scalar_other")
+        return sum(cycles.get(call, "present", core, p) for p in parts) / cycles.get(
+            call, "present", core
+        )
+
+    n.percent("scalarPart", [median(scalar_part(c, core) for c in whole) for core in CORES])
+    # the scalar code has no other instructions, so its cycles shrink to 0.8 times
+    smaller = [
+        geometric_mean(0.8 / (1 - 0.2 * scalar_part(c, core)) for c in whole) for core in CORES
+    ]
+    n.percent("scalarDiscountLoss", [1 - s for s in smaller])
+    say.check(
+        "The scalar code executes no more instructions than upstream's library.",
+        max(results.scalar_against_upstream()) < 1.01,
+    )
+
+    # all calls that encode or decode
+    n["callsWhole"] = count(len(whole))
+    for name, column in (("meanGain", "cycles"), ("meanGainOverlap", "cycles_overlapped")):
+        n.span(
+            name,
+            [geometric_mean(cycles.ratio(c, core, column=column) for c in whole) for core in CORES],
+        )
+    n["callsClear"] = count(sum(min(cycles.ratios(c)) > 1.2 for c in whole))
+
+
 def integration_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
     n["cephVectorObjects"] = word(results.ceph_objects_with_vectors())
     alone = {c: cycles.ratios(c, fast="1.1") for c in (SEVEN, SWIFT, SWIFT_CAUCHY, RAID, CAUCHY)}
@@ -384,12 +455,22 @@ def integration_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         "It makes codes without look-ups slower than the scalar code on the P870, and only there.",
         all(max(alone[c][3:]) < 1 < min(alone[c][:3]) for c in (RAID, CAUCHY, SWIFT_CAUCHY)),
     )
-    before, scalar, vectors = map(
-        results.ubuntu_instructions, ("ubuntu-nov", "rvv-nov", "rvv-v256")
-    )
+    counts = {
+        call: [
+            results.ubuntu_instructions(call, situation)
+            for situation in ("ubuntu-nov", "rvv-nov", "rvv-v256")
+        ]
+        for call in results.UBUNTU_CALLS
+    }
+    before, scalar, vectors = counts["PyECLib: encode"]
     n["ubuntuTotal"] = f"{before / vectors:.1f}"
     n["ubuntuFlags"] = two_digits(before / scalar)
     n["ubuntuVectors"] = f"{scalar / vectors:.1f}"
+    n.span("swiftTotal", [counts[c][0] / counts[c][2] for c in counts if c.startswith("Swift")])
+    say.check(
+        "In Ubuntu's packages, every call executes several times fewer instructions.",
+        min(c[0] / c[2] for c in counts.values()) > 4,
+    )
 
 
 def development_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:

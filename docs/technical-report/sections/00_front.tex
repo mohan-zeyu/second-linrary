@@ -35,7 +35,7 @@
 \small
 Ceph and OpenStack Swift protect data with erasure codes: they cut an object into $k$ data chunks and calculate $m$
 coding chunks, and any $k$ of the $k+m$ chunks restore the object. Much of this arithmetic happens in two C libraries,
-gf-complete and jerasure. gf-complete has vector code for x86 and ARM; on RISC-V it looks up one byte at a time. This
+gf-complete and jerasure. The first one has vector code for x86 and ARM; on RISC-V it looks up one byte at a time. This
 report describes vector code for the RISC-V Vector extension, for registers of any length from 128~bits on, and a jerasure
 that hands over all chunks of an operation in one call. The vector code then reads every data chunk once and writes every
 coding chunk once. The original jerasure passes over the memory $k\cdot m$ times.
@@ -57,16 +57,15 @@ RISC-V board was available, so all speeds are estimates. One command measures th
 \markboth{Results at a glance}{}
 \addcontentsline{toc}{section}{Results at a glance}
 \noindent
-\tile{Ceph's default code}{\encodeCephTile\x}{as fast as the scalar code when it encodes 7+3 chunks of 4\,KiB: lowest and
-  highest of four cores}\hfill
+\tile{Ceph's default code}{\encodeCephTile\x}{as fast as the scalar code when it encodes 7+3 chunks of 4\,KiB, on four cores}\hfill
 \tile{Three chunks lost}{\decodeCephTile\x}{as fast when it restores three data chunks of the same code}\hfill
 \tile{RAID-6}{\encodeRaidTile\x}{as fast when it encodes 8+2 chunks of 4\,KiB}\hfill
-\tile{Cauchy code}{\encodeCauchyTile\x}{as fast when it encodes 7+3 chunks of 1\,MiB, which takes only XORs}
+\tile{Cauchy code}{\encodeCauchyTile\x}{as fast when it encodes 7+3 chunks of 16\,KiB, which takes only XORs}
 
 \vspace{7pt}
 \noindent
 \tile{Swift's 10+4 code}{\encodeSwiftTile\x}{as fast when it encodes a segment of 1\,MiB with 16-bit words}\hfill
-\tile{Against Intel's ISA-L}{\isalSevenTile\x}{as fast as its vector assembly for RISC-V: 7+3 chunks of 4\,KiB to 1\,MiB}\hfill
+\tile{Against Intel's ISA-L}{\isalSevenTile\x}{as fast as its vector assembly for RISC-V: 7+3 chunks of 4\,KiB}\hfill
 \tile{Traffic to main memory}{\dramScalar{} $\rightarrow$ \dramPresent}{bytes for each byte of data: 7+3 chunks of 1\,MiB, core X60}\hfill
 \tile{One library for}{128--1,024}{bits in a vector register, and for processors without vectors; it chooses its code at run
   time}
@@ -88,8 +87,8 @@ vector code. Compiler: GCC~14.2.}\label{fig:typical}
   measurements. Scalar instructions get assumed costs, and waiting for memory is left out (\secref{sec:method}). Nothing has
   run on a RISC-V processor yet (\secref{sec:board}).
 \item \textbf{How much could they be off?} If the units of a core overlapped perfectly, encoding with Ceph's default code would
-  gain \encodeCephOverlap{} instead of \encodeCeph{}, and restoring a single chunk on the P870 would gain nothing
-  (\secref{sec:trust}).
+  gain \encodeCephOverlap{} instead of \encodeCeph{}, and restoring a single chunk on the P870 would gain nothing. For chunks that do not fit
+  into the caches, both versions wait for the memory, and the real gain is smaller (\secref{sec:trust}).
 \item \textbf{Not everything is faster:} not the XOR of one region with another on the P870, not long regions of 32-bit words
   there, and not regions of a few dozen bytes (\secref{sec:notfaster}).
 \item \textbf{Correctness is not an estimate.} All results were compared byte for byte (\secref{sec:verification}).

@@ -162,38 +162,42 @@ def instruction_costs() -> Figure:
 
 
 def ubuntu() -> Figure:
-    """A whole call from Python in Ubuntu's stack, with one library replaced."""
+    """Whole calls from Python in Ubuntu's packages, with one library replaced."""
     situations = {
-        "Ubuntu's library": ("ubuntu-nov", style.SCALAR),
-        "this library, no vectors": ("rvv-nov", style.SCALAR),
+        "Ubuntu's gf-complete": ("ubuntu-nov", style.SCALAR),
+        "this work, no vectors": ("rvv-nov", style.SCALAR),
         "registers of 128 bits": ("rvv-v128", style.ENGINE),
         "256 bits": ("rvv-v256", style.ENGINE),
         "512 bits": ("rvv-v512", style.ENGINE),
     }
-    fig, ax = plt.subplots(figsize=(HALF_WIDTH, 1.55))
-    fig.subplots_adjust(left=0.4, right=0.985, top=0.985, bottom=0.24)
-    for at, (situation, colour) in enumerate(situations.values()):
-        count = results.ubuntu_instructions(situation)
-        ax.barh(at, count, height=0.62, color=colour)
-        write(ax, f"{count:.1f}", count, at)
-    ax.set_yticks(range(len(situations)), situations, color=style.INK)
-    ax.set_ylim(len(situations) - 0.5, -0.5)
-    ax.set_xlim(0, 29)
-    ax.set_xlabel("instructions per byte of data")
-    ax.grid(False, axis="y")
-    ax.spines["left"].set_visible(False)
+    calls = results.UBUNTU_CALLS
+    fig, axes = plt.subplots(1, len(calls), figsize=(style.TEXT_WIDTH, 1.62), sharey=True)
+    fig.subplots_adjust(left=0.195, right=0.995, top=0.875, bottom=0.255, wspace=0.09)
+    for ax, call in zip(axes, calls, strict=True):
+        for at, (situation, colour) in enumerate(situations.values()):
+            number = results.ubuntu_instructions(call, situation)
+            ax.barh(at, number, height=0.62, color=colour)
+            write(ax, f"{number:.1f}", number, at)
+        ax.set_title(call, pad=4)
+        ax.set_xlim(0, 36)
+        ax.xaxis.set_major_locator(FixedLocator((0, 10, 20, 30)))
+        ax.grid(False, axis="y")
+        ax.spines["left"].set_visible(False)
+    axes[0].set_yticks(range(len(situations)), situations, color=style.INK)
+    axes[0].set_ylim(len(situations) - 0.5, -0.5)
+    axis_below(fig, "instructions per byte of data")
     return fig
 
 
 def where_cycles_go() -> Figure:
     """Cycles by kind of instruction, for kernels that go region by region and for one pass."""
     codes = {
-        "Reed–Solomon 7+3, 8-bit words": Call("encode", 7, 3, 8, MIB),
-        "Reed–Solomon 10+4, 16-bit words": results.TYPICAL_CALLS[
+        "Reed–Solomon 7+3, 8 bits, 1 MiB": Call("encode", 7, 3, 8, MIB),
+        "Swift, 10+4, 16 bits, 1 MiB": results.TYPICAL_CALLS[
             "Swift, 10+4 with 16-bit words, 1 MiB"
         ]["encode a segment"],
-        "RAID-6, 8+2": Call("raid6", 8, 2, 8, 4 * KIB),
-        "Cauchy code, 7+3": Call("schedule", 7, 3, 8, MIB, "-", 2048),
+        "RAID-6, 8+2, 4 KiB": Call("raid6", 8, 2, 8, 4 * KIB),
+        "Cauchy code, 7+3, 16 KiB": Call("schedule", 7, 3, 8, 16 * KIB, "-", 2048),
     }
     ways = {"region by region": "1.1", "one pass": "present"}
     parts = {

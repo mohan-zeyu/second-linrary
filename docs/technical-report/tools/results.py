@@ -41,11 +41,12 @@ OLD_FILE_NAMES = {
     "region_kernels.csv": "c1_region_check.csv",
     "region_kernels_exhaustive.csv": "c1x_exhaustive.csv",
     "robustness.csv": "c8_robustness.csv",
-    "swift_abi.csv": "c7_abi.csv",
+    "swift_instructions.csv": "c7_counts.csv",
     "swift_cross_builds.csv": "c7_xbuild.csv",
     "swift_interoperability.csv": "c7_interop.csv",
     "threads.csv": "c11_threads.csv",
     "ubuntu_liberasurecode.csv": "c9_distro_swift.csv",
+    "ubuntu_swift_layer_instructions.csv": "c9_swift_layer_counts.csv",
 }
 
 
@@ -129,7 +130,7 @@ TYPICAL_CALLS = {
     },
     "Ceph, other codes": {
         "RAID-6, 8+2, 4 KiB: encode": Call("raid6", 8, 2, 8, 4 * KIB),
-        "Cauchy code, 7+3, 1 MiB: encode": Call("schedule", 7, 3, 8, MIB, "-", 2048),
+        "Cauchy code, 7+3, 16 KiB: encode": Call("schedule", 7, 3, 8, 16 * KIB, "-", 2048),
     },
     "Swift, 10+4 with 16-bit words, 1 MiB": {
         "encode a segment": Call("encode", 10, 4, 16, SEGMENT, "-", 0, HEADER),
@@ -150,7 +151,7 @@ ENCODERS = {
     },
     "Codes that need no look-ups": {
         "RAID-6, 8+2, 4 KiB": Call("raid6", 8, 2, 8, 4 * KIB),
-        "Cauchy, 7+3 (Ceph), 1 MiB": Call("schedule", 7, 3, 8, MIB, "-", 2048),
+        "Cauchy, 7+3 (Ceph), 16 KiB": Call("schedule", 7, 3, 8, 16 * KIB, "-", 2048),
         "Cauchy, 10+4 (Swift), 1 MiB": Call("bits", 10, 4, 4, 104 * KIB, "-", 1024, HEADER),
         "local parities, 12+4, 4 KiB": Call("local", 12, 4, 8, 4 * KIB),
     },
@@ -181,7 +182,7 @@ BOTH_LIBRARIES = {
     },
     "Codes that need no look-ups: encode": {
         "RAID-6, 8+2, 4 KiB": Call("raid6", 8, 2, 8, 4 * KIB),
-        "Cauchy, 7+3 (Ceph), 1 MiB": Call("schedule", 7, 3, 8, MIB, "-", 2048),
+        "Cauchy, 7+3 (Ceph), 16 KiB": Call("schedule", 7, 3, 8, 16 * KIB, "-", 2048),
         "Cauchy, 10+4 (Swift), 1 MiB": Call("bits", 10, 4, 4, 104 * KIB, "-", 1024, HEADER),
     },
     "Decode": {
@@ -242,6 +243,10 @@ class Cycles:
     def of(self, *operations: str) -> list[Call]:
         """The calls of these operations."""
         return [c for c in self.calls if c.operation in operations]
+
+    def whole(self) -> list[Call]:
+        """The calls that encode or decode, without those for one region or a pair of regions."""
+        return [c for c in self.calls if c.operation not in ("multiply", "xor", "delta", "clay")]
 
 
 # ---- costs of instructions, and the model (plugins/) ----
@@ -318,6 +323,15 @@ def against_upstream(*operations: str, least: int = 0) -> list[float]:
     if not result:
         raise MissingResult(f"instructions_upstream.csv: no calls of {operations}")
     return result
+
+
+def scalar_against_upstream() -> list[float]:
+    """The same for this library without vectors on RISC-V, for the calls of Swift."""
+    counts: dict[tuple[str, ...], dict[str, float]] = {}
+    for r in rows("swift_instructions.csv"):
+        call = counts.setdefault(tuple(r[c] for c in ("op", "backend", "k", "m", "w")), {})
+        call[r["build"], r["rvv"]] = float(r["insns_per_data_byte"])
+    return [c["rv-rvv-gcc", "off"] / c["up-rv-scalar-gcc", "-"] for c in counts.values()]
 
 
 # ---- time on x86-64 (bench/native_x86.py) ----
@@ -451,13 +465,31 @@ def ceph_objects_with_vectors() -> int:
     raise MissingResult("ceph_build.csv: no row for the unpatched build")
 
 
-def ubuntu_instructions(situation: str) -> float:
-    """encode() of PyECLib, 10+4, 1 MiB: instructions per byte of data in Ubuntu's stack.
+# calls from Python in Ubuntu's packages, all with the 10+4 code and 16-bit words
+UBUNTU_CALLS = {
+    "PyECLib: encode": "enc_vand_10_4_insns_per_byte",
+    "PyECLib: decode": "dec_vand_10_4_insns_per_byte",
+    "Swift: write an object": "put",
+    "Swift: read an object": "get",
+}
 
-    ubuntu-nov: Ubuntu's own library; rvv-nov, rvv-v128, ...: with this work.
+
+def ubuntu_instructions(call: str, situation: str) -> float:
+    """Instructions per byte of data of one of UBUNTU_CALLS.
+
+    situation: "ubuntu-nov" is Ubuntu's own gf-complete; "rvv-nov", "rvv-v128" and so on are this
+    one, on a processor without vectors or with registers of this length.
     """
-    row = the_row("ubuntu_liberasurecode.csv", situation=situation)
-    return float(row["enc_vand_10_4_insns_per_byte"])
+    column = UBUNTU_CALLS[call]
+    if call.startswith("PyECLib"):
+        return float(the_row("ubuntu_liberasurecode.csv", situation=situation)[column])
+    row = the_row(
+        "ubuntu_swift_layer_instructions.csv",
+        situation=situation,
+        op=column,
+        ec_type="jerasure_rs_vand",
+    )
+    return float(row["insns_per_data_byte"])
 
 
 # ---- the code ----

@@ -31,9 +31,8 @@ many regions gains without a change there.
 \begin{rules}{Where to find what}
 \small
 \begin{tabularx}{\linewidth}{@{}p{5.1cm}X@{}}
-\file{gf-complete/src/rvv/} & the kernels, five files: one for each size of the words (4, 8, 16, 32 bits), and one for XOR and RAID-6.
-  Only these files are compiled for the vector extension\\
-\file{gf-complete/src/gf\_regions.c} & the three functions: they look at the matrix and choose the way to do the work\\
+\file{gf-complete/src/rvv/} & the kernels: a file for each size of words (4, 8, 16, 32 bits), and one for XOR and RAID-6\\
+\file{gf-complete/src/gf\_regions.c} & the three functions: they look at the matrix and choose a kernel\\
 \file{gf-complete/src/gf\_cpu.c} & finds out whether the process can use vectors\\
 \file{jerasure/src/jerasure.c} & codes as matrices and lists of regions; decoding; schedules\\
 \file{jerasure/src/galois.c} & the fields that all threads of a process share\\
@@ -66,16 +65,16 @@ scalar code accepts. The kernels for SSE and NEON are stricter: source and desti
 
 \subsection{One pass over the memory}\label{sec:onepass}
 
+The kernel for several destinations keeps their sums in registers while the sources go by (\figref{fig:onepass}).
+
 \begin{figure}[!htbp]\centering
 \diagram{one_pass}
 \caption{Region by region, a 7+3 encoder makes 21 passes over the memory, each over two regions. In one pass it visits each of the ten
 regions once.}\label{fig:onepass}
 \end{figure}
 
-The kernel for several destinations keeps their sums in registers while the sources go by (\figref{fig:onepass}). Its loop works on
-pieces of four registers:
-
-\begin{minipage}{\linewidth}
+\begin{together}
+The loop works on pieces of four registers:
 \begin{lstlisting}
 for each piece of the regions:
     for each source s:
@@ -84,7 +83,7 @@ for each piece of the regions:
             sum[i] = sum[i] XOR product of the piece with matrix[i][s]    # 2 look-ups per register
     store the sums                                          # the only access to the destinations
 \end{lstlisting}
-\end{minipage}
+\end{together}
 
 The number of registers limits it to four destinations (\figref{fig:registers}). A matrix with more rows takes several passes. A factor 0 costs
 nothing, and a factor 1 is an XOR without look-ups. In jerasure's Reed--Solomon matrices, $k+m-1$ of the $k\cdot m$ factors are ones.

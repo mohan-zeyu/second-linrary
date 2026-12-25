@@ -20,8 +20,8 @@ Sophgo SG2044 (C920v2: short registers). The Allwinner D1, the TH1520 and the SG
 
 \begin{enumerate}
 \item \textbf{How much faster are whole calls?} This replaces all estimates of this report.
-\item \textbf{What is less traffic worth?} For chunks beyond the L2 cache the real gain should be larger than the estimate, unless both versions are
-  only as fast as the memory.
+\item \textbf{How much does the memory limit the kernels?} For chunks that do not fit into the caches, the real gain should be smaller than the estimate
+  (\secref{sec:trust}).
 \item \textbf{Do half registers pay on the X60?} The costs suggest it (\secref{sec:choices}).
 \item \textbf{How fast are look-ups in registers of 512~bits and more?}
 \end{enumerate}
@@ -29,11 +29,14 @@ Sophgo SG2044 (C920v2: short registers). The Allwinner D1, the TH1520 and the SG
 \subsection{Limits}\label{sec:limits}
 
 \begin{itemize}
-\item \textbf{Nothing has run on a RISC-V processor.} All speeds are estimates. The checks ran in an emulator, which follows the specification; a real
-  processor may have errors of its own.
+\item \textbf{Nothing has run on a RISC-V processor.} All speeds are estimates. The checks ran in an emulator, which follows the specification. It does not
+  show errors of a processor, nor what the weaker order of its memory accesses does to threads.
 \item \textbf{No cluster has run.} The libraries were tested below Ceph and Swift: with Ceph's build files, with Ubuntu's PyECLib and liberasurecode, and
   with Swift's own code for objects. There were no storage daemons, no proxies, no disks and no network. A complete Ceph was not built.
+\item \textbf{The share of erasure coding} in a write, a read or a repair of a whole cluster was not measured. The rest of the work stays as it
+  is.
 \item \textbf{Several cores} that share a cache and the memory are not in the estimates.
 \item \textbf{Updates of a part of a stripe} multiply one region at a time. They gain from the kernels, but not from one pass.
+\item \textbf{Two compilers were tried}, GCC~14 and clang~18. clang~17 and newer versions should compile the kernels, too.
 \item \textbf{The original projects do not have the work yet.} The patches apply to the versions that Ceph uses.
 \end{itemize}

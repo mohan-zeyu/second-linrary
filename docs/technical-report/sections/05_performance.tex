@@ -21,9 +21,9 @@ integer operation, a memory access and a branch. The caches of the P870 are assu
 \tabin{cores}
 \end{table}
 
-``Scalar code'' is always the same library without the kernels. This is a strict baseline: it is compiled with \code{-O3}, uses the bit-manipulation
-instructions of these cores, and has the better decoders of this work. The library that Ubuntu ships executes \ubuntuFlags{} times
-as many instructions. All programs are compiled with GCC~14.2.
+``Scalar code'' is always the same library without the kernels. It runs upstream's loops and executes no more instructions than upstream's
+library. It is compiled with \code{-O3} and uses the bit-manipulation instructions of these cores, so it is a strict baseline: the library that
+Ubuntu ships executes \ubuntuFlags{} times as many instructions. All programs are compiled with GCC~14.2.
 
 The estimate can be repeated by hand. \tabref{tab:byhand} does it for one piece of the 7+3 encoder, four registers of each chunk. Of the 21~factors in
 the matrix, nine are ones and twelve are products. Each product takes two look-ups in each of the four registers, so the piece needs 96~look-ups. They
@@ -37,6 +37,8 @@ rvv-bench. The vector instructions make \handVectors{} cycles per byte, as many 
 
 \subsection{Encoding}\label{sec:encoding}
 
+\figref{fig:encoding} shows the gain of eleven encoders. What they gain depends on the size of the words and on the number of products.
+
 \begin{figure}[!htbp]\centering
 \plot{encoding}
 \caption{The more products an encoder calculates, the more it gains. Wider words and codes without look-ups gain less.}\label{fig:encoding}
@@ -44,7 +46,7 @@ rvv-bench. The vector instructions make \handVectors{} cycles per byte, as many 
 \end{figure}
 
 \begin{itemize}
-\item \textbf{Reed--Solomon codes with 8-bit words} gain most, because scalar code looks up every byte by itself (\figref{fig:encoding}). An encoder for
+\item \textbf{Reed--Solomon codes with 8-bit words} gain most, because scalar code looks up every byte by itself. An encoder for
   7+3 needs \costSevenXsixty{} cycles for each byte of data on the X60 and \costSevenOthers{} on the other cores.
 \item \textbf{Wider words} need more look-ups, while scalar code handles a whole word at a time. With 16-bit words, the same 10+4 code costs
   \sixteenAgainstEight{} times as much as with 8-bit words. Swift pays this price with the type \code{jerasure\_rs\_vand}.
@@ -55,6 +57,9 @@ rvv-bench. The vector instructions make \handVectors{} cycles per byte, as many 
 \appref{app:calls} has the cycles of all these calls.
 
 \subsection{Decoding and repair}\label{sec:decodingspeed}
+
+The matrix for decoding depends on what is lost (\figref{fig:decodingspeed}). Several lost chunks are products, as in encoding. If one data chunk is lost, the first row of the
+coding matrix restores it without a product, because that row consists of ones.
 
 \begin{figure}[!htbp]\centering
 \plot{decoding}
@@ -94,8 +99,10 @@ loads in Cauchy codes.}\label{fig:cyclesgo}
 \src{\file{results/cycles.csv}}
 \end{figure}
 
-The traffic to main memory falls as well (\figref{fig:traffic}), and its time is not in these cycles. The scalar code goes region by region; the same is
-true of the kernels under upstream's jerasure, which move \dramByRegion{} bytes on the X60 and \dramByRegionOthers{} on the other cores.
+The traffic to main memory falls as well (\figref{fig:traffic}), and its time is not in these cycles. The scalar code goes region by region. So do the
+kernels under upstream's jerasure, which move \dramByRegion{} bytes on the X60 and \dramByRegionOthers{} on the other cores. That is
+\byRegionTraffic{} times the traffic of one pass, a larger factor than that of the cycles. For chunks that do not fit into the caches, one pass is
+therefore worth more than \figref{fig:both} shows.
 
 \begin{figure}[!htbp]
 \begin{minipage}[c]{0.49\textwidth}
@@ -121,7 +128,7 @@ X100. Encoding with 7+3; both axes are logarithmic.}\label{fig:sizes}
 \end{figure}
 
 For codes from 2+2 to 10+4 and chunks of 4\,KiB, jerasure takes \isalCodes{} times fewer cycles. Both libraries read every data chunk once and write every
-coding chunk once, so their traffic to main memory is the same. The difference has two reasons. jerasure's matrices have a row and a column of
+coding chunk once. So their traffic to main memory is the same, and for long chunks waiting for it brings them closer together. The difference has two reasons. jerasure's matrices have a row and a column of
 ones, where ISA-L multiplies. And the kernels of this work load four registers at a time instead of one, which also saves loads of
 tables.
 
@@ -130,6 +137,10 @@ place for them.
 
 \subsection{How far the estimates can be trusted}\label{sec:trust}
 
+\paragraph{Overlap} The estimate adds costs as if one instruction followed the other. A real core lets its units for memory, vectors and scalar
+instructions work at the same time. If they never waited for each other, a program would take as long as its busiest unit.
+\figref{fig:overlap} shows both extremes, and the truth lies between them.
+
 \begin{figure}[!htbp]\centering
 \plot{overlap}
 \caption{The gains hold under both extreme assumptions about the units of a core, except for restoring a single chunk on the P870. The calls are
@@ -137,17 +148,19 @@ those of \figref{fig:typical}.}\label{fig:overlap}
 \src{\file{results/cycles.csv}}
 \end{figure}
 
-\paragraph{Overlap} The estimate adds costs as if one instruction followed the other. A real core lets its units for memory, vectors and scalar
-instructions work at the same time. If they never waited for each other, a program would take as long as its busiest unit.
-\figref{fig:overlap} shows both extremes, and the truth lies between them.
+\paragraph{Memory} Waiting for main memory is left out. Chunks of 4 and 16\,KiB do not need it, because all data stay in the caches. For chunks that do not fit,
+the real gain is smaller than the estimate. With 7+3 and chunks of 1\,MiB, the scalar code takes \longCycles{} times as many cycles as the
+kernels, but it moves only \longTraffic{} times as many bytes. If both wait for the memory, the real factor lies between these two, and the slower the
+memory is, the closer it comes to the second one. The Cauchy code moves equally many bytes with and without kernels, so waiting can use up most
+of its gain.
 
-\paragraph{Memory} Waiting for memory is left out. This favours the scalar code, which goes region by region and moves \dramScalar{} bytes for each byte
-of data on the X60, where this work moves \dramPresent{} (7+3, chunks of 1\,MiB).
+\paragraph{Scalar instructions} Their costs are assumptions. All cycles of the scalar code rest on them, but only \scalarPart{} of the kernels' (the median on
+each core). If scalar instructions took 20\,\% fewer cycles than assumed, the mean gain would shrink by \scalarDiscountLoss.
 
-\paragraph{A processor that can be measured} The kernels that gf-complete has for x86-64 use the same tables and the same kind of look-up. There,
-time and instructions can be compared (\figref{fig:native}). Multiplying 8-bit words, the kernels take \nativeTime{} times less time and
-\nativeInstructions{} times fewer instructions. The scalar loop consists of loads that wait for each other, which costs more than their number
-suggests. RISC-V processors run the same loop.
+\paragraph{Latencies} An instruction may have to wait for the result of another one, which the estimate does not know. The scalar code waits for the bytes that it
+looks up, and the kernels for their registers, most of all on the X60, which works in order. For x86-64, gf-complete has had kernels of
+the same kind for years, and there time can be measured (\figref{fig:native}). Multiplying 8-bit words, they take \nativeTime{} times less time and
+\nativeInstructions{} times fewer instructions: the waiting of the scalar loop counts for more. RISC-V processors run the same loop.
 
 \begin{figure}[!htbp]
 \begin{minipage}[c]{0.49\textwidth}
@@ -161,11 +174,14 @@ the compiler vectorizes the XORs of the scalar build, too.}\label{fig:native}
 \end{minipage}
 \end{figure}
 
-\paragraph{What remains open} The costs of scalar instructions are assumptions. The estimate knows nothing of latencies, of prefetching or of the width of
-the memory bus. The four cores are very different and agree on the direction, so a gain of several times should show on a board, too. A factor
-near 1 says nothing.
+\paragraph{So how far} The four cores differ a lot and agree on the direction. Over the \callsWhole{} calls that encode or decode, from 64~bytes to 1\,MiB, the
+geometric mean of the gain is \meanGain{} on the four cores, and with perfect overlap it would be \meanGainOverlap. \callsClear{} of these calls gain
+more than 20\,\% on every core. That should hold on a board. A single factor can be wrong by half of its size, and a factor near 1 says nothing.
 
 \subsection{Register lengths, compilers, other architectures}\label{sec:counts}
+
+Numbers of instructions are exact and can be repeated, and they show that the kernels scale (\figref{fig:lengths}). They do not measure speed: a look-up
+in a register of 512~bits may take several times as long as in one of 128~bits (\secref{sec:choices}).
 
 \begin{figure}[!htbp]
 \begin{minipage}[c]{0.49\textwidth}
@@ -178,9 +194,6 @@ have registers of 128~bits. Scalar code on RISC-V needs \sevenScalar{} instructi
 \end{minipage}
 \end{figure}
 
-Numbers of instructions are exact and can be repeated, and they show that the kernels scale (\figref{fig:lengths}). They do not measure speed: a look-up
-in a register of 512~bits may take several times as long as in one of 128~bits (\secref{sec:choices}).
-
 \paragraph{Compilers} The kernels are C code, so the compiler counts. Compiled with clang~18, the calls take \clangRange{} times the cycles of
 GCC~14, and \clangMean{} times in the mean.
 
@@ -190,6 +203,8 @@ bytes or a tiny schedule, it is \otherWorst{} times.
 
 \subsection{Small regions, and what is not faster}\label{sec:notfaster}
 
+Setting up a call costs the same for every size, so small regions gain less (\figref{fig:small}).
+
 \begin{figure}[!htbp]\centering
 \plot{small_regions}
 \caption{The gain grows with the size of the regions. A multiplication gains nothing for a few bytes, and the XOR of one region gains nothing on the P870. Vertical
@@ -197,7 +212,7 @@ axis: times as fast as the scalar code, estimated cycles.}\label{fig:small}
 \src{\file{results/cycles.csv}}
 \end{figure}
 
-Setting up a call costs the same for every size, so small regions gain less (\figref{fig:small}). These calls are not faster:
+These calls are not faster:
 
 \begin{itemize}
 \item \textbf{The XOR of one region with another} reaches only \xorPeight{} times the speed of scalar code on the P870. The measured vector loads and
