@@ -88,11 +88,11 @@ extern "C" {
 
    operation = an array of 5 integers:
 
-          0 = operation: 0 for copy, 1 for xor (-1 for end)
-          1 = source device (0 - k+m-1)
-          2 = source packet (0 - w-1)
-          3 = destination device (0 - k+m-1)
-          4 = destination packet (0 - w-1)
+          0 = source device (0 - k+m-1, -1 for end)
+          1 = source packet (0 - w-1)
+          2 = destination device (0 - k+m-1)
+          3 = destination packet (0 - w-1)
+          4 = operation: 0 for copy, 1 for xor
  */
 
 /* ---------------------------------------------------------------  */
@@ -181,11 +181,17 @@ void jerasure_schedule_encode(int k, int m, int w, int **schedule,
  
    jerasure_erasures_to_erased allocates and returns erased from erasures.
 
-   jerasure_matrix_decode and jerasure_bitmatrix_decode reconstruct only what they
-   are asked for: an erased device whose pointer is NULL stays away.  Every device
-   that they do reconstruct costs about as much as encoding one coding device, so
-   an application that repairs one of several missing devices, or needs one of them
-   for a degraded read, should pass NULL for the others.
+   All decoders return 0, or -1 if the devices that are left do not determine the
+   erased ones, or if there is no memory.  Up to libJerasure.so.2.0.0 the decoders
+   with a schedule return 0 in the first case, and wrong data.
+
+   jerasure_matrix_decode and jerasure_bitmatrix_decode do not reconstruct an
+   erased device whose pointer is NULL.  Every device that they reconstruct costs
+   about as much as encoding one coding device, so an application that repairs one
+   of several missing devices, or needs one of them for a degraded read, should
+   pass NULL for the others.  This is possible from libJerasure.so.2.1.0 on; older
+   libraries with the same soname, libJerasure.so.2, crash.  The decoders with a
+   schedule need a buffer for every erased device.
  */
 
 int jerasure_matrix_decode(int k, int m, int w, 
