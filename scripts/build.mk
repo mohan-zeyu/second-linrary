@@ -92,8 +92,8 @@ WARNINGS_UPSTREAM := -w
 INCLUDES := -I$(JERASURE)/include -I$(GF)/include -I$(OUT)/include
 
 # What every object depends on, besides its source.
-HEADERS := $(OUT)/settings.mk scripts/build.mk $(wildcard tests/*.h bench/*.h $(GF)/include/*.h \
-  $(GF)/src/rvv/*.h $(JERASURE)/include/*.h $(JERASURE)/src/*.h)
+HEADERS := $(OUT)/settings.mk scripts/build.mk $(wildcard tests/*.h tests/*/*.h bench/*.h \
+  $(GF)/include/*.h $(GF)/src/rvv/*.h $(JERASURE)/include/*.h $(JERASURE)/src/*.h)
 
 # ---- the libraries ---------------------------------------------------------------------------
 
