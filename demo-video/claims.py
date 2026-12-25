@@ -38,7 +38,7 @@ def check_speed() -> None:
         claim(results.layer_gains()[core] > gains["torch"][core], "the layer gains even more")
         largest = max(gains[name][core] for name in results.CODES)
         claim(gains["reed_solomon"][core] == largest, "Ceph's Reed-Solomon code gains most")
-        claim(gains["swift"][core] < gains["reed_solomon"][core], "Swift's 10+4 gains less")
+        claim(gains["swift"][core] < gains["reed_solomon"][core], "a 10+4 code in Swift gains less")
     for name, is_single in (("numpy", False), ("scipy", False), ("torch", True)):
         share = results.single_precision_share(name)
         claim(share > 0.7 if is_single else share < 0.3, f"the precision that {name} mostly uses")
@@ -81,6 +81,14 @@ def check_project_tests() -> None:
         claim(failures == {failing}, "all tests pass, except for two of SciPy")
 
 
+def check_board_command() -> None:
+    """The command in the scene "limits" is there, with the options that it shows."""
+    for repository in (REPO, FFT):
+        program = repository / "bench/board.py"
+        text = program.read_text() if program.exists() else ""
+        claim("--core" in text and "--cpu" in text, f"one command measures it ({program})")
+
+
 def check_sessions() -> None:
     """What the narration says about the terminal scenes is on the screen."""
     machine = " ".join(results.recorded("fft", "version"))
@@ -116,6 +124,7 @@ def main() -> int:
         check_costs()
         check_comparisons()
         check_project_tests()
+        check_board_command()
         check_sessions()
     except (FalseClaim, results.MissingResult) as e:
         print(f"claims.py: {e}", file=sys.stderr)

@@ -14,7 +14,7 @@
     ["reed_solomon", "Reed-Solomon 7+3", "Ceph, blocks of 4 KiB"],
     ["raid6", "RAID-6, 4+2", "Ceph, blocks of 4 KiB"],
     ["cauchy", "Cauchy 7+3", "Ceph, blocks of 1 MiB"],
-    ["swift", "Reed-Solomon 10+4", "Swift, 16-bit numbers"],
+    ["swift", "Reed-Solomon 10+4", "Swift with jerasure"],
     ["repair", "one lost block", "Swift, 10+4"],
   ].forEach(([code, name, note], i) => {
     addBars(scene, scene.root, {

@@ -32,6 +32,7 @@ NAMES = {
     "ARM": Sound("arm", "ˈɑːɹm"),
     "ISA-L": Sound("I.S.A.L", "ˌaɪˌɛsˌeɪˈɛl"),
     "Cauchy": Sound("coashy", "kˈoʊʃi"),
+    "Reed-Solomon": Sound("Reed Solamon", "ɹˈiːd sˈɑːləmən"),
     "RAID": Sound("raid", "ɹˈeɪd"),
 }
 

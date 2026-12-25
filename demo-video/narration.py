@@ -97,8 +97,8 @@ SCENES = {
         ),
         Caption(
             "[lock_step]Idea two: many lines move in lock step. Every line has its own "
-            "[lane]place in the vector. Nothing has to be rearranged, and the vectors stay "
-            "[full]full to the last step.",
+            "[lane]place in the vector. Nothing is rearranged between the steps, "
+            "and the vectors stay [full]full to the last one.",
             pause=0.5,
         ),
         Caption(
@@ -203,8 +203,8 @@ SCENES = {
         ),
         Caption("[raid6]RAID 6, {raid6} times. A [cauchy]Cauchy code, {cauchy} times."),
         Caption(
-            "[swift]Swift's 10+4 gains less, {swift} times: "
-            "it works with numbers of 16 bits, which need more look-ups."
+            "A 10+4 code in [swift]Swift gains less, {swift} times: "
+            "there, jerasure works with numbers of 16 bits, which need more look-ups."
         ),
         Caption(
             "And [repair]repairing one lost block is {repair} times as fast.",

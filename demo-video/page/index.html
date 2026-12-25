@@ -3,8 +3,8 @@
   SPDX-License-Identifier: BSD-3-Clause
   Copyright (C) 2026 the gf-complete-rvv authors
 
-  The film as a page: seek(t) shows the picture after t seconds. Opened in a browser, the address
-  index.html#42 shows second 42, and the arrow keys move by a second.
+  The film as a page: film.seek(t) shows the picture after t seconds. Opened in a browser, the
+  address index.html#42 shows second 42, and the arrow keys move by a second.
 -->
 <html lang="en">
   <head>
@@ -46,14 +46,14 @@
     <script src="scenes/limits.js"></script>
     <script src="scenes/close.js"></script>
     <script>
-      addCaptions();
+      film.addCaptions();
       const shown = () => Number(location.hash.slice(1));
-      addEventListener("hashchange", () => seek(shown()));
+      addEventListener("hashchange", () => film.seek(shown()));
       addEventListener("keydown", ({ key }) => {
         const step = { ArrowLeft: -1, ArrowRight: 1 }[key];
         if (step) location.hash = shown() + step;
       });
-      seek(shown());
+      film.seek(shown());
     </script>
   </body>
 </html>

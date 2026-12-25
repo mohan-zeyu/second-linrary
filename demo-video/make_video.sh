@@ -41,9 +41,10 @@ check_tools() {
     fc-list : family | grep -qw "$font" ||
       die "the font $font is missing (Ubuntu: fonts-inter, fonts-inconsolata)"
   done
-  "$PYTHON" -c 'import numpy, onnxruntime, piper_tts' ||
+  "$PYTHON" -c 'import numpy, onnxruntime, piper_tts' 2> /dev/null ||
     die "$PYTHON has no piper-tts; PYTHON names another one"
   [[ -e ${VOICE:-} ]] || die "VOICE has to name the voice, see --help"
+  node render.js --check
 }
 
 # join <pictures> <film>: add the sound, at the loudness that is usual for speech
