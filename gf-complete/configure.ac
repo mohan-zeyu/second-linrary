@@ -70,14 +70,15 @@ AC_ARG_ENABLE([sse],
 
 dnl After "sse", which clears SIMD_FLAGS on every CPU
 AC_ARG_ENABLE([rvv],
-              AS_HELP_STRING([--disable-rvv], [Build without RISC-V Vector (RVV 1.0) optimizations]))
+              AS_HELP_STRING([--disable-rvv], [Build without RISC-V Vector optimizations]))
 
 AS_IF([test "x$enable_rvv" != "xno" && test "x$ax_cv_have_rvv_ext" = "xyes"],
       [norvv_CFLAGS=$CFLAGS
        CFLAGS="$CFLAGS $RVV_FLAGS"
        AC_MSG_CHECKING([for RVV 1.0 intrinsics (riscv_vector.h, __riscv_ prefix)])
+       dnl Some compilers have the intrinsics without the tuple types
        AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <riscv_vector.h>]],
-                           [[unsigned char b[64] = { 0 };          /* the tuple types came later than the rest */
+                           [[unsigned char b[64] = { 0 };
                              vuint8m1x4_t p = __riscv_vlseg4e8_v_u8m1x4(b, 16);
                              vuint8m1_t t = __riscv_vget_v_u8m1x4_u8m1(p, 1);
                              t = __riscv_vrgather_vv_u8m1(t, t, __riscv_vsetvl_e8m1(16));

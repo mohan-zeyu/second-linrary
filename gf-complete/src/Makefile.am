@@ -28,35 +28,23 @@ libgf_complete_la_SOURCES += neon/gf_w4_neon.c  \
                              neon/gf_w64_neon.c
 endif
 
-# RISC-V Vector kernels: the only objects built with the V -march (RVV_FLAGS); they are reached through
-# run-time dispatch (gf_cpu_identify), so the library still runs on riscv64 cores without V.
-# Explicit rules instead of a per-target _CFLAGS: automake puts the user's CFLAGS last, so a user
-# -march (e.g. -march=rv64gc_zba_zbb) would override the V -march; here RVV_FLAGS comes after CFLAGS.
-# No link-time optimization of these objects: GCC would compile them again at link time, without V.
-RVV_DEPS = $(srcdir)/rvv/gf_rvv_common.h $(top_srcdir)/include/gf_rvv.h
-EXTRA_DIST = rvv/gf_rvv_common.h rvv/gf_rvv.c rvv/gf_w4_rvv.c rvv/gf_w8_rvv.c rvv/gf_w16_rvv.c rvv/gf_w32_rvv.c
+# RISC-V Vector kernels.  These are the only objects that are compiled for V (RVV_FLAGS), and
+# the library calls them only if the CPU has it, see gf_cpu.c.
+# The rule is written by hand because of the order of the flags: automake would put the -march
+# of the user's CFLAGS behind RVV_FLAGS, and the last one counts.  -fno-lto because GCC would
+# compile these files a second time when it links, without V.
+RVV_SOURCES = rvv/gf_rvv.c rvv/gf_w4_rvv.c rvv/gf_w8_rvv.c rvv/gf_w16_rvv.c rvv/gf_w32_rvv.c
+EXTRA_DIST = $(RVV_SOURCES) rvv/gf_rvv_common.h
 if HAVE_RVV
-RVV_LOBJS = rvv/gf_rvv.lo rvv/gf_w4_rvv.lo rvv/gf_w8_rvv.lo rvv/gf_w16_rvv.lo rvv/gf_w32_rvv.lo
-libgf_complete_la_LIBADD += $(RVV_LOBJS)
-EXTRA_libgf_complete_la_DEPENDENCIES = $(RVV_LOBJS)
+RVV_OBJECTS = $(RVV_SOURCES:.c=.lo)
+libgf_complete_la_LIBADD += $(RVV_OBJECTS)
+EXTRA_libgf_complete_la_DEPENDENCIES = $(RVV_OBJECTS)
 RVV_COMPILE = $(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile \
 	$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) \
 	-O3 $(SIMD_FLAGS) -fPIC -Wsign-compare $(CFLAGS) $(RVV_FLAGS) -fno-lto
-rvv/gf_rvv.lo: $(srcdir)/rvv/gf_rvv.c $(RVV_DEPS)
+$(RVV_OBJECTS): rvv/%.lo: $(srcdir)/rvv/%.c $(srcdir)/rvv/gf_rvv_common.h $(top_srcdir)/include/gf_rvv.h
 	@$(MKDIR_P) rvv
-	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_rvv.c
-rvv/gf_w4_rvv.lo: $(srcdir)/rvv/gf_w4_rvv.c $(RVV_DEPS)
-	@$(MKDIR_P) rvv
-	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_w4_rvv.c
-rvv/gf_w8_rvv.lo: $(srcdir)/rvv/gf_w8_rvv.c $(RVV_DEPS)
-	@$(MKDIR_P) rvv
-	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_w8_rvv.c
-rvv/gf_w16_rvv.lo: $(srcdir)/rvv/gf_w16_rvv.c $(RVV_DEPS)
-	@$(MKDIR_P) rvv
-	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_w16_rvv.c
-rvv/gf_w32_rvv.lo: $(srcdir)/rvv/gf_w32_rvv.c $(RVV_DEPS)
-	@$(MKDIR_P) rvv
-	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $(srcdir)/rvv/gf_w32_rvv.c
+	$(AM_V_CC)$(RVV_COMPILE) -c -o $@ $<
 clean-local:
 	-rm -rf rvv/*.lo rvv/*.o rvv/.libs
 endif

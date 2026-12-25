@@ -54,3 +54,5 @@ SH_LOG_COMPILER = $(SHELL)
 AM_SH_LOG_FLAGS = -e
 
 CLEANFILES = $(TESTS)
+
+EXTRA_DIST = test_simd.sh test_simd_qemu.sh time_tool.sh
