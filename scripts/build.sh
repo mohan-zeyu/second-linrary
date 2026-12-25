@@ -37,14 +37,6 @@ sources_of() {
   echo "$d"
 }
 
-# reference_sources: upstream's jerasure, which tests/jerasure_check.c compares with: as imported, from the history of this
-# repository; without it (a package, a shallow clone) the copy that scripts/fetch_upstream.sh downloads.  Prints nothing if there is neither.
-IMPORT=6bb0b46          # the commit that imported gf-complete and jerasure unchanged
-reference_sources() {
-  if [ -d "$REPO/build/sources/$IMPORT" ] || git -C "$REPO" cat-file -e $IMPORT^{commit} 2>/dev/null; then sources_of $IMPORT
-  elif [ -e "$REPO/upstream/jerasure/src/jerasure.c" ]; then echo "$REPO/upstream"; fi
-}
-
 PIDS=()
 waitall() { local p rc=0; for p in "${PIDS[@]}"; do wait "$p" || rc=1; done; PIDS=(); [ $rc = 0 ] || { echo "build failed ($CURRENT)" >&2; exit 1; }; }
 run() { "$@" & PIDS+=($!); }
@@ -106,13 +98,9 @@ build_one() {
   for f in $JER_SRCS; do run $CC $JCF -c "$J/src/$f.c" -o "$O/obj/jer/$f.o"; done
   waitall
   $AR rcs "$O/lib/libJerasure.a" "$O"/obj/jer/*.o
-  # what tests/jerasure_check.c compares with: upstream's jerasure on this gf-complete without vector kernels, one object with every
+  # what jerasure_check compares with: upstream's jerasure on this gf-complete without vector kernels, one object with every
   # global symbol renamed to ref_*
-  local U; U=$(reference_sources)
-  if [ -z "$U" ]; then
-    echo "no jerasure_check in $v: it needs upstream's sources, from the history (git fetch --unshallow) or scripts/fetch_upstream.sh" >&2
-  else
-  U=$U/jerasure
+  local U=$REPO/tests/reference/jerasure
   mkdir -p "$O/obj/ref"
   for f in $GF_SRCS; do [ ! -e "$G/src/$f.c" ] || run $CC -O2 -w $BASE -I$G/include -I$O/include -c "$G/src/$f.c" -o "$O/obj/ref/gf_$f.o"; done
   for f in $JER_SRCS; do run $CC -O2 -w $BASE -I$U/include -I$G/include -I$O/include -c "$U/src/$f.c" -o "$O/obj/ref/jer_$f.o"; done
@@ -120,7 +108,6 @@ build_one() {
   ${BIN}ld -r -o "$O/obj/ref.o" "$O"/obj/ref/*.o
   ${BIN}nm --defined-only "$O/obj/ref.o" | awk '$2 ~ /[A-Z]/ {print $3, "ref_" $3}' | sort -u > "$O/obj/ref.names"
   ${BIN}objcopy --redefine-syms="$O/obj/ref.names" "$O/obj/ref.o"
-  fi
   local LIBS="$O/lib/libJerasure.a $O/lib/libgf_complete.a"
   for t in $GF_TOOLS; do run $CC $CF "$G/$t.c" "$O/lib/libgf_complete.a" -o "$O/bin/$(basename $t)"; done
   for e in $JER_EXAMPLES; do run $CC $JCF "$J/Examples/$e.c" $LIBS -lm -o "$O/bin/$e"; done
@@ -132,7 +119,7 @@ build_one() {
     REF="" WRAP=""
     case $(basename $T) in
       isal_oracle.c|rsvand16_oracle.c|isal_bench.c) continue ;;                             # built by their scripts
-      jerasure_check.c) REF=$O/obj/ref.o; [ -n "$U" ] || continue
+      jerasure_check.c) REF=$O/obj/ref.o
         case $v in up-*|r2-*) continue ;; esac ;;                                            # needs gf_regions_in_one_pass()
       gf_regions_test.c) case $v in up-*|r2-*) continue ;; esac ;;                           # likewise
       v071_check.c) case $v in rv-rvv-*) WRAP="-Wl,--wrap=getauxval,--wrap=syscall" ;; *) continue ;; esac ;;
