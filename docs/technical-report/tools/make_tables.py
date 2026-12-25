@@ -1,580 +1,628 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (C) 2026 the gf-complete-rvv authors
-"""Write tables/numbers.tex, a LaTeX macro for every measured number of the report, and tables/cores.tex.
+"""Write the numbers and the generated tables of the report from the result files.
 
-The text says some things in words that other results could make wrong, such as "on all four cores".
-claims() tests them.  With --check nothing is written: the exit status is 1 if a file is out of date,
-if a claim is wrong, or if there is a macro that the text does not use.
+tables/numbers.tex defines a macro for every measured number that the text uses. The statements of
+the text that the numbers have to support are checked on the way: if one does not hold any more, the
+program says which one and writes nothing.
 """
 
 import argparse
-import math
 import re
 import sys
 from collections.abc import Iterable
+from itertools import pairwise
 
-import data
-from data import CORES, ISAL, MIB, SCALAR, SINGLE, THIS, call, cost, gains, load
+import results
+from results import CORES, KIB, MIB, SEGMENT, Call, Cycles, geometric_mean
 
-TABLES = data.REPORT / "tables"
-HEAD = "% Made by tools/make_tables.py from the files in results/.  Do not edit.\n"
+TABLES = results.REPORT / "tables"
+HEAD = "% Written by tools/make_tables.py from results/. Do not edit.\n"
+WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
-# ---------------------------------------------------------------- the calls that the text speaks of
+# ---- the calls that the text speaks of ----
 
-SEVEN = call("encode", 7, 3, 8, 4096)
-SEVEN_LONG = call("encode", 7, 3, 8, MIB)
-THREE_LOST = call("decode", 7, 3, 8, 4096, "0,1,2")
-ONE_LOST = call("decode", 7, 3, 8, 4096, "0")
-ALL_THREE = call("decode", 7, 3, 8, 4096, "0,8,9")
-ONLY_DATA = call("repair", 7, 3, 8, 4096, "0,8,9")
-RAID = call("raid6", 8, 2, 8, 4096)
-CAUCHY = call("schedule", 7, 3, 8, MIB)
-LAZY = call("unschedule", 7, 3, 8, 16384, "0,1")
-LAZY_LONG = call("unschedule", 7, 3, 8, MIB, "0,1")
-SWIFT = call("encode", 10, 4, 16, 104858)
-REBUILD = call("reconstruct", 10, 4, 16, 104858, "2")
-WIDE = call("encode", 7, 3, 32, 65536)
-XOR = [call("xor", 2, 1, 8, size) for size in (4096, 65536)]
-MANY = [SEVEN, call("encode", 7, 3, 8, 65536), SEVEN_LONG]
-CODES = [
-    call("encode", k, m, 8, 4096) for k, m in ((2, 2), (4, 2), (7, 3), (8, 3), (8, 4), (10, 4))
-]
+SEVEN = Call("encode", 7, 3, 8, 4 * KIB)
+SEVEN_LONG = Call("encode", 7, 3, 8, MIB)
+THREE_LOST = Call("decode", 7, 3, 8, 4 * KIB, "0,1,2")
+ONE_LOST = Call("decode", 7, 3, 8, 4 * KIB, "0")
+ALL_WANTED = Call("decode", 7, 3, 8, 4 * KIB, "0,8,9")
+DATA_WANTED = Call("repair", 7, 3, 8, 4 * KIB, "0,8,9")
+RAID = Call("raid6", 8, 2, 8, 4 * KIB)
+CAUCHY = Call("schedule", 7, 3, 8, MIB, "-", 2048)
+LAZY = Call("unschedule", 7, 3, 8, 16 * KIB, "0,1", 2048)
+LAZY_LONG = Call("unschedule", 7, 3, 8, MIB, "0,1", 2048)
+SWIFT = Call("encode", 10, 4, 16, SEGMENT, "-", 0, results.HEADER)
+SWIFT_REBUILD = Call("reconstruct", 10, 4, 16, SEGMENT, "2", 0, results.HEADER)
+SWIFT_CAUCHY = Call("bits", 10, 4, 4, 104 * KIB, "-", 1024, results.HEADER)
+WIDE = Call("encode", 7, 3, 32, 64 * KIB)
+XOR = Call("xor", 2, 1, 8, 64 * KIB)
+TINY = Call("multiply", 2, 1, 8, 16)
+TINY_DECODE = Call("decode", 2, 1, 8, 64, "0")
+CODES = [Call("encode", k, m, 8, 4 * KIB) for k, m in ((2, 2), (4, 2), (7, 3), (8, 4), (10, 4))]
 
-
-def clay(size: int) -> list[float]:
-    """The gains of all calls that Ceph's clay codes make for sub-chunks of this size."""
-    shapes = {key[0] for key in data.all_calls() if key[0][0] == "clay" and key[0][4] == str(size)}
-    return [gain for shape in shapes for gain in gains(shape)]
+# ---- spellings ----
 
 
-# ---------------------------------------------------------------- numbers
+def count(value: float) -> str:
+    """A number with separators, or in words from a million on."""
+    for size, name in ((10**9, "billion"), (10**6, "million")):
+        if value >= size:
+            return f"{value / size:.{0 if value >= 10 * size else 1}f}~{name}"
+    return f"{value:,.0f}"
 
 
-class Numbers:
-    """Macros and the place that each one comes from.  A span gets a second macro \\...Dash for tiles."""
+def word(value: int) -> str:
+    return WORDS[value] if value < len(WORDS) else count(value)
+
+
+def two_digits(value: float) -> str:
+    return f"{value:.2f}"
+
+
+class Statements:
+    """What the text says in words, with the numbers that have to support it."""
 
     def __init__(self) -> None:
-        self.lines: list[str] = []
-        self.names: list[str] = []
+        self.wrong: list[str] = []
 
-    def text(self, name: str, text: str, source: str) -> None:
-        self.lines.append(f"\\newcommand{{\\{name}}}{{{text}}}  % {source}")
-        self.names.append(name)
+    def check(self, statement: str, holds: bool) -> None:
+        if not holds:
+            self.wrong.append(statement)
 
-    def value(self, name: str, value: float, source: str, digits: int = 1) -> None:
-        self.text(name, f"{value:.{digits}f}", source)
+
+class Numbers(dict):
+    """The macros of tables/numbers.tex: {name: text}."""
 
     def span(
-        self, name: str, values: Iterable[float], source: str, digits: int = 1, unit: str = ""
+        self, name: str, values: Iterable[float], spelling="{:.1f}".format, *, tile=False
     ) -> None:
+        """The smallest and the largest of these values, or one number if both read the same.
+
+        <name> is for sentences ("7.8 to 12.9"), <name>Tile for the tiles ("7.8--12.9").
+        """
         values = list(values)
-        low, high = f"{min(values):.{digits}f}", f"{max(values):.{digits}f}"
-        self.text(name, (low if low == high else f"{low} to {high}") + unit, source)
-        self.lines.append(
-            f"\\newcommand{{\\{name}Dash}}{{{low if low == high else f'{low}--{high}'}{unit}}}"
-        )
+        ends = list(dict.fromkeys((spelling(min(values)), spelling(max(values)))))
+        self[name] = " to ".join(ends)
+        if tile:
+            self[name + "Tile"] = "--".join(ends)
 
-    def percent(self, name: str, values: Iterable[float], source: str) -> None:
-        self.span(name, [100 * v for v in values], source, 0, r"\,\%")
+    def percent(self, name: str, shares: Iterable[float]) -> None:
+        self.span(name, [100 * s for s in shares], "{:.0f}".format)
+        self[name] += r"\,\%"
 
-    def count(self, name: str, value: int, source: str) -> None:
-        for size, word in ((10**9, "billion"), (10**6, "million")):
-            if value >= size:
-                short = value / size
-                self.text(name, f"{short:.{0 if short >= 10 else 1}f} {word}", source)
-                return
-        self.text(name, f"{value:,}".replace(",", "{,}"), source)
-
-    def heading(self, text: str) -> None:
-        self.lines.append(f"% {text}")
+    def text(self) -> str:
+        return HEAD + "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in self.items())
 
 
-def ratio_of_costs(slow: tuple, fast: tuple, column: str = "cycles") -> list[float]:
-    """The cost of one call against that of another one, both with this work."""
-    return [cost(slow, THIS, core, column) / cost(fast, THIS, core, column) for core in CORES]
+# ---- the numbers, chapter by chapter ----
 
 
-def saved(column: str) -> list[float]:
-    """The part of a cost of the 7+3 encoder that one pass saves against region by region."""
-    return [
-        1 - cost(SEVEN_LONG, THIS, core, column) / cost(SEVEN_LONG, SINGLE, core, column)
-        for core in CORES
-    ]
+def summary_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
+    """Title page, results at a glance, conclusion."""
+    n["libraryVersion"] = results.library_version()
+    n.span("encodeCeph", cycles.ratios(SEVEN), tile=True)
+    n.span("decodeCeph", cycles.ratios(THREE_LOST), tile=True)
+    n.span("encodeRaid", cycles.ratios(RAID), tile=True)
+    n.span("encodeCauchy", cycles.ratios(CAUCHY), tile=True)
+    n.span("encodeSwift", cycles.ratios(SWIFT), tile=True)
+    n.span("encodeCephOverlap", cycles.ratios(SEVEN, column="cycles_overlapped"))
 
-
-def schedule_cost(code: str, core: str) -> float:
-    """Cycles that a lazy decoder needs to make its schedule: what a short chunk costs in addition."""
-    long, short = cost(LAZY_LONG, code, core), cost(LAZY, code, core)
-    return (short - long) * int(LAZY[1]) * int(LAZY[4])
-
-
-def cycles(n: Numbers) -> None:
-    n.heading("estimated cycles of whole calls")
-    n.span("EncodeCeph", gains(SEVEN), "encode 7+3, 8 bits, 4 KiB: scalar / this work")
-    n.span("EncodeCephOverlap", gains(SEVEN, column="cycles_overlapped"), "the same, units overlap")
-    n.span("DecodeCeph", gains(THREE_LOST), "decode 7+3, 4 KiB, D0 D1 D2 lost")
-    n.span("EncodeRaid", gains(RAID), "RAID-6 8+2, 8 bits, 4 KiB")
-    n.span("EncodeCauchy", gains(CAUCHY), "Cauchy schedule 7+3, 1 MiB")
-    n.span("EncodeSwift", gains(SWIFT), "encode 10+4, 16 bits, segment of 1 MiB")
-    n.value("CostSevenXsixty", cost(SEVEN, THIS, "x60"), "encode 7+3, 4 KiB, X60", 2)
-    others = [core for core in CORES if core != "x60"]
-    n.span("CostSevenOthers", [cost(SEVEN, THIS, core) for core in others], "the other cores", 2)
-    n.span("CostRaid", [cost(RAID, THIS, core) for core in CORES], "RAID-6 8+2, 4 KiB", 2)
-    wide, narrow = call("encode", 10, 4, 16, 4096), call("encode", 10, 4, 8, 4096)
-    n.span(
-        "SixteenAgainstEight", ratio_of_costs(wide, narrow), "encode 10+4, 4 KiB: 16 bits / 8 bits"
+    typical = results.in_order(results.TYPICAL_CALLS)
+    say.check(
+        "The typical calls are faster on all four cores.",
+        min(r for call in typical for r in cycles.ratios(call)) > 1.05,
     )
-    n.span(
-        "RepairGain", ratio_of_costs(ALL_THREE, ONLY_DATA), "D0 C1 C2 of 7+3 lost: all / only D0"
-    )
-    share = [schedule_cost(THIS, core) / (cost(LAZY, THIS, core) * 7 * 16384) for core in CORES]
-    n.percent("ScheduleShare", share, "lazy decoder 7+3: 16 KiB against 1 MiB")
-    cheaper = [schedule_cost(SINGLE, core) / schedule_cost(THIS, core) for core in CORES]
-    n.span("ScheduleCheaper", cheaper, "the same difference: upstream's jerasure / this one")
-    n.span("ClayLarge", clay(8192), "calls of clay codes, sub-chunks of 8 KiB")
-    n.span("ClaySmall", clay(64), "calls of clay codes, sub-chunks of 64 bytes")
-    n.value("XorPeight", gains(XOR[1])[3], "XOR of one region, 64 KiB, P870")
-    n.span("ThirtyTwoOthers", gains(WIDE)[:3], "encode 7+3, 32 bits, 64 KiB: X60, C920v2, X100")
-    n.value("ThirtyTwoPeight", gains(WIDE)[3], "the same, P870", 2)
-    n.span("TinyRegion", gains(call("multiply", 2, 1, 8, 16)), "multiply one region of 16 bytes")
+    sizes = [Call("encode", 7, 3, 8, size) for size in (4 * KIB, 64 * KIB, MIB)]
+    n.span("isalSeven", [r for c in sizes for r in cycles.ratios(c, "isa-l")], tile=True)
 
-    n.heading("one pass against region by region (version 1.1), and memory traffic")
-    parts = ("vload", "vstore", "scalar_memory")
-    moving = [
-        sum(cost(SEVEN_LONG, SINGLE, c, p) for p in parts) / cost(SEVEN_LONG, SINGLE, c)
-        for c in CORES
-    ]
-    n.percent("MovingShare", moving, "encode 7+3, 1 MiB, region by region: loads and stores")
-    n.percent("LoadsSaved", saved("vload"), "the same call: vector loads")
-    n.percent("StoresSaved", saved("vstore"), "the same call: vector stores")
-    n.span(
-        "OnePassSeven", gains(SEVEN_LONG, SINGLE), "encode 7+3, 1 MiB: region by region / one pass"
-    )
-    n.span("OnePassRaid", gains(RAID, SINGLE), "RAID-6 8+2, 4 KiB")
-    n.span("OnePassCauchy", gains(CAUCHY, SINGLE), "Cauchy schedule 7+3, 1 MiB")
-    n.value("DramScalar", cost(SEVEN_LONG, SCALAR, "x60", "dram_bytes"), "encode 7+3, 1 MiB, X60")
-    n.value(
-        "DramSingle", cost(SEVEN_LONG, SINGLE, "x60", "dram_bytes"), "the same, region by region"
-    )
-    rest = [cost(SEVEN_LONG, SINGLE, core, "dram_bytes") for core in others]
-    n.span("DramSingleOthers", rest, "the other cores")
-    n.value("DramThis", cost(SEVEN_LONG, THIS, "x60", "dram_bytes"), "one pass, X60")
-    n.value(
-        "DramLeast", 1 + 2 * 3 / 7, "every byte of data read, every coding byte read and written", 2
-    )
-
-    n.heading("Intel ISA-L")
-    n.span(
-        "IsalSeven", [g for shape in MANY for g in gains(shape, ISAL)], "encode 7+3, 4 KiB to 1 MiB"
-    )
-    n.span(
-        "IsalCodes", [g for shape in CODES for g in gains(shape, ISAL)], "encode 2+2 to 10+4, 4 KiB"
-    )
-
-    n.heading("compilers")
-    clang = [g for key in {k[0] for k in data.all_calls()} for g in gains(key, data.CLANG)]
-    n.span("ClangRange", clang, "all calls: clang 18 / GCC 14", 2)
-    mean = math.exp(sum(math.log(g) for g in clang) / len(clang))
-    n.value("ClangMean", mean, "geometric mean of these", 2)
-
-    n.heading("versions 1.1 and 2.0")
-    count = {code: cost(SEVEN_LONG, code, "x60", "instructions") for code in (SCALAR, SINGLE)}
-    n.value("DevInstructions", count[SCALAR] / count[SINGLE], "encode 7+3, 1 MiB, 256 bits", 0)
-    more = {
-        core: 1 / gains(SWIFT, SINGLE, column="instructions")[list(CORES).index(core)]
-        for core in CORES
+    traffic = {
+        code: [cycles.get(SEVEN_LONG, code, core, "dram_bytes") for core in CORES]
+        for code in ("scalar", "1.1", "present", "isa-l")
     }
-    n.value("DevMoreShort", more["c920v2"], "encode 10+4, 16 bits: instructions, 128 bits", 2)
-    n.value("DevMoreLong", more["x60"], "the same with 256 bits", 2)
-    n.span("DevCycles", gains(SWIFT, SINGLE), "the same call: cycles of 1.1 / 2.0")
-
-
-def costs(n: Numbers) -> None:
-    n.heading("published costs of instructions, per register")
-
-    def per_register(core: str, mnemonic: str, group: str, registers: int) -> float:
-        return data.instruction_cost(core, mnemonic, group) / registers
-
-    single = {core: per_register(core, "vrgather.vv", "e8m1", 1) for core in CORES}
-    load_one = {core: per_register(core, "vle8.v", "e8m1", 1) for core in CORES}
-    moves = [
-        per_register(core, m, "e8m1", 1) / single[core]
-        for core in CORES
-        for m in ("vle8.v", "vse8.v")
-    ]
-    n.span("MoveToLookUp", moves, "vle8.v, vse8.v / vrgather.vv")
-    two = [per_register(core, "vrgather.vv", "e8m2", 2) / single[core] for core in CORES]
-    n.span("LookUpTwo", two, "vrgather.vv, LMUL 2 / LMUL 1")
-    four = [per_register(core, "vrgather.vv", "e8m4", 4) / single[core] for core in CORES]
-    n.span("LookUpFour", four, "vrgather.vv, LMUL 4 / LMUL 1")
-    segment = [per_register(core, "vlseg2e8.v", "e8m1", 2) / load_one[core] for core in CORES]
-    n.value("SegmentTwo", max(segment), "vlseg2e8.v / vle8.v")
-
-
-def instruction_counts(n: Numbers) -> None:
-    n.heading("numbers of instructions")
-    for name, build in (("Scalar", "rv-scalar-gcc"), ("Sse", "x86-sse"), ("Neon", "a64-neon")):
-        region = {"build": build, "w": 8, "method": "DEFAULT", "xor": 1, "bytes": MIB}
-        value = data.instructions("instructions regions other", **region)
-        n.value(
-            f"InsnRegion{name}",
-            value,
-            f"multiply one region, 8 bits, {build}",
-            0 if value > 10 else 2,
-        )
-    seven = {"technique": "reed_sol_van", "k": 7, "m": 3, "w": 8, "chunk": MIB, "phase": "enc"}
-    value = data.instructions("instructions jerasure", build="rv-scalar-gcc", **seven)
-    n.value("InsnSevenScalar", value, "encode 7+3, 1 MiB, scalar")
-    n.span(
-        "OtherEncode", other_architectures("encode raid6 schedule bits"), "this work / upstream", 2
-    )
-    decoders = other_architectures("decode unschedule unbits", 4096)
-    n.span("OtherDecode", decoders, "decoders, 4 KiB and more", 2)
-    n.value("OtherWorst", max(other_architectures()), "all calls, x86-64 and AArch64", 2)
-
-
-def other_architectures(operations: str = "", least: int = 0) -> list[float]:
-    """Instructions of this work against upstream's library on x86-64 and AArch64."""
-    rows = load("instructions upstream")
-    column = data.this_column(rows)
-    chosen = [
-        r
-        for r in rows
-        if (not operations or r["arguments"].split()[0] in operations.split())
-        and int(r["arguments"].split()[4]) >= least
-    ]
-    return [float(r[column]) / float(r["upstream"]) for r in chosen]
-
-
-def checks(n: Numbers) -> None:
-    n.heading("volume of the checks")
-
-    def total(file: str, column: str) -> int:
-        return sum(int(r[column]) for r in load(file))
-
-    n.count("RegionBytes", total("region kernels", "bytes_compared"), "region_kernels.csv")
-    n.count(
-        "ExhaustiveBytes",
-        total("region kernels exhaustive", "bytes_compared"),
-        "its exhaustive form",
-    )
-    n.count("FunctionCases", total("region functions", "comparisons"), "region_functions.csv")
-    n.count("UpstreamCases", total("upstream comparison", "comparisons"), "jerasure_upstream.csv")
-    n.count("IsalBytes", total("isal oracle", "bytes_compared"), "isal_oracle.csv")
-    n.count(
-        "LecWords", total("liberasurecode oracle", "elements_compared"), "liberasurecode_oracle.csv"
-    )
-    examples = [r for r in load("examples") if r["identical_to_scalar"] != "reference"]
-    own = len(load("gf_unit")) + len(examples) + len(load("encoder decoder"))
-    n.count("OwnRuns", own, "gf_unit.csv, jerasure_examples.csv, encoder_decoder.csv")
-    patterns = sum(
-        total(f, "patterns") for f in ("swift interoperability", "swift cross builds", "ubuntu")
-    )
-    n.count("SwiftPatterns", patterns, "swift_*.csv, ubuntu_liberasurecode.csv")
-    draft = [
-        re.search(r"(\d+) vector instructions executed", r["detail"]) for r in load("robustness")
-    ]
-    n.text("DraftInstructions", {m[1] for m in draft if m}.pop(), "robustness.csv, V 0.7.1")
-    for name, build, check in (
-        ("RaceRiscv", "rvv", "vlen=256"),
-        ("RaceSse", "SSE native", "4 threads"),
-    ):
-        failing, processes = races(SINGLE, build, check)
-        n.text(name, f"{failing} of {processes}", "threads.csv, upstream's jerasure")
-    silent, main, everything = mistakes()
-    n.count("MistakesAll", everything, "mistakes.csv")
-    n.count("MistakesSilent", silent, "without an effect")
-    n.count("MistakesReal", everything - silent, "with an effect")
-    n.count("MistakesMain", main, "found by the two main tests")
-    vector_objects = next(
-        r["detail"]
-        for r in load("ceph build")
-        if r["config"] == "unpatched" and "containing V instructions" in r["check"]
-    )
-    n.text("CephVectorObjects", vector_objects.split(":")[0], "ceph_build.csv, unpatched")
-
-
-def races(code: str, build: str, check: str) -> tuple[int, int]:
-    """Processes with a wrong result, and all processes, of the test with four threads."""
-    rows = [
-        r
-        for r in load("threads")
-        if r["code"] == data.code_name(code)
-        and build in r["build"]
-        and check in r["check"]
-        and r["check"].startswith("4 threads")
-    ]
-    if len(rows) != 1:
-        sys.exit(f"threads.csv has {len(rows)} rows for {code}, {build}, {check}, expected 1")
-    return int(rows[0]["failing"]), int(rows[0]["processes"])
-
-
-def mistakes() -> tuple[int, int, int]:
-    """Planted mistakes: without an effect, found by the two main tests, all."""
-    found = [r["found by"] for r in load("mistakes")]
-    silent = sum(f.startswith("changes nothing") for f in found)
-    main = sum(re.fullmatch(r"[\w-]+", f) is not None for f in found)
-    return silent, main, len(found)
-
-
-def surroundings(n: Numbers) -> None:
-    n.heading("Ubuntu's packages, x86-64, size of the kernels")
-    whole = {r["situation"]: float(r["enc_vand_10_4_insns_per_byte"]) for r in load("ubuntu")}
-    n.value("UbuntuTotal", whole["ubuntu-nov"] / whole["rvv-v256"], "encode() of PyECLib, 256 bits")
-    n.value("UbuntuFlags", whole["ubuntu-nov"] / whole["rvv-nov"], "-O1 against -O3, no V", 2)
-    n.value("UbuntuVector", whole["rvv-nov"] / whole["rvv-v256"], "no V against 256 bits")
-    row = next(r for r in load("native x86") if "multiply-xor w=8" in r["bench"])
-    n.value(
-        "XeonTime", float(row["x86_sse_MBps"]) / float(row["x86_scalar_MBps"]), "native_x86.csv"
-    )
-    region = {"w": 8, "method": "DEFAULT", "xor": 1, "bytes": MIB}
-    counts = [
-        data.instructions("instructions regions other", build=b, **region)
-        for b in ("x86-scalar", "x86-sse")
-    ]
-    n.value("XeonInstructions", counts[0] / counts[1], "the same in instructions")
-    clock = re.search(r"([\d.]+)GHz", row["host"])[1]
-    n.text("XeonName", f"an Intel Xeon with {float(clock):.1f}\\,GHz", "native_x86.csv")
-    kernels = [*(data.REPO / "gf-complete" / "src" / "rvv").glob("*.[ch]")]
-    lines = sum(len(f.read_text().splitlines()) for f in kernels)
-    n.count("KernelLines", lines, "gf-complete/src/rvv/")
-
-
-# ---------------------------------------------------------------- statements in words
-
-
-def claims() -> list[str]:
-    """The statements of the text that the present results contradict."""
-    wrong = []
-
-    def claim(holds: bool, statement: str) -> None:
-        if not holds:
-            wrong.append(statement)
-
-    three = slice(0, 3)  # X60, C920v2, X100
-    overlapped = {
-        s: gains(s, column="cycles_overlapped")
-        for s in (SEVEN, THREE_LOST, ONE_LOST, RAID, CAUCHY, SWIFT, REBUILD)
-    }
-    claim(
-        all(g > 1 for s in overlapped for g in gains(s)),
-        "headline: every call is faster on every core",
-    )
-    claim(
-        all(g > 1 for s in overlapped for g in overlapped[s][three]),
-        "trust: also with overlap on three cores",
-    )
-    claim(
-        max(overlapped[ONE_LOST][3], overlapped[REBUILD][3]) < 1.05,
-        "trust: restoring one chunk gains nothing on the P870 if units overlap",
-    )
-    claim(
-        min(overlapped[s][3] for s in (SEVEN, THREE_LOST, RAID, CAUCHY, SWIFT)) > 1,
-        "trust: the other calls do",
-    )
-    claim(
-        max(gains(s)[3] for s in XOR) < 1 < min(min(gains(s)[three]) for s in XOR),
-        "not faster: the XOR of one region, on the P870 only",
-    )
-    claim(
-        min(g for key in ("local", "unlocal") for s in data.calls_of(key) for g in gains(s)) > 1,
-        "not faster: three sources are ahead on all cores",
-    )
-    claim(
-        gains(WIDE)[3] < 1.05 and min(gains(WIDE)[three]) > 1.4,
-        "not faster: 32-bit words gain nothing on the P870",
-    )
-    claim(max(gains(call("multiply", 2, 1, 8, 16))) < 1, "not faster: regions of 16 bytes")
-    claim(
-        all(0.95 < g < 1.1 for g in gains(call("decode", 2, 1, 8, 64, "0"))),
-        "not faster: 64 bytes, two data chunks, as fast",
-    )
-    eight = [gains(call("encode", k, m, 8, 4096)) for k, m in ((2, 2), (4, 2), (7, 3), (10, 4))]
-    claim(
-        all(a[i] < b[i] for a, b in zip(eight, eight[1:], strict=False) for i in range(4)),
-        "encoding: more products, more gain",
-    )
-    isal = {
-        size: gains(call("encode", 7, 3, 8, size), ISAL) for size in (128, 512, 4096, 65536, MIB)
-    }
-    claim(
-        min(g for size, v in isal.items() if size >= 512 for g in v) > 1,
-        "ISA-L: ahead from 512 bytes on, all cores",
-    )
-    x60, c920v2, x100, p870 = isal[128]
-    claim(
-        max(x60, x100) < 0.95 and min(c920v2, p870) > 0.9,
-        "ISA-L is ahead for 128 bytes on the X60 and the X100",
-    )
-    traffic = [
-        cost(SEVEN_LONG, code, core, "dram_bytes") for code in (THIS, ISAL) for core in CORES
-    ]
-    claim(max(traffic) - min(traffic) < 0.1, "ISA-L and this work: the same traffic, on all cores")
-    claim(
-        all(cost(CAUCHY, THIS, c, "vload") > cost(CAUCHY, THIS, c, "varith") for c in CORES),
-        "where the cycles go: loads dominate in Cauchy codes",
-    )
-    claim(
-        all(cost(SEVEN_LONG, THIS, c, "varith") > 0.4 * cost(SEVEN_LONG, THIS, c) for c in CORES),
-        "where the cycles go: look-ups dominate in Reed-Solomon codes",
-    )
-    claim(
+    n["dramScalar"] = f"{traffic['scalar'][0]:.1f}"
+    n["dramPresent"] = f"{traffic['present'][0]:.1f}"
+    n["dramByRegion"] = f"{traffic['1.1'][0]:.1f}"
+    n.span("dramByRegionOthers", traffic["1.1"][1:])
+    n["dramLeast"] = two_digits(1 + 2 * SEVEN.m / SEVEN.k)
+    say.check(
+        "The traffic of one pass is the least possible, on all four cores and also with ISA-L.",
         all(
-            abs(cost(SEVEN_LONG, THIS, c, "varith") / cost(SEVEN_LONG, SINGLE, c, "varith") - 1)
-            < 0.2
+            abs(t / (1 + 2 * SEVEN.m / SEVEN.k) - 1) < 0.03
+            for code in ("present", "isa-l")
+            for t in traffic[code]
+        ),
+    )
+
+
+def background_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
+    """Introduction, background."""
+    n["regionScalar"] = f"{results.region_instructions('rv-scalar-gcc'):.0f}"
+    n["regionSse"] = two_digits(results.region_instructions("x86-sse"))
+    n["regionNeon"] = two_digits(results.region_instructions("a64-neon"))
+    moves = ("vload", "vstore", "scalar_memory")
+    n.percent(
+        "movingShare",
+        [
+            sum(cycles.get(SEVEN_LONG, "1.1", core, c) for c in moves)
+            / cycles.get(SEVEN_LONG, "1.1", core)
+            for core in CORES
+        ],
+    )
+
+    def cost(core: str, mnemonic: str, registers: int = 1) -> float:
+        """Cycles per register of an instruction on this many registers."""
+        return results.costs(core)[mnemonic][f"e8m{registers}"] / registers
+
+    look_up = "vrgather.vv"
+    moving = [cost(c, m) / cost(c, look_up) for c in CORES for m in ("vle8.v", "vse8.v")]
+    n.span("moveToLookUp", moving)
+    n.span("lookUpTwo", [cost(c, look_up, 2) / cost(c, look_up) for c in CORES])
+    n.span("lookUpFour", [cost(c, look_up, 4) / cost(c, look_up) for c in CORES])
+    n["segmentTwo"] = (
+        f"{max(results.costs(c)['vlseg2e8.v']['e8m1'] / 2 / cost(c, 'vle8.v') for c in CORES):.1f}"
+    )
+    half = [results.costs(c)[look_up]["e8mf2"] / cost(c, look_up) for c in ("x60", "x100")]
+    say.check(
+        "A look-up in half a register costs a quarter on the X60 and half on the X100.",
+        half == [0.25, 0.5],
+    )
+
+
+def design_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
+    n["kernelLines"] = count(results.kernel_lines())
+    with_schedule = {
+        code: [
+            (cycles.get(LAZY, code, core) - cycles.get(LAZY_LONG, code, core)) * LAZY.data
+            for core in CORES
+        ]
+        for code in ("1.1", "present")
+    }
+    cheaper = [a / b for a, b in zip(with_schedule["1.1"], with_schedule["present"], strict=True)]
+    n.span("scheduleCheaper", cheaper)
+    n.percent(
+        "scheduleShare",
+        [
+            schedule / (cycles.get(LAZY, "present", core) * LAZY.data)
+            for schedule, core in zip(with_schedule["present"], CORES, strict=True)
+        ],
+    )
+    say.check("Schedules are made several times faster.", min(cheaper) > 3)
+
+
+def verification_numbers(n: Numbers, say: Statements) -> None:
+    n["bytesRegions"] = count(results.total("region_kernels.csv", "bytes_compared"))
+    n["bytesExhaustive"] = count(results.total("region_kernels_exhaustive.csv", "bytes_compared"))
+    n["casesFunctions"] = count(results.total("region_functions.csv", "comparisons"))
+    n["casesUpstream"] = count(results.total("jerasure_upstream.csv", "comparisons"))
+    n["bytesIsal"] = count(results.total("isal_oracle.csv", "bytes_compared"))
+    n["wordsLiberasurecode"] = count(
+        results.total("liberasurecode_oracle.csv", "elements_compared")
+    )
+    n["runsOwn"] = count(results.own_runs())
+    n["lossesSwift"] = count(results.swift_losses())
+    say.check("No check found a difference.", results.failures() == 0)
+
+    n["draftInstructions"] = word(results.draft_instructions())
+    for name, architecture in (("Riscv", "riscv64"), ("Sse", "x86-64")):
+        wrong, processes = results.wrong_with_threads("1.1", architecture)
+        n[f"threads{name}"] = f"{wrong} of {processes}"
+        say.check(
+            f"With four threads this work is always right ({architecture}).",
+            results.wrong_with_threads("present", architecture)[0] == 0,
+        )
+
+    found = results.mistakes()
+    main_tests = sum(number for by, number in found.items() if re.fullmatch(r"[\w-]+", by))
+    main_tests -= found["nothing"]
+    n["mistakesAll"] = count(found.total())
+    n["mistakesNothing"] = word(found["nothing"])
+    n["mistakesReal"] = count(found.total() - found["nothing"])
+    n["mistakesMain"] = count(main_tests)
+    say.check(
+        "Two planted mistakes need a check other than the two main tests.",
+        found.total() - found["nothing"] - main_tests == 2,
+    )
+
+
+def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
+    n["callsAll"] = count(len(cycles.calls))
+    n["costSevenXsixty"] = two_digits(cycles.get(SEVEN, "present", "x60"))
+    n.span(
+        "costSevenOthers", [cycles.get(SEVEN, "present", c) for c in list(CORES)[1:]], two_digits
+    )
+    n.span("costRaid", [cycles.get(RAID, "present", core) for core in CORES], two_digits)
+    wide, narrow = Call("encode", 10, 4, 16, 4 * KIB), Call("encode", 10, 4, 8, 4 * KIB)
+    n.span(
+        "sixteenAgainstEight",
+        [cycles.get(wide, "present", c) / cycles.get(narrow, "present", c) for c in CORES],
+    )
+    gains = [
+        cycles.ratios(c) for c in results.ENCODERS["Reed–Solomon, 8-bit words, 4 KiB"].values()
+    ]
+    say.check(
+        "The more products an encoder calculates, the more it gains.",
+        all(a < b for one, next_one in pairwise(gains) for a, b in zip(one, next_one, strict=True)),
+    )
+
+    n.span(
+        "repairGain",
+        [
+            cycles.get(ALL_WANTED, "present", c) / cycles.get(DATA_WANTED, "present", c)
+            for c in CORES
+        ],
+    )
+    for name, size in (("Large", 8 * KIB), ("Small", 64)):
+        calls = [c for c in cycles.of("clay") if c.k == 2 and c.bytes == size]  # pairs of parts
+        n.span(f"clay{name}", [r for c in calls for r in cycles.ratios(c)])
+
+    # one pass
+    def saved(column: str) -> list[float]:
+        return [1 - 1 / r for r in cycles.ratios(SEVEN_LONG, "1.1", column=column)]
+
+    n.percent("loadsSaved", saved("vload"))
+    n.percent("storesSaved", saved("vstore"))
+    n.span("onePassSeven", cycles.ratios(SEVEN_LONG, "1.1"))
+    n.span("onePassRaid", cycles.ratios(RAID, "1.1"))
+    n.span("onePassCauchy", cycles.ratios(CAUCHY, "1.1"))
+    arithmetic = cycles.ratios(SEVEN_LONG, "1.1", column="varith")
+    say.check("One pass leaves the arithmetic as it is.", all(0.8 < r < 1.25 for r in arithmetic))
+    say.check(
+        "In Reed-Solomon codes the arithmetic dominates, in Cauchy codes the loads.",
+        all(
+            cycles.get(SEVEN_LONG, "present", c, "varith")
+            > 0.4 * cycles.get(SEVEN_LONG, "present", c)
+            and cycles.get(CAUCHY, "present", c, "vload")
+            > cycles.get(CAUCHY, "present", c, "varith")
             for c in CORES
         ),
-        "one pass: the arithmetic stays",
     )
-    half = {
-        core: data.instruction_cost(core, "vrgather.vv", "e8mf2")
-        / data.instruction_cost(core, "vrgather.vv", "e8m1")
-        for core in CORES
+
+    # ISA-L
+    n.span("isalCodes", [r for c in CODES for r in cycles.ratios(c, "isa-l")])
+    longer = [Call("encode", 7, 3, 8, s) for s in (512, 4 * KIB, 64 * KIB, MIB)]
+    say.check(
+        "This work is ahead of ISA-L from 512 bytes on, on all four cores.",
+        min(r for c in longer for r in cycles.ratios(c, "isa-l")) > 1.05,
+    )
+    x60, c920v2, x100, p870 = cycles.ratios(Call("encode", 7, 3, 8, 128), "isa-l")
+    say.check(
+        "ISA-L is ahead for 128 bytes on the X60 and the X100, and nearly even on the others.",
+        max(x60, x100) < 0.95 and 0.9 < min(c920v2, p870) <= max(c920v2, p870) < 1.1,
+    )
+
+    # how far to trust the estimates
+    n["handLookUps"], n["handVectors"], hand, model = estimate_by_hand(cycles)
+    say.check("The estimate by hand agrees with the plugin's.", abs(hand / model - 1) < 0.02)
+    overlapped = {
+        c: cycles.ratios(c, column="cycles_overlapped")
+        for c in results.in_order(results.TYPICAL_CALLS)
     }
-    claim(
-        half["x60"] == 0.25 and half["x100"] == 0.5,
-        "choices: a look-up in half a register costs a quarter on the X60 and half on the X100",
+    say.check(
+        "With perfect overlap the typical calls are faster on three cores.",
+        min(min(r[:3]) for r in overlapped.values()) > 1,
     )
-    claim(min(gains(SWIFT, SINGLE)) > 1, "development: version 2.0 needs fewer cycles on all cores")
-    claim(
-        races(THIS, "rvv", "vlen=256")[0] == races(THIS, "SSE native", "4 threads")[0] == 0,
-        "threads: this work does not fail",
+    single = (ONE_LOST, SWIFT_REBUILD)
+    say.check(
+        "With perfect overlap, restoring one chunk gains nothing on the P870; the others do.",
+        max(overlapped[c][3] for c in single) < 1.05
+        and min(r[3] for c, r in overlapped.items() if c not in single) > 1.05,
     )
-    silent, main_tests, everything = mistakes()
-    claim(
-        everything - silent - main_tests == 2,
-        "mistakes: one for the sanitizer, one for the choice of the kernels",
+    n["nativeClock"] = f"{float(results.native_processor()):.1f}"
+    region = results.native("multiply, 8 bits")
+    n["nativeTime"] = f"{region.time:.1f}"
+    n["nativeInstructions"] = f"{region.instructions:.1f}"
+    say.check("On x86-64 more time is saved than instructions.", region.time > region.instructions)
+
+    # numbers of instructions
+    n["sevenScalar"] = f"{results.encoder_instructions('rv-scalar-gcc'):.1f}"
+    lengths = [results.encoder_instructions("rv-rvv-gcc", vlen) for vlen in (128, 256, 512)]
+    say.check(
+        "Registers of twice the length need half the instructions.",
+        all(1.9 < a / b < 2.1 for a, b in pairwise(lengths)),
     )
-    differences = [
-        r["mismatches"]
-        for f in (
-            "region kernels",
-            "region kernels exhaustive",
-            "isal oracle",
-            "liberasurecode oracle",
-        )
-        for r in load(f)
+    clang = [r for c in cycles.calls for r in cycles.ratios(c, "present-clang")]
+    n.span("clangRange", clang, two_digits)
+    n["clangMean"] = two_digits(geometric_mean(clang))
+    n.span(
+        "otherEncode", results.against_upstream("encode", "raid6", "schedule", "bits"), two_digits
+    )
+    n.span(
+        "otherDecode",
+        results.against_upstream("decode", "unschedule", "unbits", least=4 * KIB),
+        two_digits,
+    )
+    n["otherWorst"] = two_digits(max(results.against_upstream()))
+
+    # what is not faster
+    n["xorPeight"] = f"{cycles.ratio(XOR, 'p870'):.1f}"
+    n.span("thirtyTwoOthers", cycles.ratios(WIDE)[:3])
+    n["thirtyTwoPeight"] = two_digits(cycles.ratio(WIDE, "p870"))
+    n.span("tinyRegion", cycles.ratios(TINY))
+    say.check(
+        "The XOR of one region with another is slower on the P870, and only there.",
+        cycles.ratio(XOR, "p870") < 1 < min(cycles.ratios(XOR)[:3]),
+    )
+    say.check(
+        "With three sources or more, XOR is faster on all four cores.",
+        min(r for c in cycles.of("local", "unlocal") for r in cycles.ratios(c)) > 1,
+    )
+    say.check(
+        "32-bit words gain nothing on the P870 and something on the others.",
+        cycles.ratio(WIDE, "p870") < 1.05 and min(cycles.ratios(WIDE)[:3]) > 1.4,
+    )
+    say.check(
+        "Regions of 16 bytes are slower; decoding 64 bytes is as fast as the scalar code.",
+        max(cycles.ratios(TINY)) < 1 and all(0.95 < r < 1.1 for r in cycles.ratios(TINY_DECODE)),
+    )
+
+
+def integration_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
+    n["cephVectorObjects"] = word(results.ceph_objects_with_vectors())
+    alone = {c: cycles.ratios(c, fast="1.1") for c in (SEVEN, SWIFT, SWIFT_CAUCHY, RAID, CAUCHY)}
+    n.span("aloneSeven", alone[SEVEN])
+    n.span("aloneSwift", alone[SWIFT])
+    n.span("aloneSwiftCauchy", alone[SWIFT_CAUCHY])
+    n.span("bothSwiftCauchy", cycles.ratios(SWIFT_CAUCHY))
+    say.check(
+        "A new gf-complete alone makes codes with look-ups faster on all four cores.",
+        min(alone[SEVEN] + alone[SWIFT]) > 1.3,
+    )
+    say.check(
+        "It makes codes without look-ups slower than the scalar code on the P870, and only there.",
+        all(max(alone[c][3:]) < 1 < min(alone[c][:3]) for c in (RAID, CAUCHY, SWIFT_CAUCHY)),
+    )
+    before, scalar, vectors = map(
+        results.ubuntu_instructions, ("ubuntu-nov", "rvv-nov", "rvv-v256")
+    )
+    n["ubuntuTotal"] = f"{before / vectors:.1f}"
+    n["ubuntuFlags"] = two_digits(before / scalar)
+    n["ubuntuVectors"] = f"{scalar / vectors:.1f}"
+
+
+def development_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
+    n["firstCount"] = f"{cycles.ratio(SEVEN_LONG, 'x60', fast='1.1', column='instructions'):.0f}"
+    more = {
+        core: cycles.ratio(SWIFT, core, "present", "1.1", "instructions")
+        for core in ("c920v2", "x60")
+    }
+    n["moreInstructionsShort"] = two_digits(more["c920v2"])
+    n["moreInstructionsLong"] = two_digits(more["x60"])
+    n.span("fewerCycles", cycles.ratios(SWIFT, "1.1"))
+    say.check(
+        "Swift's encoder takes more instructions than in version 1.1 and fewer cycles.",
+        min(more.values()) > 1 and min(cycles.ratios(SWIFT, "1.1")) > 1.05,
+    )
+
+
+# ---- tables ----
+
+
+def tabular(columns: str, head: Iterable[str], body: Iterable[Iterable[str]]) -> str:
+    lines = [" & ".join(row) + r"\\" for row in body]
+    return (
+        f"{HEAD}\\begin{{tabular}}{{@{{}}{columns}@{{}}}}\n\\toprule\n{' & '.join(head)}\\\\\n"
+        "\\midrule\n" + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n"
+    )
+
+
+def cores_table() -> str:
+    """The four cores and what the estimates assume about them."""
+    where = {
+        "x60": ("SpacemiT X60", "K1 (Banana Pi BPI-F3)", "in order"),
+        "c920v2": ("T-Head C920v2", "Sophgo SG2044", "out of order"),
+        "x100": ("SpacemiT X100", "K3", "out of order"),
+        "p870": ("SiFive P870", "no board known", "out of order"),
+    }
+
+    def size(level: str) -> str:
+        kib = int(level.split(":")[0])
+        return f"{kib // 1024}\\,MiB" if kib >= 1024 else f"{kib}\\,KiB"
+
+    body = []
+    for core, names in where.items():
+        model = results.core_model(core)
+        integer, memory, _, branch = model.scalar.split(":")
+        scalar = f"{integer}, {memory}, {branch}"
+        body.append([*names, f"{model.vlen} bits", size(model.l1), size(model.l2), scalar])
+    head = ("core", "chip", "execution", "registers", "L1 data", "L2", "scalar costs")
+    return tabular("lllllll", head, body)
+
+
+def kernel_steps(core: str) -> list[tuple[str, str, int, float]]:
+    """Instruction, purpose, number and cost for one piece of the 7+3 encoder with 8-bit words.
+
+    A piece is four registers of each region. The first row and the first column of the matrix are
+    ones; the sums begin with the first source.
+    """
+    k, m, registers = SEVEN.k, SEVEN.m, 4
+    ones = k + m - 1
+    products = k * m - ones
+    cost = results.costs(core)
+    e8m1 = {name: cost[name]["e8m1"] for name in cost if "e8m1" in cost[name]}
+    return [
+        (
+            "vle8.v, LMUL 4",
+            f"read a piece of the {word(k)} data regions",
+            k,
+            cost["vle8.v"]["e8m4"],
+        ),
+        ("vle8.v", f"read the tables of {products} products", 2 * products, e8m1["vle8.v"]),
+        (
+            "vand.vx, vsrl.vi",
+            f"separate the digits of {word(k - 1)} pieces",
+            2 * (k - 1) * registers,
+            (e8m1["vand.vx"] + e8m1["vsrl.vi"]) / 2,
+        ),
+        ("vrgather.vv", "look up", 2 * products * registers, e8m1["vrgather.vv"]),
+        (
+            "vxor.vv",
+            "add products and plain data to the sums",
+            (2 * products + ones - m) * registers,
+            e8m1["vxor.vv"],
+        ),
+        ("vmv1r.v", "begin the sums with the first region", m * registers, e8m1["vmv1r.v"]),
+        ("vse8.v", f"write a piece of the {word(m)} coding regions", m * registers, e8m1["vse8.v"]),
     ]
-    differences += [
-        r["failed"] for f in ("region functions", "upstream comparison") for r in load(f)
+
+
+def estimate_by_hand(cycles: Cycles, core: str = "x60") -> tuple[str, str, float, float]:
+    """For the text: the share of the look-ups; vector cycles per byte by hand and by the plugin."""
+    steps = kernel_steps(core)
+    piece = SEVEN.k * 4 * results.core_model(core).vlen // 8
+    by_hand = sum(number * cost for _, _, number, cost in steps) / piece
+    model = sum(cycles.get(SEVEN_LONG, "present", core, c) for c in ("vload", "vstore", "varith"))
+    look_ups = next(n * c for name, _, n, c in steps if name == "vrgather.vv")
+    share = look_ups / piece / cycles.get(SEVEN_LONG, "present", core)
+    return rf"{100 * share:.0f}\,\%", two_digits(by_hand), by_hand, model
+
+
+def by_hand_table() -> str:
+    """One estimate, instruction by instruction."""
+    cycles, core = Cycles(), "x60"
+    piece = SEVEN.k * 4 * results.core_model(core).vlen // 8
+    steps = kernel_steps(core)
+    body = [
+        [rf"\code{{{name}}}", purpose, count(number), two_digits(cost), f"{number * cost:.0f}"]
+        for name, purpose, number, cost in steps
     ]
-    differences += [
-        r[c]
-        for f in ("swift interoperability", "swift cross builds", "ubuntu")
-        for r in load(f)
-        for c in ("decode_bad", "recon_bad")
-    ]
-    claim(set(differences) == {"0"}, "verification: no difference anywhere")
-    claim({r["result"] for r in load("robustness")} == {"pass"}, "robustness: every check passes")
-    claim(
-        {r["same_as_ubuntu"] for r in load("ubuntu")} == {"yes"},
-        "Swift: all fragments are identical to Ubuntu's",
-    )
-    xeon = {
-        r["bench"]: float(r["x86_sse_MBps"]) / float(r["x86_scalar_MBps"])
-        for r in load("native x86")
-    }
-    claim(
-        next(v for k, v in xeon.items() if "multiply-xor w=8" in k) > 10,
-        "x86-64: time saves more than instructions",
-    )
-    return wrong
-
-
-# ---------------------------------------------------------------- the table of cores
-
-
-def cores() -> str:
-    processors = {
-        "x60": "SpacemiT K1",
-        "c920v2": "Sophgo SG2044",
-        "x100": "SpacemiT K3",
-        "p870": "--",
-    }
-    makers = {
-        "x60": "SpacemiT X60",
-        "c920v2": "T-Head C920v2",
-        "x100": "SpacemiT X100",
-        "p870": "SiFive P870",
-    }
-    rows = []
-    for core in CORES:
-        c = data.assumed_core(core)
-        integer, memory, _, branch = c["scalar"].split(":")
-        size = {
-            level: f"{int(c[level]) // 1024}\\,MiB"
-            if int(c[level]) >= 1024
-            else f"{c[level]}\\,KiB"
-            for level in ("l1", "l2")
-        }
-        order = "in order" if core == "x60" else "out of order"
-        rows.append(
-            " & ".join(
-                [
-                    makers[core],
-                    processors[core],
-                    f"{c['vlen']} bits",
-                    order,
-                    size["l1"],
-                    size["l2"],
-                    f"{integer}, {memory}, {branch}",
-                ]
-            )
-            + r"\\"
-        )
-    head = r"core & processor & registers & execution & L1 data & L2 & scalar costs\\\midrule"
-    return "\n".join(
+    whole = cycles.get(SEVEN_LONG, "present", core)
+    vectors = sum(number * cost for _, _, number, cost in steps)
+    body += [
         [
-            r"\begin{tabular}{@{}lllllll@{}}",
-            r"\toprule",
-            head,
-            *rows,
-            r"\bottomrule",
-            r"\end{tabular}",
+            "scalar",
+            "addresses, loops, set-up of the call",
             "",
-        ]
+            "",
+            f"{whole * piece - vectors:.0f}",
+        ],
+    ]
+    text = tabular("llrrr", ("instruction", "what for", "number", "cycles each", "cycles"), body)
+    total = (
+        r"\midrule"
+        + "\n"
+        + rf"\textbf{{sum}} & \multicolumn{{3}}{{l}}{{for {piece} bytes of data: "
+        rf"\textbf{{{whole:.2f} cycles per byte}}}} & \textbf{{{whole * piece:,.0f}}}\\" + "\n"
     )
+    return text.replace(r"\bottomrule", total + r"\bottomrule")
 
 
-# ---------------------------------------------------------------- main
+def calls_table() -> str:
+    """Estimated cycles per byte of data of the calls in the figures, scalar code and this work."""
+    cycles = Cycles()
+    body = []
+    for group in (results.ENCODERS, results.DECODERS):
+        for heading, calls in group.items():
+            title = heading.replace("; lost:", ": decode, lost")
+            title = title if "lost" in title else f"{title}: encode"
+            if body:
+                body.append(
+                    [r"\addlinespace[2pt]" + rf"\multicolumn{{9}}{{@{{}}l}}{{\textbf{{{title}}}}}"]
+                )
+            else:
+                body.append([rf"\multicolumn{{9}}{{@{{}}l}}{{\textbf{{{title}}}}}"])
+            for name, call in calls.items():
+                cells = [
+                    f"{cycles.get(call, code, core):.2f}"
+                    for core in CORES
+                    for code in ("scalar", "present")
+                ]
+                body.append([r"\quad " + name, *cells])
+    head = ["call"] + ["scalar", "vectors"] * len(CORES)
+    text = tabular("l" + "rr" * len(CORES), head, body)
+    names = " & ".join(rf"\multicolumn{{2}}{{c}}{{{name}}}" for name in CORES.values())
+    rules = "".join(rf"\cmidrule(lr){{{2 * i + 2}-{2 * i + 3}}}" for i in range(len(CORES)))
+    return text.replace(r"\toprule", "\\toprule\n & " + names + "\\\\\n" + rules, 1)
 
 
-def unused(numbers: Numbers) -> list[str]:
-    text = "".join(
-        f.read_text()
-        for f in [*data.REPORT.glob("sections/*.tex"), *data.REPORT.glob("diagrams/*.tex")]
-    )
-    used = set(re.findall(r"\\([A-Za-z]+)", text))
-    return [name for name in numbers.names if not {name, name + "Dash"} & used]
+# ---- files ----
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    parser.add_argument(
-        "--check", action="store_true", help="write nothing, report what is out of date"
-    )
-    check = parser.parse_args().check
-    numbers = Numbers()
-    for part in (cycles, costs, instruction_counts, checks, surroundings):
-        part(numbers)
-    files = {"numbers.tex": "\n".join(numbers.lines) + "\n", "cores.tex": cores()}
-    problems = [f"no longer true: {statement}" for statement in claims()]
-    problems += [f"tables/numbers.tex: no text uses \\{name}" for name in unused(numbers)]
-    for name, content in files.items():
+def generated() -> dict[str, str]:
+    """The contents of all files in tables/, or an exit with the statements that are wrong."""
+    say, numbers, cycles = Statements(), Numbers(), Cycles()
+    summary_numbers(numbers, say, cycles)
+    background_numbers(numbers, say, cycles)
+    design_numbers(numbers, say, cycles)
+    verification_numbers(numbers, say)
+    performance_numbers(numbers, say, cycles)
+    integration_numbers(numbers, say, cycles)
+    development_numbers(numbers, say, cycles)
+    if say.wrong:
+        raise SystemExit("The results do not support the text:\n  " + "\n  ".join(say.wrong))
+    return {
+        "numbers.tex": numbers.text(),
+        "cores.tex": cores_table(),
+        "by_hand.tex": by_hand_table(),
+        "calls.tex": calls_table(),
+    }
+
+
+def report_text() -> str:
+    """All LaTeX of the report except the generated files, without comments."""
+    files = [results.REPORT / "main.tex", results.REPORT / "style.tex"]
+    for directory in ("sections", "diagrams"):
+        files += sorted((results.REPORT / directory).glob("*.tex"))
+    return "\n".join(re.sub(r"(?<!\\)%.*", "", f.read_text()) for f in files)
+
+
+def missing_files(text: str) -> list[str]:
+    r"""Files that the text names in \file{...} and that are not in the repository.
+
+    A name may contain * for any text. Names of CSV files without a directory are in results/.
+    """
+    names = [n.replace(r"\_", "_") for n in re.findall(r"\\file\{((?:[^{}\\]|\\_)+)\}", text)]
+    missing = []
+    for name in dict.fromkeys(names):
+        in_results = name.startswith("results/") or ("/" not in name and name.endswith(".csv"))
+        if in_results and "*" not in name:
+            found = results.result_file(name.removeprefix("results/")).exists()
+        else:
+            found = any(results.ROOT.glob(name.rstrip("/")))
+        if not found:
+            missing.append(name)
+    return missing
+
+
+def check(texts: dict[str, str]) -> list[str]:
+    """What is wrong with the files as they are."""
+    problems = []
+    for name, text in texts.items():
         path = TABLES / name
-        if not check:
-            path.write_text(HEAD + content)
-        elif not path.exists() or path.read_text() != HEAD + content:
+        if not path.exists() or path.read_text() != text:
             problems.append(f"tables/{name} is out of date: run tools/make_tables.py")
-    for problem in problems:
-        print(problem, file=sys.stderr)
-    if problems:
-        sys.exit(1)
-    print(f"{len(numbers.names)} numbers, {'up to date' if check else 'written to tables/'}")
+    text = report_text()
+    used = set(re.findall(r"\\([A-Za-z]+)", text))
+    macros = re.findall(r"\\newcommand\{\\([A-Za-z]+)\}", texts["numbers.tex"])
+    problems += [f"no text uses \\{name}" for name in macros if name not in used]
+    problems += [f"{name} does not exist" for name in missing_files(text)]
+    return problems
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="write nothing; fail if a file is out of date, if the text does not use a number, "
+        "or if it names a file that does not exist",
+    )
+    args = parser.parse_args()
+    texts = generated()
+    if args.check:
+        problems = check(texts)
+        print("\n".join(problems) or "The tables fit the results and the text.")
+        return bool(problems)
+    TABLES.mkdir(exist_ok=True)
+    for name, text in texts.items():
+        (TABLES / name).write_text(text)
+        print(f"tables/{name}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        sys.exit(main())
+    except results.MissingResult as e:
+        sys.exit(f"make_tables.py: {e}")

@@ -1,10 +1,14 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
 % What is compared with what, and in which situations.
 \begin{tikzpicture}[
-  part/.style={new,minimum width=4.1cm,align=left,text width=3.8cm},
-  ref/.style={good,align=left,anchor=west},
-  chip/.style={old,minimum height=0.5cm,font=\sffamily\fine,anchor=west,inner xsep=4pt}]
-\node[head,anchor=west] at (0,0.95) {code under test};
-\node[head,anchor=west] at (6.3,0.95) {has to give the same bytes as};
+  part/.style={newbox,minimum width=4.1cm,align=left,text width=3.8cm},
+  ref/.style={okbox,align=left,anchor=west},
+  chip/.style={oldbox,minimum height=0.5cm,font=\smallsans,anchor=west,inner xsep=4pt}]
+\hyphenpenalty=10000
+\node[panel,anchor=base west] at (0,0.95) {code under test};
+\node[panel,anchor=base west] at (6.3,0.95) {has to give the same bytes as};
 \node[part,minimum height=1.0cm,anchor=west] (gf) at (0,0) {\textbf{gf-complete}\\every function for regions};
 \node[part,minimum height=1.0cm,anchor=west] (jer) at (0,-1.75) {\textbf{jerasure}\\every function for regions};
 \node[part,minimum height=1.0cm,anchor=west] (swift) at (0,-3.55) {\textbf{the libraries of Swift}\\encode, decode, rebuild};
@@ -16,8 +20,10 @@
 \draw[newflow] (gf) -- (r1);
 \foreach \r in {r2,r3,r4} \draw[newflow] (jer.east) -- ++(0.75,0) |- (\r.west);
 \draw[newflow] (swift.east) -- ++(0.75,0) |- (r5.west);
-\node[head,anchor=west] at (0,-5.05) {in these situations};
-\foreach \x/\y/\t in {0/-5.6/{GCC 14, clang 18},2.75/-5.6/{registers of 128, 256, 512, 1024 bits},7.85/-5.6/{undefined elements filled with ones},12.7/-5.6/{shorter vectors than asked},
-  0/-6.2/{processor without V},3.0/-6.2/{V switched off},5.3/-6.2/{sanitizer for undefined behaviour},9.75/-6.2/{four threads},11.75/-6.2/{x86-64 with SSE, AArch64 with NEON}}
-  \node[chip] at (\x,\y) {\t};
+\node[panel,anchor=base west] at (0,-5.05) {in these situations};
+\foreach \y/\first/\others in {
+  -5.6/{GCC 14, clang 18}/{{registers of 128, 256, 512, 1,024 bits},{undefined elements filled with ones},{shorter vectors than asked}},
+  -6.24/{processor without V}/{{V switched off},{sanitizer for undefined behaviour},{four threads},{x86-64 with SSE, AArch64 with NEON}}}{
+  \node[chip] (last) at (0,\y) {\first};
+  \foreach \t in \others \node[chip,right=0.22cm of last] (last) {\t};}
 \end{tikzpicture}

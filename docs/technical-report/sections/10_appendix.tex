@@ -1,61 +1,73 @@
-\section{Building and testing}\label{app:build}
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+\section{Building and testing}\label{app:building}
 
-With packages of Ubuntu~24.04 (a cross compiler, clang and QEMU); \file{README.md} lists them.
-\begin{lstlisting}[language=bash]
-make build          # the libraries and all test programs, for riscv64, x86-64 and AArch64
-make check          # what the continuous integration runs: a few minutes
-make check-all      # every check in every situation: hours
-make bench          # the estimated cycles and the numbers of instructions
-make tables         # the tables of the documents and the numbers and plots of this report
+With a cross compiler, clang and QEMU from Ubuntu~24.04; \file{README.md} lists the packages:
+\begin{lstlisting}
+make upstream     # download the original projects, which serve as references
+make build        # both libraries and the test programs for riscv64, x86-64 and AArch64
+make check        # the checks that run on every change, in some minutes
+make check-all    # all checks of this report except those with Ubuntu's packages, in some hours
+make check-ubuntu # Ubuntu's packages for OpenStack Swift
+make bench        # estimated cycles and numbers of instructions; needs QEMU with plugins
 \end{lstlisting}
 
-The libraries themselves, on a board or with a cross compiler:
-\begin{lstlisting}[language=bash]
-cd gf-complete && ./autogen.sh && ./configure --host=riscv64-linux-gnu CC=riscv64-linux-gnu-gcc-14 --prefix=$P
-make && make install
-cd ../jerasure && autoreconf --force --install -I m4 && ./configure --host=riscv64-linux-gnu \
-  CC=riscv64-linux-gnu-gcc-14 --prefix=$P CPPFLAGS=-I$P/include LDFLAGS=-L$P/lib
-make && make install
+The libraries alone, for RISC-V on another computer; on a board, leave out \code{-{}-host} and \code{CC}:
+\begin{lstlisting}
+export CC=riscv64-linux-gnu-gcc-14 P=$PWD/install
+(cd gf-complete && ./autogen.sh && ./configure --host=riscv64-linux-gnu --prefix=$P && make install)
+(cd jerasure && autoreconf --force --install -I m4 && ./configure --host=riscv64-linux-gnu --prefix=$P \
+   CPPFLAGS=-I$P/include LDFLAGS=-L$P/lib && make install)
 \end{lstlisting}
 
 \section{Where the numbers come from}\label{app:sources}
 
-\file{docs/technical-report/tools/} makes every plot, and every measured number in the text, from the files in \file{results/}. The
-diagrams are drawn by hand from the code; the factors in Figures~\ref{fig:codes}, \ref{fig:split} and \ref{fig:decoding} are those
-that jerasure calculates.
+Every measured number in this report comes from a file in the repository (\tabref{tab:sources}), and a script puts it into the text. The same script checks
+statements such as ``on all four cores'' against the files. The factors and bytes in Figures~\ref{fig:codes}, \ref{fig:split} and~\ref{fig:decoding} are
+those that jerasure calculates for this code.
 
-\begin{table}[H]\centering\small
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{6.4cm}@{}}
+\begin{table}[!htbp]\centering\small
+\caption{The files behind the figures, tables and numbers. Those without a directory are in \file{results/}.}\label{tab:sources}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.3cm}@{}}
 \toprule
-figure or table & file & made by\\\midrule
-Figures \ref{fig:headline}, \ref{fig:encoding}--\ref{fig:overlap} & \file{cycles.csv} & \file{bench/cycles.py} with the plugin
-  \file{plugins/rvvcost.c}\\
-\figref{fig:costs}, \tabref{tab:cores} & \file{plugins/costs/}, \file{plugins/rvvcost.py} & \file{plugins/make\_costs.py} from the
-  pages of rvv-bench\\
-\figref{fig:lengths} & \file{instructions\_*.csv}, \file{isal\_compare.csv} & \file{bench/counts.py}, \file{bench/run\_isal\_compare.sh}\\
-\figref{fig:native} & \file{native\_x86.csv} & \file{bench/run\_native\_x86.sh}\\
-\figref{fig:ubuntu} & \file{ubuntu\_*.csv} & \file{liberasurecode/ubuntu/}\\
-\tabref{tab:checks} & \file{region\_*.csv}, \file{jerasure\_*.csv}, \file{isal\_oracle.csv}, \file{swift\_*.csv} and others &
-  \file{tests/run.py}\\
+file & content & used in\\\midrule
+\file{cycles.csv} & estimated cycles, instructions and traffic to main memory of \callsAll{} calls &
+  Figures~\ref{fig:typical}, \ref{fig:encoding}--\ref{fig:overlap}, Tables~\ref{tab:byhand} and~\ref{tab:calls}\\
+\file{plugins/costs/*.tsv} & measured costs of vector instructions & \figref{fig:costs}, \tabref{tab:byhand}\\
+\file{plugins/rvvcost.py} & assumptions about the four cores & \tabref{tab:cores}\\
+\file{instructions\_jerasure.csv}, \file{instructions\_jerasure\_other\_isa.csv}, \file{instructions\_regions\_other\_isa.csv}, \file{isal\_compare.csv} &
+  numbers of executed instructions & Figures~\ref{fig:native} and~\ref{fig:lengths}\\
+\file{instructions\_upstream.csv} & the same against upstream's libraries & \secref{sec:counts}\\
+\file{native\_x86.csv} & time on x86-64 & \figref{fig:native}\\
+\file{region\_kernels.csv}, \file{region\_kernels\_exhaustive.csv}, \file{region\_functions.csv}, \file{jerasure\_upstream.csv}, \file{isal\_oracle.csv},
+  \file{liberasurecode\_oracle.csv}, \file{gf\_unit.csv}, \file{jerasure\_examples.csv}, \file{encoder\_decoder.csv} & comparisons with the
+  references & \tabref{tab:checks}\\
+\file{robustness.csv}, \file{threads.csv}, \file{mistakes.csv} & unusual situations; four threads; versions with one wrong line &
+  Sections~\ref{sec:situations} and~\ref{sec:mistakes}\\
+\file{swift\_interoperability.csv}, \file{swift\_cross\_builds.csv}, \file{ubuntu\_liberasurecode.csv} & the libraries of Swift & \tabref{tab:checks},
+  \figref{fig:ubuntu}\\
+\file{ceph\_build.csv} & Ceph's build files & \secref{sec:ceph}\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{thebibliography}{9}\small
-\setlength{\itemsep}{2pt}
-\bibitem{plank13} J.~S.~Plank, K.~M.~Greenan, E.~L.~Miller: \emph{Screaming Fast Galois Field Arithmetic Using Intel SIMD
-  Instructions}. 11th USENIX Conference on File and Storage Technologies (FAST), 2013.
-\bibitem{jerasure} J.~S.~Plank, K.~M.~Greenan: \emph{Jerasure: A Library in C Facilitating Erasure Coding for Storage Applications},
-  version 2.0, and \emph{GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic}, version 1.02. University of
-  Tennessee, 2014. Ceph's versions: \url{https://github.com/ceph/jerasure}, \url{https://github.com/ceph/gf-complete}.
-\bibitem{rvv} RISC-V International: \emph{RISC-V ``V'' Vector Extension}, version 1.0, 2021; \emph{RISC-V Vector C Intrinsics},
-  version 0.12.
-\bibitem{rvvbench} \emph{rvv-bench}, measured costs of vector instructions on RISC-V processors.
-  \url{https://camel-cdr.github.io/rvv-bench-results/}.
-\bibitem{isal} Intel: \emph{Intelligent Storage Acceleration Library}, commit \code{ab01645}.
-  \url{https://github.com/intel/isa-l}.
-\bibitem{ceph} Ceph, commit \code{08f4d0f}: \file{src/erasure-code/jerasure/}, \file{cmake/modules/SIMDExt.cmake}.
-  \url{https://github.com/ceph/ceph}.
-\bibitem{lec} OpenStack: \emph{liberasurecode}, commit \code{8005b07}, \url{https://github.com/openstack/liberasurecode};
-  \emph{PyECLib}; \emph{Swift}.
+\section{Estimated cycles of single calls}\label{app:calls}
+
+\begin{table}[!htbp]\centering\small
+\caption{Cycles for each byte of data, for the calls of Figures~\ref{fig:encoding} and~\ref{fig:decodingspeed}: scalar code and vector
+kernels. At a clock rate of 1\,GHz, one cycle for each byte is one gigabyte per second.}\label{tab:calls}
+\tabin{calls}
+\end{table}
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{0pt}
+\bibitem{jerasure} J. S. Plank, K. M. Greenan: Jerasure: a library in C facilitating erasure coding for storage applications, version 2.0; J. S. Plank et al.:
+  GF-Complete: a comprehensive open source library for Galois field arithmetic, version 1.02. University of Tennessee, 2014. The versions of Ceph:
+  \url{https://github.com/ceph/jerasure}, \url{https://github.com/ceph/gf-complete}
+\bibitem{plank13} J. S. Plank, K. M. Greenan, E. L. Miller: Screaming fast Galois field arithmetic using Intel SIMD instructions. 11th USENIX Conference on File
+  and Storage Technologies (FAST), 2013.
+\bibitem{rvv} RISC-V International: RISC-V ``V'' vector extension, version 1.0, 2021; RISC-V vector C intrinsics, version 0.12.
+\bibitem{rvvbench} rvv-bench: measured throughput of RISC-V Vector instructions. \url{https://camel-cdr.github.io/rvv-bench-results/}
+\bibitem{isal} Intel: Intelligent Storage Acceleration Library, revision ab01645. \url{https://github.com/intel/isa-l}
+\bibitem{ceph} Ceph, revision 08f4d0f. \url{https://github.com/ceph/ceph}
+\bibitem{lec} OpenStack: liberasurecode, revision 8005b07, PyECLib and Swift. \url{https://github.com/openstack/liberasurecode}
 \end{thebibliography}

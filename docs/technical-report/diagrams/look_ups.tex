@@ -1,3 +1,6 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
 % How many look-ups the product of a word needs: digits of the word times bytes of the product.
 \begin{tikzpicture}[
   t/.style={draw=white,line width=0.8pt,minimum width=0.62cm,minimum height=0.5cm,inner sep=0pt},
@@ -6,19 +9,19 @@
 \newcommand{\grid}[4]{% x, digits, bytes, digits whose tables stay in registers
   \foreach \d in {1,...,#2} \foreach \b in {1,...,#3} {
     \ifnum\d>#4 \node[loaded] at (#1+0.62*\d,-0.5*\b) {}; \else \node[kept] at (#1+0.62*\d,-0.5*\b) {}; \fi}}
-\node[head,anchor=west] at (0,0.75) {8-bit words};
+\node[panel,anchor=base west] at (0,0.75) {8-bit words};
 \grid{0.1}{2}{1}{2}
 \node[lab] at (1.03,0.05) {2 digits};
 \node[anchor=west,align=left,inner sep=0pt] at (0,-1.35) {2 look-ups\\per byte};
 \begin{scope}[xshift=4.0cm]
-\node[head,anchor=west] at (0,0.75) {16-bit words};
+\node[panel,anchor=base west] at (0,0.75) {16-bit words};
 \grid{0.1}{4}{2}{4}
 \node[lab] at (1.65,0.05) {4 digits};
 \node[lab,rotate=90] at (0.12,-0.75) {2 bytes};
 \node[anchor=west,align=left,inner sep=0pt] at (0,-1.85) {8 look-ups per word,\\4 per byte};
 \end{scope}
 \begin{scope}[xshift=8.9cm]
-\node[head,anchor=west] at (0,0.75) {32-bit words};
+\node[panel,anchor=base west] at (0,0.75) {32-bit words};
 \grid{0.1}{8}{4}{4}
 \node[lab] at (2.89,0.05) {8 digits of the word};
 \node[lab,rotate=90] at (0.12,-1.25) {4 bytes};

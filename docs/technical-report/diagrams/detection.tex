@@ -1,26 +1,29 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
 % (a) The tests of gf_cpu_identify() on riscv64.  (b) Which objects of the library are compiled for V.
 \begin{tikzpicture}[
-  test/.style={app,minimum width=2.55cm,minimum height=1.02cm,font=\sffamily\fine,inner sep=2pt},
-  object/.style={old,minimum height=0.46cm,font=\ttfamily\fine,inner sep=2.5pt},
+  test/.style={inbox,minimum width=2.55cm,minimum height=1.02cm,font=\smallsans,inner sep=2pt},
+  object/.style={oldbox,minimum height=0.46cm,font=\smallsans\ttfamily,inner sep=2.5pt},
   kernel/.style={object,fill=rvfill,draw=rvblue}]
 % ---------------------------------------------------------------- (a)
-\node[head,anchor=west] at (0,0.95) {(a) at run time: may this process use the vector kernels?};
+\node[panel,anchor=base west] at (0,0.95) {(a) at run time: may this process use the vector kernels?};
 \foreach \n/\x/\t in {
   a/1.3/{\code{GF\_COMPLETE\_}\\\code{DISABLE\_RVV}\\is not set},
   b/4.2/{\code{AT\_HWCAP} has\\the bit V},
   c/7.1/{\code{riscv\_hwprobe}\\does not contradict},
   d/10.0/{\code{vsetvli} leaves a\\valid \code{vtype}},
   e/12.9/{a register has\\128 bits or more}} \node[test] (\n) at (\x,0) {\t};
-\node[new,minimum width=1.75cm,minimum height=1.02cm] (yes) at (15.6,0) {vector\\kernels};
+\node[newbox,minimum width=1.75cm,minimum height=1.02cm] (yes) at (15.6,0) {vector\\kernels};
 \foreach \f/\t in {a/b,b/c,c/d,d/e,e/yes} \draw[newflow] (\f) -- (\t);
-\node[old,minimum width=16.4cm,minimum height=0.5cm] (no) at (8.2,-2.0) {scalar kernels of the same library};
+\node[oldbox,minimum width=16.4cm,minimum height=0.5cm] (no) at (8.2,-2.0) {scalar kernels of the same library};
 \foreach \n/\t in {a/{the switch of\\the user},b/{no V, or switched\\off for the process},c/{V, but not\\version 1.0},
   d/{draft V 0.7.1\\(SG2042, D1)},e/{only a part\\of V}} {
   \draw[flow] (\n.south) -- (\n |- no.north);
   \node[lab,anchor=west,align=left,inner sep=2pt] at ([yshift=-0.62cm]\n.south) {\t};}
 % ---------------------------------------------------------------- (b)
 \begin{scope}[yshift=-3.55cm]
-\node[head,anchor=west] at (0,0.55) {(b) at build time: only the kernels are compiled for V};
+\node[panel,anchor=base west] at (0,0.55) {(b) at build time: only the kernels are compiled for V};
 \foreach \x/\w/\n in {0/1.0/gf.c,1.2/1.5/gf\_cpu.c,2.9/1.95/gf\_regions.c,5.05/1.35/gf\_w8.c,6.6/1.5/gf\_w16.c,8.3/0.7/\dots}
   \node[object,anchor=west,minimum width=\w cm] at (\x,-0.1) {\n};
 \node[lab,anchor=west,inner sep=0pt] at (0,-0.62) {\code{-march=rv64gc}: no vector instruction in these objects};

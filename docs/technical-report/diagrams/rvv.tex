@@ -1,10 +1,13 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
 % The parts of the vector extension that the kernels use.
 \begin{tikzpicture}[
-  byte/.style={cell,minimum width=0.42cm,minimum height=0.42cm},
+  byte/.style={entry,minimum width=0.42cm,minimum height=0.42cm},
   register/.style={draw=rvlightgrey,fill=white,minimum width=0.3cm,minimum height=0.42cm,inner sep=0pt},
-  chunk/.style={draw=rvlightgrey,minimum height=0.42cm,inner sep=0pt,font=\sffamily\fine}]
+  chunk/.style={draw=rvlightgrey,minimum height=0.42cm,inner sep=0pt,font=\smallsans}]
 % ---------------------------------------------------------------- (a) one loop for every length
-\node[head,anchor=west] at (0,0.62) {(a) one loop for every length};
+\node[panel,anchor=base west] at (0,0.62) {(a) one loop for every length};
 \node[lab,anchor=west,inner sep=0pt] at (0,0.05) {80 bytes, registers of 128 bits:};
 \foreach \i in {0,...,4} \node[chunk,fill=rvfill,anchor=west,minimum width=0.94cm] at (0.96*\i,-0.42) {16};
 \node[lab,anchor=west,inner sep=0pt] at (0,-0.98) {the same program, 256 bits:};
@@ -13,7 +16,7 @@
 \node[lab,anchor=west,align=left,inner sep=0pt] at (0,-2.12) {\code{vsetvli} says in every step how many\\elements the next instructions process.};
 % ---------------------------------------------------------------- (b) groups
 \begin{scope}[xshift=5.75cm]
-\node[head,anchor=west] at (0,0.62) {(b) groups of registers};
+\node[panel,anchor=base west] at (0,0.62) {(b) groups of registers};
 \foreach \r in {0,1} \foreach \i in {0,...,15} \node[register] (r\r\i) at (0.15+0.32*\i,-0.42-0.62*\r) {};
 \foreach \i in {0,...,3} \node[register,fill=rvyellow] at (0.15+0.32*\i,-0.42) {};
 \foreach \i in {8,...,15} \node[register,fill=rvgreenfill] at (0.15+0.32*\i,-0.42) {};
@@ -25,7 +28,7 @@
 \end{scope}
 % ---------------------------------------------------------------- (c) segment loads
 \begin{scope}[xshift=11.45cm]
-\node[head,anchor=west] at (0,0.62) {(c) separating the bytes of words};
+\node[panel,anchor=base west] at (0,0.62) {(c) separating the bytes of words};
 \foreach \i in {0,...,4} {
   \node[byte,fill=rvfill] (l\i) at (0.7+0.86*\i,0.05) {l\i};
   \node[byte,fill=rvyellow] (h\i) at (1.12+0.86*\i,0.05) {h\i};

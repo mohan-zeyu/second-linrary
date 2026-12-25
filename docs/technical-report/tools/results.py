@@ -52,12 +52,17 @@ class MissingResult(Exception):
     """A file of results, a row or a constant that the report needs is not there."""
 
 
-@cache
-def rows(name: str) -> list[dict[str, str]]:
-    """The rows of results/<name>."""
+def result_file(name: str) -> Path:
     path = ROOT / "results" / name
     if not path.exists() and name in OLD_FILE_NAMES:
         path = path.with_name(OLD_FILE_NAMES[name])
+    return path
+
+
+@cache
+def rows(name: str) -> list[dict[str, str]]:
+    """The rows of results/<name>."""
+    path = result_file(name)
     if not path.exists():
         raise MissingResult(f"results/{name} does not exist")
     with path.open(newline="") as f:
@@ -272,6 +277,13 @@ def core_model(core: str) -> CoreModel:
 # ---- numbers of instructions (bench/counts.py) ----
 
 
+def region_instructions(build: str) -> float:
+    """Multiplying a region of 8-bit words by one factor: instructions per byte."""
+    code = {"w": 8, "method": "DEFAULT", "xor": 1, "bytes": MIB}
+    row = the_row("instructions_regions_other_isa.csv", build=build, **code)
+    return float(row["insns_per_byte"])
+
+
 def encoder_instructions(build: str, vlen: int | str = "-") -> float:
     """Encoding 7+3 with 8-bit words and chunks of 1 MiB: instructions per byte of data."""
     here = build.startswith("rv-")
@@ -378,6 +390,18 @@ def failures() -> int:
     return counted
 
 
+def own_runs() -> int:
+    """Runs of the libraries' own tests and example programs."""
+    examples = [r for r in rows("jerasure_examples.csv") if r["identical_to_scalar"] != "reference"]
+    return len(rows("gf_unit.csv")) + len(examples) + len(rows("encoder_decoder.csv"))
+
+
+def swift_losses() -> int:
+    """Sets of lost fragments that were restored with the libraries of Swift."""
+    names = ("swift_interoperability", "swift_cross_builds", "ubuntu_liberasurecode")
+    return sum(total(f"{name}.csv", "patterns") for name in names)
+
+
 def wrong_with_threads(code: str, architecture: str) -> tuple[int, int]:
     """Processes with wrong results, and all processes, when four threads call at once.
 
@@ -429,12 +453,15 @@ def ubuntu_instructions(situation: str) -> float:
     return float(row["enc_vand_10_4_insns_per_byte"])
 
 
-def added_symbols(library: str) -> int:
-    """How many functions and variables a shared library exports in addition to upstream's."""
-    return int(the_row("swift_abi.csv", library=library)["added"])
-
-
 # ---- the code ----
+
+
+def library_version() -> str:
+    """The number of the version that CHANGELOG.md describes first."""
+    path = ROOT / "CHANGELOG.md"
+    if not path.exists():
+        return "2.0"
+    return re.search(r"^## (\d+(?:\.\d+)+)", path.read_text(), re.MULTILINE)[1]
 
 
 def kernel_lines() -> int:

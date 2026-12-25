@@ -1,0 +1,24 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
+% From a call to estimated cycles.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  thing/.style={minimum height=1.05cm,inner sep=3pt}]
+\node[inbox,thing,text width=2.75cm] (calls) at (0,0)
+  {\textbf{calls}\\[-1pt]{\smallsans as Ceph and Swift make them}};
+\node[newbox,thing,text width=3.0cm] (qemu) at (4.25,0)
+  {\textbf{emulator, plugin}\\[-1pt]{\smallsans sees every executed instruction and address}};
+\node[box,thing,text width=3.35cm] (table) at (8.85,0.72)
+  {\textbf{cost of each instruction}\\[-1pt]{\smallsans measured on four real cores by rvv-bench}};
+\node[box,thing,text width=3.35cm] (cache) at (8.85,-0.72)
+  {\textbf{caches of the core}\\[-1pt]{\smallsans L1, L2 and address translation, simulated}};
+\node[okbox,thing,text width=3.1cm] (cycles) at (13.4,0.72)
+  {\textbf{estimated cycles}\\[-1pt]{\smallsans the sum of all costs}};
+\node[okbox,thing,text width=3.1cm] (misses) at (13.4,-0.72)
+  {\textbf{misses, bytes from DRAM}\\[-1pt]{\smallsans counted, but not charged}};
+\draw[flow] (calls) -- (qemu);
+\draw[flow] (qemu.east) -- ++(0.35,0) |- (table.west);
+\draw[flow] (qemu.east) -- ++(0.35,0) |- (cache.west);
+\draw[flow] (table) -- (cycles);
+\draw[flow] (cache) -- (misses);
+\end{tikzpicture}

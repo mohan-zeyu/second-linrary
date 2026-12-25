@@ -1,13 +1,16 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
 % XOR of many regions: one group with one store, and the order of the work on several groups.
 \begin{tikzpicture}[
   packet/.style={draw=rvlightgrey,minimum width=1.55cm,minimum height=0.34cm,inner sep=0pt},
   slice/.style={draw=white,line width=1pt,minimum width=1.0cm,minimum height=0.58cm,inner sep=0pt,fill=rvfill}]
 % ---------------------------------------------------------------- (a) one group
-\node[head,anchor=west] at (0,0.75) {(a) one group: a packet and its sources};
+\node[panel,anchor=base west] at (0,0.75) {(a) one group: a packet and its sources};
 \foreach \n [count=\i from 0] in {a,b,c,d} {
   \node[packet,fill=rvyellow] (\n) at (1.15,-0.46*\i+0.1) {};
   \node[anchor=east,inner sep=2pt] at (\n.west) {$\n$};}
-\node[new,minimum width=1.5cm,minimum height=0.9cm] (reg) at (3.75,-0.59) {sum in\\registers};
+\node[newbox,minimum width=1.5cm,minimum height=0.9cm] (reg) at (3.75,-0.59) {sum in\\registers};
 \node[packet,fill=rvgreenfill] (p) at (6.2,-0.59) {};
 \node[anchor=west,inner sep=2pt] at (p.east) {$p$};
 \foreach \n in {a,b,c,d} \draw[draw=rvblue,line width=0.7pt] (\n.east) -- (reg.west);
@@ -15,7 +18,7 @@
 \node[anchor=west,align=left,inner sep=0pt] at (0,-2.25) {\textbf{4} loads and \textbf{1} store for each piece of $p$\\instead of 7 loads and 4 stores};
 % ---------------------------------------------------------------- (b) slices
 \begin{scope}[xshift=8.2cm]
-\node[head,anchor=west] at (0,0.75) {(b) the order: slice by slice};
+\node[panel,anchor=base west] at (0,0.75) {(b) the order: slice by slice};
 \foreach \t [count=\r from 0] in {{$p = a\oplus b\oplus c\oplus d$},{$q = p\oplus e\oplus f$},{$r = q\oplus g$}} {
   \node[anchor=west,inner sep=0pt] at (0,-0.1-0.6*\r) {\t};
   \foreach \c in {0,...,3} {

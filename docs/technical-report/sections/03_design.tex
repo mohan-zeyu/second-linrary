@@ -1,178 +1,191 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
 \section{Design}\label{sec:design}
 
 \subsection{Three functions for many regions}\label{sec:structure}
 
-Every operation of jerasure is a product of a small matrix with a list of regions. jerasure describes it as such and hands it
-over to one of three functions of gf-complete (\figref{fig:operations}). These functions always do the work: in one pass over
-the memory where there are vector kernels for it, otherwise region by region, as upstream's jerasure does.
+Every operation of jerasure is the product of a small matrix with a list of regions. jerasure describes it as such, and one of three
+new functions of gf-complete does the work (\figref{fig:operations}). The kernels are behind these functions, so jerasure contains no
+vector code.
 
 \begin{figure}[!htbp]\centering
 \diagram{operations}
-\caption{Which function of gf-complete does the work of which operation. The three functions with a blue background are new.
-Those of jerasure keep their interface and call them.}\label{fig:operations}
+\caption{Three new functions of gf-complete (blue background) do nearly all the work of jerasure. The functions of jerasure keep their names,
+their arguments and their results.}\label{fig:operations}
 \end{figure}
 
-\begin{itemize}
-\item \file{gf-complete/src/gf\_regions.c} looks at the matrix and decides how the work is done. It contains no vector
-  instructions.
-\item \file{gf-complete/src/rvv/} has the kernels: one file for each word size, and one for XOR and RAID-6.
-\item \file{gf-complete/src/gf\_cpu.c} finds out whether the processor can run them.
-\item \file{jerasure/src/} makes matrices and lists of regions. It needs a gf-complete that has these functions; its
-  \code{configure} tests for them.
-\end{itemize}
+The new functions are public and exist on every architecture. Where gf-complete has kernels for a single region only, as on x86-64 and ARM,
+they work region by region, as upstream's jerasure does. So each code exists once in jerasure, and an architecture that adds kernels for
+many regions gains without a change there.
 
-The order of the work is a part of the contract. Ceph passes \emph{one} buffer of zeros in the place of all chunks that are
-absent, so a region can be written and also be read as data. What the wanted regions then contain depends on the order. If a
-destination is also a source, the functions therefore work region by region, in the order of upstream's code.
+\begin{rules}{Where to find what}
+\small
+\begin{tabularx}{\linewidth}{@{}p{5.1cm}X@{}}
+\file{gf-complete/src/rvv/} & the kernels, five files: one for each size of the words (4, 8, 16, 32 bits), and one for XOR and RAID-6.
+  Only these files are compiled for the vector extension\\
+\file{gf-complete/src/gf\_regions.c} & the three functions: they look at the matrix and choose the way to do the work\\
+\file{gf-complete/src/gf\_cpu.c} & finds out whether the process can use vectors\\
+\file{jerasure/src/jerasure.c} & codes as matrices and lists of regions; decoding; schedules\\
+\file{jerasure/src/galois.c} & the fields that all threads of a process share\\
+\end{tabularx}
+\end{rules}
+
+The order of the work is a part of the contract. Ceph passes one and the same buffer of zeros for all chunks that are absent or not wanted.
+Such a buffer is written, and it is also read as data. What the wanted chunks then contain depends on the order in which this happens. If
+a destination is also a source, the functions therefore work region by region, in upstream's order.
 
 \subsection{Kernels for one region}\label{sec:kernels}
 
-The kernel for 8-bit words is \figref{fig:split} in a loop: load a register, separate the digits, look up twice, add, store.
-It loads four registers at a time and looks up in single ones (\secref{sec:costs}). With registers of 128~bits, four of them
-are one line of the cache, so that a line is visited once. \GF{4} uses the same loop with other tables.
+The kernel for 8-bit words is \figref{fig:split} in a loop: load, separate the digits, look up twice, add, store. It loads groups of four
+registers and looks up in single ones (\secref{sec:costs}). With registers of 128~bits, a group is one line of the cache, so that each line is
+visited once. The 4-bit words of Swift's Cauchy code use the same loop with other tables.
 
-Wider words need more look-ups, because every digit of the word contributes to every byte of the product
-(\figref{fig:lookups}). Segment loads separate the bytes; everything after that is again a look-up of bytes. The tables of a
-factor, 8 or 32 of them, are calculated with vector instructions at the start of a call.
+Wider words need more look-ups, because every digit of a word contributes to every byte of the product (\figref{fig:lookups}). Segment
+loads put the bytes of the words into registers of their own. After that, everything is again a look-up of bytes. A product needs 8 or 32
+tables, which are calculated with vector instructions at the start of the call.
 
 \begin{figure}[!htbp]\centering
 \diagram{look_ups}
-\caption{Wider words cost more: a product takes two look-ups per byte with 8-bit words, four with 16-bit words and eight with
-32-bit words. Each cell is one table and one look-up.}\label{fig:lookups}
+\caption{Wider words cost more: a product takes two look-ups for each byte with 8-bit words, four with 16-bit words and eight with 32-bit
+words. Each cell is one table and one look-up.}\label{fig:lookups}
 \end{figure}
 
-XOR needs no tables. Its loop uses groups of eight registers, the largest that there are. All kernels accept every address and
-size that the scalar code accepts. Those for SSE and NEON do not: they demand that source and destination have the same offset
-from a multiple of 16~bytes.
+XOR needs no tables, so its loop uses groups of eight registers, the largest that exist. All kernels accept every address and size that the
+scalar code accepts. The kernels for SSE and NEON are stricter: source and destination must have the same distance from a multiple of
+16~bytes.
 
 \subsection{One pass over the memory}\label{sec:onepass}
 
 \begin{figure}[!htbp]\centering
 \diagram{one_pass}
-\caption{Region by region, a 7+3 encoder makes 21 passes over the memory, each over two regions. In one pass it visits each of
-the ten regions once.}\label{fig:onepass}
+\caption{Region by region, a 7+3 encoder makes 21 passes over the memory, each over two regions. In one pass it visits each of the ten
+regions once.}\label{fig:onepass}
 \end{figure}
 
-The kernel for several destinations keeps their sums in registers while the sources go by (\figref{fig:onepass}):
+The kernel for several destinations keeps their sums in registers while the sources go by (\figref{fig:onepass}). Its loop works on
+pieces of four registers:
 
-\begin{lstlisting}[language={}]
-for each piece of the regions, four registers long:
+\begin{lstlisting}
+for each piece of the regions:
     for each source s:
-        load the piece of s and separate its digits          once, not once per destination
+        load the piece of s, separate its digits            # once, not once for each destination
         for each destination i:
-            sum[i] ^= product of the piece with matrix[i][s]         2 look-ups per register
-    store the sums                                            the only access to a destination
+            sum[i] = sum[i] XOR product of the piece with matrix[i][s]    # 2 look-ups per register
+    store the sums                                          # the only access to the destinations
 \end{lstlisting}
 
-Four sums of four registers, eight registers of digits and two tables with the results of the look-ups fill the 32~registers.
-So one pass serves up to four destinations; a matrix with more rows takes several passes. An element 0 of the matrix costs
-nothing and an element 1 is an XOR. In jerasure's Reed--Solomon matrices, $k+m-1$ of the $k\cdot m$ elements are ones.
+The number of registers limits it to four destinations (\figref{fig:registers}). A matrix with more rows takes several passes. A factor 0 costs
+nothing, and a factor 1 is an XOR without look-ups. In jerasure's Reed--Solomon matrices, $k+m-1$ of the $k\cdot m$ factors are ones.
 
-For chunks of 1\,MiB, the traffic between the last cache and main memory falls from \DramSingle{} to \DramThis{} bytes per byte
-of data on the X60. That is the least that a 7+3 encoder needs if the cache reads a line before it writes it:
-$1 + 2\cdot\frac{3}{7} = \DramLeast$.
+\begin{figure}[!htbp]\centering
+\diagram{registers}
+\caption{Four sums fill the 32 vector registers. What the kernel for 8-bit words holds while one source goes by; the four registers of data are
+free again as soon as the digits are separated.}\label{fig:registers}
+\end{figure}
 
-One pass is not always best. \file{gf\_regions.c} makes these exceptions:
+With chunks of 1\,MiB on the X60, the traffic between the L2 cache and main memory falls from \dramByRegion{} to \dramPresent{} bytes for each
+byte of data. Less is not possible as long as a cache reads a line before it is written: every data chunk is read, and every coding chunk is
+read and written, which makes $1 + 2\cdot\frac{3}{7} = \dramLeast$ bytes.
+
+One pass is not always best. \file{gf-complete/src/gf\_regions.c} looks at the matrix and makes these exceptions:
 \begin{itemize}
-\item \textbf{Rows that share no source}, such as local parities, gain nothing from each other. Each is an XOR of its own.
-\item \textbf{32-bit words}: a product takes 32~look-ups in 32~tables. Loading the sources once saves next to nothing, so the
-  destinations are made one after the other, and half of the tables stay in registers.
-\item \textbf{16-bit words with two coding chunks}: the first one is a parity, so there is only one product for each source,
-  and again it is better to keep its tables in registers.
-\item \textbf{More passes than one} work on pieces of 16\,KiB, so that the next pass finds the sources in the L2 cache.
+\item \textbf{Rows that share no source}, such as local parities, gain nothing from each other. Each becomes an XOR of its own.
+\item \textbf{32-bit words}: a product takes 32~look-ups in 32~tables. Loading the sources once saves next to nothing, so the destinations are
+  calculated one after the other, and half of the tables stay in registers.
+\item \textbf{16-bit words with two coding chunks}: the first one is a parity, so each source has one product at most. Again it is better to
+  keep its tables in registers.
+\item \textbf{More than one pass}: the passes work on pieces of 16\,KiB, so that the next one finds the sources in the L2 cache.
 \end{itemize}
 
 \subsection{XOR of many regions}\label{sec:xor}
 
-A bit matrix or a schedule is a list of XORs, each with a destination and its sources. Upstream's jerasure copies the first
-source and adds one after the other; the destination is read and written again for each. \code{gf\_xor\_regions()} reads all
-sources and writes the destination once (\figref{fig:xor}a). In a schedule, operations that follow each other on the same packet
-become one such group. Later groups read what earlier ones have written. The list is therefore worked off in slices of
-4\,KiB, whatever the size of the packets (\figref{fig:xor}b).
+A Cauchy code is a list of XORs, each with one destination and any number of sources. Upstream's jerasure copies the first source and adds the
+others one by one, and each time it reads and writes the destination. The new function reads all sources of a group and writes the destination
+once (\figref{fig:xor}a). In a schedule, successive operations on the same packet form such a group.
+
+Later groups use what earlier ones have written. So the whole list is worked off for the first 4\,KiB of all packets, then for the next
+(\figref{fig:xor}b). A packet is then still in the cache when a later group reads it, however long the packets are.
 
 \begin{figure}[!htbp]\centering
 \diagram{xor_slices}
-\caption{XOR schedules in one call. (a) Every destination is written once. (b) The groups are done slice by slice, so results
-are used again while they are in the cache.}\label{fig:xor}
+\caption{XOR schedules in one call. (a) Every destination is written once. (b) The groups are done slice by slice, so that results are used again
+while they are in the cache.}\label{fig:xor}
 \end{figure}
 
 \subsection{RAID-6}\label{sec:raid6}
 
-The second coding region of RAID-6 is $Q = D_0\oplus 2\,(D_1\oplus 2\,(D_2\oplus\dots\oplus 2\,D_{k-1}))$. Upstream's code
-doubles the whole region $Q$ in memory after every source. The kernel keeps $P$ and $Q$ in registers and goes through the
-sources from the last to the first: $q \leftarrow 2q\oplus D_j$, $p\leftarrow p\oplus D_j$. Doubling a word takes three
-instructions: compare it with zero to find its top bit, add it to itself, and add the polynomial of the field where the bit
-was set. There are no tables, so the kernel uses groups of eight registers.
+The second coding chunk of RAID-6 is $Q = D_0\oplus 2\,(D_1\oplus 2\,(D_2\oplus\dots\oplus 2\,D_{k-1}))$. Upstream's code doubles the whole region
+$Q$ in memory after every source. The kernel (\figref{fig:code}) keeps both sums in registers and takes the sources from the last to the first.
+Doubling a word needs no table: it is a shift by one bit, and an XOR with the polynomial of the field if the top bit was set.
 
 \subsection{Decoding}\label{sec:decoding}
 
-To restore data, a row of the coding matrix is solved for a chunk that is lost: from $C = x\,D\oplus\dots$ follows
-$D = x^{-1}C\oplus\dots$. The lost column and a row change places (\figref{fig:decoding}). This is done for the $e$ chunks that
-are lost and for nothing else. Upstream inverts the whole $k\times k$ matrix, and $kw\times kw$ bits for a Cauchy code. The
-same function serves numbers and bits.
+To restore a data chunk, a row of the coding matrix is solved for it: from $C = x\,D\oplus\dots$ follows $D = x^{-1}\,C\oplus\dots$.
+The column of the lost chunk and the row change places (\figref{fig:decoding}). This happens for the $e$ chunks that are lost and for no
+others. Upstream inverts a whole matrix of $k\times k$ numbers, or of $kw\times kw$ bits for a Cauchy code. Here one function serves numbers and
+bits.
 
 \begin{figure}[!htbp]\centering
 \diagram{decoding}
-\caption{Decoding costs a small elimination and then the same products as encoding. Example: a 4+2 code without $D_1$
-and $D_3$.}\label{fig:decoding}
+\caption{Decoding is a small elimination and then the same products as encoding. In the code of \figref{fig:codes}, $D_1$ and $D_3$ are lost. The
+orange bytes of that figure come back: $143\cdot\code{A7}\oplus 141\cdot\code{18}\oplus 142\cdot\code{1C}\oplus 2\cdot\code{8F} =
+\code{53}$.}\label{fig:decoding}
 \end{figure}
 
 Two details matter to applications:
 \begin{itemize}
-\item \textbf{Chunks that nobody wants.} A list of lost chunks often contains some that the caller does not need. If the pointer
-  of a lost chunk is \code{NULL}, \code{jerasure\_matrix\_decode()} and \code{jerasure\_bitmatrix\_decode()} do not calculate
-  it. Upstream's library crashes in this case, so a program has to know which version it uses.
-\item \textbf{Schedules made on the fly.} \code{jerasure\_schedule\_decode\_lazy()}, which Ceph calls for Cauchy codes, makes a new
-  schedule in every call. It is the same schedule as upstream's, made \ScheduleCheaper{} times faster: rows of bits are compared
-  64 at a time, and all operations lie in one block of memory instead of one block each.
+\item \textbf{Chunks that nobody wants.} A list of lost chunks often contains some that the caller does not need. If the pointer to a lost chunk
+  is \code{NULL}, the decoders for matrices and bit matrices do not calculate it. With upstream's library, such a call crashes.
+\item \textbf{Schedules for one call.} For Cauchy codes, Ceph calls a decoder that makes a new schedule every time. The schedule is the same as
+  upstream's, but making it takes \scheduleCheaper{} times fewer cycles: rows of bits are compared 64 at a time, and all operations lie in one
+  block of memory instead of one block each.
 \end{itemize}
 
 \subsection{One library for processors with and without vectors}\label{sec:dispatch}
 
-Distributions build one package for all RISC-V processors. A vector instruction on a processor without vectors ends the
-process, so the library must never execute one by accident, neither its own nor one that the compiler has inserted
-(\figref{fig:detection}).
+A distribution builds one package for all RISC-V processors. On a processor without vectors, a single vector instruction ends the process. So the
+library must never execute one there, neither its own nor one that the compiler has put into an ordinary loop (\figref{fig:detection}).
 
 \begin{figure}[!htbp]\centering
 \diagram{detection}
-\caption{Vector instructions run only after five questions at run time, and exist only in the five files with
-kernels.}\label{fig:detection}
+\caption{Vector instructions run only if all five questions say yes, and they exist only in the five files with kernels.}\label{fig:detection}
 \end{figure}
 
-The operating system is asked first, because it knows more than the processor: Linux can switch vectors off for a single process,
-and then clears the bit in \code{AT\_HWCAP}. The question to the processor itself, \code{vsetvli}, finds the draft version 0.7.1
-of the vector extension, which some kernels of board vendors report as V although its instructions mean something else.
+The operating system is asked before the processor, because it knows more: Linux can switch vectors off for a process, and then the bit in
+\code{AT\_HWCAP} is clear. The question to the processor itself is one \code{vsetvli}. It finds the draft version 0.7.1 of the extension, which the
+kernels of some boards report as V although its instructions mean something else.
 
-Upstream compiles the whole library with the flags for its vector kernels. That is harmless on x86-64, where SSE2 is part of
-every processor, but wrong for RISC-V: with \code{-march=rv64gcv} the compiler uses vector instructions in ordinary loops. Ceph's
-build does this today (\secref{sec:ceph}). Here the flag applies to \file{src/rvv/} only, in all build systems, and link-time
-optimization is off for these files, because GCC would compile them again without it.
+Upstream compiles all of gf-complete with the flags for its kernels. On x86-64 this is harmless, because every such processor has SSE2. On RISC-V it is wrong:
+with \code{-march=rv64gcv} the compiler uses vector instructions wherever they fit. Ceph's build does this today (\secref{sec:ceph}). Here
+the flag applies to \file{gf-complete/src/rvv/} only, in every build system. Link-time optimization is off for these files, because GCC
+would compile them again without the flag.
 
 \subsection{Threads}\label{sec:threads}
 
-jerasure creates its fields and tables when they are first used. In upstream's code two threads that arrive at the same time
-get in each other's way (\figref{fig:threads}a). Here a field is made in private and published with one atomic operation; if
-two threads make the same one, the second discards its own (\figref{fig:threads}b). The tables behind Cauchy matrices, which had
-the same flaw, are constant data here, and the flags for the processor become visible only when all of them are set.
+jerasure makes its fields and their tables when they are used for the first time. In upstream's code, two threads that arrive at the same
+moment get in each other's way (\figref{fig:threads}a). Here a thread makes a field in private and publishes it with one atomic operation. If two threads make
+the same field, the second one throws its own away (\figref{fig:threads}b). The tables behind Cauchy matrices had the same flaw; here they
+are constant data. And the answers about the processor become visible only when all of them are there.
 
 \begin{figure}[!htbp]\centering
 \diagram{threads}
-\caption{Two threads that call jerasure for the first time at the same moment. Upstream's code can use a field whose tables are
-not there yet.}\label{fig:threads}
+\caption{Two threads call jerasure for the first time at the same moment. With upstream's code, the second one can calculate with a field whose
+tables are not filled yet.}\label{fig:threads}
 \end{figure}
 
-A second race concerns 32-bit words on processors without vector kernels. gf-complete's default method keeps the tables of the
-last factor inside the field, which all threads share. Here they are on the stack of the caller.
+A second race concerns 32-bit words on processors without vectors. The default method keeps the tables of the last factor in the field, which
+all threads share, so one thread can overwrite the tables of another in the middle of a region. Here these tables are on the stack.
 
-\subsection{Choices that a reader may question}\label{sec:choices}
+\subsection{Decisions that a reader may question}\label{sec:choices}
 
 \begin{itemize}
-\item \textbf{Why not half registers?} On the X60, a look-up in half a register costs a quarter of one in a whole register, so
-  kernels with half registers would be faster there. On the X100, which has registers of the same length, they would be slower.
-  A library can only tell the two apart with a list of processor models.
-\item \textbf{What about longer registers?} The kernels are correct for any length and were tested up to 1{,}024~bits. But a
-  look-up pays for the whole register while the tables use only its first 16~bytes, and rvv-bench shows cores with 512 and
-  1{,}024~bits on which it is very slow. Such cores would need kernels that limit themselves to 16~bytes.
-\item \textbf{Why no better XOR schedules?} They would change data that applications create and keep.
-\item \textbf{Why is the multiplication of single words not vectorized?} Only region operations matter to the callers.
+\item \textbf{Why not half registers?} On the X60, a look-up in half a register costs a quarter of one in a whole register. Kernels with half
+  registers would be faster there, and slower on the X100, which has registers of the same length. Only a list of processor models could tell the
+  two apart.
+\item \textbf{Are longer registers better?} Not necessarily. The kernels give the right result for every length. But a look-up pays for all
+  elements of a register while the tables fill only 16~bytes, and rvv-bench shows cores with 512 and 1,024~bits on which it is slow. Such
+  cores may need kernels that limit themselves to 16~bytes.
+\item \textbf{Why no better XOR schedules?} Applications make schedules and keep them. The library does what they say.
+\item \textbf{Why are products of single words scalar?} One look-up in a large table is enough for them, and no storage system multiplies
+  many single words.
 \end{itemize}

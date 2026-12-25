@@ -1,11 +1,13 @@
 % SPDX-License-Identifier: BSD-3-Clause
 % Copyright (C) 2026 the gf-complete-rvv authors
 %
-% The technical report.  `make` builds it; README.md says what it needs and where the numbers come from.
+% The technical report. README.md says how to build it.
 \documentclass[10pt,a4paper]{article}
 \input{style.tex}
-\hypersetup{pdftitle={gf-complete RVV: erasure coding for Ceph and OpenStack Swift on RISC-V vectors},
-  pdfauthor={the gf-complete-rvv authors},pdfsubject={Technical report}}
+\hypersetup{
+  pdftitle={gf-complete RVV: vector code for the erasure codes of Ceph and OpenStack Swift on RISC-V},
+  pdfauthor={the gf-complete-rvv authors},
+  pdfsubject={Technical report}}
 \begin{document}
 \sloppy
 \input{sections/00_front.tex}
@@ -15,7 +17,7 @@
 \input{sections/04_verification.tex}
 \input{sections/05_performance.tex}
 \input{sections/06_integration.tex}
-\input{sections/07_board_and_limits.tex}
+\input{sections/07_board.tex}
 \input{sections/08_development.tex}
 \input{sections/09_conclusion.tex}
 \appendix

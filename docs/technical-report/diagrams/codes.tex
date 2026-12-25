@@ -1,44 +1,50 @@
-% Reed-Solomon and Cauchy codes as products of a matrix with regions.  The numbers are those of
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
+% Reed-Solomon and Cauchy codes as products of a matrix with regions.  The matrices are those of
 % reed_sol_vandermonde_coding_matrix(4, 2, 8) and cauchy_good_general_coding_matrix(4, 2, 4).
-\begin{tikzpicture}[
-  number/.style={cell,minimum width=0.78cm,minimum height=0.5cm},
-  region/.style={draw=rvlightgrey,minimum width=2.5cm,minimum height=0.42cm,inner sep=0pt},
-  bit/.style={cell,minimum width=0.42cm,minimum height=0.42cm}]
-% ---------------------------------------------------------------- (a)
-\node[head,anchor=west] at (0,1.55) {(a) Reed--Solomon code 4+2, words of 8 bits};
-\foreach \v [count=\j from 0] in {1,1,1,1} \node[number,fill=rvgreyfill] at (0.39+0.78*\j,0.25) {\v};
-\foreach \v/\f [count=\j from 0] in {1/rvgreyfill,70/rvfill,143/rvfill,200/rvfill} \node[number,fill=\f] at (0.39+0.78*\j,-0.25) {\v};
-\node[lab,anchor=south] at (1.56,0.58) {coding matrix};
-\node at (3.5,0) {\large$\cdot$};
-\foreach \j in {0,...,3} {
-  \node[region,fill=rvyellow] (d\j) at (5.4,0.78-0.52*\j) {};
+\begin{tikzpicture}[x=1cm,y=1cm,
+  number/.style={entry,minimum width=0.8cm,minimum height=0.5cm},
+  region/.style={draw=rvlightgrey,minimum width=2.7cm,minimum height=0.46cm,inner sep=0pt},
+  byte/.style={entry,draw=rvorange,line width=0.9pt,fill=white,minimum width=0.56cm,minimum height=0.46cm},
+  bit/.style={entry,minimum width=0.42cm,minimum height=0.42cm},
+  formula/.style={anchor=west,inner sep=0pt}]
+% ---- (a) ----
+\node[panel,anchor=base west] at (0,1.6) {(a) Reed--Solomon code 4+2, words of 8 bits};
+\foreach \v [count=\j from 0] in {1,1,1,1} \node[number,fill=rvgreyfill] at (0.4+0.8*\j,0.25) {\v};
+\foreach \v/\f [count=\j from 0] in {1/rvgreyfill,70/rvfill,143/rvfill,200/rvfill} \node[number,fill=\f] at (0.4+0.8*\j,-0.25) {\v};
+\node[lab,anchor=south] at (1.6,0.58) {coding matrix};
+\node at (3.6,0) {\large$\cdot$};
+\foreach \v [count=\j from 0] in {A7,53,1C,F0} {
+  \node[region,fill=rvyellow] (d\j) at (5.7,0.78-0.52*\j) {};
+  \node[byte] at (5.35,0.78-0.52*\j) {\v};
   \node[anchor=east,inner sep=2pt] at (d\j.west) {$D_\j$};}
-\node[lab,anchor=south] at (5.4,1.0) {data regions};
-\node at (7.05,0) {$=$};
-\foreach \i in {0,1} {
-  \node[region,fill=rvgreenfill] (c\i) at (9.05,0.26-0.52*\i) {};
+\node[lab,anchor=south] at (5.7,1.04) {data regions};
+\node at (7.45,0) {$=$};
+\foreach \v [count=\i from 0] in {18,8F} {
+  \node[region,fill=rvgreenfill] (c\i) at (9.55,0.26-0.52*\i) {};
+  \node[byte] at (9.2,0.26-0.52*\i) {\v};
   \node[anchor=east,inner sep=2pt] at (c\i.west) {$C_\i$};}
-\node[lab,anchor=south] at (9.05,0.5) {coding regions};
-\begin{scope}[draw=rvorange,line width=0.9pt]
-  \draw (5.05,1.0) rectangle (5.25,-1.0);
-  \draw (8.7,0.48) rectangle (8.9,-0.48);
-\end{scope}
-\node[anchor=west,inner sep=0pt] at (0,-1.55) {$C_0 = D_0\oplus D_1\oplus D_2\oplus D_3$ \qquad $C_1 = D_0\oplus 70\,D_1\oplus 143\,D_2\oplus 200\,D_3$};
-\node[lab,anchor=west,inner sep=0pt] at (0,-2.05) {The same arithmetic for every word (orange) of regions of 4\,KiB to 1\,MiB.};
-% ---------------------------------------------------------------- (b)
-\begin{scope}[xshift=11.1cm]
-\node[head,anchor=west] at (0,1.55) {(b) Cauchy code: numbers as bits};
+\node[lab,anchor=south] at (9.55,0.52) {coding regions};
+\node[formula] at (0,-1.6) {$C_0 = D_0\oplus D_1\oplus D_2\oplus D_3$ \qquad\quad
+  $C_1 = D_0\oplus 70\,D_1\oplus 143\,D_2\oplus 200\,D_3$};
+\node[formula,text=rvgrey,font=\smallsans] at (0,-2.1) {orange, hexadecimal: \enspace
+  \code{A7}$\,\oplus\,$\code{53}$\,\oplus\,$\code{1C}$\,\oplus\,$\code{F0}$\,=\,$\code{18}
+  \qquad\qquad \code{A7}$\,\oplus\,$\code{8E}$\,\oplus\,$\code{12}$\,\oplus\,$\code{B4}$\,=\,$\code{8F}};
+% ---- (b) ----
+\begin{scope}[xshift=11.7cm]
+\node[panel,anchor=base west] at (0,1.6) {(b) Cauchy code, 4 bits};
 \foreach \r [count=\y from 0] in {{1,1,0,0},{0,0,1,0},{0,0,0,1},{1,0,0,0}} {
   \foreach \b [count=\j from 0] in \r {
-    \ifnum\b=1 \node[bit,fill=rvblue,text=white] at (1.25+0.42*\j,0.63-0.42*\y) {1};
-    \else \node[bit] at (1.25+0.42*\j,0.63-0.42*\y) {0}; \fi}}
-\node[anchor=east] at (0.95,0) {$9\;\widehat{=}$};
-\node at (2.95,0) {\large$\cdot$};
-\foreach \j in {0,...,3} {
-  \node[region,fill=rvyellow,minimum width=1.15cm,minimum height=0.36cm] (p\j) at (3.8,0.63-0.42*\j) {};}
-\node[lab,anchor=south] at (3.8,0.86) {packets};
-\node[lab,anchor=south] at (1.88,0.86) {$w\times w$ bits};
-\node[anchor=west,inner sep=0pt,align=left] at (0,-1.55) {Every 1 stands for the XOR of a packet;};
-\node[anchor=west,inner sep=0pt,align=left] at (0,-2.05) {there are no other products.};
+    \ifnum\b=1 \node[bit,fill=rvblue,text=white] at (1.05+0.42*\j,0.63-0.42*\y) {1};
+    \else \node[bit] at (1.05+0.42*\j,0.63-0.42*\y) {0}; \fi}}
+\node[anchor=east] at (0.8,0) {$9\;\widehat{=}$};
+\node at (2.75,0) {\large$\cdot$};
+\foreach \j in {0,...,3}
+  \node[region,fill=rvyellow,minimum width=1.5cm,minimum height=0.36cm] at (3.8,0.63-0.42*\j) {};
+\node[lab,anchor=south] at (3.8,0.86) {$w$ packets};
+\node[lab,anchor=south] at (1.68,0.86) {$w\times w$ bits};
+\node[formula,align=left] at (0,-1.6) {A 1 stands for the XOR of a packet.};
+\node[formula,align=left] at (0,-2.1) {There are no other products.};
 \end{scope}
 \end{tikzpicture}

@@ -1,31 +1,34 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
 % The way of a call: Ceph and OpenStack Swift reach gf-complete through jerasure.
 \begin{tikzpicture}[
   other/.style={box,dashed,text=rvgrey},
   wide/.style={minimum width=16.4cm,minimum height=1.0cm},
   kernel/.style={minimum width=3.9cm,minimum height=0.95cm}]
 % applications
-\node[app,minimum width=7.7cm] (ceph) at (3.85,0) {\textbf{Ceph}: storage daemons, erasure-coded pools};
-\node[app,minimum width=8.2cm] (swift) at (12.3,0) {\textbf{OpenStack Swift}: erasure-coding policies};
+\node[inbox,minimum width=7.7cm] (ceph) at (3.85,0) {\textbf{Ceph}: storage daemons, erasure-coded pools};
+\node[inbox,minimum width=8.2cm] (swift) at (12.3,0) {\textbf{OpenStack Swift}: erasure-coding policies};
 % Ceph's plugins
 \node[other,minimum width=1.5cm] (isa) at (0.75,-1.15) {\code{isa}};
-\foreach \n/\x in {jerasure/2.95,shec/5.05,clay/6.95} \node[old,minimum width=1.5cm] (\n) at (\x,-1.15) {\code{\n}};
+\foreach \n/\x in {jerasure/2.95,shec/5.05,clay/6.95} \node[oldbox,minimum width=1.5cm] (\n) at (\x,-1.15) {\code{\n}};
 \node[other,minimum width=1.5cm] (isal) at (0.75,-2.35) {Intel ISA-L};
 \node[lab,anchor=west] at (1.75,-2.35) {plugins};
 % Swift's libraries
-\node[old,minimum width=8.2cm] (lec) at (12.3,-1.15) {PyECLib $\rightarrow$ liberasurecode, back ends:};
-\node[old,minimum width=2.45cm] (vand) at (9.425,-2.35) {\code{jerasure\_rs\_vand}};
-\node[old,minimum width=2.75cm] (cauchy) at (12.2,-2.35) {\code{jerasure\_rs\_cauchy}};
+\node[oldbox,minimum width=8.2cm] (lec) at (12.3,-1.15) {PyECLib $\rightarrow$ liberasurecode, back ends:};
+\node[oldbox,minimum width=2.45cm] (vand) at (9.425,-2.35) {\code{jerasure\_rs\_vand}};
+\node[oldbox,minimum width=2.75cm] (cauchy) at (12.2,-2.35) {\code{jerasure\_rs\_cauchy}};
 \node[other,minimum width=2.45cm] (own) at (15.1,-2.35) {its own, ISA-L};
 % the two libraries
-\node[new,wide] (jer) at (8.2,-3.65) {\textbf{jerasure}: coding matrices, encoding, decoding, XOR schedules\\
+\node[newbox,wide] (jer) at (8.2,-3.65) {\textbf{jerasure}: coding matrices, encoding, decoding, XOR schedules\\
   \color{rvnavy}changed: hands all regions of an operation over in one call};
-\node[new,wide] (gf) at (8.2,-5.05) {\textbf{gf-complete}: arithmetic in \GF{w} on regions of memory; chooses its kernels at run time\\
+\node[newbox,wide] (gf) at (8.2,-5.05) {\textbf{gf-complete}: arithmetic in \GF{w} on regions of memory; chooses its kernels at run time\\
   \color{rvnavy}new: functions for many regions at once};
 % kernels
-\node[old,kernel] (c) at (1.95,-6.45) {\textbf{C}\\every processor};
-\node[old,kernel] (sse) at (6.12,-6.45) {\textbf{SSSE3, SSE2}\\x86-64};
-\node[old,kernel] (neon) at (10.28,-6.45) {\textbf{NEON}\\ARM};
-\node[new,kernel,line width=1pt] (rvv) at (14.45,-6.45) {\textbf{RVV 1.0, new}\\RISC-V, any vector length};
+\node[oldbox,kernel] (c) at (1.95,-6.45) {\textbf{C}\\every processor};
+\node[oldbox,kernel] (sse) at (6.12,-6.45) {\textbf{SSSE3, SSE2}\\x86-64};
+\node[oldbox,kernel] (neon) at (10.28,-6.45) {\textbf{NEON}\\ARM};
+\node[newbox,kernel,line width=1pt] (rvv) at (14.45,-6.45) {\textbf{RVV 1.0, new}\\RISC-V, any vector length};
 % arrows
 \draw[flow,dashed] (ceph.south -| isa) -- (isa);
 \draw[flow,dashed] (isa) -- (isal);
