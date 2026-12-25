@@ -4,7 +4,7 @@
 % Preamble of the technical report (XeLaTeX): page, fonts, colours, boxes, captions and the styles
 % of the diagrams. The reports of pocketfft-rvv and gf-complete-rvv have the same look.
 
-\usepackage[a4paper,margin=2.25cm,top=2.5cm,bottom=2.4cm,headsep=0.75cm]{geometry}
+\usepackage[a4paper,margin=2.25cm,top=2.5cm,bottom=2.4cm,headheight=14pt,headsep=0.75cm]{geometry}
 \usepackage{fontspec}
 \usepackage{amsmath,amssymb}
 \usepackage{unicode-math}
@@ -13,7 +13,7 @@
 \setsansfont{Inter}[BoldFont={Inter SemiBold},Scale=0.92,Contextuals=AlternateOff]
 \setmonofont{Inconsolata}[Scale=MatchLowercase,BoldFont=Inconsolata,HyphenChar=None]
 \usepackage{xcolor,graphicx,booktabs,tabularx,array}
-\usepackage{enumitem,microtype,caption,fancyhdr,titlesec,multicol}
+\usepackage{enumitem,microtype,caption,fancyhdr,titlesec,multicol,needspace}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,backgrounds,decorations.pathreplacing}
 \usepackage[most]{tcolorbox}
@@ -71,6 +71,8 @@
 \titlespacing*{\section}{0pt}{1.5em}{0.6em}
 \titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
 \titlespacing*{\paragraph}{0pt}{0.4em}{0.6em}
+% called before every \section: it begins on this page only if there is room for some lines, too
+\newcommand{\sectionbreak}{\Needspace{12\baselineskip}}
 \pagestyle{fancy}\fancyhf{}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{%

@@ -48,7 +48,7 @@ def to_truetype(source: Path, target: Path) -> None:
 
     matplotlib embeds the former in a way that PDF readers warn about.
     """
-    font = TTFont(source)
+    font = TTFont(source, recalcTimestamp=False)  # the same file each time
     glyphs = font.getGlyphSet()
     table = newTable("glyf")
     table.glyphOrder = font.getGlyphOrder()

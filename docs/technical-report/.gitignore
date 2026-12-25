@@ -1,12 +1,5 @@
-# LaTeX
-*.aux
-*.fdb_latexmk
-*.fls
-*.log
-*.out
-*.toc
-*.xdv
-# the generators
-.fontcache/
-.ruff_cache/
+# what a build leaves, see Makefile
+build/
+tools/.fontcache/
 __pycache__/
+.ruff_cache/

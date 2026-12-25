@@ -127,8 +127,8 @@ The traffic to main memory falls as well (\figref{fig:traffic}), and its time is
 cycles. The scalar code goes region by region. So do the kernels under upstream's jerasure, which
 move \dramByRegion{} bytes for each byte of data on the X60 and \dramByRegionOthers{} on the other
 cores. That is \byRegionTraffic{} times the traffic of one pass, a larger factor than that of the
-cycles. For chunks that do not fit into the caches, one pass is therefore worth more than
-\figref{fig:both} shows.
+cycles. For Reed--Solomon codes with chunks that do not fit into the caches, one pass is therefore
+worth more than \figref{fig:both} shows.
 
 \begin{figure}[!htbp]
 \begin{minipage}[c]{0.49\textwidth}
@@ -171,7 +171,7 @@ them once. jerasure's interface has no place for them.
 \paragraph{Overlap} The estimate adds costs as if one instruction followed the other. A real core
 lets its units for memory, vectors and scalar instructions work at the same time. If they never
 waited for each other, a program would take as long as its busiest unit. \figref{fig:overlap} shows
-both extremes, and the truth lies between them.
+both extremes. As far as this goes, the truth lies between them.
 
 \begin{figure}[!htbp]\centering
 \plot{overlap}
