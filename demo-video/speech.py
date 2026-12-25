@@ -79,7 +79,10 @@ def with_r(british: str, american: str) -> str:
     An American voice that was trained with British phonemes needs it: in these, "cores" and "cause"
     are the same.
     """
-    pairs = zip(british.split(" "), american.split(" "), strict=True)
+    words, american_words = british.split(" "), american.split(" ")
+    if len(words) != len(american_words):
+        return british
+    pairs = zip(words, american_words, strict=True)
     return " ".join(re.sub("ɔː(?!ɹ)", "ɔːɹ", b) if "ɔːɹ" in a else b for b, a in pairs)
 
 

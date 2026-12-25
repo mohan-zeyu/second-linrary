@@ -38,7 +38,7 @@ class Word(NamedTuple):
 
 def words(text: str, time: str = "") -> list[Word]:
     """The words of a text without punctuation; numbers in words, like the voice reads them."""
-    text = speech.numbers_in_words(text).lower().replace("’", "'")
+    text = speech.numbers_in_words(text).lower().replace("\u2019", "'")  # an apostrophe, too
     return [Word(word, time) for word in re.findall(r"[a-z0-9']+", text)]
 
 
