@@ -42,8 +42,8 @@ def x(v):
 
 
 def t_packages():
-    pk = rows('c9_distro_packages.csv')
-    if not pk: return '(no results/c9_distro_packages.csv yet)'
+    pk = rows('ubuntu_packages.csv')
+    if not pk: return '(no results/ubuntu_packages.csv yet)'
     p = {r['package']: r for r in pk if r['kind'] == 'package'}
     out = ['| package | version | SHA256 of the .deb |', '|---|---|---|']
     for name in MAIN:
@@ -51,13 +51,13 @@ def t_packages():
             out.append('| %s | %s | `%s` |' % (name, p[name]['version'], p[name]['sha256']))
     out.append('')
     out.append('%d packages are unpacked in all (the rest: Python\'s and Swift\'s dependencies); every name, version '
-               'and SHA256 is in `results/c9_distro_packages.csv`.' % len(p))
+               'and SHA256 is in `results/ubuntu_packages.csv`.' % len(p))
     return '\n'.join(out)
 
 
 def t_files():
-    pk = rows('c9_distro_packages.csv')
-    if not pk: return '(no results/c9_distro_packages.csv yet)'
+    pk = rows('ubuntu_packages.csv')
+    if not pk: return '(no results/ubuntu_packages.csv yet)'
     out = ['| file | from | SHA256 |', '|---|---|---|']
     for r in pk:
         if r['kind'] == 'file':
@@ -67,8 +67,8 @@ def t_files():
 
 
 def t_abi():
-    a = rows('c9_distro_abi.csv')
-    if not a: return '(no results/c9_distro_abi.csv yet)'
+    a = rows('ubuntu_abi.csv')
+    if not a: return '(no results/ubuntu_abi.csv yet)'
     out = ['| our build | SONAME (ours / Ubuntu) | highest glibc symbol version (ours / Ubuntu) | exported symbols (ours / Ubuntu) | removed | added | symbols Ubuntu\'s libJerasure.so.2 imports / missing in ours | status |',
            '|---|---|---|---|---|---|---|---|']
     for r in a:
@@ -83,8 +83,8 @@ def t_abi():
 
 
 def t_results():
-    s = rows('c9_distro_swift.csv')
-    if not s: return '(no results/c9_distro_swift.csv yet)'
+    s = rows('ubuntu_liberasurecode.csv')
+    if not s: return '(no results/ubuntu_liberasurecode.csv yet)'
     out = ['| situation | CPU | `libgf_complete.so.1` | mapped from | rest of the stack is Ubuntu\'s | gf-complete dispatch | SHA-256 over all fragments | equal to stock | cases / erasure patterns | decode / reconstruct failures | status |',
            '|---|---|---|---|---|---|---|---|---|---|---|']
     for r in s:
@@ -102,8 +102,8 @@ def t_results():
 
 
 def t_counts():
-    s = rows('c9_distro_swift.csv')
-    if not s: return '(no results/c9_distro_swift.csv yet)'
+    s = rows('ubuntu_liberasurecode.csv')
+    if not s: return '(no results/ubuntu_liberasurecode.csv yet)'
     out = ['| situation | CPU | library | RS-Vand 10+4 encode | RS-Vand 10+4 decode | RS-Vand 4+2 encode | RS-Vand 8+4 encode | Cauchy 10+4 encode | Cauchy 10+4 decode | fewer than Ubuntu: Vand 10+4 enc / dec, Cauchy enc | fewer than our own scalar path: Vand 10+4 enc |',
            '|---|---|---|---:|---:|---:|---:|---:|---:|---|---:|']
     f = lambda r, k: r[k + '_insns_per_byte'] or '-'
@@ -113,7 +113,7 @@ def t_counts():
             f(r, 'dec_vand_10_4'), f(r, 'enc_vand_4_2'), f(r, 'enc_vand_8_4'), f(r, 'enc_cauchy_10_4'), f(r, 'dec_cauchy_10_4'),
             x(r['fewer_than_ubuntu_enc_vand_10_4']), x(r['fewer_than_ubuntu_dec_vand_10_4']),
             x(r['fewer_than_ubuntu_enc_cauchy_10_4']), x(r['fewer_than_own_scalar_enc_vand_10_4'])))
-    c = rows('c9_distro_counts.csv')
+    c = rows('ubuntu_instructions.csv')
     if c:
         ok = [r for r in c if r['status'] == 'OK']
         dev = max((r['halves_differ_insns_per_data_byte'] for r in ok), key=float)
@@ -121,14 +121,14 @@ def t_counts():
         out.append('')
         out.append('%d measurements, each from runs with %s repetitions; %d failed. Repeatability: the cost per call '
                    'from the first half of the repetitions and from the second half differ by at most %s instructions '
-                   'per data byte (`halves_differ_insns_per_data_byte` in `results/c9_distro_counts.csv`).' % (
+                   'per data byte (`halves_differ_insns_per_data_byte` in `results/ubuntu_instructions.csv`).' % (
                        len(c), ', '.join(reps[:-1]) + ' and ' + reps[-1], len(c) - len(ok), dev))
     return '\n'.join(out)
 
 
 def t_swift():
-    s = rows('c9_swift_layer.csv')
-    if not s: return '(not run: no results/c9_swift_layer.csv)'
+    s = rows('ubuntu_swift_layer.csv')
+    if not s: return '(not run: no results/ubuntu_swift_layer.csv)'
     out = ['| situation | CPU | library | dispatch | Swift | SHA-256 over all fragment archives | equal to stock | GETs / failed | rebuilds / failed | PUT, RS-Vand 10+4 | GET, RS-Vand 10+4 | PUT, Cauchy 10+4 | GET, Cauchy 10+4 | fewer than Ubuntu: Vand PUT / GET | status |',
            '|---|---|---|---|---|---|---|---|---|---:|---:|---:|---:|---|---|']
     f = lambda r, k: r[k + '_insns_per_byte'] or '-'
@@ -138,7 +138,7 @@ def t_swift():
             r['swift_from_ubuntu_package'], r['archives_sha256'][:16], r['same_as_ubuntu'], r['gets'], r['get_bad'],
             r['rebuilds'], r['rebuild_bad'], f(r, 'put_vand_10_4'), f(r, 'get_vand_10_4'), f(r, 'put_cauchy_10_4'),
             f(r, 'get_cauchy_10_4'), x(r['fewer_than_ubuntu_put_vand_10_4']), x(r['fewer_than_ubuntu_get_vand_10_4']), r['status']))
-    c = rows('c9_swift_layer_counts.csv')
+    c = rows('ubuntu_swift_layer_instructions.csv')
     out.append('')
     ok = [r for r in c if r['status'] == 'OK']
     out.append('Object of %s bytes for the checks (%s policies); the counts use an object of %s bytes, in instructions '
@@ -150,8 +150,8 @@ def t_swift():
 
 
 def t_tests():
-    t = rows('c9_pyeclib_tests.csv')
-    if not t: return '(not run: no results/c9_pyeclib_tests.csv)'
+    t = rows('ubuntu_pyeclib_tests.csv')
+    if not t: return '(not run: no results/ubuntu_pyeclib_tests.csv)'
     out = ['| situation | CPU | library | dispatch | `random` seed | test module | ran | passed | failures | errors | skipped | result |',
            '|---|---|---|---|---|---|---:|---:|---:|---:|---:|---|']
     for r in t:
@@ -169,8 +169,8 @@ def t_tests():
 
 
 def t_headline():
-    s = {r['situation']: r for r in rows('c9_distro_swift.csv')}
-    if not s: return '(no results/c9_distro_swift.csv yet)'
+    s = {r['situation']: r for r in rows('ubuntu_liberasurecode.csv')}
+    if not s: return '(no results/ubuntu_liberasurecode.csv yet)'
     u = s['ubuntu-nov']
     out = []
     out.append('* Stock Ubuntu stack, `jerasure_rs_vand` 10+4, one 1 MiB segment: **%s** instructions per data byte to '

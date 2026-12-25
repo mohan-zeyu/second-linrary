@@ -10,7 +10,7 @@
 #   liberasurecode/distro/run_distro_swift.sh            everything
 #   liberasurecode/distro/run_distro_swift.sh abi        only the symbol comparison
 #
-# Situations (one row each in results/c9_distro_swift.csv; defined in common.sh):
+# Situations (one row each in results/ubuntu_liberasurecode.csv; defined in common.sh):
 #   ubuntu-nov  ubuntu-v256                 stock libgf_complete on a CPU without V / with V at VLEN 256
 #   rvv-v128 rvv-v256 rvv-v512 rvv-v1024    ours swapped in, CPU with V
 #   rvv-nov  rvv-nov-nozb                   ours on a CPU without V (and without V, Zba, Zbb, Zbs)
@@ -21,16 +21,16 @@
 # hashes, decode and reconstruct for 1..m erasures) and `count` at 1, 17 and 33 repetitions under the insn
 # plugin.
 #
-# Output: results/c9_distro_swift.csv    one row per situation
-#         results/c9_distro_counts.csv   every instruction-count measurement with its three raw counts
-#         results/c9_distro_abi.csv      exported symbols, SONAME, DT_NEEDED, glibc versions: Ubuntu vs ours
-#         results/c9_distro_packages.csv the packages of the sysroot (name, version, SHA256) and the EC files
-#         results/logs/c9_distro_swift.log, results/logs/c9_distro/<situation>.{info,check}.txt
+# Output: results/ubuntu_liberasurecode.csv    one row per situation
+#         results/ubuntu_instructions.csv   every instruction-count measurement with its three raw counts
+#         results/ubuntu_abi.csv      exported symbols, SONAME, DT_NEEDED, glibc versions: Ubuntu vs ours
+#         results/ubuntu_packages.csv the packages of the sysroot (name, version, SHA256) and the EC files
+#         build/logs/c9_distro_swift.log, build/logs/c9_distro/<situation>.{info,check}.txt
 # Exit status 0 iff every situation verified and produced the stock fragment hash.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
-LOGD=$RES/logs/c9_distro
-LOG=$RES/logs/c9_distro_swift.log
+LOGD=$REPO/build/logs/c9_distro
+LOG=$REPO/build/logs/c9_distro_swift.log
 GFLIB=$SYSROOT/usr/lib/$MA/libgf_complete.so.1.0.0
 NM=riscv64-linux-gnu-nm; RE=riscv64-linux-gnu-readelf
 P=pyeclib_dropin.py
@@ -38,7 +38,7 @@ mkdir -p "$LOGD"
 
 # ---------------------------------------------------------------------------------------------- ABI
 abi() {
-  local out=$RES/c9_distro_abi.csv rc=0 a b=$GFLIB d need miss rem add st s
+  local out=$RES/ubuntu_abi.csv rc=0 a b=$GFLIB d need miss rem add st s
   syms() { $NM -D --defined-only "$1" | awk '{print $2" "$3}' | sort; }
   dyn() { { $RE -d "$1" | grep -E "$2" || true; } | sed -E 's/.*\[(.*)\].*/\1/' | sort | tr '\n' ' ' | sed 's/ $//'; }
   glibc() { $RE -V "$1" | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1; }
@@ -79,7 +79,7 @@ echo "# sysroot: $SYSROOT ($(($(wc -l < "$SYSROOT/MANIFEST.csv") - 1)) packages 
 
 # ---------------------------------------------------------------------------------------------- 1. integrity
 # The files of the EC stack in the sysroot must be bit-identical to the contents of the verified .deb files.
-PK=$RES/c9_distro_packages.csv
+PK=$RES/ubuntu_packages.csv
 echo "kind,package,version,sha256,file" > "$PK"
 awk -F, 'NR>1{print "package," $1 "," $2 "," $4 "," $5}' "$SYSROOT/MANIFEST.csv" >> "$PK"
 check_file libgf-complete1t64 usr/lib/$MA/libgf_complete.so.1.0.0 "$PK" "$LOG"
@@ -104,7 +104,7 @@ echo "integrity: sysroot EC-stack files equal the package contents"
 
 # ---------------------------------------------------------------------------------------------- 2. ABI
 { echo; echo "## ABI: Ubuntu libgf_complete.so.1 vs ours"; abi; } >> "$LOG" 2>&1 || { echo "ABI check failed" >&2; exit 1; }
-echo "abi: $(tail -n +2 "$RES/c9_distro_abi.csv" | cut -d, -f2,16 | tr '\n' ' ')"
+echo "abi: $(tail -n +2 "$RES/ubuntu_abi.csv" | cut -d, -f2,16 | tr '\n' ' ')"
 
 # ---------------------------------------------------------------------------------------------- 3. info + check
 qpy $P nov - - - info > /dev/null 2>&1     # warm the bytecode cache before anything runs in parallel
@@ -147,5 +147,5 @@ echo "counts: $(wc -l < "$LOGD/counts.raw") instrumented runs"
 # ---------------------------------------------------------------------------------------------- 5. CSV
 python3 "$HERE/c9_collect.py" pyeclib "$SYSROOT" "$LOGD" >> "$LOG"
 rc=$?
-echo "wrote results/c9_distro_swift.csv, c9_distro_counts.csv, c9_distro_abi.csv, c9_distro_packages.csv; log ${LOG#$REPO/}"
+echo "wrote results/ubuntu_liberasurecode.csv, ubuntu_instructions.csv, ubuntu_abi.csv, ubuntu_packages.csv; log ${LOG#$REPO/}"
 exit $rc

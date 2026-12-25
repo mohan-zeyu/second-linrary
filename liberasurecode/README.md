@@ -9,7 +9,7 @@ directory builds that exact shared-library chain for riscv64 (and x86 controls) 
 |---|---|
 | `build.sh` | builds `build/lec/<variant>/{lib,bin}`: `libgf_complete.so.1`, `libJerasure.so.2`, `liberasurecode.so.1` (+ builtin backend libs), upstream test programs, `lec_interop` |
 | `lec_interop.c` | pyeclib-style public-API driver: `check` (fragment hash + every erasure pattern up to m), `write`/`read` (cross-build fragment interop), `enc`/`dec` (instruction counts; wall-clock MB/s on hardware) |
-| `abi_check.sh` | SONAME / DT_NEEDED / exported-symbol comparison against the pristine upstream build → `results/c7_abi.csv` |
+| `abi_check.sh` | SONAME / DT_NEEDED / exported-symbol comparison against the pristine upstream build → `results/swift_abi.csv` |
 | `gen_c7_tables.py` | fills the tables in `docs/sections/c7-{correctness,integration}.md` from `results/c7_*.csv` (`--check`) |
 | `../tests/run_c7_liberasurecode.sh` | the full matrix → `results/c7_{suite,interop,xbuild,counts}.csv`, `results/c7_summary.txt` |
 

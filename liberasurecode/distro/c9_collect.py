@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """C9: turn the per-situation outputs of run_distro_swift.sh / run_swift_layer.sh into the result CSVs.
 
-    c9_collect.py pyeclib <sysroot> <logdir>    -> results/c9_distro_swift.csv, results/c9_distro_counts.csv
-    c9_collect.py swift   <sysroot> <logdir>    -> results/c9_swift_layer.csv,  results/c9_swift_layer_counts.csv
+    c9_collect.py pyeclib <sysroot> <logdir>    -> results/ubuntu_liberasurecode.csv, results/ubuntu_instructions.csv
+    c9_collect.py swift   <sysroot> <logdir>    -> results/ubuntu_swift_layer.csv,  results/ubuntu_swift_layer_instructions.csv
 
 Runs on the host. The situations come from $C9_SITS (liberasurecode/distro/common.sh). Nothing is computed
 here except differences and ratios of the measured instruction counts; a situation is PASS only if its
@@ -63,7 +63,7 @@ def main():
     mode, sysroot, logd = sys.argv[1:4]
     reps = [int(x) for x in os.environ['C9_REPS'].split()]
     sits = [l.split('|') for l in os.environ['C9_SITS'].split('\n') if l]
-    pk = list(csv.DictReader(open(os.path.join(RES, 'c9_distro_packages.csv'))))
+    pk = list(csv.DictReader(open(os.path.join(RES, 'ubuntu_packages.csv'))))
     deb_sha = {r['file']: r['sha256'] for r in pk if r['kind'] == 'file'}
 
     def rel(p):
@@ -73,18 +73,18 @@ def main():
         return p
 
     if mode == 'pyeclib':
-        counts = read_counts(logd, sits, os.path.join(RES, 'c9_distro_counts.csv'), reps)
+        counts = read_counts(logd, sits, os.path.join(RES, 'ubuntu_instructions.csv'), reps)
         measures = [('enc_vand_10_4', 'enc', 'jerasure_rs_vand', 10, 4), ('dec_vand_10_4', 'dec', 'jerasure_rs_vand', 10, 4),
                     ('enc_vand_4_2', 'enc', 'jerasure_rs_vand', 4, 2), ('enc_vand_8_4', 'enc', 'jerasure_rs_vand', 8, 4),
                     ('enc_cauchy_10_4', 'enc', 'jerasure_rs_cauchy', 10, 4), ('dec_cauchy_10_4', 'dec', 'jerasure_rs_cauchy', 10, 4)]
         ratio_of = ('enc_vand_10_4', 'dec_vand_10_4', 'enc_cauchy_10_4')
-        out_csv, kinds, hash_key = os.path.join(RES, 'c9_distro_swift.csv'), ('info', 'check'), 'fragments_sha256'
+        out_csv, kinds, hash_key = os.path.join(RES, 'ubuntu_liberasurecode.csv'), ('info', 'check'), 'fragments_sha256'
     else:
-        counts = read_counts(logd, sits, os.path.join(RES, 'c9_swift_layer_counts.csv'), reps)
+        counts = read_counts(logd, sits, os.path.join(RES, 'ubuntu_swift_layer_instructions.csv'), reps)
         measures = [('put_vand_10_4', 'put', 'jerasure_rs_vand', 10, 4), ('get_vand_10_4', 'get', 'jerasure_rs_vand', 10, 4),
                     ('put_cauchy_10_4', 'put', 'jerasure_rs_cauchy', 10, 4), ('get_cauchy_10_4', 'get', 'jerasure_rs_cauchy', 10, 4)]
         ratio_of = ('put_vand_10_4', 'get_vand_10_4', 'put_cauchy_10_4')
-        out_csv, kinds, hash_key = os.path.join(RES, 'c9_swift_layer.csv'), ('check',), 'archives_sha256'
+        out_csv, kinds, hash_key = os.path.join(RES, 'ubuntu_swift_layer.csv'), ('check',), 'archives_sha256'
     nbytes = {(k[1], k[2], k[3], k[4]): k[5] for k in counts}
 
     rows = []

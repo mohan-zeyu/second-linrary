@@ -51,8 +51,8 @@ def patterns_and_bytes(k, m, nbytes, flen):
 
 
 def t_suite():
-    s = rows('c7_suite.csv')
-    if not s: return '(no results/c7_suite.csv yet)'
+    s = rows('swift_liberasurecode_suite.csv')
+    if not s: return '(no results/swift_liberasurecode_suite.csv yet)'
     runs = collections.OrderedDict()
     for r in sorted(s, key=run_key):
         runs.setdefault((r['build'], r['cpu'], r['rvv']), []).append(r)
@@ -78,8 +78,8 @@ def t_suite():
 
 
 def t_interop():
-    i = rows('c7_interop.csv')
-    if not i: return '(no results/c7_interop.csv yet)'
+    i = rows('swift_interoperability.csv')
+    if not i: return '(no results/swift_interoperability.csv yet)'
     g = collections.OrderedDict()
     bad_pat = 0; total_cmp = 0; total_frag = 0
     for r in i:
@@ -107,8 +107,8 @@ def t_interop():
 
 
 def t_xbuild():
-    x = rows('c7_xbuild.csv')
-    if not x: return '(no results/c7_xbuild.csv yet)'
+    x = rows('swift_cross_builds.csv')
+    if not x: return '(no results/swift_cross_builds.csv yet)'
     g = collections.OrderedDict()
     for r in x:
         e = g.setdefault((r['writer'], r['reader']), {'n': 0, 'ok': 0, 'pat': 0})
@@ -123,8 +123,8 @@ def t_xbuild():
 
 
 def t_counts():
-    c = rows('c7_counts.csv')
-    if not c: return '(no results/c7_counts.csv yet)'
+    c = rows('swift_instructions.csv')
+    if not c: return '(no results/swift_instructions.csv yet)'
     cols = [('up-rv-scalar-gcc', 'nov', '-', 'upstream scalar'), ('rv-rvv-gcc', '256', 'off', 'GCC, RVV disabled'),
             ('rv-rvv-gcc', '128', 'on', 'GCC V128'), ('rv-rvv-gcc', '256', 'on', 'GCC V256'), ('rv-rvv-gcc', '512', 'on', 'GCC V512'),
             ('rv-rvv-clang', '256', 'off', 'clang, RVV disabled'),
@@ -149,24 +149,24 @@ def t_counts():
                '(fragment headers, memcpy into fragments, checksums off). liberasurecode_rs_vand does not use gf-complete (control row). '
                'liberasurecode calls getenv() once per fragment (src/erasurecode_helpers.c:481, src/erasurecode_postprocessing.c:61), '
                'so its per-call overhead grows with the number of environment variables. These rows were taken in the driver\'s '
-               'environment; results/logs/c7_env_sensitivity.log measures the same row (enc jerasure_rs_vand 10 4 16, GCC V256) at '
+               'environment; results/swift_environment_size.txt has the same row (enc jerasure_rs_vand 10 4 16, GCC V256) at '
                + env_note() + '. The effect is liberasurecode\'s, the same for scalar and RVV builds, and below 1%.')
     return '\n'.join(out)
 
 
 def env_note():
-    p = os.path.join(R, 'logs', 'c7_env_sensitivity.log')
+    p = os.path.join(R, 'swift_environment_size.txt')
     if not os.path.exists(p): return '(log missing)'
     t = open(p).read()
-    drv = re.search(r'driver environment\): ([0-9.]+)', t); mn = re.search(r'minimal environment: .*=([0-9.]+)', t)
+    drv = re.search(r'environment of swift_instructions.csv: ([0-9.]+)', t); mn = re.search(r'minimal environment: .*=([0-9.]+)', t)
     if not (drv and mn): return '(log unparsable)'
     d, m = float(drv.group(1)), float(mn.group(1))
     return f"{m:.4f} in a minimal environment versus {d:.4f} here ({(m - d) / d * 100:+.1f}%)"
 
 
 def t_abi():
-    a = rows('c7_abi.csv')
-    if not a: return '(no results/c7_abi.csv yet)'
+    a = rows('swift_abi.csv')
+    if not a: return '(no results/swift_abi.csv yet)'
     out = ['| library | SONAME | exported symbols (RVV / upstream) | removed | added | status |', '|---|---|---|---|---|---|']
     for r in a:
         add = r['detail'].split('added: ')[-1]

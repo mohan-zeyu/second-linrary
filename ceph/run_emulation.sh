@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Configure/build the Ceph CMake emulation (ceph/cmake-emulation) for riscv64 with the patched and the
 # unpatched Ceph jerasure CMakeLists.txt, inspect the objects and run the programs under QEMU.
-#   ceph/run_emulation.sh   -> results/ceph_cmake_emulation.log, results/ceph_cmake_emulation.csv
+#   ceph/run_emulation.sh   -> results/ceph_build.csv
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
 S=$REPO/ceph/cmake-emulation; B=$REPO/build/ceph-emulation
-LOG=$REPO/results/ceph_cmake_emulation.log; CSV=$REPO/results/ceph_cmake_emulation.csv
+LOG=$REPO/build/logs/ceph.log; mkdir -p "$REPO/build/logs"; CSV=$REPO/results/ceph_build.csv
 : > "$LOG"; echo "config,check,result,detail" > "$CSV"
 row() { echo "$1,$2,$3,$4" >> "$CSV"; echo "  $1 | $2 | $3 | $4" | tee -a "$LOG"; }
 vscan() {  # number of gf-complete objects (outside src/rvv) that contain vector instructions

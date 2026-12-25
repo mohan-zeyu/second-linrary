@@ -202,7 +202,7 @@ def e6():
 
 
 # ---------------------------------------------------------------- region counts
-REG = load("region_counts.csv")
+REG = load("instructions_regions.csv")
 
 
 def reg(build, w, method="DEFAULT", xr="1", n="1048576", vlen="-"):
@@ -252,7 +252,7 @@ def t7():
 
 
 # ---------------------------------------------------------------- jerasure counts
-JER = load("jerasure_counts.csv")
+JER = load("instructions_jerasure.csv")
 
 
 def jer(build, tech, k, m, w, chunk, phase, vlen="-", rows=JER):
@@ -307,8 +307,8 @@ def t2b():
 
 
 # ---------------------------------------------------------------- cross-ISA
-XR = load("xisa_region_counts.csv")
-XJ = load("xisa_jerasure_counts.csv")
+XR = load("instructions_regions_other_isa.csv")
+XJ = load("instructions_jerasure_other_isa.csv")
 
 
 def t4():
@@ -335,7 +335,7 @@ def t4():
 
 
 # ---------------------------------------------------------------- native x86 timing
-NT = load("native_x86_timing.csv")
+NT = load("native_x86.csv")
 
 
 def t5():
@@ -365,11 +365,11 @@ def t5():
     host = NT[0]["host"] if NT else ""
     return (md(["benchmark (native x86-64, one pinned thread)", "scalar MB/s (min–max)", "SSSE3 MB/s (min–max)",
                 "time ratio", "instruction ratio (T4)"], rows) +
-            f"\n\nHost: {host}; median of {NT[0]['runs']} interleaved runs per build." if rows else "_(results/native_x86_timing.csv missing)_")
+            f"\n\nHost: {host}; median of {NT[0]['runs']} interleaved runs per build." if rows else "_(results/native_x86.csv missing)_")
 
 
 # ---------------------------------------------------------------- rvvclass
-CL = load("rvvclass.csv")
+CL = load("instruction_classes.csv")
 
 
 def t6():
@@ -389,7 +389,7 @@ def t6():
 # ---------------------------------------------------------------- correctness
 def t9():
     rows = []
-    c1 = load("c1_region_check.csv")
+    c1 = load("region_kernels.csv")
     if c1:
         hashes = defaultdict(set)
         for r in c1:
@@ -400,7 +400,7 @@ def t9():
                      f"{cfgs} build×VLEN×env configurations, {len(c1)} method runs",
                      f"{sum(float(r['bytes_compared']) for r in c1):.2e} bytes",
                      f"{bad} failing runs; {sum(len(v) > 1 for v in hashes.values())} diverging output hashes"])
-    c1x = load("c1x_exhaustive.csv")
+    c1x = load("region_kernels_exhaustive.csv")
     if c1x:
         hx = defaultdict(set)
         for r in c1x:
@@ -409,58 +409,58 @@ def t9():
                      f"{len({(r['build'], r['vlen'], r['rvv_env']) for r in c1x})} configurations, {len(c1x)} runs",
                      f"{sum(float(r['bytes_compared']) for r in c1x):.2e} bytes",
                      f"{sum(r['mismatches'] != '0' or r['rc'] != '0' for r in c1x)} failing runs; {sum(len(v) > 1 for v in hx.values())} diverging output hashes"])
-    c2 = load("c2_gf_unit.csv")
+    c2 = load("gf_unit.csv")
     if c2:
         rows.append(["C2 gf-complete's own suite (gf_methods -A -U lines = make check), w=4..128",
                      f"{len(c2)} gf_unit runs", "–", f"{sum(r['rc'] != '0' or r['unexpected_output_lines'] != '0' for r in c2)} failing"])
-    c3 = load("c3_examples.csv")
+    c3 = load("jerasure_examples.csv")
     if c3:
         n = [r for r in c3 if r["build"] != "rv-scalar-gcc"]
         rows.append(["C3 jerasure Examples, stdout vs scalar build", f"{len(n)} runs ({len({r['example'] + r['args'] for r in n})} programs/args)",
                      "full stdout", f"{sum(r['identical_to_scalar'] != 'yes' or r['rc'] != '0' for r in n)} differing"])
-    c4 = load("c4_roundtrip.csv")
+    c4 = load("encoder_decoder.csv")
     if c4:
         rows.append(["C4 encoder/decoder file round trip, 10 techniques, 2 erasure patterns", f"{len(c4)} round trips", "3,000,017-byte file",
                      f"{sum(r['restored_sha256_matches'] != 'yes' for r in c4)} failing"])
-    c5 = load("c5_isal_oracle.csv")
+    c5 = load("isal_oracle.csv")
     if c5:
         rows.append(["C5 Intel ISA-L oracle (gf_mul, RS encode vs ISA-L base and ISA-L RVV, interop decode)", f"{len(c5)} checks",
                      f"{sum(float(r['bytes_compared']) for r in c5 if r['bytes_compared'] != '-'):.2e} bytes",
                      f"{sum(int(r['mismatches']) for r in c5)} mismatches"])
-    c6 = load("c6_rsvand16_oracle.csv")
+    c6 = load("liberasurecode_oracle.csv")
     if c6:
         rows.append(["C6 liberasurecode built-in GF(2^16) oracle", f"{len(c6)} checks",
                      f"{sum(float(r['elements_compared']) for r in c6):.2e} elements", f"{sum(int(r['mismatches']) for r in c6)} mismatches"])
-    c7 = load("c7_suite.csv")
+    c7 = load("swift_liberasurecode_suite.csv")
     if c7:
         runs = {(r["build"], r["cpu"], r["rvv"]) for r in c7}
         jcases = sum(int(r["pass"]) for r in c7 if r["program"] == "liberasurecode_test" and r["backend"].startswith("jerasure"))
-        ci = load("c7_interop.csv")
+        ci = load("swift_interoperability.csv")
         rows.append(["C7 liberasurecode / OpenStack Swift end to end (upstream test suite + Swift-shaped policies)",
                      f"{len(runs)} build×CPU×dispatch runs; {jcases} jerasure-backend suite cases; {len(ci)} interop rows",
                      "fragments, objects", f"{sum(r['status'] != 'PASS' for r in c7)} failing suite rows"])
-    c8 = load("c8_robustness.csv")
+    c8 = load("robustness.csv")
     if c8:
         rows.append(["C8 robustness (UBSan trap, no-V fallback, first call of a process, no V outside src/rvv)", f"{len(c8)} checks", "–",
                      f"{sum(r['result'] != 'pass' for r in c8)} failing"])
-    c10 = load("c10_jerasure_check.csv")
+    c10 = load("jerasure_upstream.csv")
     if c10:
         rows.append(["C10 every region function of jerasure vs upstream's jerasure on scalar code (random shapes, alignments, erasures)",
                      f"{len(c10)} runs: {len({r['build'] for r in c10})} builds, {len({r['situation'] for r in c10})} situations",
                      f"{sum(int(r['comparisons']) for r in c10):,} comparisons", f"{sum(r['rc'] != '0' or r['failed'] != '0' for r in c10)} failing runs"])
-    c12 = load("c12_regions_check.csv")
+    c12 = load("region_functions.csv")
     if c12:
         rows.append(["C12 the functions of gf-complete for many regions, called directly, vs a bit-serial reference",
                      f"{len(c12)} runs: the same builds and situations", f"{sum(int(r['comparisons']) for r in c12):,} comparisons",
                      f"{sum(r['rc'] != '0' or r['failed'] != '0' for r in c12)} failing runs"])
-    c11 = load("c11_threads.csv")
+    c11 = load("threads.csv")
     if c11:
         def t(code):
             rs = [r for r in c11 if r["code"] == code and r["check"].startswith("4 threads")]
             return sum(int(r["failing"]) for r in rs), sum(int(r["processes"]) for r in rs)
         rows.append(["C11 first calls of four threads at once", f"{t('now')[1]} processes", "–",
                      f"{t('now')[0]} failing; second round, as a control: {t('round 2')[0]} of {t('round 2')[1]}"])
-    ce = load("ceph_cmake_emulation.csv")
+    ce = load("ceph_build.csv")
     if ce:
         rows.append(["Ceph CMake emulation (patched Ceph jerasure CMakeLists.txt, riscv64)",
                      f"{sum(r['config'].startswith('patched') and r['result'] in ('pass', 'FAIL') for r in ce)} checks", "–",
@@ -470,9 +470,9 @@ def t9():
 
 def t12():
     """C10 and C12 per build and situation"""
-    direct = {(r["build"], r["situation"]): r for r in load("c12_regions_check.csv")}
+    direct = {(r["build"], r["situation"]): r for r in load("region_functions.csv")}
     rows = []
-    for r in load("c10_jerasure_check.csv"):
+    for r in load("jerasure_upstream.csv"):
         cpu = (r["situation"].replace("vlen=", "VLEN ").replace(" rvv_ta_all_1s=true rvv_ma_all_1s=true", ", agnostic elements all ones")
                .replace(" rvv_vl_half_avl=true", ", vl = AVL/2 where allowed"))
         d = direct[r["build"], r["situation"]]
@@ -483,7 +483,7 @@ def t12():
 def t13():
     """C11: processes with a failure"""
     rows = {}
-    for r in load("c11_threads.csv"):
+    for r in load("threads.csv"):
         b = "riscv64" if "rv-rvv" in r["build"] else r["build"].replace(" native", "")
         rows.setdefault((b, r["check"].replace("vlen=", "VLEN ")), {})[r["code"]] = f"{r['failing']} of {r['processes']}"
     return md(["build", "check", "second round", "now"], [[b, c, v.get("round 2", "–"), v.get("now", "–")] for (b, c), v in rows.items()],
@@ -499,7 +499,7 @@ FUNCTIONS = {"encode": "`jerasure_matrix_encode`", "decode": "`jerasure_matrix_d
 
 def t14():
     """calls on x86-64 and AArch64: upstream's library and this one"""
-    counts = {(r["isa"], tuple(r["arguments"].split())): (int(r["upstream"]), int(r["now"])) for r in load("upstream_counts.csv")}
+    counts = {(r["isa"], tuple(r["arguments"].split())): (int(r["upstream"]), int(r["now"])) for r in load("instructions_upstream.csv")}
     calls = sorted({a for _, a in counts}, key=lambda a: (list(FUNCTIONS).index(a[0]), int(a[3]), int(a[1]), int(a[4]), a[5:]))
     rows = []
     for a in calls:
@@ -517,7 +517,7 @@ def t14():
 
 def t9b():
     """C1 per (w, method): one hash for all configurations"""
-    c1 = load("c1_region_check.csv")
+    c1 = load("region_kernels.csv")
     groups = defaultdict(list)
     for r in c1:
         groups[(int(r["w"]), r["method"])].append(r)
@@ -531,7 +531,7 @@ def t9b():
 
 def t9c():
     """C1x per (w, multiplier set): one hash for all configurations"""
-    c1x = load("c1x_exhaustive.csv")
+    c1x = load("region_kernels_exhaustive.csv")
     groups = defaultdict(list)
     for r in c1x:
         groups[(int(r["w"]), r["method"])].append(r)
@@ -545,7 +545,7 @@ def t9c():
 
 def t10():
     """Ceph emulation summary"""
-    ce = load("ceph_cmake_emulation.csv")
+    ce = load("ceph_build.csv")
     rows = []
     for cfg in ("patched", "unpatched", "patched-debug"):
         rs = [r for r in ce if r["config"] == cfg]

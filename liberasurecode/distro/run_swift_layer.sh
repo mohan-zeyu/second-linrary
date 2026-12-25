@@ -10,16 +10,16 @@
 #   liberasurecode/distro/run_swift_layer.sh
 #
 # Needs: fetch_sysroot.sh --with-swift, and run_distro_swift.sh run AFTER that (it checks the sysroot's files
-# against the packages and writes c9_distro_packages.csv, which this script's collector reads).
+# against the packages and writes ubuntu_packages.csv, which this script's collector reads).
 # Same situations as run_distro_swift.sh (common.sh). For each: `check` (hash of all fragment archives, GETs
 # from several sets of k nodes, every node's archive rebuilt) and `count put|get` (4 MiB object = 4 segments)
 # at 1, 5 and 9 repetitions under the insn plugin.
-# Output: results/c9_swift_layer.csv, results/c9_swift_layer_counts.csv, results/logs/c9_swift_layer.log
+# Output: results/ubuntu_swift_layer.csv, results/ubuntu_swift_layer_instructions.csv, build/logs/c9_swift_layer.log
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
-LOGD=$RES/logs/c9_swift_layer
-LOG=$RES/logs/c9_swift_layer.log
-PK=$RES/c9_distro_packages.csv
+LOGD=$REPO/build/logs/c9_swift_layer
+LOG=$REPO/build/logs/c9_swift_layer.log
+PK=$RES/ubuntu_packages.csv
 P=swift_ec_path.py
 DP=usr/lib/python3/dist-packages
 [ -d "$SYSROOT/$DP/swift" ] || { echo "no python3-swift in the sysroot: run fetch_sysroot.sh --with-swift" >&2; exit 1; }
@@ -37,7 +37,7 @@ echo "# C9 Swift-layer run, $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "# host: $(uname -srm); qemu: $("$Q_RV" --version | head -1); ASLR control: ${ASLR:-none}"
 } > "$LOG"
 grep -q ',python3-swift,.*swift/proxy/controllers/obj.py' "$PK" \
-  || { echo "c9_distro_packages.csv has no python3-swift file rows: rerun run_distro_swift.sh" >&2; exit 1; }
+  || { echo "ubuntu_packages.csv has no python3-swift file rows: rerun run_distro_swift.sh" >&2; exit 1; }
 
 qpy $P nov - - - check jerasure_rs_vand:4:2 --size 4096 > /dev/null 2>&1     # warm the bytecode cache
 run_sit() {
@@ -68,5 +68,5 @@ echo "counts: $(wc -l < "$LOGD/counts.raw") instrumented runs"
 
 python3 "$HERE/c9_collect.py" swift "$SYSROOT" "$LOGD" >> "$LOG"
 rc=$?
-echo "wrote results/c9_swift_layer.csv, c9_swift_layer_counts.csv; log ${LOG#$REPO/}"
+echo "wrote results/ubuntu_swift_layer.csv, ubuntu_swift_layer_instructions.csv; log ${LOG#$REPO/}"
 exit $rc

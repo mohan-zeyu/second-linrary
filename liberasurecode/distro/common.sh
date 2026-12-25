@@ -17,7 +17,7 @@ MA=riscv64-linux-gnu
 
 [ -x "$SYSROOT/usr/bin/python3.13" ] || { echo "no sysroot: run liberasurecode/distro/fetch_sysroot.sh first" >&2; exit 1; }
 { [ -f "$OURS/libgf_complete.so.1" ] && [ -f "$OURSO1/libgf_complete.so.1" ]; } || "$HERE/build_dropin.sh" || exit 1
-mkdir -p "$PYC" "$RES/logs"
+mkdir -p "$PYC" "$REPO/build/logs"
 
 # name | libgf_complete | cpu | LD_LIBRARY_PATH directory | extra guest environment
 SITS="ubuntu-nov|ubuntu|nov|-|-

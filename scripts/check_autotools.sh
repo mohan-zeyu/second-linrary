@@ -7,10 +7,10 @@
 #   vpath          configured in another directory
 #   old-compiler   one without -mrvv-vector-bits and without segment intrinsics, like GCC 13: a library without vector kernels
 #   fixed-length   everything compiled for V with registers of 256 bits; the kernels in src/rvv must not depend on that
-# Log: results/autotools_check.log
+# Log: build/logs/autotools.log
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"
-LOG=$REPO/results/autotools_check.log; : > "$LOG"
+LOG=$REPO/build/logs/autotools.log; mkdir -p "$REPO/build/logs"; : > "$LOG"
 WORK=$REPO/build/autotools-check; rm -rf "$WORK"; mkdir -p "$WORK"
 OLD=$WORK/old-gcc
 printf '%s\n' '#!/bin/sh' \

@@ -15,7 +15,7 @@
 # before the tests are loaded (all situations then see the same data). Before that, `rangeprobe` records how
 # the stack answers a byte range that ends one past the object: the request test_pyeclib_c makes whenever
 # its inclusive randint() happens to draw the object length.
-# Output: results/c9_pyeclib_tests.csv, results/logs/c9_pyeclib_tests.log. Exit 0 iff no failure or error.
+# Output: results/ubuntu_pyeclib_tests.csv, build/logs/c9_pyeclib_tests.log. Exit 0 iff no failure or error.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 P=pyeclib_dropin.py
@@ -23,8 +23,8 @@ SDIST_URL=https://files.pythonhosted.org/packages/c8/9a/3c4362db5f46d5b1391b5fe8
 SDIST_SHA=3a364cefb59c06d0b57e87f0ab7a184b28828220d1c218c4c1c594d5af6ceb9d
 SDIST=$REPO/build/distro/pyeclib-1.6.1.tar.gz
 T=$REPO/build/distro/pyeclib-tests
-OUT=$RES/c9_pyeclib_tests.csv
-LOG=$RES/logs/c9_pyeclib_tests.log
+OUT=$RES/ubuntu_pyeclib_tests.csv
+LOG=$REPO/build/logs/c9_pyeclib_tests.log
 MODS="test.test_pyeclib_api test.test_pyeclib_c"
 SEED=7
 TSITS="ubuntu-v256 rvv-v256 rvv-nov"

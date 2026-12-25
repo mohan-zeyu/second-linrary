@@ -18,7 +18,7 @@
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
 SYS=/usr/riscv64-linux-gnu
-R=${C7_RESULTS:-$REPO/results}; LOG=$R/logs/c7; mkdir -p "$LOG"
+R=${C7_RESULTS:-$REPO/results}; LOG=$REPO/build/logs/swift; mkdir -p "$LOG"
 JOBS=${JOBS:-4}
 PHASES=${*:-build suite xbuild counts}
 has() { case " $PHASES " in *" $1 "*) return 0 ;; esac; return 1; }
@@ -100,8 +100,8 @@ export -f one_run q; export REPO LOG SYS SHAPES SIZES SEED Q_RV RV_CPU_NOV; expo
 if has suite; then
   rm -f "$LOG"/run_*
   printf '%s\n' $RUNS | xargs -P "$JOBS" -I{} bash -c 'one_run "$@"' _ {} > "$LOG/suite_progress.log" 2>&1
-  { echo "build,cpu,rvv,program,backend,pass,not_available,unfinished,exit,status"; cat "$LOG"/run_*.suite.csv; } > "$R/c7_suite.csv"
-  { echo "mode,build,cpu,rvv,backend,k,m,w,bytes,frag_len,frag_hash,patterns,decode_bad,recon_bad,status"; cat "$LOG"/run_*.interop.csv; } > "$R/c7_interop.csv"
+  { echo "build,cpu,rvv,program,backend,pass,not_available,unfinished,exit,status"; cat "$LOG"/run_*.suite.csv; } > "$R/swift_liberasurecode_suite.csv"
+  { echo "mode,build,cpu,rvv,backend,k,m,w,bytes,frag_len,frag_hash,patterns,decode_bad,recon_bad,status"; cat "$LOG"/run_*.interop.csv; } > "$R/swift_interoperability.csv"
 fi
 
 if has xbuild; then
@@ -109,7 +109,7 @@ if has xbuild; then
   PAIRS="rv-rvv-gcc:256:on>up-rv-scalar-gcc:nov:- up-rv-scalar-gcc:nov:->rv-rvv-clang:128:on
          x86-sse:native:->rv-rvv-gcc:512:on rv-rvv-gcc:1024:on>x86-scalar:native:-
          rv-rvv-clang:256:on>rv-rvv-gcc:256:off x86-scalar:native:->rv-rvv-clang:1024:on"
-  echo "writer,reader,backend,k,m,w,bytes,writer_hash,reader_hash,patterns,decode_bad,recon_bad,status" > "$R/c7_xbuild.csv"
+  echo "writer,reader,backend,k,m,w,bytes,writer_hash,reader_hash,patterns,decode_bad,recon_bad,status" > "$R/swift_cross_builds.csv"
   for p in $PAIRS; do
     wr=${p%%>*}; rd=${p##*>}
     for s in $SHAPES; do
@@ -119,7 +119,7 @@ if has xbuild; then
       l2=$(q $b2 $c2 $v2 lec_interop read  $be $k $m $w 1048579 $SEED "$d" 2>>"$LOG/xbuild.err"); rc=$?
       IFS=, read -r _ _ _ _ _ _ h1 _ <<< "${l1#RESULT }"; IFS=, read -r _ _ _ _ _ _ h2 pt db rb <<< "${l2#RESULT }"
       st=FAIL; [ $rc = 0 ] && [ -n "$h1" ] && [ "$h1" = "$h2" ] && st=PASS
-      echo "$wr,$rd,$be,$k,$m,$w,1048579,$h1,$h2,$pt,$db,$rb,$st" >> "$R/c7_xbuild.csv"
+      echo "$wr,$rd,$be,$k,$m,$w,1048579,$h1,$h2,$pt,$db,$rb,$st" >> "$R/swift_cross_builds.csv"
       rm -rf "$d"
     done
   done
@@ -127,7 +127,7 @@ fi
 
 if has counts; then
   # insns per data byte = (I(reps=4) - I(reps=1)) / 3 / bytes, libinsn plugin, 1 MiB object
-  echo "build,cpu,rvv,op,backend,k,m,w,bytes,insns_per_data_byte" > "$R/c7_counts.csv"
+  echo "build,cpu,rvv,op,backend,k,m,w,bytes,insns_per_data_byte" > "$R/swift_instructions.csv"
   CSHAPES="jerasure_rs_vand:10:4:16 jerasure_rs_vand:4:2:16 jerasure_rs_vand:4:2:8 jerasure_rs_vand:8:3:8
            jerasure_rs_vand:6:3:32 jerasure_rs_cauchy:10:4:4 jerasure_rs_cauchy:4:2:8 liberasurecode_rs_vand:10:4:16"
   CRUNS="rv-rvv-gcc:128:on rv-rvv-gcc:256:on rv-rvv-gcc:512:on rv-rvv-gcc:256:off
@@ -139,20 +139,20 @@ if has counts; then
       for op in enc dec; do
         a=$(cnt $b $c $v lec_interop $op $be $k $m $w 1048576 $SEED 1)
         z=$(cnt $b $c $v lec_interop $op $be $k $m $w 1048576 $SEED 4)
-        echo "$b,$c,$v,$op,$be,$k,$m,$w,1048576,$(python3 -c "print(f'{($z-$a)/3/1048576:.4f}')")" >> "$R/c7_counts.csv"
+        echo "$b,$c,$v,$op,$be,$k,$m,$w,1048576,$(python3 -c "print(f'{($z-$a)/3/1048576:.4f}')")" >> "$R/swift_instructions.csv"
       done
     done
   done
 fi
 
 # summary
-python3 - "$R" > "$R/c7_summary.txt" <<'EOF'
+python3 - "$R" > "$LOG/summary.txt" <<'EOF'
 import csv, sys, collections, os
 R = sys.argv[1]
 def rows(f):
     p = os.path.join(R, f)
     return list(csv.DictReader(open(p))) if os.path.exists(p) else []
-s, i, x, c = rows('c7_suite.csv'), rows('c7_interop.csv'), rows('c7_xbuild.csv'), rows('c7_counts.csv')
+s, i, x, c = rows('swift_liberasurecode_suite.csv'), rows('swift_interoperability.csv'), rows('swift_cross_builds.csv'), rows('swift_instructions.csv')
 print("C7 liberasurecode / OpenStack Swift path")
 if s:
     bad = [r for r in s if r['status'] != 'PASS']
@@ -180,4 +180,4 @@ if c:
     cols = sorted(set(f"{r['build']}@{r['cpu']}/{r['rvv']}" for r in c))
     for key in sorted(g): print("  " + " ".join(key) + " | " + " | ".join(g[key].get(k, '') for k in cols))
 EOF
-cat "$R/c7_summary.txt"
+cat "$LOG/summary.txt"

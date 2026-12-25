@@ -3,14 +3,14 @@
 # liberasurecode dlopen()s. Compares the SONAME, DT_NEEDED and exported dynamic symbols of each library of
 # build/lec/<new> against build/lec/<ref> (default: rv-rvv-gcc vs the pristine upstream up-rv-scalar-gcc).
 # A removed symbol is an ABI break; added symbols are allowed (the RVV twins of the exported NEON init
-# functions). Writes results/c7_abi.csv (one row per library and symbol difference).
+# functions). Writes results/swift_abi.csv (one row per library and symbol difference).
 #   liberasurecode/abi_check.sh [new] [ref]
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
 NEW=${1:-rv-rvv-gcc} REF=${2:-up-rv-scalar-gcc}
 NM=riscv64-linux-gnu-nm; RE=riscv64-linux-gnu-readelf
 case $NEW in x86-*) NM=nm; RE=readelf ;; esac
-OUT=$REPO/results/c7_abi.csv
+OUT=$REPO/results/swift_abi.csv
 syms() { $NM -D --defined-only "$1" | awk '{print $2" "$3}' | sort; }
 dyn() { { $RE -d "$1" | grep -E "$2" || true; } | sed -E 's/.*\[(.*)\].*/\1/' | sort | tr '\n' ' ' | sed 's/ $//'; }
 echo "library,new_build,ref_build,soname_new,soname_ref,needed_new,needed_ref,symbols_new,symbols_ref,removed,added,status,detail" > "$OUT"

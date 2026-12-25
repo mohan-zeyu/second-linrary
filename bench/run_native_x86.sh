@@ -4,10 +4,10 @@
 # kernel turns into in time (memory traffic and the scalar parts limit it).
 # Method: one pinned CPU; the two builds are run alternately (scalar, SSE, scalar, SSE, ...) so that drift of
 # a shared cloud host affects both alike; median of RUNS runs per build, plus the min-max range.
-#   bench/run_native_x86.sh  -> results/native_x86_timing.csv
+#   bench/run_native_x86.sh  -> results/native_x86.csv
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
-B=$REPO/build; OUT=$REPO/results/native_x86_timing.csv
+B=$REPO/build; OUT=$REPO/results/native_x86.csv
 CPU=${CPU:-$(( $(nproc) - 1 ))}
 RUNS=${RUNS:-9}
 HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)

@@ -1,0 +1,45 @@
+PyECLib 1.6.1's own tests now and then ask for a byte range that ends beyond the object, and fail then.
+
+time_range_decode() in test/test_pyeclib_c.py draws the end of a range with randint(begin, length), which includes the
+length itself: one more than the last byte.  liberasurecode refuses such a range, whichever libgf_complete it uses.
+Output of 2026-12-24, unchanged, from `pyeclib_dropin.py rangeprobe` and `pyeclib_dropin.py tests`.
+
+The last byte, and one byte more:
+
+# ubuntu-v256
+RANGEPROBE object=101000 range=(0,100999) last_byte -> returned 101000 bytes, equal to object: True
+RANGEPROBE object=101000 range=(0,101000) one_past_last_byte -> raised ECInvalidParameter: pyeclib_c_decode invalid range ERROR: Invalid arguments. Please inspect syslog for liberasurecode error report.
+RANGEPROBE libgf=<sysroot>/usr/lib/riscv64-linux-gnu/libgf_complete.so.1.0.0 rvv=n/a
+# rvv-v256
+RANGEPROBE object=101000 range=(0,100999) last_byte -> returned 101000 bytes, equal to object: True
+RANGEPROBE object=101000 range=(0,101000) one_past_last_byte -> raised ECInvalidParameter: pyeclib_c_decode invalid range ERROR: Invalid arguments. Please inspect syslog for liberasurecode error report.
+RANGEPROBE libgf=build/distro/dropin-rv64gc/libgf_complete.so.1 rvv=1
+# rvv-nov
+RANGEPROBE object=101000 range=(0,100999) last_byte -> returned 101000 bytes, equal to object: True
+RANGEPROBE object=101000 range=(0,101000) one_past_last_byte -> raised ECInvalidParameter: pyeclib_c_decode invalid range ERROR: Invalid arguments. Please inspect syslog for liberasurecode error report.
+RANGEPROBE libgf=build/distro/dropin-rv64gc/libgf_complete.so.1 rvv=0
+
+An unseeded run of the tests that drew the length (libgf_complete.so.1 of this repository, a CPU without V):
+
+ERROR: test_codes (test.test_pyeclib_c.TestPyECLib.test_codes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "build/distro/pyeclib-tests/test/test_pyeclib_c.py", line 455, in test_codes
+    success, avg_time = self.time_range_decode(
+                        ~~~~~~~~~~~~~~~~~~~~~~^
+        self.num_datas[i], self.num_parities[i], ec_type.value,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.num_parities[i] + 1, size_str, self.iterations)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "build/distro/pyeclib-tests/test/test_pyeclib_c.py", line 227, in time_range_decode
+    decoded_file_ranges = pyeclib_c.decode(handle,
+                                           fragments,
+                                           len(fragments[0]),
+                                           ranges)
+pyeclib.ec_iface.ECInvalidParameter: pyeclib_c_decode invalid range ERROR: Invalid arguments. Please inspect syslog for liberasurecode error report.
+
+----------------------------------------------------------------------
+Ran 4 tests in 11.566s
+
+FAILED (errors=1, skipped=2)
+TESTS module=test.test_pyeclib_c ran=4 passed=1 failures=0 errors=1 skipped=2 result=FAILED

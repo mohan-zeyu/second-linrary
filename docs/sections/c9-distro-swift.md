@@ -28,7 +28,7 @@ The packages that carry the erasure-coding stack:
 | libpython3.13-stdlib | 3.13.3-1 | `81f7be9d3bc203ed5a640cfd83408b442507eca7afb337569b496d2032ac7376` |
 | libc6 | 2.41-6ubuntu1 | `cb9e6d59a6cbbccdd037ac28a4dd39d697a662ee1c970873d2017e2ed524220c` |
 
-42 packages are unpacked in all (the rest: Python's and Swift's dependencies); every name, version and SHA256 is in `results/c9_distro_packages.csv`.
+42 packages are unpacked in all (the rest: Python's and Swift's dependencies); every name, version and SHA256 is in `results/ubuntu_packages.csv`.
 <!-- END c9:packages -->
 
 Ubuntu's `libgf_complete.so.1` is built from the source tree this work started from: the `src/` and `include/`
@@ -143,7 +143,7 @@ fragment headers and copies, jerasure and gf-complete together, not the kernel a
 | `rvvO1-nov` | no V | ours, `-O1` (package level) | 24.5794 | 27.4602 | 8.0346 | 23.9601 | 10.8001 | 9.8371 | 1.00× / 1.00× / 0.97× | 0.75× |
 | `rvvzb-v256` | V, VLEN 256 | ours, C7 build (Zb* hooks) | 2.2734 | 2.8200 | 1.4393 | 2.2974 | 2.9001 | 3.3622 | 10.81× / 9.74× / 3.63× | 8.14× |
 
-72 measurements, each from runs with 1, 17 and 33 repetitions; 0 failed. Repeatability: the cost per call from the first half of the repetitions and from the second half differ by at most 0.00600 instructions per data byte (`halves_differ_insns_per_data_byte` in `results/c9_distro_counts.csv`).
+72 measurements, each from runs with 1, 17 and 33 repetitions; 0 failed. Repeatability: the cost per call from the first half of the repetitions and from the second half differ by at most 0.00600 instructions per data byte (`halves_differ_insns_per_data_byte` in `results/ubuntu_instructions.csv`).
 <!-- END c9:counts -->
 
 <!-- BEGIN c9:headline -->

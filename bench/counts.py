@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Dynamic-instruction-count measurements under QEMU (the plan's P1-P3, P6 inputs).  What the counts cannot show: bench/cycles.py.
 
-    bench/counts.py region    -> results/region_counts.csv    (T1, T1b, T7)
-    bench/counts.py jerasure  -> results/jerasure_counts.csv  (T2)
+    bench/counts.py region    -> results/instructions_regions.csv    (T1, T1b, T7)
+    bench/counts.py jerasure  -> results/instructions_jerasure.csv  (T2)
     bench/counts.py xisa      -> results/xisa_counts.csv      (T4: x86 / aarch64 / riscv, same benches)
-    bench/counts.py rvvclass  -> results/rvvclass.csv         (T6)
-    bench/counts.py upstream  -> results/upstream_counts.csv  (T14: calls on x86-64 and AArch64, this library against upstream's)
+    bench/counts.py rvvclass  -> results/instruction_classes.csv         (T6)
+    bench/counts.py upstream  -> results/instructions_upstream.csv  (T14: calls on x86-64 and AArch64, this library against upstream's)
     bench/counts.py all
 
 Method: count(N) - count(1) over N-1 repetitions with QEMU's libinsn plugin (exact, deterministic),
@@ -269,17 +269,17 @@ def main():
         what = ["region", "jerasure", "xisa", "rvvclass", "upstream"]
     for w in what:
         if w == "region":
-            run_jobs(region_jobs(), "region_counts.csv", REGION_HDR)
+            run_jobs(region_jobs(), "instructions_regions.csv", REGION_HDR)
         elif w == "jerasure":
-            run_jobs(jerasure_jobs(), "jerasure_counts.csv", JER_HDR)
+            run_jobs(jerasure_jobs(), "instructions_jerasure.csv", JER_HDR)
         elif w == "xisa":
             jobs = xisa_jobs()
-            run_jobs([j for j in jobs if len(j[1]) == len(REGION_HDR) - 2], "xisa_region_counts.csv", REGION_HDR)
-            run_jobs([j for j in jobs if len(j[1]) == len(JER_HDR) - 2], "xisa_jerasure_counts.csv", JER_HDR)
+            run_jobs([j for j in jobs if len(j[1]) == len(REGION_HDR) - 2], "instructions_regions_other_isa.csv", REGION_HDR)
+            run_jobs([j for j in jobs if len(j[1]) == len(JER_HDR) - 2], "instructions_jerasure_other_isa.csv", JER_HDR)
         elif w == "rvvclass":
-            run_jobs(class_jobs(), "rvvclass.csv", CLASS_HDR)
+            run_jobs(class_jobs(), "instruction_classes.csv", CLASS_HDR)
         elif w == "upstream":
-            run_jobs(upstream_jobs(), "upstream_counts.csv", UPSTREAM_HDR)
+            run_jobs(upstream_jobs(), "instructions_upstream.csv", UPSTREAM_HDR)
         else:
             sys.exit(f"unknown target {w}")
 
