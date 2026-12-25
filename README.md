@@ -25,11 +25,13 @@ How many times as fast as scalar code, estimated for four cores:
 | the same: rebuild one fragment | 4.5 | 3.3 | 4.1 | 1.5 |
 <!-- /gen -->
 
-SpacemiT X60 and X100 have vector registers of 256 bits, XuanTie C920v2 and SiFive P870 of 128 bits;
-the X60 works in order. **These numbers are estimates**: no RISC-V board was available. They add up
-the published cost of each vector instruction. The [performance report](docs/performance-report.md)
-says how far to trust them and what is not faster, and the [hardware
-guide](docs/hardware-run-guide.md) how to measure on a board.
+7+3 stands for seven data chunks and three coding chunks. SpacemiT X60 and X100 have vector
+registers of 256 bits, XuanTie C920v2 and SiFive P870 of 128 bits; the X60 works in order.
+
+**These numbers are estimates**: no RISC-V board was available. They add up the published cost of
+each vector instruction. The [performance report](docs/performance-report.md) says how far to trust
+them and what is not faster, and the [hardware guide](docs/hardware-run-guide.md) how to measure on
+a board.
 
 ## Build and install
 
@@ -70,7 +72,7 @@ environment switches them off.
 
 ## Check
 
-The checks run in an emulator on any computer with Ubuntu 24.04:
+The checks run in an emulator, on an x86-64 computer with Ubuntu 24.04:
 
 ```bash
 sudo apt-get install make gcc autoconf automake libtool cmake ninja-build patch qemu-user \

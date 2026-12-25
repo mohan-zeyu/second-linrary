@@ -21,8 +21,9 @@ Swift: proxy server and object reconstructor
 | `jerasure_rs_cauchy` | w = 4 | `jerasure_bitmatrix_encode`, `jerasure_bitmatrix_decode`, `jerasure_bitmatrix_dotprod` | XOR of several regions |
 
 liberasurecode chooses these word sizes, and PyECLib has no parameter for them. A program that calls
-liberasurecode directly can set w = 8, which takes less than half of the cycles for 10+4. An
-existing policy has to keep its word size, because the fragments do not record it.
+liberasurecode directly can set w = 8. That takes less than half of the cycles for 10+4, ten data
+fragments and four coding fragments. An existing policy has to keep its word size, because the
+fragments do not record it.
 
 Swift's sample configuration shows a policy with `ec_type = liberasurecode_rs_vand`. That is
 liberasurecode's own code. It does not use gf-complete and does not gain.
@@ -32,7 +33,7 @@ liberasurecode's own code. It does not use gf-complete and does not gain.
 Two shared libraries: `libgf_complete.so.1` and `libJerasure.so.2`. In Debian and Ubuntu they belong
 to the packages `libgf-complete1t64` and `libjerasure2`. [README.md](../README.md) says how to build
 them. The sonames are the same and no symbol is missing, so nothing else has to be compiled again.
-Then restart the proxy and object servers, because running processes keep the old libraries.
+Then restart Swift's services, because running processes keep the old libraries.
 
 To try the libraries without installing them, set `LD_LIBRARY_PATH` to their directory in the
 environment of the service. `GF_COMPLETE_DISABLE_RVV=1` in the same place switches the kernels off,

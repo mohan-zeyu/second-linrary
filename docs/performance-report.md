@@ -11,6 +11,7 @@ estimated factors:
 
 These numbers are estimates. No RISC-V board was available, and
 [hardware-run-guide.md](hardware-run-guide.md) says how to replace them by measurements.
+[design.md](design.md), section 2, explains k, m, w and the other words.
 
 ## 1. How the estimate works, and how far to trust it
 
@@ -48,8 +49,8 @@ upstream's library.
 * **Latencies.** A look-up in a scalar table has to wait for the byte that it looks up. That makes
   scalar code slower than its estimate. Section 5 has a case where the time could be measured.
 
-The compiler matters little: with clang 18 instead of GCC 14, a call costs between 12 % less and 14
-% more, in the mean the same.
+The compiler matters little: a call costs between 12 % less and 14 % more with clang 18 than with
+GCC 14, in the mean the same.
 
 **So how far?** The four cores differ a lot, and still 53 of the 63 calls gain more than 20 % on all
 of them. That should hold on a board. A single factor can be wrong by half of its size, and a factor
@@ -210,6 +211,6 @@ make tables            # writes the tables of the documents from results/
 ```
 
 `make bench` takes hours. It needs QEMU with plugins ([plugins/README.md](../plugins/README.md)),
-the cross compilers of `make check`, and the history of this repository for version 1.1. `make
-check-files` finds numbers in the text that do not agree with `results/`.
+the cross compilers of `make check`, and the history of this repository for version 1.1. To find
+numbers in the text that do not agree with `results/`, run `make check-files`.
 [results/README.md](../results/README.md) says for each file which program makes it.

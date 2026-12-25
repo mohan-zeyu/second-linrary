@@ -1,10 +1,10 @@
 # Correctness report
 
 With the vector kernels, gf-complete and jerasure produce the same bytes as without them. They also
-agree with four independent references: a multiplication bit by bit, upstream's jerasure, Intel
-ISA-L, and the arithmetic of liberasurecode. This holds for vector registers of 128 to 1,024 bits,
-with GCC 14 and clang 18, on processors without vectors, and with several threads. Nine defects that
-existed before were found on the way and are fixed (section 7).
+agree with four references: a multiplication bit by bit, upstream's jerasure, Intel ISA-L, and the
+arithmetic of liberasurecode. This holds for vector registers of 128 to 1,024 bits, with GCC 14 and
+clang 18, on processors without vectors, and with several threads. Nine defects that existed before
+were found on the way and are fixed (section 7).
 
 ## 1. What counts as correct
 
@@ -71,7 +71,7 @@ The CI runs a shorter form of all this, `make check`, on every push.
 ## 4. Robustness
 
 * **Memory outside of the regions.** Regions lie between guard bytes, or at the edge of an
-  inaccessible page. Any write, and with the page also any read, that is out of bounds is found.
+  inaccessible page. So writing before or behind a region is found, and with the page also reading.
 * **Threads.** Four threads make their first calls at the same moment, each time in a new process.
   Each one compares its results with those of a single thread. As a control, the test also runs with
   upstream's jerasure, where more than half of the processes calculate wrong parity. ThreadSanitizer
@@ -81,7 +81,7 @@ The CI runs a shorter form of all this, `make check`, on every push.
 * **First calls.** Every function that can be the first one of a process is the first one in a
   process of its own.
 * **Vector instructions.** A disassembler looks through all objects. Only those of `src/rvv/`
-  contain vector instructions, so the library cannot stop on a processor without them.
+  contain vector instructions, and these run only after the choice at run time.
 
 ## 5. Builds and callers
 
@@ -122,9 +122,9 @@ builds them.
    cannot be inverted for the erased devices. This happens with Blaum-Roth codes when w + 1 is not a
    prime. Ceph still accepts w = 7 for old pools, and there some losses of two devices cannot be
    repaired. The decoders return -1 here.
-5. **The first call of a process.** Two functions of gf-complete did not ask for the processor. If
-   `galois_init_field` made a field for w = 8 before anything else had asked, the field was 8 KiB
-   larger than its memory. `gf_multby_one` took the scalar path.
+5. **The first call of a process.** `gf_error_check` and `gf_multby_one` did not ask for the
+   processor. If `galois_init_field` made a field for w = 8 before anything else had asked, the
+   field was 8 KiB larger than its memory. `gf_multby_one` took the scalar path.
 6. **A crash with `r2 = NULL`** in `galois_w08_region_multiply` and its twins for w = 16 and 32,
    although `galois.h` allows it.
 7. **No erased device**: `jerasure_schedule_decode_lazy` with `smart` = 1 and
@@ -138,8 +138,9 @@ builds them.
 ## 8. What was not checked
 
 * **A RISC-V processor.** QEMU executes the instructions as the standard describes them. It does not
-  show mistakes of a processor.
+  show mistakes of a processor, nor what its weaker order of memory accesses does to threads.
 * **A running cluster.** Neither a Ceph OSD nor a Swift proxy was started, and Ceph's plugin was not
   compiled, only the libraries in it.
-* **clang 17.** It should compile the kernels, but only GCC 14 and clang 18 were tried.
+* **Other compilers.** clang 17 and newer versions than GCC 14 and clang 18 should compile the
+  kernels, but were not tried.
 * **Other systems** than Linux, and 32-bit RISC-V, which gets scalar code.

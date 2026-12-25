@@ -25,7 +25,14 @@ cat /proc/sys/abi/riscv_v_default_allow
 
 The first line must contain a `v` among the single letters, the second one must be 1.
 
-**GCC 14 and Python 3** on the board, or GCC 14 as a cross compiler on another computer.
+**GCC 14, make and Python 3** on the board:
+
+```bash
+sudo apt-get install gcc-14 make python3 git
+```
+
+The programs can also be built on another computer with a cross compiler
+([README.md](../README.md)). Then the board needs only Python.
 
 ## 2. Build
 
