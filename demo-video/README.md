@@ -1,6 +1,6 @@
 # The film
 
-`demo.mp4` presents both libraries in less than six minutes: 1920 x 1080, 30 frames per second,
+`demo.mp4` presents both libraries in about six minutes: 1920 x 1080, 30 frames per second,
 spoken in English, with the same words as captions. `demo.srt` has the captions as a file,
 `script.md` the whole text with times.
 
@@ -26,7 +26,9 @@ spoken in English, with the same words as captions. `demo.srt` has the captions 
 * **Every claim in words**, such as "PyTorch gains most", is tested by `claims.py`.
 * **No RISC-V processor was used.** All programs ran in the emulator QEMU 11.1.3, and all speeds are
   estimates. The [performance report](../docs/performance-report.md) says how far to trust them.
-* **The voice** is synthetic: Piper with `en_US-ryan-high`.
+* **The voice** is synthetic: [Piper](https://github.com/OHF-Voice/piper1-gpl) with the voice
+  `en_US-ljspeech-high`. Bryce Beattie has trained it with the recordings of the [LJ Speech
+  dataset](https://keithito.com/LJ-Speech-Dataset/), which are in the public domain.
 
 ## How to make it again
 
@@ -42,6 +44,10 @@ Inter and Inconsolata. `record` also needs GCC 14 for riscv64, QEMU with plugins
 packages of PyTorch for riscv64, which `scripts/distro/torch/run.py cycles` of pocketfft-rvv
 unpacks.
 
+The voice is not in this repository. `python3 -m piper_tts.download_voices en_US-ljspeech-high`
+downloads its two files from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices),
+directory `en/en_US/ljspeech/high`; `VOICE` names the one that ends in `.onnx`.
+
 | file | what it does |
 |:---|:---|
 | `narration.py` | the text, with marks at the words where something appears |
@@ -49,6 +55,7 @@ unpacks.
 | `speech.py`, `make_audio.py` | names and numbers for the voice; speech, time line, `demo.srt`, `script.md` |
 | `page/` | the film as a page; `scenes/` has a file for each scene |
 | `make_page_data.py`, `render.js` | the data of the page; pictures of it, and the film |
+| `listen.py` | optional: a speech recognizer says where the voice is hard to understand |
 
 To work on a scene, open `page/index.html#42` in a browser: it shows second 42, and the arrow keys
 move by a second. `node render.js --shots DIRECTORY ec_idea` takes stills of a scene. To see how the

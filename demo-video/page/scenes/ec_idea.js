@@ -149,7 +149,7 @@ const ecIdea = new Scene("ec_idea");
     const layer = scene.layer("constant", "passes");
     addFactors(layer);
     addTable(layer, {
-      name: "for the low half",
+      name: "lower four bits",
       y: 352,
       begin: scene.at("tables", -0.4),
       digit: LOW,
@@ -157,7 +157,7 @@ const ecIdea = new Scene("ec_idea");
       mark: "low",
     });
     addTable(layer, {
-      name: "for the high half",
+      name: "upper four bits",
       y: 492,
       begin: scene.at("tables"),
       digit: HIGH,

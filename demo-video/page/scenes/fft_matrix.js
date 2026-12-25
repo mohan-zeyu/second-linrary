@@ -99,11 +99,11 @@
   }
 
   function addStrips(layer) {
-    const start = scene.at("order", 1.4);
+    const start = scene.at("strip", 1.6);
     addStrip(layer, {
       name: "a plain matrix in memory",
       y: 336,
-      begin: scene.at("order", -0.2),
+      begin: scene.at("strip", -0.2),
       start,
       seconds: scene.at("reading", -0.9) - start,
       place: (row, column) => row * SIDE + column,

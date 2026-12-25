@@ -19,20 +19,20 @@ class Sound(NamedTuple):
 
 
 NAMES = {
-    "pocketfft": Sound("pocket FFT", "pˈɑːkɪt ˌɛfˌɛftˈiː"),
+    "pocketfft": Sound("pocket FFT", "pˈɒkɪt ˌɛfˌɛftˈiː"),
     "gf-complete": Sound("GF complete", "dʒˌiːʲˈɛf kəmplˈiːt"),
-    "jerasure": Sound("jay erasure", "dʒˈeɪ ɪɹˈeɪʒɚ"),
-    "liberasurecode": Sound("lib erasure code", "lˈɪb ɪɹˈeɪʒɚ kˈoʊd"),
+    "jerasure": Sound("jay erasure", "dʒˈeɪ ɪɹˈeɪʒə"),
+    "liberasurecode": Sound("lib erasure code", "lˈɪb ɪɹˈeɪʒə kˈəʊd"),
     "NumPy": Sound("numpie", "nˈʌmpaɪ"),
     "SciPy": Sound("sighpie", "sˈaɪpaɪ"),
     "PyTorch": Sound("pie torch", "pˈaɪ tˈɔːɹtʃ"),
     "ITK": Sound("I T K", "aɪ tˈiː kˈeɪ"),
-    "OpenStack": Sound("open stack", "ˈoʊpən stˈæk"),
+    "OpenStack": Sound("open stack", "ˈəʊpən stˈak"),
     "RISC-V": Sound("risk five", "ɹˈɪsk fˈaɪv"),
-    "ARM": Sound("arm", "ˈɑːɹm"),
+    "ARM": Sound("arm", "ˈɑːm"),
     "ISA-L": Sound("I.S.A.L", "ˌaɪˌɛsˌeɪˈɛl"),
-    "Cauchy": Sound("coashy", "kˈoʊʃi"),
-    "Reed-Solomon": Sound("Reed Solamon", "ɹˈiːd sˈɑːləmən"),
+    "Cauchy": Sound("coashy", "kˈəʊʃi"),
+    "Reed-Solomon": Sound("Reed Solamon", "ɹˈiːd sˈɒləmən"),
     "RAID-6": Sound("raid six", "ɹˈeɪd sˈɪks"),
 }
 
@@ -59,12 +59,28 @@ def in_words(number: str) -> str:
     return f"{words} point {' '.join(UNITS[int(d)] for d in digits)}" if digits else words
 
 
+def numbers_in_words(text: str) -> str:
+    """The text with words for its numbers, and for a plus sign between two of them."""
+    text = re.sub(r"(?<=\d)\+(?=\d)", " plus ", text)
+    return re.sub(r"\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?", lambda m: in_words(m[0]), text)
+
+
 def spoken(text: str) -> str:
+    text = text.replace(":", ",")  # after a colon, the voice makes no pause
     text = re.sub(r"\bx86\b", "x eighty six", text)
     for name, sound in NAMES.items():
         text = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", sound.spelling, text)
-    text = re.sub(r"(?<=\d)\+(?=\d)", " plus ", text)
-    return re.sub(r"\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?", lambda m: in_words(m[0]), text)
+    return numbers_in_words(text)
+
+
+def with_r(british: str, american: str) -> str:
+    """The British phonemes of a sentence with the r of words such as core and board.
+
+    An American voice that was trained with British phonemes needs it: in these, "cores" and "cause"
+    are the same.
+    """
+    pairs = zip(british.split(" "), american.split(" "), strict=True)
+    return " ".join(re.sub("ɔː(?!ɹ)", "ɔːɹ", b) if "ɔːɹ" in a else b for b, a in pairs)
 
 
 def wrong_names(phonemes_of: Callable[[str], str]) -> list[str]:

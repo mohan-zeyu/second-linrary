@@ -17,6 +17,7 @@ from speech import span, whole_in_words
 class Caption(NamedTuple):
     text: str
     pause: float = 0.0  # seconds of silence after it, in addition to the usual ones
+    take: int = 0  # the voice speaks a little differently in each take
 
 
 def numbers() -> dict[str, str]:
@@ -33,8 +34,8 @@ SCENES = {
     "title": [
         Caption(
             "Many programs are built on the same few [libraries]libraries. "
-            "This film is about [names]two of them, "
-            "and about making them fast on RISC-V processors with vectors."
+            "This film is about making [names]two of them fast, "
+            "on RISC-V processors with vectors."
         ),
     ],
     "who": [
@@ -44,7 +45,7 @@ SCENES = {
         ),
         Caption(
             "The second is a pair: [ec]gf-complete and jerasure. "
-            "It adds [coding]coding chunks to stored data, so that [lost]lost chunks can be "
+            "It adds [coding]coding chunks to the data, so that [lost]lost chunks can be "
             "[restored]restored: for [ceph]Ceph and [swift]OpenStack Swift."
         ),
         Caption(
@@ -53,7 +54,7 @@ SCENES = {
         ),
         Caption(
             "On [riscv]RISC-V, as most Linux distributions build them, "
-            "they handle [single]one number after the other: scalar code.",
+            "they handle one number after the other: scalar code.",
             pause=1.0,
         ),
     ],
@@ -63,8 +64,8 @@ SCENES = {
             "so every speed in this film is an [estimate]estimate."
         ),
         Caption(
-            "The [prices]cost of each vector instruction has been measured and published, "
-            "for [cores]four real processor cores."
+            "The [prices]cost of each vector instruction has been measured "
+            "on [cores]four real processor cores, and published."
         ),
         Caption(
             "An [emulator]emulator runs the complete program, [sum]adds up these costs, "
@@ -72,8 +73,8 @@ SCENES = {
             pause=0.6,
         ),
         Caption(
-            "Why not just [count]count instructions? This one loads pairs of numbers and "
-            "separates them: the work of [plain]two plain loads."
+            "Why not just [count]count instructions? This one takes pairs of numbers apart: "
+            "the work of [plain]two plain loads."
         ),
         Caption(
             "But only [as_fast]one of the four cores is as fast with it. "
@@ -87,7 +88,7 @@ SCENES = {
             "and each line takes [steps]several steps. Three ideas make this fast."
         ),
         Caption(
-            "[pairs]Idea one: complex numbers come in pairs, but vectors work best on plain "
+            "[pairs]First: complex numbers come in pairs, but vectors work best on plain "
             "arrays. So the first step takes the pairs [split]apart."
         ),
         Caption(
@@ -96,22 +97,22 @@ SCENES = {
             pause=0.5,
         ),
         Caption(
-            "[lock_step]Idea two: many lines move in lock step. Every line has its own "
+            "[lock_step]Second: many lines move in lock step. Every line has its own "
             "[lane]place in the vector. Nothing is rearranged between the steps, "
             "and the vectors stay [full]full to the last one.",
             pause=0.5,
         ),
         Caption(
-            "[long]Idea three: a long line does not fit into the cache. "
+            "[long]Third: a long line does not fit into the cache. "
             "So it is folded into a [matrix]matrix. "
             "First all [columns]columns are transformed, then all [rows]rows."
         ),
         Caption(
-            "What matters is the [order]order in memory. Rows move in lock step, too. "
-            "In a plain matrix, their numbers would lie [jump]far apart."
+            "[strip]Rows move in lock step, too. "
+            "In a plain matrix, their numbers would lie far apart."
         ),
         Caption(
-            "Here, they are stored in the [reading]order in which they will be read. "
+            "Here, they are stored in the [reading]order in which they are read. "
             "And the data goes to main memory and back only [twice]twice.",
             pause=0.6,
         ),
@@ -127,19 +128,18 @@ SCENES = {
             pause=0.8,
         ),
         Caption(
-            "The extension's architecture [tag]tag has no V: "
-            "it also loads on processors without vectors."
+            "The extension's architecture [tag]tag does not mention vectors. So the [loop]same "
+            "file runs on five processors: with vectors of 128 to 1,024 bits, and without."
         ),
         Caption(
-            "So the [loop]same file runs on five processors: with vectors of 128 to 1,024 bits, "
-            "and without vectors. The [difference]differences from NumPy are rounding errors.",
+            "The differences from NumPy are rounding errors.",
             pause=0.8,
         ),
     ],
     "fft_results": [
         Caption(
-            "How much faster are [chart]whole calls? [numpy]NumPy's are on average {numpy} times "
-            "as fast as [scalar]scalar code, depending on the core. "
+            "[chart]Whole calls of [numpy]NumPy are on average {numpy} times "
+            "as fast as scalar code, depending on the core. "
             "Those of [scipy]SciPy, {scipy} times."
         ),
         Caption(
@@ -148,8 +148,8 @@ SCENES = {
             pause=0.6,
         ),
         Caption(
-            "And in the [layer]PyTorch that you have just seen, "
-            "the transform of one layer of a vision model is {layer} times as fast.",
+            "And the [layer]call that you have just seen, one layer of a vision model, "
+            "is {layer} times as fast.",
             pause=1.0,
         ),
     ],
@@ -164,7 +164,8 @@ SCENES = {
             "Two small [tables]tables do it."
         ),
         Caption(
-            "The [low]low half of the byte looks into one, the [high]high half into the other. "
+            "The [low]lower four bits of the byte look into one table, "
+            "the [high]upper four bits into the other. "
             "One vector instruction looks up a [register]whole register.",
             pause=0.6,
         ),
@@ -181,14 +182,14 @@ SCENES = {
     ],
     "ec_demo": [
         Caption(
-            "This program encodes a [encode]file as Ceph does: "
+            "This program encodes a [encode]file the way Ceph does: "
             "for every seven data chunks, it writes three coding chunks."
         ),
         Caption(
             "At [lengths]four vector lengths, [no_v]without vectors, and with the vector code "
-            "[off]switched off, the bytes are the same. "
-            "And they are the bytes of the [original]original libraries.",
-            pause=1.6,
+            "[off]switched off, the bytes are the same: "
+            "those of the [original]original libraries.",
+            pause=2.2,
         ),
         Caption(
             "The [costs]cost model adds up the cycles for each byte of the file: "
@@ -198,13 +199,13 @@ SCENES = {
     ],
     "ec_results": [
         Caption(
-            "The [reed_solomon]default code of Ceph's jerasure plugin, Reed-Solomon 7+3, "
+            "In Ceph's jerasure plugin, the [reed_solomon]default code, Reed-Solomon 7+3, "
             "is {reed_solomon} times as fast."
         ),
         Caption("[raid6]RAID-6, {raid6} times. A [cauchy]Cauchy code, {cauchy} times."),
         Caption(
             "A 10+4 code in [swift]Swift gains less, {swift} times: "
-            "there, jerasure works with numbers of 16 bits, which need more look-ups."
+            "there, jerasure works with numbers of 16 bits, which need more tables."
         ),
         Caption(
             "And [repair]restoring one lost chunk is {repair} times as fast.",
@@ -214,7 +215,7 @@ SCENES = {
     "trust": [
         Caption(
             "Are the [compare]results right? They were compared with [numpy]NumPy and FFTW, "
-            "with Intel's library [isal]ISA-L, with liberasurecode, "
+            "with Intel's [isal]ISA-L, with liberasurecode, "
             "and with the [original]original code."
         ),
         Caption(
@@ -234,8 +235,8 @@ SCENES = {
     ],
     "limits": [
         Caption(
-            "What is [unknown]not known? The speed on a real board. The estimate does not see how "
-            "instructions [overlap]overlap, nor how long [memory]memory takes: "
+            "What is still [unknown]unknown? The speed on a real board. The estimate does not see "
+            "how instructions [overlap]overlap, nor how long [memory]memory takes: "
             "[large]large chunks will gain less."
         ),
         Caption(

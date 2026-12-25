@@ -12,7 +12,7 @@
 # If the results do not support a sentence of the film, this ends with a message and status 1.
 #
 # environment variables:
-#   VOICE            en_US-ryan-high.onnx from huggingface.co/rhasspy/piper-voices, with its .json
+#   VOICE            the file en_US-ljspeech-high.onnx, with its .json beside it; see README.md
 #   PYTHON           a Python 3.12 or newer with piper-tts and numpy, python3
 #   POCKETFFT_RVV    a checkout of pocketfft-rvv, by default beside this repository
 #   QEMU_PREFIX, UBUNTU_RISCV64   for record, see demo/build.sh
@@ -21,7 +21,7 @@ set -euo pipefail
 
 PYTHON=${PYTHON:-python3}
 FILM=$REPO/demo-video
-SHORTEST=280 LONGEST=360   # seconds
+SHORTEST=300 LONGEST=375   # seconds
 LARGEST=16                 # megabytes
 
 check_tools() {
@@ -36,7 +36,7 @@ check_tools() {
   done
   "$PYTHON" -c 'import numpy, onnxruntime, piper_tts' 2> /dev/null ||
     die "$PYTHON has no piper-tts; PYTHON names another one"
-  [[ -e ${VOICE:-} ]] || die "VOICE has to name the voice, see --help"
+  [[ -e ${VOICE:-} && -e $VOICE.json ]] || die "VOICE has to name the voice, see README.md"
   node "$FILM/render.js" --check
 }
 
