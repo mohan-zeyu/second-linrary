@@ -20,7 +20,7 @@ How many times as fast as scalar code, estimated for four cores:
 | Ceph, `reed_sol_van` 7+3, chunks of 4 KiB: encode | 12.9 | 12.5 | 12.5 | 7.8 |
 | the same: decode, three data chunks lost | 12.0 | 11.7 | 11.6 | 6.8 |
 | Ceph, `reed_sol_r6_op` 4+2, chunks of 4 KiB: encode | 7.1 | 5.2 | 5.8 | 2.5 |
-| Ceph, `cauchy_good` 7+3, chunks of 1 MiB: encode | 5.2 | 3.9 | 4.8 | 1.8 |
+| Ceph, `cauchy_good` 7+3, chunks of 16 KiB: encode | 4.7 | 3.6 | 4.4 | 1.7 |
 | Swift, `jerasure_rs_vand` 10+4, segments of 1 MiB: encode | 3.2 | 3.1 | 3.0 | 1.9 |
 | the same: rebuild one fragment | 4.5 | 3.3 | 4.1 | 1.5 |
 <!-- /gen -->

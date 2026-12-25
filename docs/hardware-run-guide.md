@@ -79,8 +79,8 @@ beside it. `--only encode` measures only one kind of call, and `--help` explains
 
 ## 5. What to look at first
 
-1. **`encode 7+3 w=8 4096 bytes`** is Ceph's usual code. If its ratio is far from the estimate, all
-   others are doubtful, too.
+1. **`encode 7+3 w=8 4096 bytes`** is the default code of Ceph's plugin `jerasure`. If its ratio is
+   far from the estimate, all others are doubtful, too.
 2. **The same with 1048576 bytes.** The estimate has no time for cache misses. Both versions wait
    for the main memory, so the measured ratio should be smaller than the estimated one. The
    difference shows how much the memory limits the kernels.
