@@ -468,13 +468,13 @@ def checks() -> str:
     return table(header, body, 3)
 
 
-def everything_passes() -> bool:
-    return all(
-        r.get(column, good[0]) in good
-        for name in CHECKS
-        for r in results_of(name)
-        for column, good in VERDICTS.items()
-    )
+def passes(name: str) -> bool:
+    """Whether every row of a check says that all is well."""
+    some = results_of(name)
+    columns = [c for c in VERDICTS if c in some[0]]
+    if not columns and name != "kernel-choice":  # it lists functions, and tests/run.py judges them
+        raise BadResults(f"no column of the check {name} says whether it passes")
+    return all(r[c] in VERDICTS[c] for r in some for c in columns)
 
 
 # ---- claims ----------------------------------------------------------------------------------
@@ -635,7 +635,7 @@ def time_claims() -> Iterator[Claim]:
 def correctness() -> Iterator[Claim]:
     lengths = {int(r["vlen"]) for r in rows("region_kernels.csv") if r["vlen"].isdigit()}
     yield f"registers of {min(lengths)} to {max(lengths):,} bits"
-    yield "All of them pass.", everything_passes()
+    yield "All of them pass.", all(passes(name) for name in CHECKS)
     control = [
         r
         for r in rows("threads.csv")
