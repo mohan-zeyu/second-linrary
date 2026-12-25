@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the gf-complete-rvv authors
+#
+# For the C files of this project (`make format`).  Upstream's files in gf-complete/ and jerasure/
+# keep upstream's style.  clang-format 18.
+BasedOnStyle: LLVM
+ColumnLimit: 100
+BreakBeforeBraces: Linux
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortEnumsOnASingleLine: true
+AlignEscapedNewlines: Left
+AlignConsecutiveMacros: Consecutive
+IncludeBlocks: Preserve
+IndentCaseLabels: true
+SpaceAfterCStyleCast: true
+SpacesBeforeTrailingComments: 2
