@@ -49,8 +49,8 @@ SESSIONS = {
         ),
     ],
     "ec": [
-        ("encode", SHELL, f"{ENCODE} > parity"),
-        ("size", SHELL, "wc -c report.pdf parity"),
+        ("encode", SHELL, f"{ENCODE} > coding"),
+        ("size", SHELL, "wc -c report.pdf coding"),
         (
             "lengths",
             SHELL,

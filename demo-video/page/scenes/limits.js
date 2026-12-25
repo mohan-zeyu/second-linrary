@@ -25,8 +25,11 @@
     ["arithmetic", 130, 90, 460, "blue"],
     ["stores", 390, 180, 260, "blue"],
   ]);
-  const wait = { html: "waits for memory?", x: 1130, y: 350, w: 430, h: 260 };
+  const place = { x: 1130, w: 430 };
+  const wait = { html: "waits for memory?", ...place, y: 350, h: 260 };
   scene.show(add(scene.root, "span waiting", wait), scene.at("memory", -0.5), FADE);
+  const longer = { html: "longer for large chunks", ...place, y: 510, h: 50 };
+  scene.show(add(scene.root, "between", longer), scene.at("large"), FADE);
 
   const html = '<span class="prompt">$ </span>python3 bench/board.py --core x60 --cpu 2';
   const command = add(scene.root, "terminal command", { html, x: LEFT, y: 700, w: 1728, h: 150 });

@@ -2,18 +2,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (C) 2026 the gf-complete-rvv authors
  *
- * Reed-Solomon 7+3, Ceph's usual code, for one file: splits it into seven blocks and writes three
- * parity blocks to the standard output.
+ * Encode a file with Reed-Solomon 7+3, the default code of Ceph's plugin jerasure: for every seven
+ * data chunks of 4 KiB, write three coding chunks to the standard output.
  *
  *   encode <file>
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <jerasure.h>
 #include <reed_sol.h>
 
-enum { K = 7, M = 3, W = 8, CACHE_LINE = 64 };
+enum { K = 7, M = 3, W = 8, CHUNK = 4096 };
+
+static _Alignas(64) char data[K][CHUNK], coding[M][CHUNK];
 
 static void fail(const char *what)
 {
@@ -21,41 +24,32 @@ static void fail(const char *what)
   exit(1);
 }
 
-/* The bytes of a file and zeros up to K blocks of whole cache lines; *block is their size. */
-static char *read_blocks(const char *name, int *block)
-{
-  FILE *file = fopen(name, "rb");
-  long size;
-  char *bytes;
-
-  if (!file || fseek(file, 0, SEEK_END) || (size = ftell(file)) < 0) fail(name);
-  rewind(file);
-  *block = (size + K * CACHE_LINE - 1) / (K * CACHE_LINE) * CACHE_LINE;
-  bytes = calloc(K, *block);
-  if (!bytes || fread(bytes, 1, size, file) != (size_t) size) fail(name);
-  fclose(file);
-  return bytes;
-}
-
 int main(int argc, char **argv)
 {
-  char *data[K], *parity[M];
-  int block, i;
+  char *data_chunks[K], *coding_chunks[M];
   int *matrix = reed_sol_vandermonde_coding_matrix(K, M, W);
+  FILE *file;
+  size_t size;
+  int i;
 
   if (argc != 2) {
     fprintf(stderr, "usage: encode <file>\n");
     return 2;
   }
-  data[0] = read_blocks(argv[1], &block);
-  for (i = 1; i < K; i++)
-    data[i] = data[0] + (size_t) i * block;
+  for (i = 0; i < K; i++)
+    data_chunks[i] = data[i];
   for (i = 0; i < M; i++)
-    if (!(parity[i] = malloc(block))) fail("encode");
+    coding_chunks[i] = coding[i];
 
-  jerasure_matrix_encode(K, M, W, matrix, data, parity, block);
-
-  for (i = 0; i < M; i++)
-    if (fwrite(parity[i], 1, block, stdout) != (size_t) block) fail("encode");
+  file = fopen(argv[1], "rb");
+  if (!file) fail(argv[1]);
+  setvbuf(file, NULL, _IONBF, 0); /* no copies: read into the chunks, and write from them */
+  setvbuf(stdout, NULL, _IONBF, 0);
+  while ((size = fread(data, 1, sizeof data, file)) > 0) {
+    memset((char *) data + size, 0, sizeof data - size); /* the end of the last chunks */
+    jerasure_matrix_encode(K, M, W, matrix, data_chunks, coding_chunks, CHUNK);
+    if (fwrite(coding, sizeof coding, 1, stdout) != 1) fail("encode");
+  }
+  if (ferror(file)) fail(argv[1]);
   return 0;
 }

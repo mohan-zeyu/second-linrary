@@ -36,8 +36,6 @@ def check_speed() -> None:
         others = max(gains["numpy"][core], gains["scipy"][core])
         claim(gains["torch"][core] > others, "PyTorch gains most")
         claim(results.layer_gains()[core] > gains["torch"][core], "the layer gains even more")
-        largest = max(gains[name][core] for name in results.CODES)
-        claim(gains["reed_solomon"][core] == largest, "Ceph's Reed-Solomon code gains most")
         claim(gains["swift"][core] < gains["reed_solomon"][core], "a 10+4 code in Swift gains less")
     for name, is_single in (("numpy", False), ("scipy", False), ("torch", True)):
         share = results.single_precision_share(name)
@@ -47,7 +45,7 @@ def check_speed() -> None:
 def check_costs() -> None:
     for core in CORES:
         share = results.memory_share(core)
-        claim(1 / 3 < share < 2 / 3, "block by block, moving the data is about half of the work")
+        claim(1 / 3 < share < 2 / 3, "moving the data is about half of the work")
     equal, *slower = sorted(results.segment_load_ratios().values())
     claim(equal < FASTER, "on one core a segment load is as fast as two plain loads")
     claim(all(2.5 < r < 3.5 for r in slower), "the others need about three times as long")

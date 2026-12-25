@@ -44,7 +44,7 @@ SCENES = {
         ),
         Caption(
             "The second is a pair: [ec]gf-complete and jerasure. "
-            "It adds [blocks]blocks to stored data, so that [lost]lost ones can be "
+            "It adds [coding]coding chunks to stored data, so that [lost]lost chunks can be "
             "[restored]restored: for [ceph]Ceph and [swift]OpenStack Swift."
         ),
         Caption(
@@ -155,8 +155,8 @@ SCENES = {
     ],
     "ec_idea": [
         Caption(
-            "The second library protects [data]stored data. From seven blocks, it calculates "
-            "[parity]three more. Any [lost]three of the ten can get lost: "
+            "The other two libraries protect stored data. From [data]seven data chunks, they "
+            "calculate [coding]three coding chunks. Any [lost]three of the ten can get lost: "
             "the others are enough to [restored]restore them."
         ),
         Caption(
@@ -169,20 +169,20 @@ SCENES = {
             pause=0.6,
         ),
         Caption(
-            "With that, moving the data is about half of the work. [blockwise]Block by block, "
-            "each of the 21 products reads its data again, and loads and stores its parity again.",
+            "With that, moving the data is about half of the work. "
+            "The [passes]original code passes over the memory 21 times, once for each product.",
             pause=1.0,
         ),
         Caption(
-            "[one_pass]One pass is enough: take a small piece of all seven blocks, "
+            "[one_pass]One pass is enough: take a small piece of all seven data chunks, "
             "keep the three sums in registers, and store them [once]once.",
             pause=1.0,
         ),
     ],
     "ec_demo": [
         Caption(
-            "This program [encode]reads a file, splits it into seven blocks, "
-            "and writes three parity blocks."
+            "This program encodes a [encode]file as Ceph does: "
+            "for every seven data chunks, it writes three coding chunks."
         ),
         Caption(
             "At [lengths]four vector lengths, [no_v]without vectors, and with the vector code "
@@ -198,7 +198,7 @@ SCENES = {
     ],
     "ec_results": [
         Caption(
-            "What do [chart]storage systems gain? Ceph's [reed_solomon]Reed-Solomon code, 7+3, "
+            "The [reed_solomon]default code of Ceph's jerasure plugin, Reed-Solomon 7+3, "
             "is {reed_solomon} times as fast."
         ),
         Caption("[raid6]RAID-6, {raid6} times. A [cauchy]Cauchy code, {cauchy} times."),
@@ -207,7 +207,7 @@ SCENES = {
             "there, jerasure works with numbers of 16 bits, which need more look-ups."
         ),
         Caption(
-            "And [repair]repairing one lost block is {repair} times as fast.",
+            "And [repair]restoring one lost chunk is {repair} times as fast.",
             pause=1.0,
         ),
     ],
@@ -227,17 +227,19 @@ SCENES = {
             "[prepares]prepares its tables, and a second one [reads]reads them too early."
         ),
         Caption(
-            "The parity is [wrong]wrong, and nobody notices. All {defects} are [fixed]fixed here.",
+            "The coding chunks are [wrong]wrong, and nobody notices. "
+            "All {defects} are [fixed]fixed here.",
             pause=0.8,
         ),
     ],
     "limits": [
         Caption(
             "What is [unknown]not known? The speed on a real board. The estimate does not see how "
-            "instructions [overlap]overlap, nor how long [memory]memory takes."
+            "instructions [overlap]overlap, nor how long [memory]memory takes: "
+            "[large]large chunks will gain less."
         ),
         Caption(
-            "[command]One command measures it, and shows it next to the estimates.",
+            "[command]One command measures the real speed, and shows it next to the estimates.",
             pause=1.0,
         ),
     ],

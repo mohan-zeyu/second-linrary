@@ -3,8 +3,8 @@
  *
  * The look of the film: 1920 x 1080, a title at the top, captions in a band at the bottom, the
  * picture in between.  The palette is that of the technical reports.  Colours have one meaning:
- * blue is data and this work, orange the second kind of data (imaginary parts, parity), grey the
- * scalar code.  No text is smaller than 24 pixels.
+ * blue is data and this work, orange the second kind of data (imaginary parts, coding chunks), and
+ * grey the scalar code.  No text is smaller than 24 pixels.
  */
 :root {
   --navy: #104281;

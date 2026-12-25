@@ -30,7 +30,7 @@ SCALAR = "scalar"
 ENGINE = "engine"  # pocketfft-rvv
 PRESENT = "present"  # this repository
 
-KIB, MIB = 1 << 10, 1 << 20
+KIB = 1 << 10
 SWIFT_REGION = 104858  # bytes: a segment of 1 MiB in ten parts, in whole words of 16 bits
 
 # The erasure codes of the film as bench/ec_shapes.c calls them:
@@ -38,11 +38,11 @@ SWIFT_REGION = 104858  # bytes: a segment of 1 MiB in ten parts, in whole words 
 CODES = {
     "reed_solomon": ("encode", 7, 3, 8, 4 * KIB, "-", 0, 0),
     "raid6": ("raid6", 4, 2, 8, 4 * KIB, "-", 0, 0),
-    "cauchy": ("schedule", 7, 3, 8, MIB, "-", 2048, 0),
+    "cauchy": ("schedule", 7, 3, 8, 16 * KIB, "-", 2048, 0),
     "swift": ("encode", 10, 4, 16, SWIFT_REGION, "-", 0, 80),
-    "repair": ("reconstruct", 10, 4, 16, SWIFT_REGION, "2", 0, 80),
+    "repair": ("decode", 7, 3, 8, 4 * KIB, "0", 0, 0),
 }
-# One data block changes, and a product of its own updates each of the parity blocks.
+# One data chunk changes, and a product of its own updates each of the coding chunks.
 UPDATE = ("delta", 7, 3, 8, 4 * KIB, "3", 0, 0)
 
 # The call of the terminal scene in results/torch_distro_cycles.csv: one layer of a vision model.

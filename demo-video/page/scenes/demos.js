@@ -40,7 +40,7 @@
     const first = { begin: scene.at(0.2), end: scene.at("lengths", -0.5), size: LARGE - 2 };
     addTerminalPage(scene, terminal, session, first, [
       { key: "encode", begin: scene.at(0.5) },
-      { key: "size", begin: scene.at("encode", 1.4), mark: /\d+(?= [rp])/g },
+      { key: "size", begin: scene.at("encode", 1.4), mark: /\d+(?= [rc])/g },
     ]);
     const mark = /^[0-9a-f]{64}/g;
     const ways = { begin: scene.at("lengths", -0.3), end: scene.at("costs", -0.5), size: SMALL };

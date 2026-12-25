@@ -77,17 +77,17 @@
   {
    "key": "encode",
    "prompt": "$ ",
-   "command": "qemu-riscv64 -cpu rv64,v=true,vlen=256 ./encode report.pdf > parity",
+   "command": "qemu-riscv64 -cpu rv64,v=true,vlen=256 ./encode report.pdf > coding",
    "output": []
   },
   {
    "key": "size",
    "prompt": "$ ",
-   "command": "wc -c report.pdf parity",
+   "command": "wc -c report.pdf coding",
    "output": [
     " 784820 report.pdf",
-    " 336384 parity",
-    "1121204 total"
+    " 344064 coding",
+    "1128884 total"
    ]
   },
   {
@@ -95,10 +95,10 @@
    "prompt": "$ ",
    "command": "for bits in 128 256 512 1024; do\n  qemu-riscv64 -cpu rv64,v=true,vlen=$bits ./encode report.pdf | sha256sum\ndone",
    "output": [
-    "476f20df78a81a3a707b69794dcee0fdc6ad93e610d6b43fcb968422d24b945e  -",
-    "476f20df78a81a3a707b69794dcee0fdc6ad93e610d6b43fcb968422d24b945e  -",
-    "476f20df78a81a3a707b69794dcee0fdc6ad93e610d6b43fcb968422d24b945e  -",
-    "476f20df78a81a3a707b69794dcee0fdc6ad93e610d6b43fcb968422d24b945e  -"
+    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -",
+    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -",
+    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -",
+    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -"
    ]
   },
   {
@@ -106,7 +106,7 @@
    "prompt": "$ ",
    "command": "qemu-riscv64 -cpu rv64,v=false ./encode report.pdf | sha256sum",
    "output": [
-    "476f20df78a81a3a707b69794dcee0fdc6ad93e610d6b43fcb968422d24b945e  -"
+    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -"
    ]
   },
   {
@@ -114,7 +114,7 @@
    "prompt": "$ ",
    "command": "GF_COMPLETE_DISABLE_RVV=1 qemu-riscv64 -cpu rv64,v=true,vlen=256 ./encode report.pdf | sha256sum",
    "output": [
-    "476f20df78a81a3a707b69794dcee0fdc6ad93e610d6b43fcb968422d24b945e  -"
+    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -"
    ]
   },
   {
@@ -122,7 +122,7 @@
    "prompt": "$ ",
    "command": "qemu-riscv64 -cpu rv64,v=true,vlen=256 ./encode-original report.pdf | sha256sum",
    "output": [
-    "476f20df78a81a3a707b69794dcee0fdc6ad93e610d6b43fcb968422d24b945e  -"
+    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -"
    ]
   },
   {
@@ -131,10 +131,10 @@
    "command": "./cycles.py report.pdf",
    "output": [
     "cycles per byte      ./encode-original            ./encode",
-    "SpacemiT X60                     15.31                1.15",
-    "XuanTie C920v2                    9.56                0.74",
-    "SpacemiT X100                     8.57                0.66",
-    "SiFive P870                       5.42                0.69"
+    "SpacemiT X60                     15.18                1.19",
+    "XuanTie C920v2                    9.48                0.77",
+    "SpacemiT X100                     8.50                0.68",
+    "SiFive P870                       5.38                0.70"
    ]
   }
  ]

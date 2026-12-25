@@ -84,9 +84,9 @@
       name: "before",
       begin: scene.at("defects", 0.4),
       spans: [
-        [0, "prepares the tables", "neutral", 0, 760, scene.at("prepares"), 3.0],
-        [1, "reads half a table", "bad", 380, 380, scene.at("reads", -0.3), 1.2],
-        [1, "wrong parity", "bad strong", 776, 618, scene.at("wrong", -0.2), 0.6],
+        [0, "prepares the tables", "neutral", 0, 620, scene.at("prepares"), 3.0],
+        [1, "reads half a table", "bad", 240, 380, scene.at("reads", -0.3), 1.2],
+        [1, "wrong coding chunks", "bad strong", 636, 758, scene.at("wrong", -0.2), 0.6],
       ],
     });
     addThreads(layer, {
@@ -94,17 +94,9 @@
       name: "here",
       begin: scene.at("fixed", -1.8),
       spans: [
-        [0, "prepares the tables", "neutral", 0, 760, scene.at("fixed", -1.5), 0.8],
-        [1, "waits", "neutral", 380, 380, scene.at("fixed", -1.1), 0.4],
-        [
-          1,
-          "reads all of them, right parity",
-          "good strong",
-          776,
-          618,
-          scene.at("fixed", -0.4),
-          0.6,
-        ],
+        [0, "prepares the tables", "neutral", 0, 620, scene.at("fixed", -1.5), 0.8],
+        [1, "prepares its own", "neutral", 240, 620, scene.at("fixed", -1.2), 0.8],
+        [1, "right coding chunks", "good strong", 876, 518, scene.at("fixed", -0.4), 0.6],
       ],
     });
   }

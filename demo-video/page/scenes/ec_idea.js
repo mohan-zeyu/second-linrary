@@ -10,31 +10,54 @@ const ecIdea = new Scene("ec_idea");
 {
   const scene = ecIdea;
 
-  /** Seven blocks and three more; three of the ten get lost and come back. */
-  function addProtection() {
-    scene.title("Seven blocks of data, three of parity", 0, "constant");
-    const layer = scene.layer(0, "constant");
-    const place = (i) => ({ x: LEFT + i * 175, y: 330, w: 153, h: 340 });
-    [
-      ["data", "data", 0],
-      ["parity", "parity", 7],
-    ].forEach(([mark, html, i]) => {
-      const label = add(layer, "side strong", { html, x: place(i).x, y: 270 });
-      scene.show(label, scene.at(mark, -0.3), FADE);
+  const CHUNK = { y: 330, w: 153, h: 340 };
+  const CHUNK_STEP = 175;
+  const chunkX = (i) => LEFT + i * CHUNK_STEP;
+
+  function addChunkLabel(layer, html, i, begin) {
+    const label = add(layer, "side strong", { html, x: chunkX(i), y: 270 });
+    scene.show(label, begin, FADE);
+    return label;
+  }
+
+  /** The stored data in one piece, which is cut into seven chunks. */
+  function addData(layer) {
+    const cut = scene.at("data", -0.2);
+    const whole = add(layer, "cell blue", { ...CHUNK, x: LEFT, w: 7 * CHUNK.w });
+    const label = addChunkLabel(layer, "stored data", 0, scene.at(0.2));
+    scene.show(whole, scene.at(0.2));
+    [whole, label].forEach((element) => scene.hide(element, cut));
+    addChunkLabel(layer, "data chunks", 0, cut + 0.3);
+    return Array.from({ length: 7 }, (_, i) => {
+      const chunk = add(layer, "cell blue", { ...CHUNK, x: chunkX(i) });
+      const together = `translateX(${i * (CHUNK.w - CHUNK_STEP)}px)`;
+      const apart = [
+        { opacity: 0, transform: together },
+        { opacity: 1, transform: together, offset: 0.01 },
+        { opacity: 1, transform: "none" },
+      ];
+      scene.animate(chunk, apart, cut, 0.8);
+      return chunk;
     });
-    for (let i = 0; i < 10; i++) {
-      const isParity = i >= 7;
-      const className = `cell ${isParity ? "orange" : "blue"}`;
-      const block = add(layer, className, place(i));
-      const begin = isParity ? scene.at("parity", 0.2 * (i - 7) - 0.3) : scene.at("data", 0.1 * i);
-      scene.show(block, begin);
-      if (i % 3 === 1) {
-        const lost = scene.at("lost", 0.07 * i);
-        scene.show(add(layer, "dashed", place(i)), lost, FADE, 0.3);
-        scene.hide(block, lost);
-        const back = scene.at("restored", 0.07 * i - 0.2);
-        scene.show(add(layer, className, place(i)), back, FADE, 0.4);
-      }
+  }
+
+  /** Seven data chunks and three coding chunks; three of the ten get lost and come back. */
+  function addProtection() {
+    scene.title("Seven data chunks, three coding chunks", 0, "constant");
+    const layer = scene.layer(0, "constant");
+    const chunks = addData(layer);
+    addChunkLabel(layer, "coding chunks", 7, scene.at("coding", -0.3));
+    for (let i = 7; i < 10; i++) {
+      const chunk = add(layer, "cell orange", { ...CHUNK, x: chunkX(i) });
+      scene.show(chunk, scene.at("coding", 0.2 * (i - 7) - 0.3));
+      chunks.push(chunk);
+    }
+    for (const i of [1, 4, 7]) {
+      const lost = scene.at("lost", 0.07 * i);
+      scene.show(add(layer, "dashed", { ...CHUNK, x: chunkX(i) }), lost, FADE, 0.3);
+      scene.hide(chunks[i], lost);
+      const back = add(layer, chunks[i].className, { ...CHUNK, x: chunkX(i) });
+      scene.show(back, scene.at("restored", 0.07 * i - 0.2), FADE, 0.4);
     }
   }
 
@@ -122,8 +145,8 @@ const ecIdea = new Scene("ec_idea");
   }
 
   function addTables() {
-    scene.title("A product from two small tables", "constant", "blockwise");
-    const layer = scene.layer("constant", "blockwise");
+    scene.title("A product from two small tables", "constant", "passes");
+    const layer = scene.layer("constant", "passes");
     addFactors(layer);
     addTable(layer, {
       name: "for the low half",

@@ -49,20 +49,20 @@
     scene.show(drawing.querySelector(".spectrum"), scene.at("signal"), FADE);
   }
 
-  /** Seven blocks of data and three more; three of the ten get lost and come back. */
-  function addBlocks(layer) {
+  /** Seven data chunks and three coding chunks; three of the ten get lost and come back. */
+  function addChunks(layer) {
     const size = { y: 300, w: 70, h: 150 };
     const place = (i) => ({ x: RIGHT + i * 84, ...size });
     for (let i = 0; i < 10; i++) {
-      const isParity = i >= 7;
-      const className = `cell ${isParity ? "orange" : "blue"}`;
-      const block = add(layer, className, place(i));
-      const begin = isParity ? scene.at("blocks", 0.15 * (i - 7)) : scene.at("ec", 0.4 + 0.06 * i);
-      scene.show(block, begin);
+      const isCoding = i >= 7;
+      const className = `cell ${isCoding ? "orange" : "blue"}`;
+      const chunk = add(layer, className, place(i));
+      const begin = isCoding ? scene.at("coding", 0.15 * (i - 7)) : scene.at("ec", 0.4 + 0.06 * i);
+      scene.show(chunk, begin);
       if (i % 3 === 1) {
         const lost = scene.at("lost", 0.05 * i);
         scene.show(add(layer, "dashed", place(i)), lost, FADE, 0.3);
-        scene.hide(block, lost);
+        scene.hide(chunk, lost);
         scene.show(add(layer, className, place(i)), scene.at("restored", 0.05 * i), FADE, 0.4);
       }
     }
@@ -84,7 +84,7 @@
       ],
       x: LEFT,
     });
-    addBlocks(layer);
+    addChunks(layer);
     addLibrary(layer, {
       mark: "ec",
       name: "gf-complete and jerasure",
