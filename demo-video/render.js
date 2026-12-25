@@ -96,8 +96,11 @@ function encoder(file, crf) {
   const colours = "-vf scale=out_color_matrix=bt709:out_range=tv -pix_fmt yuv420p";
   const labels = "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv";
   const quality = `-c:v libx264 -preset slow -tune animation -crf ${crf}`;
-  const options = `-y -loglevel error ${input} ${colours} ${labels} ${quality}`.split(" ");
-  const ffmpeg = spawn("ffmpeg", [...options, file], { stdio: ["pipe", "inherit", "inherit"] });
+  const keyFrames = `-g ${20 * FRAMES_PER_SECOND}`; // rare, because each costs as much as 2 seconds
+  const options = `-y -loglevel error ${input} ${colours} ${labels} ${quality} ${keyFrames}`;
+  const ffmpeg = spawn("ffmpeg", [...options.split(" "), file], {
+    stdio: ["pipe", "inherit", "inherit"],
+  });
   ffmpeg.on("error", (error) => fail(error.message));
   ffmpeg.on("close", (status) => status && fail("ffmpeg has failed"));
   ffmpeg.stdin.on("error", () => {}); // its end is reported by "close"
