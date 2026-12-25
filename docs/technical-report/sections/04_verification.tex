@@ -100,8 +100,8 @@ Three experiments follow the way of a call from Swift down (\figref{fig:stack}).
 
 \begin{itemize}
 \item \textbf{Built from source.} liberasurecode passes its own tests with both types that use
-  jerasure. For ten codes and objects of 1~byte to 1\,MiB, every loss of one or two fragments and a
-  selection of larger ones is decoded and rebuilt.
+  jerasure. For \swiftCodes{} codes and objects of 1~byte to 1\,MiB, every loss of one or two
+  fragments and a selection of larger ones is decoded and rebuilt.
 \item \textbf{Mixed clusters.} Fragments that one build has written are read by another: with and
   without vectors, on RISC-V and on x86-64. A cluster whose machines are replaced one by one needs
   this.
@@ -162,8 +162,8 @@ gf-complete & regions that are shorter than their distance to the next aligned a
 gf-complete & two functions do not ask for the processor if they are the first to be called & a
   field for 8-bit words is 8\,KiB larger than its memory; scalar code\\
 jerasure & multiplication of a region without a destination, which the header allows & crash\\
-jerasure & decoding with a schedule when nothing is lost & use of foreign memory: crash, endless
-  loop or error\\
+jerasure & decoding with a schedule when nothing is lost & access outside of its memory: crash,
+  endless loop or error\\
 jerasure & the example decoder reserves one byte too little for a name & write outside of the
   buffer\\
 Ceph & the flags for V apply to all of gf-complete & the plugin crashes on processors without V\\

@@ -423,6 +423,12 @@ def swift_losses() -> int:
     return sum(total(f"{name}.csv", "patterns") for name in names)
 
 
+def swift_codes() -> int:
+    """The number of codes with jerasure that liberasurecode's checks used."""
+    used = [r for r in rows("swift_interoperability.csv") if r["backend"].startswith("jerasure")]
+    return len({(r["backend"], r["k"], r["m"], r["w"]) for r in used})
+
+
 def wrong_with_threads(code: str, architecture: str) -> tuple[int, int]:
     """Processes with wrong results, and all processes, when four threads call at once.
 

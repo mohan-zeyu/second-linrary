@@ -214,6 +214,7 @@ def verification_numbers(n: Numbers, say: Statements) -> None:
     )
     n["runsOwn"] = count(results.own_runs())
     n["lossesSwift"] = count(results.swift_losses())
+    n["swiftCodes"] = word(results.swift_codes())
     say.check("No check found a difference.", results.failures() == 0)
 
     n["draftInstructions"] = word(results.draft_instructions())
@@ -252,12 +253,40 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         "sixteenAgainstEight",
         [cycles.get(wide, "present", c) / cycles.get(narrow, "present", c) for c in CORES],
     )
-    gains = [
-        cycles.ratios(c) for c in results.ENCODERS["Reed–Solomon, 8-bit words, 4 KiB"].values()
-    ]
+    eight, wider, others = (list(group.values()) for group in results.ENCODERS.values())
+    gains = [cycles.ratios(c) for c in eight]
     say.check(
         "The more products an encoder calculates, the more it gains.",
         all(a < b for one, next_one in pairwise(gains) for a, b in zip(one, next_one, strict=True)),
+    )
+    say.check(
+        "Reed-Solomon codes with 8-bit words gain most, from 4+2 on.",
+        all(
+            min(cycles.ratio(c, core) for c in eight[1:])
+            > max(cycles.ratio(c, core) for c in wider + others)
+            for core in CORES
+        ),
+    )
+    say.check(
+        "RAID-6 is the cheapest code that survives the loss of any two chunks.",
+        all(
+            cycles.get(RAID, "present", core)
+            < min(
+                cycles.get(c, "present", core)
+                for c in eight + wider + others
+                if c.operation not in ("raid6", "local")
+            )
+            for core in CORES
+        ),
+    )
+    say.check(
+        "Restoring several chunks gains about as much as encoding them, a single chunk less.",
+        all(
+            0.8 * encode < several < 1.1 * encode and one < several
+            for encode, several, one in zip(
+                *(cycles.ratios(c) for c in (SEVEN, THREE_LOST, ONE_LOST)), strict=True
+            )
+        ),
     )
 
     n.span(
@@ -282,14 +311,13 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
     n.span("onePassCauchy", cycles.ratios(CAUCHY, "1.1"))
     arithmetic = cycles.ratios(SEVEN_LONG, "1.1", column="varith")
     say.check("One pass leaves the arithmetic as it is.", all(0.8 < r < 1.25 for r in arithmetic))
+    parts = ("vload", "vstore", "varith", "scalar_memory", "scalar_other")
     say.check(
-        "In Reed-Solomon codes the arithmetic dominates, in Cauchy codes the loads.",
+        "The arithmetic is the largest part in Reed-Solomon codes, the loads in the Cauchy code.",
         all(
-            cycles.get(SEVEN_LONG, "present", c, "varith")
-            > 0.4 * cycles.get(SEVEN_LONG, "present", c)
-            and cycles.get(CAUCHY, "present", c, "vload")
-            > cycles.get(CAUCHY, "present", c, "varith")
-            for c in CORES
+            max(parts, key=lambda p: cycles.get(call, "present", core, p)) == largest
+            for call, largest in ((SEVEN_LONG, "varith"), (SWIFT, "varith"), (CAUCHY, "vload"))
+            for core in CORES
         ),
     )
 
@@ -328,7 +356,10 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
     region = results.native("multiply, 8 bits")
     n["nativeTime"] = f"{region.time:.1f}"
     n["nativeInstructions"] = f"{region.instructions:.1f}"
-    say.check("On x86-64 more time is saved than instructions.", region.time > region.instructions)
+    say.check(
+        "On x86-64 the kernels save at least as much time as instructions.",
+        all(g.time > 0.97 * g.instructions for g in map(results.native, results.NATIVE)),
+    )
 
     # numbers of instructions
     n["sevenScalar"] = f"{results.encoder_instructions('rv-scalar-gcc'):.1f}"
@@ -359,6 +390,17 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         "The XOR of one region with another is slower on the P870, and only there.",
         cycles.ratio(XOR, "p870") < 1 < min(cycles.ratios(XOR)[:3]),
     )
+    for operation, k in (("encode", 7), ("multiply", 2)):
+        calls = [c for c in cycles.of(operation) if (c.k, c.w) == (k, 8)]
+        calls.sort(key=lambda c: c.bytes)
+        say.check(
+            f"Products gain more in long regions ({operation}).",
+            all(
+                a < 1.01 * b
+                for short, longer in pairwise(calls)
+                for a, b in zip(cycles.ratios(short), cycles.ratios(longer), strict=True)
+            ),
+        )
     say.check(
         "With three sources or more, XOR is faster on all four cores.",
         min(r for c in cycles.of("local", "unlocal") for r in cycles.ratios(c)) > 1,

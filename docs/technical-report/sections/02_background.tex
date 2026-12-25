@@ -68,8 +68,8 @@ the size of the group (\figref{fig:rvv}b). Segment loads separate the bytes of w
 
 \begin{together}
 C programs use these instructions through intrinsics, functions that stand for one instruction each.
-The following kernel is complete. It calculates both coding regions of RAID-6 with 8-bit words,
-\code{P} and \code{Q}, for registers of any length (\secref{sec:raid6}).
+The following loop is a complete kernel. It calculates both coding regions of RAID-6 with 8-bit
+words, \code{P} and \code{Q}, for registers of any length (\secref{sec:raid6}).
 \begin{lstlisting}[style=cpp]
 for (at = 0; at < bytes; at += vl) {
   vl = __riscv_vsetvl_e8m8(bytes - at);                     /* bytes in this turn */
@@ -117,5 +117,5 @@ follow for the design.
 The figure is for data in the first cache. Memory costs more, and it moves in lines of 64~bytes. A
 line that is not in a cache is read from main memory, also when the program only writes it, and a
 line that was changed is written back later. So each pass over a region that does not fit into the
-caches moves the whole region again: once if it is read, twice if it is written. This traffic
-matters twice in a storage server, because all of its cores share one memory.
+caches moves the whole region again: once if it is read, twice if it is written. In a storage
+server, all cores share one memory, so this traffic counts for more than a single core shows.

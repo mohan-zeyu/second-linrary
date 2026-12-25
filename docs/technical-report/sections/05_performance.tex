@@ -58,15 +58,16 @@ words and on the number of products.
 \end{figure}
 
 \begin{itemize}
-\item \textbf{Reed--Solomon codes with 8-bit words} gain most, because scalar code looks up every
-  byte by itself. An encoder for 7+3 needs \costSevenXsixty{} cycles for each byte of data on the
-  X60 and \costSevenOthers{} on the other cores. For each GHz of its clock rate, the X60 thus
-  encodes \speedSeven{} gigabytes of data in a second, and with scalar code \speedSevenScalar.
+\item \textbf{Reed--Solomon codes with 8-bit words} gain most, from 4+2 on, because scalar code
+  looks up every byte by itself. An encoder for 7+3 needs \costSevenXsixty{} cycles for each byte of
+  data on the X60 and \costSevenOthers{} on the other cores. For each GHz of its clock rate, the X60
+  thus encodes \speedSeven{} gigabytes of data in a second, and with scalar code \speedSevenScalar.
 \item \textbf{Wider words} need more look-ups, while scalar code handles a whole word at a time.
   With 16-bit words, the same 10+4 code costs \sixteenAgainstEight{} times as much as with 8-bit
   words. Swift pays this price with the type \code{jerasure\_rs\_vand}.
 \item \textbf{RAID-6 and Cauchy codes} gain less, because scalar code does XORs eight bytes at a
-  time. RAID-6 is still the cheapest code of all, with \costRaid{} cycles for each byte.
+  time. RAID-6 is still the cheapest code that survives the loss of any two chunks, with \costRaid{}
+  cycles for each byte.
 \end{itemize}
 
 \appref{app:calls} has the cycles of all these calls.
@@ -116,8 +117,9 @@ fast in this way and the Cauchy code \onePassCauchy{} times.
 
 \begin{figure}[!htbp]\centering
 \plot{where_cycles_go}
-\caption{One pass removes most of the loads and stores, and the arithmetic stays. What remains is
-  mostly look-ups in Reed--Solomon codes and mostly loads in Cauchy codes.}\label{fig:cyclesgo}
+\caption{One pass removes most of the loads and stores, and the arithmetic stays. Then arithmetic
+  takes most of the cycles in Reed--Solomon codes, and loads are the largest part in the Cauchy
+  code.}\label{fig:cyclesgo}
 \src{\file{results/cycles.csv}}
 \end{figure}
 
@@ -251,9 +253,9 @@ Setting up a call costs the same for every size, so small regions gain less (\fi
 
 \begin{figure}[!htbp]\centering
 \plot{small_regions}
-\caption{The gain grows with the size of the regions. A multiplication gains nothing for a few
-  bytes, and the XOR of one region gains nothing on the P870. Vertical axis: times as fast as the
-  scalar code, estimated cycles.}\label{fig:small}
+\caption{Products gain more in long regions. For a few bytes a multiplication gains nothing, and the
+  XOR of one region gains nothing on the P870. Vertical axis: times as fast as the scalar code,
+  estimated cycles.}\label{fig:small}
 \src{\file{results/cycles.csv}}
 \end{figure}
 
