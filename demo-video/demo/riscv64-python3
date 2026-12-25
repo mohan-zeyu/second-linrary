@@ -2,36 +2,27 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (C) 2026 the gf-complete-rvv authors
 #
-# Python with NumPy and PyTorch as Ubuntu ships them for riscv64, in the emulator QEMU.
+# Python with NumPy and PyTorch as Ubuntu ships them for riscv64, in the emulator QEMU.  The packages
+# are in ubuntu/ beside this script: demo/build.sh links both into build/demo/.
 #
 #   riscv64-python3 [argument]...
 #
-# environment variables:
-#   VLEN             bits of a vector register, 256; 0: a processor without vectors
-#   UBUNTU_RISCV64   directories, separated by colons, into which the packages were unpacked; the
-#                    first one has Python and the C library
+# environment variable:
+#   VLEN   bits of a vector register, 256; 0: a processor without vectors
 #
 # PyTorch's log is limited to errors: it warns when an extension replaces a kernel, which is what
 # the extension of the film is for.
 set -euo pipefail
 
-IFS=: read -ra roots <<< "${UBUNTU_RISCV64:?has to name the directories with the packages}"
-system=${roots[0]}
-python=("$system"/usr/bin/python3.[0-9]*)
+root=$(realpath "$(dirname "${BASH_SOURCE[0]}")/ubuntu")
+python=("$root"/usr/bin/python3.[0-9]*)
+libraries=$root/usr/lib/riscv64-linux-gnu
 vlen=${VLEN:-256}
 if ((vlen)); then vectors="v=true,vlen=$vlen,elen=64"; else vectors=v=false; fi
 
-modules=()
-libraries=("$system/usr/lib/riscv64-linux-gnu/blas" "$system/usr/lib/riscv64-linux-gnu/lapack")
-for root in "${roots[@]}"; do
-  modules=("$root/usr/lib/python3/dist-packages" "${modules[@]}")
-  libraries+=("$root/usr/lib/riscv64-linux-gnu" "$root/usr/lib")
-done
-join() { local IFS=:; echo "$*"; }
-
 # -S: the file /etc/python3.13/sitecustomize.py is not that of the emulated system.
-exec qemu-riscv64 -L "$system" -cpu "rv64,$vectors,zba=true,zbb=true,zbs=true" \
-  -E PYTHONHOME="$system/usr" -E PYTHONPATH="$(join "${modules[@]}")" \
-  -E LD_LIBRARY_PATH="$(join "${libraries[@]}")" -E PYTHONNOUSERSITE=1 -E PYTHON_BASIC_REPL=1 \
-  -E PYTHONPYCACHEPREFIX="${TMPDIR:-/tmp}/riscv64-python3" -E OMP_NUM_THREADS=1 \
-  -E TORCH_CPP_LOG_LEVEL=ERROR "${python[0]}" -S "$@"
+exec qemu-riscv64 -L "$root" -cpu "rv64,$vectors,zba=true,zbb=true,zbs=true" \
+  -E PYTHONHOME="$root/usr" -E PYTHONPATH="$root/usr/lib/python3/dist-packages" \
+  -E LD_LIBRARY_PATH="$libraries/blas:$libraries/lapack:$libraries" \
+  -E PYTHONPYCACHEPREFIX="${TMPDIR:-/tmp}/riscv64-python3" -E PYTHONNOUSERSITE=1 \
+  -E PYTHON_BASIC_REPL=1 -E OMP_NUM_THREADS=1 -E TORCH_CPP_LOG_LEVEL=ERROR "${python[0]}" -S "$@"

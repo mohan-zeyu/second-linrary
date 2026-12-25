@@ -6,9 +6,8 @@
 Every command runs exactly as the film shows it, in build/demo/, which demo/build.sh fills. The
 Python session is an interactive one on a terminal. The result is capture/sessions.json.
 
-environment variables:
-  QEMU_PREFIX      an installation of QEMU, if qemu-riscv64 is not in PATH
-  UBUNTU_RISCV64   the packages of Ubuntu, see demo/riscv64-python3
+environment variable:
+  QEMU_PREFIX   an installation of QEMU, if qemu-riscv64 is not in PATH
 """
 
 import argparse
@@ -67,11 +66,10 @@ SESSIONS = {
 
 
 def environment() -> dict[str, str]:
-    """The variables of the caller, with paths that are right in build/demo/ too."""
+    """The variables of the caller, with a PATH and a QEMU_PREFIX that are right in build/demo/."""
     result = dict(os.environ)
-    for name in {"QEMU_PREFIX", "UBUNTU_RISCV64"} & result.keys():
-        result[name] = ":".join(os.path.abspath(path) for path in result[name].split(":"))
     if "QEMU_PREFIX" in result:
+        result["QEMU_PREFIX"] = os.path.abspath(result["QEMU_PREFIX"])
         result["PATH"] += f":{result['QEMU_PREFIX']}/bin"
     return result
 

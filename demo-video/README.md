@@ -39,7 +39,8 @@ demo-video/make_video.sh draft    # only build/draft.mp4, small and coarse
 `make_video.sh --help` lists what has to be set. It needs a checkout of pocketfft-rvv, Python 3.12
 with `piper-tts` and `numpy`, the voice, Node.js with Playwright and Chromium, ffmpeg, and the fonts
 Inter and Inconsolata. `record` also needs GCC 14 for riscv64, QEMU with plugins, and Ubuntu's
-packages of PyTorch for riscv64, which a script of pocketfft-rvv unpacks.
+packages of PyTorch for riscv64, which `scripts/distro/torch/run.py cycles` of pocketfft-rvv
+unpacks.
 
 | file | what it does |
 |:---|:---|

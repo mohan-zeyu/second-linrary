@@ -27,6 +27,7 @@ LARGEST=16                 # megabytes
 check_tools() {
   local font
   need node nodejs
+  need npm npm
   need ffmpeg ffmpeg
   need fc-list fontconfig
   for font in Inter Inconsolata; do
