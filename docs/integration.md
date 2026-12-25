@@ -1,158 +1,123 @@
-# Framework integration: Ceph and OpenStack Swift call the RVV code unchanged
+# Integration
 
-The RVV backend changes no existing function and no soname. `gf_init_easy()` / `galois_init_default_field()` pick it at run time,
-so every caller of the existing symbols gets it. This document shows the two call chains, what each framework
-needs to build it, and the evidence that they reach it.
+This document is for projects that use gf-complete or jerasure, and for distributions. A program
+gets the vector kernels when both libraries are replaced. Its code stays as it is.
+
+## 1. What to replace, and what a caller gets
 
 ```
-Ceph OSD ── ec_jerasure plugin (ErasureCodeJerasure.cc) ─┐   also: ec_shec, and ec_clay with its default
-                                                         │         "jerasure" sub-plugin
-OpenStack Swift ─ pyeclib ─ liberasurecode.so.1          │
-      jerasure_rs_vand / jerasure_rs_cauchy backends     │
-      └─ dlopen("libJerasure.so.2") ─────────────────────┤
-                                                         ▼
-          jerasure: jerasure_matrix_encode/decode/dotprod, bitmatrix_encode/decode, schedule_encode/decode_lazy,
-                    reed_sol_r6_encode                             galois_wNN_region_multiply, galois_region_xor
-                                    │ all regions in one pass                      │ one source, one destination
-                                    ▼                                              ▼
-          gf-complete: gf_multiply_regions, gf_xor_regions,        gf->multiply_region.w32, gf_multby_one
-                       gf_raid6_regions
-                                    └──────────── src/rvv/*.c ─────────────────────┘
+Ceph, Swift and others  ->  jerasure (libJerasure.so.2)  ->  gf-complete (libgf_complete.so.1)
 ```
 
-**Which of the two libraries has to be replaced?** The kernels are in gf-complete. With only `libgf_complete.so.1` replaced, an existing jerasure gets the
-kernels for single regions (the gain of the second round). The one-pass kernels need the new `libJerasure.so.2` as well. The new jerasure also works on
-an old gf-complete, region by region. All four combinations give the same bytes.
+The kernels are in gf-complete, and jerasure calls them for several regions at once. Take both
+libraries from this repository ([README.md](../README.md) says how to build them), or apply the
+patches in [dist/](../dist) to the versions that Ceph uses: gf-complete `a6862d1` and jerasure
+`de1739c`. One binary serves all processors; it decides at run time ([design.md](design.md), section
+7).
 
-## 1. Ceph
+**Existing calls work unchanged and give the same bytes**, on every architecture. The sonames and
+the format of the coded data stay. So upstream's libraries and these can read each other's data.
 
-### What Ceph executes
+**What is different, also on x86 and ARM:**
 
-| Ceph technique / plugin | jerasure call | gf-complete work |
-|---|---|---|
-| `jerasure` `reed_sol_van` (k=7, m=3, w=8 plugin defaults; w ∈ {8,16,32}) | `jerasure_matrix_encode`, `jerasure_matrix_decode` | one-pass product, w=8/16/32 |
-| `jerasure` `reed_sol_r6_op` | `reed_sol_r6_encode`, `jerasure_matrix_decode` | RAID-6 kernel, one-pass product |
-| `jerasure` `cauchy_orig`, `cauchy_good`, `liberation`, `blaum_roth`, `liber8tion` | `jerasure_schedule_encode`, `jerasure_schedule_decode_lazy` | XOR of many regions |
-| parity-delta writes (`ErasureCodeJerasure.cc`) | `galois_region_xor`, `galois_w08_region_multiply` | single regions |
-| `shec` | `jerasure_matrix_encode`, `jerasure_matrix_dotprod`, `galois_region_xor` | both |
-| `clay` | instantiates the `jerasure` plugin as its default sub-plugin | as above |
+* jerasure's encoders, decoders and schedules are largely new code. They use upstream's SSE and NEON
+  kernels in gf-complete. Most calls need about as many instructions as in upstream's library, and
+  `jerasure_schedule_decode_lazy` 0.45 to 0.97 times as many
+  ([performance-report.md](performance-report.md), section 5).
+* The decoders with an XOR schedule return -1 if the lost devices cannot be restored. Upstream's
+  return 0 and wrong data.
+* `jerasure_matrix_decode` and `jerasure_bitmatrix_decode` accept `NULL` for an erased device that
+  nobody needs (section 6).
+* gf-complete has new public functions for several regions ([design.md](design.md), section 3).
+* Defects are fixed ([correctness-report.md](correctness-report.md), section 7).
 
-Ceph `main` now defaults new pools to `plugin=isa` (ISA-L has RVV), and so do the layers of `lrc`. jerasure remains the plugin of every pool
-created before that change (a pool's plugin cannot be changed), of `shec`, and the default of `clay`. The schedule techniques (`cauchy_*`, `liberation`, …) are
-deprecated in Ceph.
+## 2. Ceph
 
-**One buffer for several devices.** Ceph's `encode_chunks` and `decode_chunks` pass one buffer of zeros in the place of all absent shards. jerasure notices when a region is written and also read, and
-then works in the order of the original code, region by region ([design.md](design.md), section 6).
+**What gains.** The plugins `jerasure`, `shec` and `clay` do their work with these functions:
 
-### The patch: `ceph/0001-erasure-code-jerasure-build-gf-complete-RVV-on-riscv64.patch`
+| technique, plugin | functions of jerasure | kernels |
+|:---|:---|:---|
+| `reed_sol_van` (by default 7+3, w = 8) | `jerasure_matrix_encode`, `jerasure_matrix_decode` | products in one pass |
+| `reed_sol_r6_op` | `reed_sol_r6_encode`, `jerasure_matrix_decode` | RAID-6, products |
+| `cauchy_orig`, `cauchy_good`, `liberation`, `blaum_roth`, `liber8tion` | `jerasure_schedule_encode`, `jerasure_schedule_decode_lazy` | XOR of several regions |
+| `shec` | `jerasure_matrix_encode`, `jerasure_matrix_dotprod`, `galois_region_xor` | products, XOR |
+| `clay` | those of the `jerasure` plugin, in many small calls | the same |
+| updates of a part of a stripe | `galois_region_xor`, `galois_w08_region_multiply` | one region |
 
-Against `src/erasure-code/jerasure/CMakeLists.txt` of ceph/ceph `main` @ 08f4d0f (`ceph/upstream-files/`), it
-applies with `patch -p1` from a Ceph checkout:
+New pools use ISA-L by default, which has kernels of its own. But the plugin of a pool cannot be
+changed, so jerasure stays in use for every pool that was created with it.
 
-1. `HAVE_RISCV_RVV` is already set by Ceph's `cmake/modules/SIMDExt.cmake` when the compiler accepts `-march=rv64gcv`. That is
-   also true of compilers without the segment intrinsics that the kernels use (before GCC 14 and clang 17). The patch therefore compiles a small
-   test, and only then adds `RISCV_RVV` to `GF_COMPILE_FLAGS`. With an older compiler the plugin is built without the kernels, as scalar code; because of item 3 it does not need V then either.
-2. Adds `gf-complete/src/rvv/{gf_rvv,gf_w4_rvv,gf_w8_rvv,gf_w16_rvv,gf_w32_rvv}.c` and gives *only these* the
-   V flags (`set_source_files_properties(... COMPILE_OPTIONS "-march=rv64gcv;-mrvv-vector-bits=scalable;-fno-lto")`). The second flag
-   keeps them independent of the vector length, whatever the flags for the rest of Ceph say. The third one matters if Ceph is built with
-   link-time optimization: GCC would compile the kernels again when it links, without V, and stop with an error.
-3. On riscv64, stops applying `SIMD_COMPILE_FLAGS` (`-march=rv64gcv[_zbc_zvbc]`) to all of gf-complete. Without
-   this the compiler auto-vectorizes the scalar code, and the plugin faults on cores without V (verified below).
-4. The `src/erasure-code/jerasure/gf-complete` submodule must be bumped to a commit that contains `src/rvv/`
-   (this repository's `gf-complete/`, or the patches in `dist/`).
+**The patch.** Ceph compiles both libraries into its plugin. So they come as submodules, and Ceph's
+list of files has to know the new ones. The
+[patch](../ceph/0001-erasure-code-jerasure-build-gf-complete-RVV-on-riscv64.patch) is for Ceph's
+main branch at `08f4d0f` and changes only `src/erasure-code/jerasure/CMakeLists.txt`:
 
-No new plugin "flavor" is needed: Ceph's legacy `ec_jerasure_{generic,neon,sse3,sse4}` libraries are aliases of
-one build, and selection happens inside gf-complete at run time. Nothing changes in the plugin C++ code.
-`jerasure_init()` → `galois_init_default_field()` → `gf_cpu_identify()` selects RVV.
+1. It adds `gf_regions.c` to the sources, on every architecture.
+2. On riscv64 it tests whether the compiler has the intrinsics for the kernels. If so, it adds the
+   files of `src/rvv/` and compiles them with V.
+3. It stops compiling the rest of gf-complete with V, so the plugin runs on processors without
+   vectors.
 
-### Verification without building Ceph: `ceph/run_emulation.sh`
+Both submodules have to move to these versions together. The plugin's own code does not change.
 
-`ceph/cmake-emulation/` evaluates **Ceph's own CMake code**, not a re-implementation of it: `SIMDExt.cmake` and
-the vendored-library block of `src/erasure-code/jerasure/CMakeLists.txt` (patched or unpatched), extracted
-verbatim at configure time, with `gf-complete/` and `jerasure/` pointing at this repository. It is built for
-riscv64 with clang 18 and links `reed_sol_test_gf`, `gf_unit`, `jerasure_bench` and `gf_region_check` against
-the resulting `jerasure_vendored`:
+**How it was checked.** `ceph/check_build.py` builds this repository for riscv64 with this part of
+Ceph's own CMake code, and links test programs with the result. With the patch, only the five kernel
+files contain vector instructions. The programs work on processors with and without vectors, also
+with link-time optimization. Without the patch, 9 of 11 files contain vector instructions, and the
+programs stop with an illegal instruction on a processor without V. A complete Ceph was not built.
 
-<!-- BEGIN T10 -->
-| Ceph CMakeLists.txt | RVV objects | other gf-complete objects with V instructions | runs | notes |
-| --- | ---: | ---: | --- | --- |
-| patched | 5 | 0 | 37 pass / 0 fail | – |
-| unpatched | 0 | 9 | 2 pass / 0 fail | gf_unit 8 A on CPU without V (current Ceph main): SIGILL-preexisting |
-| patched-debug | 5 | 0 | 1 pass / 0 fail | detected SIMD (v=true: vlen=256); detected SIMD (v=true: vlen=128) |
-<!-- END T10 -->
+## 3. OpenStack Swift
 
-* patched: 5 RVV objects, no V instructions elsewhere. All runs pass at VLEN 128/256/512, with
-  `GF_COMPLETE_DISABLE_RVV=1` and on a no-V CPU; `DEBUG_CPU_DETECTION` reports RVV at VLEN 128/256 and nothing
-  without V. The coding-chunk hash of `jerasure_bench` is identical in every run.
-* patched, with link-time optimization and GCC 14, switched on in CMake (`patched-lto`) or in the C flags (`patched-cflags-lto`): the kernels are built and used.
-* unpatched Ceph `main`: no RVV code, 9 of 11 gf-complete objects auto-vectorized by the global V `-march`, and
-  `gf_unit` gets SIGILL on a no-V CPU, i.e. today's riscv64 jerasure plugin needs V without using it for the GF
-  kernels.
+Swift reaches jerasure through PyECLib and liberasurecode. Replacing the two shared libraries is
+enough. [openstack-swift.md](openstack-swift.md) says which policies gain and how this was checked.
 
-### Running Ceph with and without RVV
+## 4. Other users
 
-`GF_COMPLETE_DISABLE_RVV=1` in the environment of `ceph-osd`, or of `ceph_erasure_code_benchmark`, forces the
-scalar paths: the A/B switch on hardware ([hardware-run-guide.md](hardware-run-guide.md)).
+Every program that links jerasure gains without a change, such as the game-streaming client
+`chiaki`. The Quantcast File System has a copy of jerasure, which would have to be replaced.
 
-## 2. OpenStack Swift (pyeclib → liberasurecode)
+A program that uses gf-complete directly gets the kernels for one region through `multiply_region`.
+For several regions it can call the functions that jerasure uses; `gf_complete.h` describes them.
 
-Swift's EC storage policies (`ec_type = jerasure_rs_vand` or `jerasure_rs_cauchy`) go through pyeclib into
-liberasurecode, which `dlopen()`s `libJerasure.so.2` and `dlsym()`s `jerasure_matrix_encode/decode/dotprod`,
-`jerasure_make_decoding_matrix`, `jerasure_erasures_to_erased` (`src/backends/jerasure/jerasure_rs_vand.c`).
-`libJerasure.so.2` links `libgf_complete.so.1`. In liberasurecode, `jerasure_rs_vand` defaults to **w=16**, so
-a Swift policy of this type runs the RVV w=16 kernels. `jerasure_rs_cauchy` calls `jerasure_bitmatrix_encode` and `_decode` (w=4), i.e. the XOR of many
-regions. (It also builds an XOR schedule and never uses it.)
+## 5. Old and new libraries together
 
-**The word size.** w=8 would do for up to 256 fragments. For 10+4 it costs less than half as much as w=16 (performance report, E1). Programs that call liberasurecode directly can set
-`ec_args.w = 8`. PyECLib has no parameter for it, so Swift cannot. Fragments do not record the word size, so an existing policy has to keep it in any case.
+An older `libJerasure.so.2` works with this `libgf_complete.so.1`, but it only uses the kernels for
+one region. [openstack-swift.md](openstack-swift.md), section 2, says how much of the speed remains.
 
-**Packaging (verified on Ubuntu 24.04).** `python3-swift` 2.33.0 depends on `libjerasure2` and `python3-pyeclib`;
-`python3-pyeclib` depends on `liberasurecode1` 1.6.2. `libjerasure2` is
-`2.0.0+2017.04.10.git.de1739cc84`, built from the same jerasure commit (de1739c) vendored here, and depends
-on `libgf-complete1` (package `libgf-complete1t64`, `1.0.2+2017.04.10.git.ea75cdf`, upstream gf-complete of the
-same date as the Ceph fork commit a6862d1 used here). Rebuilding the gf-complete package with these patches
-(`dist/`) delivers the RVV kernels to Swift with no change to Swift, pyeclib, liberasurecode or jerasure. The one-pass kernels need a new `libjerasure2` too.
+This jerasure needs this gf-complete, and its `configure` tests for that. The soname does not tell
+the versions apart. So a package of jerasure must name the version of gf-complete that it needs, or
+programs stop because a symbol is missing.
 
-**Distribution binaries (C9).** [sections/c9-distro-swift.md](sections/c9-distro-swift.md) repeats the
-drop-in claim with the riscv64 packages Ubuntu 25.04 ships: PyECLib, liberasurecode and libJerasure untouched,
-`libgf_complete.so.1` replaced through `LD_LIBRARY_PATH`. Same fragments, PyECLib's own tests pass, and the
-`driver.encode()` call of a `jerasure_rs_vand` 10+4 policy drops from 24.6 to 2.32 instructions per data byte
-at VLEN 256. Two facts found there matter for packaging: Ubuntu builds gf-complete at `-O1` (Debian bug
-1012935), so 1.33x of that 10.6x is the optimisation level and 7.98x is RVV; and Swift's documented 10+4
-example policy uses `liberasurecode_rs_vand`, which does not call gf-complete at all, so only policies with
-`ec_type = jerasure_rs_vand` or `jerasure_rs_cauchy` gain.
+## 6. What callers can do themselves
 
-**End-to-end evidence (C7).** See [sections/c7-integration.md](sections/c7-integration.md):
-`liberasurecode/build.sh` builds the exact shared-library chain for riscv64, and
-`tests/run_c7_liberasurecode.sh` runs liberasurecode's unmodified test suite and Swift-shaped policies through
-it under QEMU, with RVV on, RVV disabled and on a no-V CPU.
+* **Ask only for what is needed.** `jerasure_matrix_decode` calculates every device in the list of
+  erasures. Ceph, liberasurecode and chiaki list all absent devices, also those that nobody wants.
+  To read one lost block, there are two ways out:
+  * Pass `NULL` for the devices that are not needed. This works from version 2.0 on. Older versions
+    of `libJerasure.so.2` have the same name and crash.
+  * Pass a smaller m. If c is the highest coding device that is read, take m = c + 1 and leave the
+    devices behind it out of the list. This works with every version.
+* **Take w = 8** if there is a choice. It is enough for 256 devices. By the estimates, a wider field
+  costs at least twice as much for 10+4 ([performance-report.md](performance-report.md), section 2).
+* **Make matrices once.** `reed_sol_vandermonde_coding_matrix` and the Cauchy functions are slow.
+* **Keep schedules.** `jerasure_schedule_decode_lazy` makes a new one in every call. For m = 2,
+  `jerasure_generate_schedule_cache` and `jerasure_schedule_decode_cache` avoid that.
+* **Threads.** Any number of threads may use jerasure with its default fields, from the first call
+  on. But `galois_change_technique` and `galois_uninit_field` must not run together with other
+  calls. Some other methods of gf-complete keep the tables of the last multiplier in the field. Then
+  two threads must not use it at the same time; section 8 of gf-complete's manual lists these
+  methods.
 
-## 3. Other users of the same libraries
+## 7. Switches
 
-Anything that links gf-complete or jerasure and uses region operations gets the same speed-up without change:
-Debian/Ubuntu's `libjerasure2` reverse dependencies (Swift, `chiaki`), Quantcast QFS (Jerasure RS), and research
-storage systems built on jerasure.
+| switch | where | effect |
+|:---|:---|:---|
+| `GF_COMPLETE_DISABLE_RVV` | environment | scalar code from the same library, for comparisons or if a processor makes mistakes. Any value switches the kernels off, also `0` |
+| `--disable-rvv` | `configure` of gf-complete | a library without the kernels |
+| `--enable-debug-cpu` | `configure` of gf-complete | prints `#gf_cpu_supports_riscv_rvv` and the vector length if the kernels are used |
+| `--enable-debug-func` | `configure` of gf-complete | prints the functions that a field uses |
+| `RISCV_RVV` | macro, for builds without `configure` | makes gf-complete use the kernels; the files in `src/rvv/` also need `-march=rv64gcv -fno-lto` |
+| `GF_REGION_NOSIMD` | region type in `gf_init_hard` | scalar code for this field |
 
-QFS has its own copy of jerasure, in which an erased device with a `NULL` pointer is left out. It relies on that. Upstream's library crashes in this case; since the third round this one has the same rule.
-
-## 4. What callers can do themselves
-
-* **Reconstruct only what is needed.** `jerasure_matrix_decode` calculates every device in the list of erasures. Ceph, liberasurecode and chiaki list all absent devices, also coding devices that nobody asked for.
-  Reading one lost block of a 7+3 stripe of which only 7 blocks were fetched costs 4.6 to 7 times as much as necessary (performance report, E2: 7+3, D0, C1, C2 lost, against "only the first one wanted"). Two ways out:
-  pass `NULL` for the devices that are not needed (this version and QFS's copy; other versions crash), or pass a smaller `m`: with the highest coding device in use at index c, `m = c + 1`, and leave the devices behind it out of the list. The
-  second way works with every version.
-* **Create the coding matrix once.** `reed_sol_vandermonde_coding_matrix` and the Cauchy functions are not made for being called per stripe.
-* **Keep schedules.** `jerasure_schedule_decode_lazy` builds a decoding schedule in every call. With chunks of 16 KiB that is still 17 to 38 % of the call, depending on the core (performance report, E2: Cauchy schedule 7+3, D0 and D1, 16 KiB against
-  1 MiB), with smaller ones most of it. `jerasure_generate_schedule_cache` and `jerasure_schedule_decode_cache` keep them (m = 2 only).
-* **Threads.** Any number of threads may call jerasure with the default fields, also as the first call. A field of another method may keep the tables of its last multiplier, and then it must
-  not be used by two threads at once. According to gf-complete's manual, section 8, these are: `GROUP`; `SPLIT` for w = 32, 64 and 128 (for 64 and 128 also where it is the default); `TABLE` for w = 16; the `LAZY` tables for w = 4 and 8;
-  and `COMPOSITE` over such a field.
-
-## 5. Switches
-
-| Switch | Effect |
-|---|---|
-| `GF_COMPLETE_DISABLE_RVV` (environment; **any value, even `0`, disables**: unset it to enable) | scalar paths, same binary (A/B on hardware; workaround if a core misbehaves) |
-| `--disable-rvv` (gf-complete configure) | build without the RVV objects |
-| `--disable-sse` (upstream's switch) | has no influence on the RVV objects |
-| `-DDEBUG_CPU_DETECTION` | `gf_cpu_identify()` prints `#gf_cpu_supports_riscv_rvv (VLEN=…)` |
+Upstream's switches for x86 and ARM stay, such as `GF_COMPLETE_DISABLE_SSSE3` in the environment and
+`--disable-sse` for `configure`. They have no influence on the RVV kernels.
