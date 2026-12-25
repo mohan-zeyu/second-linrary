@@ -241,6 +241,8 @@ def verification_numbers(n: Numbers, say: Statements) -> None:
 def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
     n["callsAll"] = count(len(cycles.calls))
     n["costSevenXsixty"] = two_digits(cycles.get(SEVEN, "present", "x60"))
+    n["speedSeven"] = two_digits(1 / cycles.get(SEVEN, "present", "x60"))
+    n["speedSevenScalar"] = two_digits(1 / cycles.get(SEVEN, "scalar", "x60"))
     n.span(
         "costSevenOthers", [cycles.get(SEVEN, "present", c) for c in list(CORES)[1:]], two_digits
     )

@@ -12,38 +12,48 @@ make check-ubuntu # Ubuntu's packages for OpenStack Swift
 make bench        # estimated cycles and numbers of instructions; needs QEMU with plugins
 \end{lstlisting}
 
-The libraries alone, for RISC-V on another computer; on a board, leave out \code{-{}-host} and \code{CC}:
+The libraries alone, for RISC-V on another computer; on a board, leave out \code{-{}-host} and
+\code{CC}:
 \begin{lstlisting}
 export CC=riscv64-linux-gnu-gcc-14 P=$PWD/install
-(cd gf-complete && ./autogen.sh && ./configure --host=riscv64-linux-gnu --prefix=$P && make install)
-(cd jerasure && autoreconf --force --install -I m4 && ./configure --host=riscv64-linux-gnu --prefix=$P \
-   CPPFLAGS=-I$P/include LDFLAGS=-L$P/lib && make install)
+(cd gf-complete && ./autogen.sh && ./configure --host=riscv64-linux-gnu --prefix=$P &&
+ make install)
+(cd jerasure && autoreconf --force --install -I m4 && ./configure --host=riscv64-linux-gnu \
+   --prefix=$P CPPFLAGS=-I$P/include LDFLAGS=-L$P/lib && make install)
 \end{lstlisting}
 
 \section{Where the numbers come from}\label{app:sources}
 
-Every measured number in this report comes from a file in the repository (\tabref{tab:sources}), and a script puts it into the text. The same script checks
-statements such as ``on all four cores'' against the files. The factors and bytes in Figures~\ref{fig:codes}, \ref{fig:split} and~\ref{fig:decoding} are
-those that jerasure calculates for this code.
+Every measured number in this report comes from a file in the repository (\tabref{tab:sources}), and
+a script puts it into the text. The same script checks statements such as ``on all four cores''
+against the files. The factors and bytes in Figures~\ref{fig:codes}, \ref{fig:split}
+and~\ref{fig:decoding} are those that jerasure calculates for this code.
 
 \begin{table}[!htbp]\centering\small
-\caption{The files behind the figures, tables and numbers. Those without a directory are in \file{results/}.}\label{tab:sources}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.0cm}@{}}
+\caption{The files behind the figures, tables and numbers. Those without a directory are in
+  \file{results/}.}\label{tab:sources}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.4cm}%
+  >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.0cm}@{}}
 \toprule
 file & content & used in\\\midrule
 \file{cycles.csv} & estimated cycles, instructions and traffic to main memory of \callsAll{} calls &
-  Figures~\ref{fig:typical}, \ref{fig:encoding}--\ref{fig:overlap}, \ref{fig:small} and~\ref{fig:measures}, Tables~\ref{tab:byhand} and~\ref{tab:calls}\\
-\file{plugins/costs/*.tsv} & measured costs of vector instructions & \figref{fig:costs}, \tabref{tab:byhand}\\
+  Figures~\ref{fig:typical}, \ref{fig:encoding}--\ref{fig:overlap}, \ref{fig:small}
+  and~\ref{fig:measures}, Tables~\ref{tab:byhand} and~\ref{tab:calls}\\
+\file{plugins/costs/*.tsv} & measured costs of vector instructions & \figref{fig:costs},
+  \tabref{tab:byhand}\\
 \file{plugins/rvvcost.py} & assumptions about the four cores & \tabref{tab:cores}\\
-\file{instructions\_jerasure*.csv}, \file{instructions\_regions\_*.csv}, \file{isal\_compare.csv} &
-  numbers of executed instructions & Figures~\ref{fig:native} and~\ref{fig:lengths}\\
+\mbox{\file{instructions\_jerasure*.csv}}, \mbox{\file{isal\_compare.csv}},
+  \mbox{\file{instructions\_regions\_*.csv}} & numbers of executed instructions &
+  Figures~\ref{fig:native} and~\ref{fig:lengths}\\
 \file{instructions\_upstream.csv} & the same against upstream's libraries & \secref{sec:counts}\\
 \file{native\_x86.csv} & time on x86-64 & \figref{fig:native}\\
-\file{region\_*.csv}, \file{jerasure\_*.csv}, \file{*\_oracle.csv}, \file{gf\_unit.csv}, \file{encoder\_decoder.csv} & comparisons with the references &
+\mbox{\file{region\_*.csv}}, \mbox{\file{jerasure\_*.csv}}, \mbox{\file{*\_oracle.csv}},
+  \mbox{\file{gf\_unit.csv}}, \mbox{\file{encoder\_decoder.csv}} & comparisons with the references &
   \tabref{tab:checks}\\
-\file{robustness.csv}, \file{threads.csv}, \file{mistakes.csv} & unusual situations; four threads; versions with one wrong line &
-  Sections~\ref{sec:situations} and~\ref{sec:mistakes}\\
-\file{swift\_*.csv}, \file{ubuntu\_liberasurecode.csv} & the libraries of Swift & \tabref{tab:checks}, \figref{fig:ubuntu}\\
+\file{robustness.csv}, \file{threads.csv}, \file{mistakes.csv} & unusual situations; four threads;
+  versions with one wrong line & Sections~\ref{sec:situations} and~\ref{sec:mistakes}\\
+\mbox{\file{swift\_*.csv}}, \mbox{\file{ubuntu\_*.csv}} & the libraries of Swift &
+  \tabref{tab:checks}, \figref{fig:ubuntu}\\
 \file{ceph\_build.csv} & Ceph's build files & \secref{sec:ceph}\\
 \bottomrule
 \end{tabularx}
@@ -54,7 +64,8 @@ file & content & used in\\\midrule
 The figures of \secref{sec:performance} show ratios. \tabref{tab:calls} has the cycles behind them.
 
 \begin{table}[!htbp]\centering\small
-\caption{Cycles for each byte of data, for the calls of Figures~\ref{fig:encoding} and~\ref{fig:decodingspeed}: scalar code and vector
-kernels. At a clock rate of 1\,GHz, one cycle for each byte is one gigabyte per second.}\label{tab:calls}
+\caption{Cycles for each byte of data, for the calls of Figures~\ref{fig:encoding}
+  and~\ref{fig:decodingspeed}: scalar code and vector kernels. At a clock rate of 1\,GHz, one cycle
+  for each byte is one gigabyte per second.}\label{tab:calls}
 \tabin{calls}
 \end{table}

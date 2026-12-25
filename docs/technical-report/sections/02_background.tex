@@ -4,62 +4,72 @@
 
 \subsection{Codes as products of a matrix with regions}\label{sec:codes}
 
-An erasure code treats a chunk as a sequence of words of $w=8$, 16 or 32~bits. A word of a coding chunk is a sum of products of the
-data words at the same place, and the factors form the coding matrix (\figref{fig:codes}). Sums and products are those of the Galois
-field \GF{w}: a sum is an XOR, a product is again a word of $w$~bits, and nothing is ever rounded. So two correct programs
+An erasure code treats a chunk as a sequence of words of $w=8$, 16 or 32~bits. A word of a coding
+chunk is a sum of products of the data words at the same place, and the factors form the coding
+matrix (\figref{fig:codes}). Sums and products are those of the Galois field \GF{w}: a sum is an
+XOR, a product is again a word of $w$~bits, and nothing is ever rounded. So two correct programs
 agree in every bit.
 
 \begin{figure}[!htbp]\centering
 \diagram{codes}
-\caption{Encoding is the product of a small matrix with a list of regions. (a) A Reed--Solomon code 4+2 as jerasure makes it. Its
-first row and first column are ones, so $C_0$ is a plain parity. (b) A Cauchy code writes each factor as a square of bits and needs only
-XORs.}\label{fig:codes}
+\caption{Encoding is the product of a small matrix with a list of regions. (a) A Reed--Solomon code
+  4+2 as jerasure makes it. Its first row and first column are ones, so $C_0$ is a plain parity. (b)
+  A Cauchy code writes each factor as a square of bits and needs only XORs.}\label{fig:codes}
 \end{figure}
 
-\paragraph{Reed--Solomon codes} The factors are numbers, and every word of a region is multiplied by them. Ceph's plugin uses 8-bit words by
-default, which are enough for up to 256 chunks. Swift's type \code{jerasure\_rs\_vand} uses 16-bit words, which cost more.
+\paragraph{Reed--Solomon codes} The factors are numbers, and every word of a region is multiplied by
+them. Ceph's plugin uses 8-bit words by default, which are enough for up to 256 chunks. Swift's type
+\code{jerasure\_rs\_vand} uses 16-bit words, which cost more.
 
-\paragraph{Cauchy codes} Each factor becomes a square of $w\times w$ bits, and each chunk is cut into packets, in Ceph of 2\,KiB. A coding packet
-is the XOR of all data packets that have a 1 in its row. jerasure writes these XORs down as a \emph{schedule}, in which a packet can
-also start from another one that is finished.
+\paragraph{Cauchy codes} Each factor becomes a square of $w\times w$ bits, and each chunk is cut
+into packets, in Ceph of 2\,KiB. A coding packet is the XOR of all data packets that have a 1 in its
+row. jerasure writes these XORs down as a \emph{schedule}, in which a packet can also start from
+another one that is finished.
 
-\paragraph{RAID-6} This is the case $m=2$ with the factors $1, 2, 4, 8, \dots$ in the second row. Doubling is the only product.
+\paragraph{RAID-6} This is the case $m=2$ with the factors $1, 2, 4, 8, \dots$ in the second row.
+Doubling is the only product.
 
-\paragraph{Restoring} Each coding chunk is an equation for the data. With $e$ chunks lost, $e$ of the equations are solved for them.
-The result is another small matrix, and its product with $k$ of the regions that are still there gives the lost ones.
+\paragraph{Restoring} Each coding chunk is an equation for the data. With $e$ chunks lost, $e$ of
+the equations are solved for them. The result is another small matrix, and its product with $k$ of
+the regions that are still there gives the lost ones.
 
 \subsection{Multiplying by looking up}\label{sec:splittables}
 
-Multiplying by a constant is linear: $a\cdot(x\oplus y) = a\cdot x\oplus a\cdot y$. A byte is the sum of its high and its low
-digit of 4~bits. So its product with $a$ is the sum of two entries of two tables, and each table has only 16~entries of one byte. Such a
-table fits into one vector register, and one instruction looks up all bytes of another register in it (\figref{fig:split}). This is the
-method of Plank, Greenan and Miller~\cite{plank13}, which gf-complete uses on x86-64 (\code{pshufb}) and ARM (\code{tbl}). The
-instruction of RISC-V is \code{vrgather.vv}.
+Multiplying by a constant is linear: $a\cdot(x\oplus y) = a\cdot x\oplus a\cdot y$. A byte is the
+sum of its high and its low digit of 4~bits. So its product with $a$ is the sum of two entries of
+two tables, and each table has only 16~entries of one byte. Such a table fits into one vector
+register, and one instruction looks up all bytes of another register in it (\figref{fig:split}).
+This is the method of Plank, Greenan and Miller~\cite{plank13}, which gf-complete uses on x86-64
+(\code{pshufb}) and ARM (\code{tbl}). The instruction of RISC-V is \code{vrgather.vv}.
 
 \begin{figure}[!htbp]\centering
 \diagram{split_table}
-\caption{Two look-ups and one XOR multiply a whole register of bytes by 70, the factor of $D_1$ in \figref{fig:codes}. The orange lane is
-the byte \code{53} of that figure: $\code{CA}\oplus\code{44} = \code{8E}$. All numbers but the factor and the digits $d$ are
-hexadecimal.}\label{fig:split}
+\caption{Two look-ups and one XOR multiply a whole register of bytes by 70, the factor of $D_1$ in
+  \figref{fig:codes}. The orange lane is the byte \code{53} of that figure:
+  $\code{CA}\oplus\code{44} = \code{8E}$. All numbers but the factor and the digits $d$ are
+  hexadecimal.}\label{fig:split}
 \end{figure}
 
 \subsection{The vector extension in brief}\label{sec:rvv}
 
-The RISC-V Vector extension 1.0 (RVV, or V)~\cite{rvv} has 32 vector registers. Their length \vlen{} is a property of the processor:
-128~bits on the C920v2 of T-Head, 256~bits on the X60 of SpacemiT, and up to 65,536~bits by the specification. In every turn of a loop, a
-program asks how many elements it gets (\figref{fig:rvv}a). So the same program runs on all of these processors, and it needs no separate
-loop for the remainder. An instruction can also work on a group of registers; \lmul{} is the size of the group (\figref{fig:rvv}b).
-Segment loads separate the bytes of wider words (\figref{fig:rvv}c).
+The RISC-V Vector extension 1.0 (RVV, or V)~\cite{rvv} has 32 vector registers. Their length \vlen{}
+is a property of the processor: 128~bits on the C920v2 of T-Head, 256~bits on the X60 of SpacemiT,
+and up to 65,536~bits by the specification. In every turn of a loop, a program asks how many
+elements it gets (\figref{fig:rvv}a). So the same program runs on all of these processors, and it
+needs no separate loop for the remainder. An instruction can also work on a group of registers;
+\lmul{} is the size of the group (\figref{fig:rvv}b). Segment loads separate the bytes of wider
+words (\figref{fig:rvv}c).
 
 \begin{figure}[!htbp]\centering
 \diagram{rvv}
-\caption{The kernels use three properties of the vector extension: loops without a fixed length, groups of registers, and
-segment loads.}\label{fig:rvv}
+\caption{The kernels use three properties of the vector extension: loops without a fixed length,
+  groups of registers, and segment loads.}\label{fig:rvv}
 \end{figure}
 
-C programs use these instructions through intrinsics, functions that stand for one instruction each. \figref{fig:code} shows a complete kernel.
-
-\begin{figure}[!htbp]
+\begin{together}
+C programs use these instructions through intrinsics, functions that stand for one instruction each.
+The following kernel is complete. It calculates both coding regions of RAID-6 with 8-bit words,
+\code{P} and \code{Q}, for registers of any length (\secref{sec:raid6}).
 \begin{lstlisting}[style=cpp]
 for (at = 0; at < bytes; at += vl) {
   vl = __riscv_vsetvl_e8m8(bytes - at);                     /* bytes in this turn */
@@ -77,32 +87,35 @@ for (at = 0; at < bytes; at += vl) {
   __riscv_vse8_v_u8m8(Q + at, q, vl);
 }
 \end{lstlisting}
-\caption{A kernel is a short loop in C. This one calculates both coding regions of RAID-6 with 8-bit words, for registers of any
-length (\secref{sec:raid6}). It is shortened from \file{gf-complete/src/rvv/gf\_rvv.c}, where one macro makes it for 8, 16
-and 32~bits.}\label{fig:code}
-\end{figure}
+\end{together}
+
+In \file{gf-complete/src/rvv/gf\_rvv.c}, one macro makes this loop for words of 8, 16 and 32~bits.
 
 \subsection{What instructions and memory traffic cost}\label{sec:costs}
 
-The number of instructions says little about the time of a program. The project rvv-bench~\cite{rvvbench} measures on real cores how
-many cycles each vector instruction occupies. \figref{fig:costs} shows its results for the instructions that the kernels are made of. Three
-things follow for the design.
+The number of instructions says little about the time of a program. The project
+rvv-bench~\cite{rvvbench} measures on real cores how many cycles each vector instruction occupies.
+\figref{fig:costs} shows its results for the instructions that the kernels are made of. Three things
+follow for the design.
 
 \begin{figure}[!htbp]\centering
 \plot{instruction_costs}
-\caption{Moving a register costs about as much as computing with it, and looking up in groups of registers costs several times more
-per register than in single ones.}\label{fig:costs}
+\caption{Moving a register costs about as much as computing with it, and looking up in groups of
+  registers costs several times more per register than in single ones.}\label{fig:costs}
 \src{\file{plugins/costs/*.tsv}}
 \end{figure}
 
 \begin{itemize}
-\item \textbf{Moving data is not free.} Loading or storing a register costs \moveToLookUp{} times as much as a look-up in it.
-\item \textbf{Look-ups belong into single registers.} In a group, every element may come from any place of the group, and most cores pay for
-  that. A look-up in two registers at once costs \lookUpTwo{} times as much per register, in four \lookUpFour{} times.
+\item \textbf{Moving data is not free.} Loading or storing a register costs \moveToLookUp{} times as
+  much as a look-up in it.
+\item \textbf{Look-ups belong into single registers.} In a group, every element may come from any
+  place of the group, and most cores pay for that. A look-up in two registers at once costs
+  \lookUpTwo{} times as much per register, in four \lookUpFour{} times.
 \item \textbf{Separating bytes has a price}, up to \segmentTwo{} times that of a plain load.
 \end{itemize}
 
-The figure is for data in the first cache. Memory costs more, and it moves in lines of 64~bytes. A line that is not in a cache is
-read from main memory, also when the program only writes it, and a line that was changed is written back later. So each pass over a region that
-does not fit into the caches moves the whole region again: once if it is read, twice if it is written. This traffic matters twice in a storage
-server, because all of its cores share one memory.
+The figure is for data in the first cache. Memory costs more, and it moves in lines of 64~bytes. A
+line that is not in a cache is read from main memory, also when the program only writes it, and a
+line that was changed is written back later. So each pass over a region that does not fit into the
+caches moves the whole region again: once if it is read, twice if it is written. This traffic
+matters twice in a storage server, because all of its cores share one memory.

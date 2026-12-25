@@ -6,13 +6,15 @@
 \begin{tikzpicture}[x=1cm,y=1cm,
   number/.style={entry,minimum width=0.8cm,minimum height=0.5cm},
   region/.style={draw=rvlightgrey,minimum width=2.7cm,minimum height=0.46cm,inner sep=0pt},
-  byte/.style={entry,draw=rvorange,line width=0.9pt,fill=white,minimum width=0.56cm,minimum height=0.46cm},
+  byte/.style={entry,draw=rvorange,line width=0.9pt,fill=white,minimum width=0.56cm,minimum
+    height=0.46cm},
   bit/.style={entry,minimum width=0.42cm,minimum height=0.42cm},
   formula/.style={anchor=west,inner sep=0pt}]
 % ---- (a) ----
 \node[panel,anchor=base west] at (0,1.6) {(a) Reed--Solomon code 4+2, words of 8 bits};
 \foreach \v [count=\j from 0] in {1,1,1,1} \node[number,fill=rvgreyfill] at (0.4+0.8*\j,0.25) {\v};
-\foreach \v/\f [count=\j from 0] in {1/rvgreyfill,70/rvfill,143/rvfill,200/rvfill} \node[number,fill=\f] at (0.4+0.8*\j,-0.25) {\v};
+\foreach \v/\f [count=\j from 0] in {1/rvgreyfill,70/rvfill,143/rvfill,200/rvfill}
+  \node[number,fill=\f] at (0.4+0.8*\j,-0.25) {\v};
 \node[lab,anchor=south] at (1.6,0.58) {coding matrix};
 \node at (3.6,0) {\large$\cdot$};
 \foreach \v [count=\j from 0] in {A7,53,1C,F0} {
@@ -30,7 +32,8 @@
   $C_1 = D_0\oplus 70\,D_1\oplus 143\,D_2\oplus 200\,D_3$};
 \node[formula,text=rvgrey,font=\smallsans] at (0,-2.1) {orange, hexadecimal: \enspace
   \code{A7}$\,\oplus\,$\code{53}$\,\oplus\,$\code{1C}$\,\oplus\,$\code{F0}$\,=\,$\code{18}
-  \qquad\qquad \code{A7}$\,\oplus\,$\code{8E}$\,\oplus\,$\code{12}$\,\oplus\,$\code{B4}$\,=\,$\code{8F}};
+  \qquad\qquad \code{A7}$\,\oplus\,$\code{8E}$\,\oplus\,$\code{12}$\,\oplus\,$\code{B4}$\,=\,
+    $\code{8F}};
 % ---- (b) ----
 \begin{scope}[xshift=11.7cm]
 \node[panel,anchor=base west] at (0,1.6) {(b) Cauchy code, 4 bits};

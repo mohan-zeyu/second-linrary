@@ -2,16 +2,22 @@
 % Copyright (C) 2026 the gf-complete-rvv authors
 \section{Conclusion}\label{sec:conclusion}
 
-gf-complete and jerasure can use the vector registers of RISC-V processors for everything that Ceph and OpenStack Swift ask of them, and
-the programs above them do not change. By published instruction costs, encoding with Ceph's default code takes \encodeCeph{} times fewer cycles than with
-scalar code, a Cauchy code \encodeCauchy{} times fewer, and Swift's code with 16-bit words \encodeSwift{} times fewer. The 7+3 encoder takes
-\isalSeven{} times fewer cycles than the assembly of Intel's ISA-L. The results are the same bytes as those of the original libraries.
+gf-complete and jerasure can use the vector registers of RISC-V processors for everything that Ceph
+and OpenStack Swift ask of them, and the programs above them do not change. By published instruction
+costs, encoding with Ceph's default code takes \encodeCeph{} times fewer cycles than with scalar
+code, a Cauchy code \encodeCauchy{} times fewer, and Swift's code with 16-bit words \encodeSwift{}
+times fewer. The 7+3 encoder takes \isalSeven{} times fewer cycles than the assembly of Intel's
+ISA-L. The results are the same bytes as those of the original libraries.
 
-Two decisions carry the gain. Look-ups in vector registers replace look-ups of single bytes, as gf-complete does it on x86-64 and ARM. And
-jerasure hands over all regions of an operation at once, so that one pass over the memory replaces $k\cdot m$ passes. The second idea is not bound to
-RISC-V: the functions exist on every architecture, and kernels for many regions would help x86-64 and ARM, too.
+Two decisions carry the gain. Look-ups in vector registers replace look-ups of single bytes, as
+gf-complete does it on x86-64 and ARM. And jerasure hands over all regions of an operation at once,
+so that one pass over the memory replaces $k\cdot m$ passes. The second idea is not bound to RISC-V:
+the functions exist on every architecture, and kernels for many regions would help x86-64 and ARM,
+too.
 
-On the way, nine defects of the original code were found and repaired. Three of them can destroy data without a message.
+On the way, nine defects of the original code were found and repaired. Three of them can destroy
+data without a message.
 
-What is missing is a measurement on a real processor. The program for it is ready. After that, the patches can go to gf-complete and jerasure, to Ceph's
-build, and to the packages of Debian and Ubuntu, through which Swift would get the kernels without any configuration.
+What is missing is a measurement on a real processor. The program for it is ready. After that, the
+patches can go to gf-complete and jerasure, to Ceph's build, and to the packages of Debian and
+Ubuntu, through which Swift would get the kernels without any configuration.

@@ -10,7 +10,7 @@
 \usepackage{unicode-math}
 \setmainfont{TeX Gyre Pagella}[Numbers=Lining]
 \setmathfont{TeX Gyre Pagella Math}
-\setsansfont{Inter}[BoldFont={Inter SemiBold},Scale=0.92]
+\setsansfont{Inter}[BoldFont={Inter SemiBold},Scale=0.92,Contextuals=AlternateOff]
 \setmonofont{Inconsolata}[Scale=MatchLowercase,BoldFont=Inconsolata,HyphenChar=None]
 \usepackage{xcolor,graphicx,booktabs,tabularx,array}
 \usepackage{enumitem,microtype,caption,fancyhdr,titlesec,multicol}
@@ -89,7 +89,7 @@
 \newtcolorbox{caveat}[1][Caveat]{report={#1},colback=rvyellow!55,colframe=rvorange,
   colbacktitle=rvyellow}
 % \tile{what}{number}{more about it}: one of four in a row
-\newcommand{\tile}[3]{\begin{minipage}[t]{0.235\textwidth}{\smallsans\color{rvgrey}#1}\\[1pt]
+\newcommand{\tile}[3]{\begin{minipage}[t]{0.235\textwidth}{\smallsans\color{rvgrey}\strut#1}\\[1pt]
   {\sffamily\fontsize{21}{23}\selectfont\color{rvblue}\strut\smash{#2}}\\[2pt]
   {\footnotesize\raggedright #3\par}\end{minipage}}
 
@@ -131,5 +131,5 @@
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.07}
-\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\floatpagefraction}{0.9}
 \setcounter{topnumber}{3}\setcounter{bottomnumber}{2}\setcounter{totalnumber}{5}

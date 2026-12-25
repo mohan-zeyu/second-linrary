@@ -5,50 +5,59 @@
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay]
   \fill[rvnavy] (current page.north west) rectangle ([yshift=-9.6cm]current page.north east);
-  \fill[rvblue] (current page.north west) rectangle ([xshift=0.32cm,yshift=-9.6cm]current page.north west);
+  \fill[rvblue] (current page.north west)
+    rectangle ([xshift=0.32cm,yshift=-9.6cm]current page.north west);
   % bytes, and above them a stripe: seven data chunks and three coding chunks
-  \foreach \i/\h in {0/0.9,1/1.6,2/0.7,3/2.1,4/1.2,5/2.6,6/0.8,7/1.9,8/0.6,9/2.3,10/1.3,11/0.9,12/1.8,13/1.1,14/1.5}
-    \fill[white,opacity=0.13] ([xshift=13.4cm+\i*0.405cm,yshift=-9.6cm]current page.north west) rectangle ++(0.3,\h);
+  \foreach \i/\h in {0/0.9,1/1.6,2/0.7,3/2.1,4/1.2,5/2.6,6/0.8,7/1.9,8/0.6,9/2.3,10/1.3,11/0.9,
+    12/1.8,13/1.1,14/1.5}
+    \fill[white,opacity=0.13] ([xshift=13.4cm+\i*0.405cm,yshift=-9.6cm]current page.north west)
+      rectangle ++(0.3,\h);
   \foreach \i in {0,...,9}{
     \pgfmathsetmacro\op{\i<7 ? 0.42 : 0.17}
-    \fill[white,opacity=\op] ([xshift=13.4cm+\i*0.6075cm,yshift=-6.35cm]current page.north west) rectangle ++(0.5,0.3);}
+    \fill[white,opacity=\op] ([xshift=13.4cm+\i*0.6075cm,yshift=-6.35cm]current page.north west)
+      rectangle ++(0.5,0.3);}
   \node[anchor=north west,inner sep=0pt,text=rvlightblue,font=\sffamily\small\bfseries]
     at ([xshift=2.25cm,yshift=-2.0cm]current page.north west)
     {RISC-V VECTOR 1.0 \,$\cdot$\, ERASURE CODING \,$\cdot$\, TECHNICAL REPORT};
   \node[anchor=north west,inner sep=0pt] at ([xshift=2.25cm,yshift=-2.9cm]current page.north west)
     {{\sffamily\color{white}\fontsize{34}{38}\selectfont\bfseries gf-complete\enspace}%
      {\sffamily\colorbox{rvblue}{\color{white}\fontsize{30}{34}\selectfont\bfseries RVV}}};
-  \node[anchor=north west,inner sep=0pt,text=white,font=\sffamily\large,align=left,text width=10.6cm]
+  \node[anchor=north west,inner sep=0pt,text=white,font=\sffamily\large,align=left]
     at ([xshift=2.25cm,yshift=-4.75cm]current page.north west)
     {Vector code for the erasure codes of Ceph\\and OpenStack Swift on RISC-V};
   \node[anchor=north west,inner sep=0pt,text=rvlightblue,font=\sffamily\footnotesize]
     at ([xshift=2.25cm,yshift=-6.55cm]current page.north west)
-    {one library with and without vectors \quad$\cdot$\quad registers of any length \quad$\cdot$\quad the same bytes};
+    {one library with and without vectors \quad$\cdot$\quad registers of any length
+     \quad$\cdot$\quad the same bytes};
   \node[anchor=north west,inner sep=0pt,text=rvlightblue,font=\smallsans,align=left]
     at ([xshift=2.25cm,yshift=-7.6cm]current page.north west)
-    {version \libraryVersion{}, on gf-complete a6862d1 and jerasure de1739c as Ceph uses them $\cdot$ December 2026\\
+    {version \libraryVersion{}, on gf-complete a6862d1 and jerasure de1739c as Ceph uses them
+     $\cdot$ December 2026\\
      compilers GCC 14.2.0 and clang 18.1.3 $\cdot$ emulator QEMU 11.1.3};
 \end{tikzpicture}
 \vspace*{8.2cm}
 
 \begin{keybox}[Abstract]
 \small
-Ceph and OpenStack Swift protect data with erasure codes: they cut an object into $k$ data chunks and calculate $m$
-coding chunks, and any $k$ of the $k+m$ chunks restore the object. Much of this arithmetic happens in two C libraries,
-gf-complete and jerasure. The first one has vector code for x86 and ARM; on RISC-V it looks up one byte at a time. This
-report describes vector code for the RISC-V Vector extension, for registers of any length from 128~bits on, and a jerasure
-that hands over all chunks of an operation in one call. The vector code then reads every data chunk once and writes every
-coding chunk once. The original jerasure passes over the memory $k\cdot m$ times.
+Ceph and OpenStack Swift protect data with erasure codes: they cut an object into $k$ data chunks
+and calculate $m$ coding chunks, and any $k$ of the $k+m$ chunks restore the object. Much of this
+arithmetic happens in two C libraries, gf-complete and jerasure. The first one has vector code for
+x86 and ARM; on RISC-V it looks up one byte at a time. This report describes vector code for the
+RISC-V Vector extension, for registers of any length from 128~bits on, and a jerasure that hands
+over all chunks of an operation in one call. The vector code then reads every data chunk once and
+writes every coding chunk once. The original jerasure passes over the memory $k\cdot m$ times.
 
-Estimated from the published costs of instructions on four cores, encoding with Ceph's default code (Reed--Solomon 7+3,
-chunks of 4\,KiB) takes \encodeCeph{} times fewer cycles than with the scalar code, and restoring three lost data chunks
-\decodeCeph{} times fewer. RAID-6 gains a factor of \encodeRaid{}, a Cauchy code \encodeCauchy{}, and Swift's 10+4 code with
-16-bit words \encodeSwift{}. The 7+3 encoder takes \isalSeven{} times fewer cycles than the hand-written vector assembly of
-Intel's ISA-L.
+Estimated from the published costs of instructions on four cores, encoding with Ceph's default code
+(Reed--Solomon 7+3, chunks of 4\,KiB) takes \encodeCeph{} times fewer cycles than with the scalar
+code, and restoring three lost data chunks \decodeCeph{} times fewer. RAID-6 gains a factor of
+\encodeRaid{}, a Cauchy code \encodeCauchy{}, and Swift's 10+4 code with 16-bit words
+\encodeSwift{}. The 7+3 encoder takes \isalSeven{} times fewer cycles than the hand-written vector
+assembly of Intel's ISA-L.
 
-The results are, byte for byte, those of the scalar code, of the original jerasure, of ISA-L and of a multiplication bit by
-bit. The programs that call the libraries stay as they are, and one library runs on processors with and without vectors. No
-RISC-V board was available, so all speeds are estimates. One command measures the same calls on a board.
+The results are, byte for byte, those of the scalar code, of the original jerasure, of ISA-L and of
+a multiplication bit by bit. The programs that call the libraries stay as they are, and one library
+runs on processors with and without vectors. No RISC-V board was available, so all speeds are
+estimates. One command measures the same calls on a board.
 \end{keybox}
 \newpage
 
@@ -57,41 +66,50 @@ RISC-V board was available, so all speeds are estimates. One command measures th
 \markboth{Results at a glance}{}
 \addcontentsline{toc}{section}{Results at a glance}
 \noindent
-\tile{Ceph's default code}{\encodeCephTile\x}{as fast as the scalar code when it encodes 7+3 chunks of 4\,KiB, on four cores}\hfill
-\tile{Three chunks lost}{\decodeCephTile\x}{as fast when it restores three data chunks of the same code}\hfill
+\tile{Ceph's default code}{\encodeCephTile\x}{as fast as the scalar code when it encodes 7+3 chunks
+  of 4\,KiB, on four cores}\hfill
+\tile{Three chunks lost}{\decodeCephTile\x}{as fast when it restores three data chunks of the same
+  code}\hfill
 \tile{RAID-6}{\encodeRaidTile\x}{as fast when it encodes 8+2 chunks of 4\,KiB}\hfill
-\tile{Cauchy code}{\encodeCauchyTile\x}{as fast when it encodes 7+3 chunks of 16\,KiB, which takes only XORs}
+\tile{Cauchy code}{\encodeCauchyTile\x}{as fast when it encodes 7+3 chunks of 16\,KiB, which takes
+  only XORs}
 
 \vspace{7pt}
 \noindent
-\tile{Swift's 10+4 code}{\encodeSwiftTile\x}{as fast when it encodes a segment of 1\,MiB with 16-bit words}\hfill
-\tile{Against Intel's ISA-L}{\isalSevenTile\x}{as fast as its vector assembly for RISC-V: 7+3 chunks of 4\,KiB}\hfill
-\tile{Traffic to main memory}{\dramScalar{} $\rightarrow$ \dramPresent}{bytes for each byte of data: 7+3 chunks of 1\,MiB, core X60}\hfill
-\tile{One library for}{128--1,024}{bits in a vector register, and for processors without vectors; it chooses its code at run
-  time}
+\tile{Swift's 10+4 code}{\encodeSwiftTile\x}{as fast when it encodes a segment of 1\,MiB with 16-bit
+  words}\hfill
+\tile{Against Intel's ISA-L}{\isalSevenTile\x}{as fast as its vector assembly for RISC-V: 7+3 chunks
+  of 4\,KiB}\hfill
+\tile{Traffic to main memory}{\dramScalar{} $\rightarrow$ \dramPresent}{bytes for each byte of data:
+  7+3 chunks of 1\,MiB, core X60}\hfill
+\tile{One library for}{128--1,024}{bits in a vector register, and for processors without vectors; it
+  chooses its code at run time}
 
 \vspace{2pt}
 \begin{figure}[!htbp]\centering
 \plot{typical_calls}
-\caption{Seven typical calls of Ceph and Swift are faster than with the scalar code on all four cores. The gain is largest
-where 8-bit words are multiplied for several chunks. A single lost chunk is an XOR of the others, which scalar code
-does eight bytes at a time. Each bar compares the estimated cycles of a whole call; the line at 1\x\ is the same library without
-vector code. Compiler: GCC~14.2.}\label{fig:typical}
+\caption{Seven typical calls of Ceph and Swift are faster than with the scalar code on all four
+  cores. The gain is largest where 8-bit words are multiplied for several chunks. A single lost
+  chunk is an XOR of the others, which scalar code does eight bytes at a time. Each bar compares the
+  estimated cycles of a whole call; the line at 1\x\ is the same library without vector code.
+  Compiler: GCC~14.2.}\label{fig:typical}
 \src{\file{results/cycles.csv}}
 \end{figure}
 
 \begin{caveat}[What these numbers are, and what they are not]
 \small
 \begin{itemize}
-\item \textbf{Speeds are estimates.} Every executed vector instruction is charged what it costs on the core, by published
-  measurements. Scalar instructions get assumed costs, and waiting for memory is left out (\secref{sec:method}). Nothing has
-  run on a RISC-V processor yet (\secref{sec:board}).
-\item \textbf{How much could they be off?} If the units of a core overlapped perfectly, encoding with Ceph's default code would
-  gain \encodeCephOverlap{} instead of \encodeCeph{}, and restoring a single chunk on the P870 would gain nothing. For chunks that do not fit
-  into the caches, both versions wait for the memory, and the real gain is smaller (\secref{sec:trust}).
-\item \textbf{Not everything is faster:} not the XOR of one region with another on the P870, not long regions of 32-bit words
-  there, and not regions of a few dozen bytes (\secref{sec:notfaster}).
-\item \textbf{Correctness is not an estimate.} All results were compared byte for byte (\secref{sec:verification}).
+\item \textbf{Speeds are estimates.} Every executed vector instruction is charged what it costs on
+  the core, by published measurements. Scalar instructions get assumed costs, and waiting for memory
+  is left out (\secref{sec:method}). Nothing has run on a RISC-V processor yet (\secref{sec:board}).
+\item \textbf{How much could they be off?} If the units of a core overlapped perfectly, encoding
+  with Ceph's default code would gain \encodeCephOverlap{} instead of \encodeCeph{}, and restoring a
+  single chunk on the P870 would gain nothing. For chunks that do not fit into the caches, both
+  versions wait for the memory, and the real gain is smaller (\secref{sec:trust}).
+\item \textbf{Not everything is faster:} not the XOR of one region with another on the P870, not
+  long regions of 32-bit words there, and not regions of a few dozen bytes (\secref{sec:notfaster}).
+\item \textbf{Correctness is not an estimate.} All results were compared byte for byte
+  (\secref{sec:verification}).
 \end{itemize}
 \end{caveat}
 \newpage
@@ -110,13 +128,15 @@ chunk & what one storage device keeps of a stripe; jerasure calls it a device, S
 7+3, $k+m$ & a code with 7 data chunks and 3 coding chunks; in general $k$ and $m$\\
 region & a stretch of memory that is processed as one: a chunk, or a piece of it\\
 word, $w$ & the number that a code calculates with, and its size: 8, 16 or 32 bits\\
-coding matrix & the factors: $m$ rows, one for each coding chunk, with one factor for each data chunk\\
+coding matrix & the factors: $m$ rows, one for each coding chunk, with one factor for each data
+  chunk\\
 \GF{w} & the arithmetic of words of $w$ bits, in which nothing is rounded: a sum is an XOR\\
 look-up & finding a product in a table instead of calculating it\\
 kernel & a function whose loop is vector code\\
 one pass & every region is read or written from its beginning to its end once\\
 scalar code & code without vector instructions\\
-\vlen, \lmul & bits of a vector register, and the number of registers that an instruction uses as one\\
+\vlen, \lmul & bits of a vector register, and the number of registers that an instruction uses as
+  one\\
 \end{tabularx}
 \end{rules}
 \newpage

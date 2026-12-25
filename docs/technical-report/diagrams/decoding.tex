@@ -6,9 +6,10 @@
 \begin{tikzpicture}[
   number/.style={entry,minimum width=0.82cm,minimum height=0.5cm},
   part/.style={newbox,minimum height=1.05cm,align=left,anchor=west}]
-% ---------------------------------------------------------------- the exchange
+% ---- the exchange
 \node[panel,anchor=base west] at (0,1.25) {the coding matrix, $D_1$ and $D_3$ are lost};
-\foreach \t/\c [count=\j from 0] in {D_0/black,D_1/rvred,D_2/black,D_3/rvred} \node[text=\c] at (1.2+0.82*\j,0.68) {$\t$};
+\foreach \t/\c [count=\j from 0] in {D_0/black,D_1/rvred,D_2/black,D_3/rvred} \node[text=\c] at
+  (1.2+0.82*\j,0.68) {$\t$};
 \foreach \r/\t [count=\i from 0] in {{1,1,1,1}/C_0,{1,70,143,200}/C_1} {
   \node[anchor=east] at (0.75,0.25-0.5*\i) {$\t$};
   \foreach \v [count=\j from 0] in \r {
@@ -16,22 +17,28 @@
     \else \node[number] at (1.2+0.82*\j,0.25-0.5*\i) {\v}; \fi}}
 \draw[newflow,line width=1.2pt] (4.55,0) -- (8.55,0);
 \node[anchor=south,align=center] at (6.55,0.05) {the lost columns change\\places with two rows};
-\node[lab,anchor=north] at (6.55,-0.08) {elimination in $e=2$ columns,\\not an inverse of $k\times k$};
+\node[lab,anchor=north] at (6.55,-0.08) {elimination in $e=2$ columns,\\not an inverse of $k\times
+  k$};
 \begin{scope}[xshift=9.0cm]
 \node[panel,anchor=base west] at (0,1.25) {the lost regions from those that are there};
-\foreach \t/\c [count=\j from 0] in {D_0/black,C_0/rvblue,D_2/black,C_1/rvblue} \node[text=\c] at (1.2+0.82*\j,0.68) {$\t$};
+\foreach \t/\c [count=\j from 0] in {D_0/black,C_0/rvblue,D_2/black,C_1/rvblue} \node[text=\c] at
+  (1.2+0.82*\j,0.68) {$\t$};
 \foreach \r/\t [count=\i from 0] in {{143,141,142,2}/D_1,{142,140,143,2}/D_3} {
   \node[anchor=east] at (0.75,0.25-0.5*\i) {$\t$};
   \foreach \v [count=\j from 0] in \r {
     \ifodd\j \node[number,fill=rvfill] at (1.2+0.82*\j,0.25-0.5*\i) {\v};
     \else \node[number] at (1.2+0.82*\j,0.25-0.5*\i) {\v}; \fi}}
 \end{scope}
-% ---------------------------------------------------------------- the steps
+% ---- the steps
 \node[panel,anchor=base west] at (0,-1.05) {then up to three products, piece by piece};
-\node[part,minimum width=4.6cm] (one) at (0,-1.85) {\textbf{1}\enspace lost data regions\\\color{rvgrey}one pass, with the new matrix};
-\node[part,minimum width=5.2cm] (two) at (5.35,-1.85) {\textbf{2}\enspace the last lost data region\\\color{rvgrey}XOR, if the row of ones is there};
-\node[part,minimum width=4.6cm] (three) at (11.3,-1.85) {\textbf{3}\enspace lost coding regions\\\color{rvgrey}one pass, with the old matrix};
+\node[part,minimum width=4.6cm] (one) at (0,-1.85) {\textbf{1}\enspace lost data
+  regions\\\color{rvgrey}one pass, with the new matrix};
+\node[part,minimum width=5.2cm] (two) at (5.35,-1.85) {\textbf{2}\enspace the last lost data
+  region\\\color{rvgrey}XOR, if the row of ones is there};
+\node[part,minimum width=4.6cm] (three) at (11.3,-1.85) {\textbf{3}\enspace lost coding
+  regions\\\color{rvgrey}one pass, with the old matrix};
 \draw[newflow] (one) -- (two);
 \draw[newflow] (two) -- (three);
-\draw[newflow,rounded corners=3pt] (three.south) -- ++(0,-0.4) -| node[pos=0.25,below,lab] {next piece of 8 or 16\,KiB: each step finds in the cache what the step before has written} (one.south);
+\draw[newflow,rounded corners=3pt] (three.south) -- ++(0,-0.4) -| node[pos=0.25,below,lab] {next
+  piece of 8 or 16\,KiB: each step finds in the cache what the step before has written} (one.south);
 \end{tikzpicture}

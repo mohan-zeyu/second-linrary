@@ -4,8 +4,9 @@
 % XOR of many regions: one group with one store, and the order of the work on several groups.
 \begin{tikzpicture}[
   packet/.style={draw=rvlightgrey,minimum width=1.55cm,minimum height=0.34cm,inner sep=0pt},
-  slice/.style={draw=white,line width=1pt,minimum width=1.0cm,minimum height=0.58cm,inner sep=0pt,fill=rvfill}]
-% ---------------------------------------------------------------- (a) one group
+  slice/.style={draw=white,line width=1pt,minimum width=1.0cm,minimum height=0.58cm,inner
+    sep=0pt,fill=rvfill}]
+% ---- (a) one group
 \node[panel,anchor=base west] at (0,0.75) {(a) one group: a packet and its sources};
 \foreach \n [count=\i from 0] in {a,b,c,d} {
   \node[packet,fill=rvyellow] (\n) at (1.15,-0.46*\i+0.1) {};
@@ -15,18 +16,22 @@
 \node[anchor=west,inner sep=2pt] at (p.east) {$p$};
 \foreach \n in {a,b,c,d} \draw[draw=rvblue,line width=0.7pt] (\n.east) -- (reg.west);
 \draw[newflow] (reg) -- (p);
-\node[anchor=west,align=left,inner sep=0pt] at (0,-2.25) {\textbf{4} loads and \textbf{1} store for each piece of $p$\\instead of 7 loads and 4 stores};
-% ---------------------------------------------------------------- (b) slices
+\node[anchor=west,align=left,inner sep=0pt] at (0,-2.25) {\textbf{4} loads and \textbf{1} store for
+  each piece of $p$\\instead of 7 loads and 4 stores};
+% ---- (b) slices
 \begin{scope}[xshift=8.2cm]
 \node[panel,anchor=base west] at (0,0.75) {(b) the order: slice by slice};
-\foreach \t [count=\r from 0] in {{$p = a\oplus b\oplus c\oplus d$},{$q = p\oplus e\oplus f$},{$r = q\oplus g$}} {
+\foreach \t [count=\r from 0] in {{$p = a\oplus b\oplus c\oplus d$},{$q = p\oplus e\oplus f$},{$r =
+  q\oplus g$}} {
   \node[anchor=west,inner sep=0pt] at (0,-0.1-0.6*\r) {\t};
   \foreach \c in {0,...,3} {
     \pgfmathtruncatemacro{\n}{\c*3+\r+1}
     \node[slice] (s\r\c) at (4.35+1.0*\c,-0.1-0.6*\r) {\n};}}
 \foreach \c in {0,...,3} \draw[newflow] ([xshift=0.32cm]s0\c.north) -- ([xshift=0.32cm]s2\c.south);
-\draw[decorate,decoration={brace,amplitude=3pt},rvgrey] (3.86,0.32) -- (4.84,0.32) node[midway,above=2pt,lab] {4\,KiB};
+\draw[decorate,decoration={brace,amplitude=3pt},rvgrey] (3.86,0.32) -- (4.84,0.32)
+  node[midway,above=2pt,lab] {4\,KiB};
 \node[lab,anchor=south] at (6.85,0.36) {\dots\ of a long packet};
-\node[anchor=west,align=left,inner sep=0pt] at (0,-2.25) {A slice of $p$ is still in the cache\\when the next group reads it.};
+\node[anchor=west,align=left,inner sep=0pt] at (0,-2.25) {A slice of $p$ is still in the cache\\when
+  the next group reads it.};
 \end{scope}
 \end{tikzpicture}

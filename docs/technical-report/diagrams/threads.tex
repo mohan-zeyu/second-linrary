@@ -5,17 +5,19 @@
 \begin{tikzpicture}[
   act/.style={box,minimum height=0.62cm,font=\smallsans,inner sep=2.5pt,anchor=west},
   lane/.style={draw=rvlightgrey,line width=0.5pt}]
-% ---------------------------------------------------------------- (a)
-\node[panel,anchor=base west] at (0,0.95) {(a) upstream: the field is visible before it is complete};
+% ---- (a)
+\node[panel,anchor=base west] at (0,0.95) {(a) upstream: the field is visible before it is
+  complete};
 \foreach \y/\t in {0.15/A,-0.85/B} {
   \node[anchor=east,inner sep=2pt] at (0.75,\y) {thread \t};
   \draw[lane] (0.8,\y) -- (7.55,\y);}
 \node[act,fill=rvgreyfill] (a1) at (0.95,0.15) {store the pointer};
 \node[act,fill=rvgreyfill] (a2) at (3.35,0.15) {fill the tables};
 \node[act,fill=rvgreyfill] (a3) at (6.0,0.15) {calculate};
-\node[act,fill=rvredfill,draw=rvred] (b1) at (3.35,-0.85) {calculates with it: \textbf{wrong parity}};
+\node[act,fill=rvredfill,draw=rvred] (b1) at (3.35,-0.85) {calculates with it: \textbf{wrong
+  parity}};
 \draw[flow] (a1.south) |- (b1.west);
-% ---------------------------------------------------------------- (b)
+% ---- (b)
 \begin{scope}[xshift=8.35cm]
 \node[panel,anchor=base west] at (0,0.95) {(b) this work: only a complete field is published};
 \foreach \y/\t in {0.15/A,-0.85/B} {

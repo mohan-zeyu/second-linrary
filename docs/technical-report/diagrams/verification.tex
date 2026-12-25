@@ -8,21 +8,30 @@
   chip/.style={oldbox,minimum height=0.5cm,font=\smallsans,anchor=west,inner xsep=4pt}]
 \node[panel,anchor=base west] at (0,0.95) {code under test};
 \node[panel,anchor=base west] at (6.3,0.95) {has to give the same bytes as};
-\node[part,minimum height=1.0cm,anchor=west] (gf) at (0,0) {\textbf{gf-complete}\\every function for regions};
-\node[part,minimum height=1.0cm,anchor=west] (jer) at (0,-1.75) {\textbf{jerasure}\\every function for regions};
-\node[part,minimum height=1.0cm,anchor=west] (swift) at (0,-3.55) {\textbf{the libraries of Swift}\\encode, decode, rebuild};
-\node[ref,text width=9.8cm] (r1) at (6.3,0) {multiplication bit by bit, which shares neither tables nor kernels with the library; all multipliers of \GF{4}, \GF{8} and \GF{16}};
-\node[ref,text width=9.8cm] (r2) at (6.3,-1.2) {upstream's unmodified jerasure on scalar code, linked into the same program};
-\node[ref,text width=9.8cm] (r3) at (6.3,-2.05) {Intel ISA-L: its portable C code and its assembly for RISC-V vectors};
+\node[part,minimum height=1.0cm,anchor=west] (gf) at (0,0) {\textbf{gf-complete}\\every function for
+  regions};
+\node[part,minimum height=1.0cm,anchor=west] (jer) at (0,-1.75) {\textbf{jerasure}\\every function
+  for regions};
+\node[part,minimum height=1.0cm,anchor=west] (swift) at (0,-3.55) {\textbf{the libraries of
+  Swift}\\encode, decode, rebuild};
+\node[ref,text width=9.8cm] (r1) at (6.3,0) {multiplication bit by bit, which shares neither tables
+  nor kernels with the library; all multipliers of \GF{4}, \GF{8} and \GF{16}};
+\node[ref,text width=9.8cm] (r2) at (6.3,-1.2) {upstream's unmodified jerasure on scalar code,
+  linked into the same program};
+\node[ref,text width=9.8cm] (r3) at (6.3,-2.05) {Intel ISA-L: its portable C code and its assembly
+  for RISC-V vectors};
 \node[ref,text width=9.8cm] (r4) at (6.3,-2.9) {liberasurecode's own arithmetic in \GF{16}};
-\node[ref,text width=9.8cm] (r5) at (6.3,-3.95) {fragments made by Ubuntu's libraries and by x86-64; the projects' own tests (liberasurecode, PyECLib) and Swift's code for objects};
+\node[ref,text width=9.8cm] (r5) at (6.3,-3.95) {fragments made by Ubuntu's libraries and by x86-64;
+  the projects' own tests (liberasurecode, PyECLib) and Swift's code for objects};
 \draw[newflow] (gf) -- (r1);
 \foreach \r in {r2,r3,r4} \draw[newflow] (jer.east) -- ++(0.75,0) |- (\r.west);
 \draw[newflow] (swift.east) -- ++(0.75,0) |- (r5.west);
 \node[panel,anchor=base west] at (0,-5.05) {in these situations};
 \foreach \y/\first/\others in {
-  -5.6/{GCC 14, clang 18}/{{registers of 128, 256, 512, 1,024 bits},{undefined elements filled with ones},{shorter vectors than asked}},
-  -6.24/{processor without V}/{{V switched off},{sanitizer for undefined behaviour},{four threads},{x86-64 with SSE, AArch64 with NEON}}}{
+  -5.6/{GCC 14, clang 18}/{{registers of 128, 256, 512, 1,024 bits},{undefined elements filled with
+    ones},{shorter vectors than asked}},
+  -6.24/{processor without V}/{{V switched off},{sanitizer for undefined behaviour},{four
+    threads},{x86-64 with SSE, AArch64 with NEON}}}{
   \node[chip] (last) at (0,\y) {\first};
   \foreach \t in \others \node[chip,right=0.22cm of last] (last) {\t};}
 \end{tikzpicture}

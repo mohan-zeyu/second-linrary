@@ -15,16 +15,19 @@
 % ---- (a) ----
 \node[panel,anchor=base west] at (0,0.62) {(a) Region by region: $k\cdot m = 21$ passes};
 \regions{a}{5.6}
-\foreach \i in {0,1,2} \foreach \j in {0,...,6} \draw[rvlightgrey,line width=0.5pt] (ad\j.east) -- (ac\i.west);
+\foreach \i in {0,1,2} \foreach \j in {0,...,6} \draw[rvlightgrey,line width=0.5pt] (ad\j.east) --
+  (ac\i.west);
 \node[count] at (0,-3.15) {a data region is read \textbf{3} times;};
 \node[count] at (0,-3.6) {a coding region is read \textbf{6} times and written \textbf{7} times};
 % ---- (b) ----
 \begin{scope}[xshift=8.6cm]
 \node[panel,anchor=base west] at (0,0.62) {(b) One pass: the sums stay in vector registers};
 \regions{b}{6.6}
-\foreach \i in {0,1,2} \node[newbox,minimum width=1.35cm,minimum height=0.5cm] (s\i) at (4.2,-0.42-0.84*\i) {sum \i};
+\foreach \i in {0,1,2} \node[newbox,minimum width=1.35cm,minimum height=0.5cm] (s\i) at
+  (4.2,-0.42-0.84*\i) {sum \i};
 \begin{scope}[on background layer]
-\node[draw=rvblue,dashed,rounded corners=3pt,fill=rvfill!45,minimum width=1.9cm,minimum height=2.95cm] (file) at (4.2,-1.26) {};
+\node[draw=rvblue,dashed,rounded corners=3pt,fill=rvfill!45,minimum width=1.9cm,minimum
+  height=2.95cm] (file) at (4.2,-1.26) {};
 \end{scope}
 \foreach \j in {0,...,6} \draw[rvblue,line width=0.7pt] (bd\j.east) -- (file.west |- bd\j.east);
 \foreach \i in {0,1,2} \draw[newflow] (s\i) -- (bc\i.west);

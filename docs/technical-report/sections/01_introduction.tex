@@ -4,76 +4,96 @@
 
 \subsection{Erasure coding in Ceph and OpenStack Swift}
 
-A storage system that keeps three copies of everything needs three times the space. An erasure code needs less. It cuts an
-object into $k$ \emph{data chunks}, calculates $m$ \emph{coding chunks} from them, and puts every chunk on a device of its own.
-Any $k$ of the $k+m$ chunks restore the object, so $m$ devices may fail (\figref{fig:stripe}).
+A storage system that keeps three copies of everything needs three times the space. An erasure code
+needs less. It cuts an object into $k$ \emph{data chunks}, calculates $m$ \emph{coding chunks} from
+them, and puts every chunk on a device of its own. Any $k$ of the $k+m$ chunks restore the object,
+so $m$ devices may fail (\figref{fig:stripe}).
 
 \begin{figure}[!htbp]\centering
 \diagram{stripe}
-\caption{A 7+3 code survives the loss of any three devices and needs 43\,\% more space than the data. Three full copies survive two and need
-200\,\% more. 7+3 is the default of Ceph's plugin \code{jerasure}.}\label{fig:stripe}
+\caption{A 7+3 code survives the loss of any three devices and needs 43\,\% more space than the
+  data. Three full copies survive two and need 200\,\% more. 7+3 is the default of Ceph's plugin
+  \code{jerasure}.}\label{fig:stripe}
 \end{figure}
 
-Space is paid for with arithmetic. Every write calculates the coding chunks. Every read calculates while a device is missing, and
-so does every repair. In Ceph and in OpenStack Swift, much of this work ends in two C libraries by James Plank and his
-colleagues~\cite{jerasure}. \textbf{jerasure} knows the codes: it makes coding matrices, encodes and decodes.
-\textbf{gf-complete} knows the arithmetic: it multiplies and adds whole regions of memory (\figref{fig:stack}).
+Space is paid for with arithmetic. Every write calculates the coding chunks. Every read calculates
+while a device is missing, and so does every repair. In Ceph and in OpenStack Swift, much of this
+work ends in two C libraries by James Plank and his colleagues~\cite{jerasure}. \textbf{jerasure}
+knows the codes: it makes coding matrices, encodes and decodes. \textbf{gf-complete} knows the
+arithmetic: it multiplies and adds whole regions of memory (\figref{fig:stack}).
 
 \begin{figure}[!htbp]\centering
 \diagram{stack}
-\caption{Ceph and Swift reach gf-complete through jerasure. This work changes these two libraries (blue) and nothing above
-them. Dashed: ways that do not use them.}\label{fig:stack}
+\caption{Ceph and Swift reach gf-complete through jerasure. This work changes these two libraries
+  (blue) and nothing above them. Dashed: ways that do not use them.}\label{fig:stack}
 \end{figure}
 
-Ceph compiles both libraries into its plugins. Swift finds them as shared libraries behind PyECLib and liberasurecode. New
-pools of Ceph use the plugin \code{isa} by default, which calls Intel's ISA-L. jerasure still matters: the plugin of an
-existing pool cannot be changed, \code{shec} is built on jerasure, and \code{clay} uses it by default. Other programs link
-jerasure, too, for instance the game-streaming client \code{chiaki} in Debian, which repairs lost network packets with it.
+Ceph compiles both libraries into its plugins. Swift finds them as shared libraries behind PyECLib
+and liberasurecode. New pools of Ceph use the plugin \code{isa} by default, which calls Intel's
+ISA-L. jerasure still matters: the plugin of an existing pool cannot be changed, \code{shec} is
+built on jerasure, and \code{clay} uses it by default. Other programs link jerasure, too, for
+instance the game-streaming client \code{chiaki} in Debian, which repairs lost network packets with
+it.
 
 \subsection{What was missing on RISC-V}
 
-gf-complete has kernels for x86-64 (SSSE3, SSE2, PCLMUL) and for ARM (NEON), and none for RISC-V. There, a region of 8-bit
-words is multiplied by a loop that looks up one byte after the other. It takes \regionScalar{} instructions for each byte. The
-kernels take \regionSse{} on x86-64 and \regionNeon{} on AArch64.
+gf-complete has kernels for x86-64 (SSSE3, SSE2, PCLMUL) and for ARM (NEON), and none for RISC-V.
+There, a region of 8-bit words is multiplied by a loop that looks up one byte after the other. It
+takes \regionScalar{} instructions for each byte. The kernels take \regionSse{} on x86-64 and
+\regionNeon{} on AArch64.
 
-New kernels alone solve half of the problem. Those that exist combine \emph{one} source region with \emph{one} destination
-region, because upstream's jerasure asks for nothing else. (\emph{Upstream} means the original project, here in the version that
-Ceph uses.) An encoder for $m$ coding chunks then reads all data $m$ times, and it reads and writes every coding
-chunk about $k$ times. As long as the arithmetic is slow, nobody notices. With vector kernels, such a 7+3 encoder spends
-\movingShare{} of its cycles on moving data (\secref{sec:cyclesgo}), and waiting for memory comes on top.
+New kernels alone solve half of the problem. Those that exist combine \emph{one} source region with
+\emph{one} destination region, because upstream's jerasure asks for nothing else. (\emph{Upstream}
+means the original project, here in the version that Ceph uses.) An encoder for $m$ coding chunks
+then reads all data $m$ times, and it reads and writes every coding chunk about $k$ times. As long
+as the arithmetic is slow, nobody notices. With vector kernels, such a 7+3 encoder spends
+\movingShare{} of its cycles on moving data (\secref{sec:cyclesgo}), and waiting for memory comes on
+top.
+
+One library for erasure codes does have vector code for RISC-V: Intel's ISA-L, in
+assembly~\cite{isal}. But Ceph's plugin for it makes other codes than jerasure and cannot read what
+a pool with jerasure has written. And ISA-L has neither 16-bit words nor schedules of XORs.
 
 \subsection{Goals}
 
 \begin{itemize}
-\item \textbf{Whole calls are fast.} What counts is encoding or restoring a stripe, with the set-up of the call and its memory
-  traffic, not the multiplication of one region.
-\item \textbf{One library for every processor.} Vector registers of any length from 128 bits on, and processors without vectors.
-\item \textbf{The same bytes, the same interface.} Every call that worked before works unchanged and gives the same result, on
-  every architecture.
-\item \textbf{Nobody pays for it.} On x86-64 and AArch64, calls need about as many instructions as before
-  (\secref{sec:counts}).
-\item \textbf{Code that others can maintain.} C with intrinsics instead of assembly, and nothing that is tuned for a single core.
+\item \textbf{Whole calls are fast.} What counts is encoding or restoring a stripe, with the set-up
+  of the call and its memory traffic, not the multiplication of one region.
+\item \textbf{One library for every processor.} Vector registers of any length from 128 bits on, and
+  processors without vectors.
+\item \textbf{The same bytes, the same interface.} Every call that worked before works unchanged and
+  gives the same result, on every architecture.
+\item \textbf{Nobody pays for it.} On x86-64 and AArch64, calls need about as many instructions as
+  before (\secref{sec:counts}).
+\item \textbf{Code that others can maintain.} C with intrinsics instead of assembly, and nothing
+  that is tuned for a single core.
 \end{itemize}
 
-Some things are left out on purpose: words of 64 and 128~bits, which neither jerasure nor its callers use, carry-less multiplication, and
-better codes or schedules, which are the choice of the application.
+Some things are left out on purpose: words of 64 and 128~bits, which neither jerasure nor its
+callers use, carry-less multiplication, and better codes or schedules, which are the choice of the
+application.
 
 \subsection{What is delivered}
 
 \begin{rules}{In the repository}
 \small
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.3cm}X@{}}
-gf-complete & \file{gf-complete/}: kernels for the vector extension, \kernelLines{} lines in \file{gf-complete/src/rvv/}; functions for
-  many regions at once; the choice of the kernels at run time\\
-jerasure & \file{jerasure/}: encoders, decoders and schedules that use these functions, with less set-up in each call\\
-Patches & \file{dist/}: the changes as patches for the versions that Ceph uses; \file{ceph/}: a patch for Ceph's build\\
-Checks & \file{tests/}: against a multiplication bit by bit, upstream's jerasure, ISA-L and liberasurecode; \file{liberasurecode/}: the
-  libraries of Swift, built from source and in Ubuntu's packages\\
-Measurements & \file{bench/} and \file{plugins/}: the calls that Ceph and Swift make, the cost model, and a program that measures on a
-  board\\
-Evidence & \file{results/}: the measurements; every number and plot of this report is made from them\\
+gf-complete & \file{gf-complete/}: kernels for the vector extension, \kernelLines{} lines in
+  \file{gf-complete/src/rvv/}; functions for many regions at once; the choice of the kernels at run
+  time\\
+jerasure & \file{jerasure/}: encoders, decoders and schedules that use these functions, with less
+  set-up in each call\\
+Patches & \file{dist/}: the changes as patches for the versions that Ceph uses; \file{ceph/}: a
+  patch for Ceph's build\\
+Checks & \file{tests/}: against a multiplication bit by bit, upstream's jerasure, ISA-L and
+  liberasurecode; \file{liberasurecode/}: the libraries of Swift, built from source and in Ubuntu's
+  packages\\
+Measurements & \file{bench/} and \file{plugins/}: the calls that Ceph and Swift make, the cost
+  model, and a program that measures on a board\\
+Evidence & \file{results/}: the measurements; every number and plot of this report is made from
+  them\\
 \end{tabularx}
 \end{rules}
 
-The work also repairs nine defects that existed before it. Two of them give wrong coding chunks when several threads
-work, and one restores wrong data without an error (\secref{sec:defects}).
+The work also repairs nine defects that existed before it. Two of them give wrong coding chunks when
+several threads work, and one restores wrong data without an error (\secref{sec:defects}).
