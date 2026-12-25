@@ -34,6 +34,9 @@ dist_noinst_SCRIPTS = test_all_gfs.sh encode_decode.sh time_all_gfs_argv_init.sh
 test_galois_SOURCES = test_galois.c
 check_PROGRAMS += test_galois
 
+test_round_trip_SOURCES = test_round_trip.c
+check_PROGRAMS += test_round_trip
+
 jerasure_01_SOURCES = jerasure_01.c
 jerasure_02_SOURCES = jerasure_02.c
 jerasure_03_SOURCES = jerasure_03.c
