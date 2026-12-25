@@ -94,8 +94,14 @@ what is checked and what is not.
 | [`dist/`](dist) | the changes as patches for the versions that Ceph uses |
 | [`ceph/`](ceph), [`liberasurecode/`](liberasurecode) | the patch for Ceph's build; Swift's libraries, to check with them |
 | [`tests/`](tests), [`bench/`](bench), [`plugins/`](plugins) | checks; estimates and measurements; the cost model |
+| [`scripts/`](scripts) | builds and tools |
 | [`results/`](results) | every measured number; the tables in the documents are made from them |
 | [`docs/design.md`](docs/design.md) | how the kernels work and why |
+| [`docs/performance-report.md`](docs/performance-report.md) | how fast they are, and how far to trust the estimates |
+| [`docs/correctness-report.md`](docs/correctness-report.md) | what was checked and how; defects of upstream that are fixed |
+| [`docs/integration.md`](docs/integration.md) | how to use the libraries in Ceph and other projects; all switches |
+| [`docs/openstack-swift.md`](docs/openstack-swift.md) | the way from Swift to the kernels, and what Swift gains |
+| [`docs/hardware-run-guide.md`](docs/hardware-run-guide.md) | how to measure on a board |
 | [`docs/technical-report/main.pdf`](docs/technical-report/main.pdf) | the whole work in one report, with figures |
 | [`docs/development/`](docs/development) | notes of the makers |
 

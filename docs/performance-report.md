@@ -37,15 +37,20 @@ of the P870 are assumed, too, because this core has no board. "Scalar code" is t
 built without the kernels. It runs upstream's loops and executes no more instructions than
 upstream's library.
 
-**What the model leaves out:**
+**What makes the estimate uncertain:**
 
+* **Scalar instructions.** All cycles of scalar code rest on assumed costs, but only 17 to 31 % of
+  the kernels' cycles (the median on each core). If scalar instructions took 20 % fewer cycles than
+  assumed, the mean gain would shrink by 13 to 16 %.
 * **Overlap.** Memory, vector and scalar units of a core can work at the same time. If they
   overlapped perfectly, the mean gain over the 63 calls that encode or decode would be 4.5, 5.0, 4.5
   and 2.4 times on the four cores. Without any overlap it is 4.8, 4.2, 4.5 and 2.5 times. Perfect
   overlap would change the factor of a single call by 0.6 to 1.8.
 * **Cache misses.** They are counted, but their time is not in the numbers. An encoder 7+3 with
-  regions of 1 MiB moves 1.9 bytes from and to main memory per byte of data, scalar code 3.9 to 9.0
-  bytes. So for regions beyond the caches the real gain should be larger.
+  regions of 1 MiB moves 1.9 bytes from and to main memory per byte of data. Scalar code moves 2.1
+  to 4.9 times as many bytes, but its cycles are 7.9 to 13.3 times as many. So time for the memory
+  brings the two closer together: for regions beyond the caches, the real gain is smaller than the
+  estimate.
 * **Latencies.** A look-up in a scalar table has to wait for the byte that it looks up. That makes
   scalar code slower than its estimate. Section 5 has a case where the time could be measured.
 

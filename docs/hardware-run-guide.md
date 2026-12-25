@@ -81,9 +81,9 @@ beside it. `--only encode` measures only one kind of call, and `--help` explains
 
 1. **`encode 7+3 w=8 4096 bytes`** is Ceph's usual code. If its ratio is far from the estimate, all
    others are doubtful, too.
-2. **The same with 1048576 bytes.** The estimate has no time for cache misses. Scalar code moves
-   more data through the main memory, so the measured ratio should be larger than the estimated one.
-   If both versions are only as fast as the memory, it is smaller.
+2. **The same with 1048576 bytes.** The estimate has no time for cache misses. Both versions wait
+   for the main memory, so the measured ratio should be smaller than the estimated one. The
+   difference shows how much the memory limits the kernels.
 3. **`raid6` and `schedule`** need no look-ups. They show how good the vector loads and stores are.
 4. **`encode 10+4 w=16` and `w=32`** depend on segment loads and `vrgather.vv`.
 5. **`xor` and the small `decode 2+1`** are the calls for which the estimate promises little.

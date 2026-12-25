@@ -14,6 +14,7 @@ import csv
 import functools
 import math
 import re
+import statistics
 import sys
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
@@ -512,6 +513,7 @@ def design() -> Iterator[Claim]:
 def performance() -> Iterator[Claim]:
     yield from summary_claims()
     yield from model_claims()
+    yield from scalar_claims()
     yield from call_claims()
     yield from isa_l_claims()
     yield from architecture_claims()
@@ -527,10 +529,15 @@ def summary_claims() -> Iterator[Claim]:
     yield f"{span(gains(w16))} times for w = 16, {span(gains(w32))} times for w = 32"
 
 
-def model_claims() -> Iterator[Claim]:
-    """Section 1: what the model leaves out."""
+def whole_calls() -> list[Call]:
+    """The calls that encode or decode, without those that work on one region or a pair of them."""
     single = ("multiply", "xor", "delta", "clay")
-    whole = list(dict.fromkeys(c for c, _, _ in cycles() if c.operation not in single))
+    return list(dict.fromkeys(c for c, _, _ in cycles() if c.operation not in single))
+
+
+def model_claims() -> Iterator[Claim]:
+    """Section 1: what makes the estimate uncertain, apart from the costs of scalar instructions."""
+    whole = whole_calls()
 
     def means(column: str) -> str:
         numbers = [f"{mean(faster(c, core, SCALAR, column) for c in whole):.1f}" for core in CORES]
@@ -544,17 +551,34 @@ def model_claims() -> Iterator[Claim]:
         for core in CORES
     ]
     yield f"the factor of a single call by {span(changes)}"
-    clear = [c for c in whole if min(faster(c, core) for core in CORES) > 1.2]
-    yield f"{len(clear)} of the {len(whole)} calls gain more than 20 % on all of them"
-    here, scalar = (
-        [cost(ENCODER, core, code, "dram_bytes") for core in CORES] for code in (PRESENT, SCALAR)
-    )
-    yield f"moves {mean(here):.1f} bytes from and to main memory per byte of data"
-    yield f"scalar code {span(scalar)} bytes"
+    here = mean(cost(ENCODER, core, PRESENT, "dram_bytes") for core in CORES)
+    yield f"moves {here:.1f} bytes from and to main memory per byte of data"
+    moved = [faster(ENCODER, core, SCALAR, "dram_bytes") for core in CORES]
+    calculated = [faster(ENCODER, core) for core in CORES]
+    yield f"moves {span(moved)} times as many bytes"
+    yield f"its cycles are {span(calculated)} times as many", min(calculated) > max(moved)
     clang = [cost(c, core, CLANG) / cost(c, core) for c in whole for core in CORES]
     less, more = 100 * (1 - min(clang)), 100 * (max(clang) - 1)
     yield f"costs between {less:.0f} % less and {more:.0f} % more"
     yield "in the mean the same", 0.99 < mean(clang) < 1.01
+    clear = [c for c in whole if min(faster(c, core) for core in CORES) > 1.2]
+    yield f"{len(clear)} of the {len(whole)} calls gain more than 20 % on all of them"
+
+
+def scalar_claims() -> Iterator[Claim]:
+    """Section 1: scalar instructions, whose costs are assumed."""
+
+    def part(call: Call, core: str) -> float:
+        """Their part of the kernels' cycles."""
+        columns = ("scalar_memory", "scalar_other")
+        return sum(cost(call, core, PRESENT, c) for c in columns) / cost(call, core)
+
+    whole = whole_calls()
+    medians = [statistics.median(part(c, core) for c in whole) for core in CORES]
+    yield f"only {percent(medians)} of the kernels' cycles (the median on each core)"
+    # scalar code has no other instructions, so its cycles shrink to 0.8 times
+    lower = [mean(0.8 / (1 - 0.2 * part(c, core)) for c in whole) for core in CORES]
+    yield f"the mean gain would shrink by {percent(1 - m for m in lower)}"
     yield "executes no more instructions than upstream's library", max(scalar_path()) < 1.01
 
 
