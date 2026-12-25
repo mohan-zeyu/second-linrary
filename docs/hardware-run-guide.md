@@ -96,8 +96,8 @@ Some decisions in the kernels wait for a board ([design.md](design.md), section 
 
 ## 6. How to read and report the results
 
-* Report medians and ratios, not the best run. Say which board, core, kernel and compiler it was;
-  `board.txt` has most of that.
+* Report medians and ratios, not the best run. Say which board, core, version of Linux and compiler
+  it was; `board.txt` has most of that.
 * A ratio below the estimate can come from latencies, which the model does not know, or from memory
   that limits both versions. A ratio above it can come from scalar look-ups, which wait for each
   other.
@@ -108,7 +108,7 @@ Some decisions in the kernels wait for a board ([design.md](design.md), section 
 
 * `GF_COMPLETE_DISABLE_RVV` is set. Any value switches the kernels off, also `0`. Unset the
   variable.
-* The kernel does not allow vectors for the process, see section 1.
+* Linux does not allow vectors for the process, see section 1.
 * The processor has the draft V 0.7.1.
 
 **When the numbers jump:**

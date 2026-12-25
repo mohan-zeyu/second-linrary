@@ -1,7 +1,7 @@
 # Integration
 
 This document is for projects that use gf-complete or jerasure, and for distributions. A program
-gets the vector kernels when both libraries are replaced. Its own code stays as it is.
+gets the vector kernels when both libraries are replaced. Its code stays as it is.
 
 ## 1. What to replace, and what a caller gets
 
@@ -73,8 +73,8 @@ enough. [openstack-swift.md](openstack-swift.md) says which policies gain and ho
 
 ## 4. Other users
 
-Every program that links jerasure gains without a change, for example `chiaki` in Debian. The
-Quantcast File System has a copy of jerasure, which would have to be replaced.
+Every program that links jerasure gains without a change, such as the game-streaming client
+`chiaki`. The Quantcast File System has a copy of jerasure, which would have to be replaced.
 
 A program that uses gf-complete directly gets the kernels for one region through `multiply_region`.
 For several regions it can call the functions that jerasure uses; `gf_complete.h` describes them.
@@ -97,16 +97,16 @@ programs stop because a symbol is missing.
     of `libJerasure.so.2` have the same name and crash.
   * Pass a smaller m. If c is the highest coding device that is read, take m = c + 1 and leave the
     devices behind it out of the list. This works with every version.
-* **Take w = 8** if there is a choice. It is enough for 256 devices, and a wider field costs at
-  least twice as much for 10+4 ([performance-report.md](performance-report.md), section 2).
-* **Make matrices once.** `reed_sol_vandermonde_coding_matrix` and the Cauchy functions are too slow
-  for every stripe.
+* **Take w = 8** if there is a choice. It is enough for 256 devices. By the estimates, a wider field
+  costs at least twice as much for 10+4 ([performance-report.md](performance-report.md), section 2).
+* **Make matrices once.** `reed_sol_vandermonde_coding_matrix` and the Cauchy functions are slow.
 * **Keep schedules.** `jerasure_schedule_decode_lazy` makes a new one in every call. For m = 2,
   `jerasure_generate_schedule_cache` and `jerasure_schedule_decode_cache` avoid that.
 * **Threads.** Any number of threads may use jerasure with its default fields, from the first call
   on. But `galois_change_technique` and `galois_uninit_field` must not run together with other
-  calls. Some other methods keep the tables of the last multiplier in the field. Then two threads
-  must not use it at the same time; section 8 of gf-complete's manual lists these methods.
+  calls. Some other methods of gf-complete keep the tables of the last multiplier in the field. Then
+  two threads must not use it at the same time; section 8 of gf-complete's manual lists these
+  methods.
 
 ## 7. Switches
 

@@ -42,7 +42,7 @@ so both runs of a comparison use the same files.
 An older `libJerasure.so.2` works with this `libgf_complete.so.1`, but a part of the gain is lost.
 Writing reaches about four fifths of the speed with `jerasure_rs_vand` and about a third with
 `jerasure_rs_cauchy`. On the X60, that is 2.5 and 2.0 times as fast as scalar code instead of 3.2
-and 5.7 times. The other way round, this jerasure on an older gf-complete, is not possible.
+and 5.7 times. The reverse, this jerasure on an older gf-complete, is not possible.
 
 ## 3. What Swift gains
 

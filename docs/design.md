@@ -145,8 +145,8 @@ counts, so the lists and matrices of small codes are on the stack and need no `m
 2. `AT_HWCAP` must report V. It says whether *this process* may use vectors: Linux clears the bit if
    vector use is switched off.
 3. `riscv_hwprobe`, where it exists, must not contradict.
-4. One `vsetvli` must accept settings of V 1.0. The kernels of some boards also report V for
-   processors with the draft 0.7.1, whose instructions mean something else.
+4. One `vsetvli` must accept settings of V 1.0. On some boards, Linux also reports V for processors
+   with the draft 0.7.1, whose instructions mean something else.
 5. A register must have at least 128 bits, because a table of 16 bytes has to fit into one.
 
 A field that was made with `GF_REGION_NOSIMD`, with ALTMAP or with functions of the application
