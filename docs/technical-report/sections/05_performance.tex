@@ -216,9 +216,9 @@ loop.
 
 \paragraph{So how far} The four cores differ a lot and agree on the direction. Over the
 \callsWhole{} calls that encode or decode, from 64~bytes to 1\,MiB, the geometric mean of the gain
-is \meanGain{} on the four cores, and with perfect overlap it would be \meanGainOverlap.
-\callsClear{} of these calls gain more than 20\,\% on every core. That should hold on a board. A
-single factor can be wrong by half of its size, and a factor near 1 says nothing.
+is \meanGain{} on the four cores, and with perfect overlap it would be \meanGainOverlap. On every
+core, \callsClear{} of these calls gain more than 20\,\%. That should hold on a board. A single
+factor can be wrong by half of its size, and a factor near 1 says nothing.
 
 \subsection{Register lengths, compilers, other architectures}\label{sec:counts}
 
