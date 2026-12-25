@@ -52,9 +52,9 @@ pass.
 
 ## 3. In which situations
 
-The checks run in QEMU's user mode, with programs from GCC 14 and from clang 18. Those with random
-cases, `region-functions` and `jerasure-upstream`, run in all of these situations, the others in a
-part of them:
+GCC 14 and clang 18 compile the programs. They run in QEMU's user mode, those for x86-64 directly.
+The checks with random cases, `region-functions` and `jerasure-upstream`, run in all of these
+situations except the one with the draft V 0.7.1. The others run in a part of them:
 
 | situation | which mistakes it shows |
 |:---|:---|
