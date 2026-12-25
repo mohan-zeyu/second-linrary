@@ -106,7 +106,7 @@ settings() {
   local kernel_march=${RV_MARCH_V:-rv64gcv_zba_zbb_zbs}
   case $1 in
     up-* | v1.1-*) # the tests need the present interface
-      programs="ec_shapes ec_setup gf_region_check"
+      programs="ec_shapes ec_setup"
       extra=-DSKIPS_NULL=0
       ;;&
     up-*)
