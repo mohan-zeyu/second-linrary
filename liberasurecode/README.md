@@ -1,34 +1,38 @@
-# liberasurecode / OpenStack Swift integration (C7)
+# Checks for OpenStack Swift
 
-OpenStack Swift erasure-codes objects through pyeclib → **liberasurecode**, whose `jerasure_rs_vand` and
-`jerasure_rs_cauchy` backends `dlopen("libJerasure.so.2")`, which links `libgf_complete.so.1`. This
-directory builds that exact shared-library chain for riscv64 (and x86 controls) from our `gf-complete/` and
-`jerasure/`, plus the pinned upstream liberasurecode (unmodified), and checks it end to end.
+Swift stores objects with erasure codes through PyECLib and liberasurecode. The backends
+`jerasure_rs_vand` and `jerasure_rs_cauchy` of liberasurecode load these libraries:
 
-| File | Purpose |
-|---|---|
-| `build.sh` | builds `build/lec/<variant>/{lib,bin}`: `libgf_complete.so.1`, `libJerasure.so.2`, `liberasurecode.so.1` (+ builtin backend libs), upstream test programs, `lec_interop` |
-| `lec_interop.c` | pyeclib-style public-API driver: `check` (fragment hash + every erasure pattern up to m), `write`/`read` (cross-build fragment interop), `enc`/`dec` (instruction counts; wall-clock MB/s on hardware) |
-| `abi_check.sh` | SONAME / DT_NEEDED / exported-symbol comparison against the pristine upstream build → `results/swift_abi.csv` |
-| `gen_c7_tables.py` | fills the tables in `docs/sections/c7-{correctness,integration}.md` from `results/c7_*.csv` (`--check`) |
-| `../tests/run_c7_liberasurecode.sh` | the full matrix → `results/c7_{suite,interop,xbuild,counts}.csv`, `results/c7_summary.txt` |
-
-Quick start (container with `scripts/env.sh` toolchains; `scripts/fetch_upstream.sh` run once):
-
-```bash
-liberasurecode/build.sh rv-rvv-gcc up-rv-scalar-gcc
-. scripts/env.sh; L=build/lec/rv-rvv-gcc
-$Q_RV -L /usr/riscv64-linux-gnu -E LD_LIBRARY_PATH=$PWD/$L/lib -cpu $(rv_cpu 256) \
-      $L/bin/lec_interop check jerasure_rs_vand 10 4 16 1048579 7       # RESULT ...,0,0 = all patterns OK
-tests/run_c7_liberasurecode.sh                                         # full matrix (~26 min on 4 cores)
-liberasurecode/abi_check.sh && liberasurecode/gen_c7_tables.py
+```
+Swift -> PyECLib -> liberasurecode.so.1 -> dlopen("libJerasure.so.2") -> libgf_complete.so.1
 ```
 
-Gotchas found on the way:
+There are two groups of checks. The first one builds liberasurecode, unchanged, with both libraries
+of this repository. The second one takes Ubuntu's riscv64 packages, Python and Swift among them, and
+replaces nothing but `libgf_complete.so.1`.
 
-* `GF_COMPLETE_DISABLE_RVV` is presence-based: `=0` also disables RVV. Leave it unset for RVV runs.
-* Pass guest environment variables with `qemu-riscv64 -E VAR=...`. A host `LD_LIBRARY_PATH` would also
-  steer the x86 QEMU binary's own loader.
-* GCC 14 rejects zlib's gz* file-I/O sources (implicit `close`/`write`). liberasurecode needs only `crc32`,
-  so those files are not built.
-* The builtin-code unit tests link their library statically upstream (`-static-libtool-libs`); so do we.
+| File | Purpose |
+|:---|:---|
+| `build.sh`, `build.mk` | build liberasurecode with a variant of these libraries, in `build/liberasurecode/<variant>` |
+| `lec_interop.c` | encodes, loses fragments, decodes and rebuilds, with the public interface that PyECLib uses |
+| `check_stack.py` | runs liberasurecode's tests and `lec_interop` with all builds and processors |
+| `abi.py` | compares the interfaces of two shared libraries, for both groups |
+| `ubuntu/fetch_sysroot.sh` | downloads and unpacks the packages that `ubuntu/packages.csv` lists |
+| `ubuntu/check_packages.py` | runs PyECLib and Swift's own code from the packages, with this libgf_complete and with Ubuntu's |
+| `ubuntu/guest_pyeclib.py`, `ubuntu/guest_swift.py` | the parts that run in Ubuntu's Python, in QEMU |
+
+```bash
+make upstream       # once: the sources of liberasurecode
+make check-swift    # the first group
+make check-ubuntu   # the second group; downloads 15 MB of packages
+```
+
+`make check-swift UPDATE=1` writes the results to `results/swift_*.csv`, `make check-ubuntu UPDATE=1`
+to `results/ubuntu_*.csv`.
+
+If you run the programs by hand:
+
+* Give variables to the program in the emulator with `qemu-riscv64 -E NAME=value`. `LD_LIBRARY_PATH`
+  in the environment of the host would also change what the emulator itself loads.
+* `GF_COMPLETE_DISABLE_RVV` switches the RVV kernels off if it is set at all, also with the value 0.
+* Upstream's test programs link liberasurecode's own codes statically, and so does `build.mk`.
