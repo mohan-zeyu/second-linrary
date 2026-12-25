@@ -13,11 +13,11 @@
  *   cauchy_good     jerasure_schedule_encode and jerasure_schedule_decode_lazy(smart = 1), which
  *                   only XOR; packets of 2048 bytes unless packet says otherwise
  *
- * An iteration encodes k data chunks into m coding chunks, erases the first m data chunks, the
- * dearest case, and decodes them.  ":enc" and ":dec" run only one of the two.  At the end the data
- * are compared with the original: "verify=OK", or "verify=FAIL" and exit status 1.  "time" also
- * prints the speeds in MB/s of data; with "count" the output does not depend on the time, so that
- * instructions can be counted (bench/counts.py).
+ * An iteration encodes k data chunks into m coding chunks, erases the first m data chunks, the most
+ * expensive case, and decodes them.  ":enc" and ":dec" run only one of the two.  At the end the
+ * data are compared with the original: "verify=OK", or "verify=FAIL" and exit status 1.  "time"
+ * also prints the speeds in MB/s of data; with "count" the output does not depend on the time, so
+ * that instructions can be counted (bench/counts.py).
  */
 #include <string.h>
 

@@ -126,7 +126,9 @@ def run(core: str, argv: Sequence, syms: int = 0, vlen: int | None = None, marks
         if p.returncode:
             tail = p.stdout[-300:] + p.stderr[-300:]
             raise RuntimeError(f"{' '.join(cmd)}: exit status {p.returncode}\n{tail}")
-        result = parse(log.read_text())
+        result = parse(log.read_text()) if log.exists() else {}
+    if not result.get("insns.total"):
+        raise RuntimeError(f"{' '.join(cmd)}: the plugin has counted nothing")
     result["output"] = p.stdout.strip()
     return result
 
@@ -156,7 +158,9 @@ def main() -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("core", choices=CORES, help="core whose costs are charged")
-    parser.add_argument("--syms", type=int, default=0, help="also print the N dearest functions")
+    parser.add_argument(
+        "--syms", type=int, default=0, metavar="N", help="also print the N most expensive functions"
+    )
     parser.add_argument("program", nargs=argparse.REMAINDER, help="riscv64 program and arguments")
     args = parser.parse_args()
     if not args.program:
