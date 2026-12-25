@@ -1,6 +1,8 @@
-# Correctness of the RVV backend under QEMU user mode, on every push.
-# Everything comes from Ubuntu 24.04 packages; no RISC-V hardware and no QEMU plugins are needed
-# (instruction counts are a separate, longer run: scripts/run_all.sh).
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the gf-complete-rvv authors
+#
+# `make check` and `make lint` on every push, in parts.  The compilers and the emulator are packages
+# of Ubuntu 24.04; no RISC-V hardware is needed.
 name: ci
 on:
   push:
@@ -9,43 +11,77 @@ on:
 
 jobs:
   riscv64:
-    name: riscv64 RVV (QEMU, VLEN 128-1024, no V, both compilers)
+    name: riscv64 (QEMU, VLEN 128 to 1024 and no V, both compilers)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0        # tests/jerasure_check.c compares with the upstream sources, which are in the history
       - name: Install compilers and emulator
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross clang-18 lld-18 qemu-user
-      - name: Build (only src/rvv/*.c is compiled with V)
-        run: QEMU_PREFIX=/usr scripts/build.sh rv-rvv-gcc rv-rvv-clang rv-scalar-gcc rv-rvv-gcc-ubsan
-      - name: Region kernels against the bit-serial oracle, jerasure against upstream, choice of the kernels, threads
-        run: QEMU_PREFIX=/usr scripts/ci_check.sh
+          sudo apt-get install -y --no-install-recommends \
+            gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross clang-18 lld-18 qemu-user
+      - run: make check-riscv64
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs-riscv64
+          path: build/logs
 
   other-architectures:
-    name: x86-64 SSE and AArch64 NEON unaffected
+    name: x86-64 and AArch64
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0        # tests/jerasure_check.c compares with the upstream sources, which are in the history
       - name: Install compilers and emulator
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-14-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
-      - name: Build
-        run: QEMU_PREFIX=/usr scripts/build.sh x86-sse x86-scalar a64-neon
-      - name: Region kernels against the bit-serial oracle, jerasure against upstream, threads
-        run: QEMU_PREFIX=/usr scripts/ci_check_other.sh
+          sudo apt-get install -y --no-install-recommends \
+            gcc-14-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
+      - run: make check-other-architectures
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs-other-architectures
+          path: build/logs
 
-  documents:
-    name: tables in the documents match results/
+  build-systems:
+    name: autotools and Ceph's CMake files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compilers, emulator and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake libtool cmake ninja-build patch \
+            gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross clang-18 lld-18 qemu-user
+      - run: make check-build-systems
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs-build-systems
+          path: build/logs
+
+  files:
+    name: driver of the checks, tables in the documents, shared files
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 docs/gen_tables.py --check
+      - run: make check-files
+
+  lint:
+    name: style
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install linters (ruff is not a package of Ubuntu 24.04)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-format-18 shellcheck
+          pipx install ruff==0.16.9
+      - run: make lint
