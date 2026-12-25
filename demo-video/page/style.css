@@ -491,7 +491,7 @@ code,
 
 .terminal .page {
   position: absolute;
-  inset: 76px 34px 10px;
+  inset: 76px 20px 10px 34px;
 }
 
 .terminal .line {

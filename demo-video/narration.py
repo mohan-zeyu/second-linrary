@@ -188,7 +188,7 @@ SCENES = {
             "At [lengths]four vector lengths, [no_v]without vectors, and with the vector code "
             "[off]switched off, the bytes are the same. "
             "And they are the bytes of the [original]original libraries.",
-            pause=0.8,
+            pause=1.6,
         ),
         Caption(
             "The [costs]cost model adds up the cycles for each byte of the file: "
