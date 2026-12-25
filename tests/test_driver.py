@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (C) 2026 the gf-complete-rvv authors
-"""Does the driver of the checks see failures? tests/run.py runs with emulators that are scripts.
+"""Do the programs that run the checks see failures? Here they run with emulators that are scripts.
 
-The driver is copied into a temporary directory, whose build/ has an empty file in the place of the
-test program, and PATH holds nothing but the script. This takes seconds and needs no compiler.
+They are copied into a temporary directory, whose build/ has programs that print nothing. In PATH
+there is no other emulator. This takes some seconds and needs no compiler.
 """
 
 import os

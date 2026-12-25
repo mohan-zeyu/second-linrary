@@ -1,9 +1,10 @@
 # Results
 
-Every number in the documents comes from a file here; `docs/gen_tables.py` makes the tables. The
-programs below write to `build/results/`. With `--update` they also copy a file here, but only if it
-is complete and nothing failed, and they note in [environment.txt](environment.txt) which commit and
-which compilers and emulator made it. Each program has a `--help`.
+Every number in the documents comes from a file here. `docs/gen_tables.py` writes the tables and
+checks the numbers in the text. The programs below write to `build/results/`. With `--update` they
+also copy a file here, but only if it is complete and nothing failed, and they note in
+[environment.txt](environment.txt) which commit and which compilers and emulator made it. Each
+program has a `--help`.
 
 `build` is a variant of `scripts/build.sh`: architecture, kernels, compiler. `vlen` is the length of
 a vector register in bits, `cpu` the same or `nov`, a processor without the V extension.
