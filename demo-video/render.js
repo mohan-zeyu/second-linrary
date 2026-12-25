@@ -1,41 +1,139 @@
-// Frame-accurate renderer: seeks the page's timeline, screenshots every frame that can differ from the previous
-// one, and pipes PNGs to ffmpeg.   node render.js build/video.html build/silent.mp4      (full video, 30 fps)
-//                                  node render.js build/video.html --shots DIR t1 t2 ...  (stills for review)
-const { chromium } = require('playwright');
-const { spawn } = require('child_process');
-const path = require('path');
-const FPS = 30;
-(async () => {
-  const [html, out, ...rest] = process.argv.slice(2);
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-  page.on('pageerror', e => { console.error('PAGE ERROR', e.message); process.exitCode = 1; });
-  await page.goto('file://' + path.resolve(html));
+#!/usr/bin/env node
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (C) 2026 the gf-complete-rvv authors
+"use strict";
+
+const HELP = `Take pictures of the page of the film, build/data.js included.
+
+  node render.js [--scale S] [--crf N] FILE.mp4       the whole film, without sound
+  node render.js --shots DIRECTORY [SCENE | SECOND]...
+      stills of these seconds, or of a scene every two seconds; without any, of every scene
+
+  --scale S   size of the pictures; 1 is 1920 x 1080
+  --crf N     quality of the film for x264: 18 is hardly to be told from the page, more is smaller
+
+A still picture is taken only once, however long it stands. Needs Playwright with Chromium
+(npm install --global playwright; npx playwright install chromium) and ffmpeg.`;
+
+const { spawn } = require("node:child_process");
+const { mkdirSync } = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const { join, resolve } = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+const FRAMES_PER_SECOND = 30;
+const PAGE = pathToFileURL(resolve(__dirname, "page/index.html")).href;
+
+/** Playwright, installed for this project or for the whole machine. */
+function playwright() {
+  try {
+    return require("playwright");
+  } catch {
+    const root = execFileSync("npm", ["root", "--global"], { encoding: "utf8" }).trim();
+    return require(join(root, "playwright"));
+  }
+}
+
+async function openPage(browser, scale) {
+  const viewport = { width: 1920, height: 1080 };
+  const page = await browser.newPage({ viewport, deviceScaleFactor: scale });
+  page.on("pageerror", (error) => {
+    console.error(`page: ${error.message}`);
+    process.exit(1);
+  });
+  await page.goto(PAGE);
   await page.evaluate(() => document.fonts.ready);
-  const total = await page.evaluate(() => window.TOTAL);
-  const spans = await page.evaluate(() => window.SPANS);
-  if (out === '--shots') {
-    const dir = rest[0];
-    for (const t of rest.slice(1).map(Number)) {
-      await page.evaluate(t => window.seek(t), t);
-      await page.screenshot({ path: path.join(dir, `t${t.toFixed(1).padStart(6, '0')}.png`) });
+  return page;
+}
+
+async function takeStills(page, directory, wanted) {
+  mkdirSync(directory, { recursive: true });
+  const scenes = await page.evaluate(() => film.scenes.map(({ data }) => data));
+  const names = wanted.length ? wanted : scenes.map(({ name }) => name);
+  for (const name of names) {
+    const scene = scenes.find((s) => s.name === name);
+    const seconds = [];
+    if (scene) for (let t = scene.start + 1; t < scene.end; t += 2) seconds.push(t);
+    else if (Number.isNaN(Number(name))) throw new Error(`no scene ${name}`);
+    else seconds.push(Number(name));
+    for (const t of seconds) {
+      await page.evaluate((second) => seek(second), t);
+      await page.screenshot({ path: join(directory, `${t.toFixed(1).padStart(5, "0")}.png`) });
     }
-    await browser.close(); return;
   }
-  const nframes = Math.ceil(total * FPS);
-  const dyn = new Uint8Array(nframes + 1), pad = 2 / FPS;
-  for (const [a, b] of spans)
-    for (let f = Math.max(0, Math.floor((a - pad) * FPS)); f <= Math.min(nframes, Math.ceil((b + pad) * FPS)); f++) dyn[f] = 1;
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-  let last = null, shots = 0; const t0 = Date.now();
-  for (let f = 0; f < nframes; f++) {
-    if (dyn[f] || !last) { await page.evaluate(t => window.seek(t), f / FPS); last = await page.screenshot({ type: 'png' }); shots++; }
-    if (!ff.stdin.write(last)) await new Promise(r => ff.stdin.once('drain', r));
-    if (f % 900 === 0) console.error(`frame ${f}/${nframes}, ${shots} rendered, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+}
+
+/** For each frame, whether something moves in it or has moved shortly before. */
+function movingFrames(spans, count) {
+  const moving = new Uint8Array(count);
+  const margin = 2;
+  for (const [begin, end] of spans) {
+    const first = Math.max(0, Math.floor(begin * FRAMES_PER_SECOND) - margin);
+    const last = Math.min(count - 1, Math.ceil(end * FRAMES_PER_SECOND) + margin);
+    moving.fill(1, first, last + 1);
   }
-  ff.stdin.end();
-  await new Promise(r => ff.on('close', r));
-  console.error(`done: ${nframes} frames, ${shots} rendered, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
-  await browser.close();
-})();
+  return moving;
+}
+
+function encoder(file, crf) {
+  const input = ["-f", "image2pipe", "-framerate", String(FRAMES_PER_SECOND), "-c:v", "png", "-i", "-"];
+  const video = ["-c:v", "libx264", "-preset", "slow", "-tune", "animation", "-crf", String(crf)];
+  const output = ["-pix_fmt", "yuv420p", "-colorspace", "bt709", file];
+  const arguments_ = ["-y", "-loglevel", "error", ...input, "-vf", "scale=out_color_matrix=bt709", ...video, ...output];
+  return spawn("ffmpeg", arguments_, { stdio: ["pipe", "inherit", "inherit"] });
+}
+
+async function makeFilm(page, file, crf) {
+  const { length, spans } = await page.evaluate(() => ({ length: film.length, spans: film.spans }));
+  const count = Math.ceil(length * FRAMES_PER_SECOND);
+  const moving = movingFrames(spans, count);
+  const ffmpeg = encoder(file, crf);
+  const finished = new Promise((done) => ffmpeg.on("close", done));
+  let picture;
+  for (let frame = 0; frame < count; frame++) {
+    if (moving[frame] || !picture) {
+      await page.evaluate((second) => seek(second), frame / FRAMES_PER_SECOND);
+      picture = await page.screenshot({ type: "png" });
+    }
+    if (!ffmpeg.stdin.write(picture)) await new Promise((go) => ffmpeg.stdin.once("drain", go));
+    if (frame % (20 * FRAMES_PER_SECOND) === 0) {
+      console.log(`${frame / FRAMES_PER_SECOND} of ${Math.round(length)} seconds`);
+    }
+  }
+  ffmpeg.stdin.end();
+  if (await finished) throw new Error("ffmpeg has failed");
+}
+
+async function main() {
+  const { parseArgs } = require("node:util");
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      crf: { type: "string", default: "22" },
+      help: { type: "boolean", short: "h" },
+      scale: { type: "string", default: "1" },
+      shots: { type: "string" },
+    },
+  });
+  if (values.help || (!values.shots && positionals.length !== 1)) {
+    console.log(HELP);
+    return values.help ? 0 : 2;
+  }
+  const browser = await playwright().chromium.launch();
+  try {
+    const page = await openPage(browser, Number(values.scale));
+    if (values.shots) await takeStills(page, values.shots, positionals);
+    else await makeFilm(page, positionals[0], values.crf);
+  } finally {
+    await browser.close();
+  }
+  return 0;
+}
+
+main().then(
+  (status) => process.exit(status),
+  (error) => {
+    console.error(`render.js: ${error.message}`);
+    process.exit(1);
+  },
+);
