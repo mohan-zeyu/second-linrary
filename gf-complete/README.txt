@@ -8,7 +8,7 @@ Authors: James S. Plank (University of Tennessee)
          Adam W. Disney (University of Tennessee,
          Allen C. McBride (University of Tennessee)
 
-The user's manual is in the file Manual.pdf.  
+The user's manual is in the file manual/gf-complete.html.
 
 The online home for GF-Complete is:
 
@@ -16,6 +16,12 @@ The online home for GF-Complete is:
 
 To compile, do:
 
+   ./autogen.sh
    ./configure
    make
+   make check
    sudo make install
+
+autogen.sh needs autoconf, automake and libtool.  Leave it out if there is a
+file "configure" already, as in the archives that "make dist" makes.
+"make check" is optional.

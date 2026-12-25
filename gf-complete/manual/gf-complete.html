@@ -437,6 +437,7 @@ include.</li><br>
 The following C files compose <b>gf_complete.a,</b> and they are in the direcoty src. You shouldn't have to mess with these
 files, but we include them in case you have to:<br><br>
 <li><b> gf_.c:</b> This implements all of the procedures in both <b>gf_complete.h</b> and <b>gf_int.h.</b> </li><br>
+<li><b> gf_regions.c:</b> The procedures of <b>gf_complete.h</b> that work on several regions at once</li><br>
 <li><b> gf_w4.c:</b> Procedures specific to <em>w </em> = 4. </li><br>
 <li> <b>gf_w8.c:</b> Procedures specific to <em>w </em> = 8</li><br>
 <li> <b>gf_w16.c:</b> Procedures specific to <em>w </em> = 16</li><br>
@@ -448,7 +449,8 @@ files, but we include them in case you have to:<br><br>
 or <em>w </em> = 128. (I.e. the procedures defined in <b>gf_ general.h</b>)</li><br>
 <li> <b>gf_method.c:</b> Procedures to help you switch between the various implementation techniques. (I.e. the procedures
 defined in <b>gf_method.h</b>)</li><br>
-<li> <b>gf_ rand.c:</b>"The Mother of all" random number generator. (I.e. the procedures defined in <b>gf_rand.h</b>)</li><br> </ul>
+<li> <b>gf_ rand.c:</b>"The Mother of all" random number generator. (I.e. the procedures defined in <b>gf_rand.h</b>)</li><br>
+<li> <b>neon</b> and <b>rvv:</b> Directories with procedures for the vector instructions of ARM and RISC-V</li><br> </ul>
 
 <h3>2.3 &nbsp &nbsp Library tools files in the "tools" directory </h3>
 
@@ -479,7 +481,8 @@ operations in GF-Complete</li><br>
 <h3>2.4 &nbsp &nbsp The unit tester in the "test" directory </h3>
 
 The test directory contains the proram <b>gf_unit.c,</b> which performs a battery of unit tests on GF-Complete. This is
-explained in more detail in section 6.3.
+explained in more detail in section 6.3. The program <b>gf_regions_test.c</b> tests the procedures that work on several
+regions at once.
 
 
 <h3>2.5&nbsp &nbsp Example programs in the "examples" directory </h3>
@@ -510,6 +513,8 @@ will be in <b>src/libgf_complete.la.</b> </p>
 <p>
 If your system supports the various Intel SIMD instructions, the compiler will find them, and GF-Complete will
 use them by default. </p>
+<p>
+The file <b>README</b> tells which compilers GF-Complete needs to use the vector instructions of RISC-V. </p>
 
 
 
@@ -2790,6 +2795,7 @@ for more information on the motivation behind <b>"CAUCHY."</b> </p>
 
 <h2>8 &nbsp Thread Safety </h2>
 
+You may initialize different <b>gf_t's</b> in multiple threads at the same time.
 Once you initialize a <b>gf_t,</b> you may use it wontonly in multiple threads for all operations except for the ones below.
 With the implementations listed below, the scratch space in the <b>gf_t</b> is used for temporary tables, and therefore you
 cannot call <b>region_multiply,</b> and in some cases <b>multiply</b> from multiple threads because they will overwrite each
@@ -2821,8 +2827,12 @@ gf_t for each thread:
 For <em>w </em> = 4, <b>region_multiply.w32()</b> is unsafe in in "-m TABLE -r QUAD -r LAZY." </li><br>
 <li> For <em>w </em> = 8, <b> region_multiply.w32()</b> is unsafe in in "-m TABLE -r DOUBLE -r LAZY."</li><br>
 <li> For <em>w </em> = 16, <b>region_multiply.w32() </b> is unsafe in in "-m TABLE."</li><br>
-<li> For <em>w </em> &#8712 {32, 64, 128}, all <b>"SPLIT"</b> implementations are unsafe for <b>region_multiply().</b> This means that if the
+<li> For <em>w </em> = 32, <b>region_multiply.w32()</b> is safe with the default, "-m SPLIT 8 32" and "-m SPLIT 8 8." The other
+<b>"SPLIT"</b> implementations are unsafe.</li><br>
+<li> For <em>w </em> &#8712 {64, 128}, all <b>"SPLIT"</b> implementations are unsafe for <b>region_multiply().</b> This means that if the
 default uses <b>"SPLIT"</b> (see Table 1 for when that occurs), then <b>region_multiply()</b> is not thread safe.</li><br>
+<li> <b>gf_multiply_regions()</b> and <b>gf_raid6_regions()</b> are safe if <b>region_multiply()</b> of their <b>gf_t</b> is.
+<b>gf_multby_one()</b> and <b>gf_xor_regions()</b> are always safe.</li><br>
 <li> The <b>"COMPOSITE"</b> operations are only safe if the implementations of the underlying fields are safe.</li>
 </ul>
 
@@ -2933,11 +2943,32 @@ recommend calling create <b>gf_from argv()</b> when you can, instead of <b>gf_ i
 <li> <b>gf_ mult_type_t </b> in <b>gf_complete.h: </b> the different ways to specify multiplication when using <b>gf_init hard()</b>. See
 section 6.4</li><br>
 
+<li> <b>gf_multby_one()</b> in <b>gf_complete.h: </b> This copies a region or XOR's it into another one, which is what
+<b>multiply_region()</b> does when it multiplies by 1. It needs no <b>gf_t,</b> and the regions may have any size and alignment</li><br>
+
+<li> <b>gf_multiply_regions()</b> in <b>gf_complete.h: </b> This multiplies a matrix by a vector of regions. After
+<b>gf_multiply_regions(gf, k, m, matrix, src, dest, bytes),</b> each of the <em>m</em> regions <b>dest[i]</b> is the sum of
+<b>matrix[i*k+j]*src[j]</b> over the <em>k</em> regions <b>src[j].</b> The result is the same as from <b>multiply_region()</b> with
+every element of the matrix. However, where GF-Complete has vector instructions for it (on RISC-V), every region is visited only
+once. The field must have <em>w </em> &#8804 32, and the regions must have a size and alignment that <b>multiply_region()</b> accepts.
+If a row of the matrix is all zeros, its destination is left as it is. If a column is all zeros, its source is not read and may be
+<b>NULL.</b> A destination may also be a source. Then the rows take effect one after the other, and in each row first the sources
+that are multiplied by 1, then the others</li><br>
+
+<li> <b>gf_raid6_regions()</b> in <b>gf_complete.h: </b> This calculates the two coding regions of RAID-6. After
+<b>gf_raid6_regions(times_two, k, src, p, q, bytes),</b> <b>p</b> is the sum of the <em>k</em> regions <b>src[j],</b> and <b>q</b> is the
+sum of 2<sup>j</sup><b>*src[j].</b> The <b>gf_t times_two</b> has <em>w </em> &#8712 {8, 16, 32} and uses <b>"BYTWO_b."</b> If <b>p</b> or
+<b>q</b> is also a source, then the order is: <b>p</b> from the first source to the last, then <b>q</b> = 2<b>q</b> + <b>src[j]</b> from the
+last source to the first</li><br>
+
 <li> <b>gf_region_type_t</b> in <b>gf_complete.h: </b> the different ways to specify region multiplication when using <b>gf_init_hard()</b>.
 See section 6.4</li><br>
 
 <li> <b>gf_region_in</b> <b>gf_complete.h: </b> This is the data type of <b>multiply_region()</b> in a <b>gf_t.</b> See section 4.3 for an example
 of how to use <b>multiply_region()</b></li><br>
+
+<li> <b>gf_regions_in_one_pass()</b> in <b>gf_complete.h: </b> This returns 1 if <b>gf_multiply_regions()</b> visits every source only
+once with this <b>gf_t,</b> and 0 if it calls <b>multiply_region()</b> for every element of the matrix</li><br>
 
 <li> <b>gf_scratch_size()</b> in <b>gf_complete.h: </b> This is how you calculate how much memory a <b>gf_t</b> needs. See section 6.4.</li><br>
 
@@ -2977,6 +3008,14 @@ when <em>w </em> = 8. See section 7.1</li><br>
 
 <li> <b>gf_w8_get_mult_table()</b> in <b>gf_complete.h: </b> This returns a pointer to a multiplication table that can be used for
 inlining when <em>w </em> = 8. See section 7.1</li><br>
+
+<li> <b>gf_xor_regions()</b> in <b>gf_complete.h: </b> This performs a list of XOR's, for example the schedule of a bit-matrix code. In
+<b>gf_xor_regions(groups, sources, regions, bytes, stride, total),</b> the array <b>regions</b> lists the groups one after the other:
+a destination and then its <b>sources[g]</b> &#8805 1 sources. Every destination becomes the XOR of its sources, group after group, so a
+group can use what an earlier one has made. A destination may be its own first source: then the others are added to it. If it is
+the second one as well, this begins with zeros. It must not be a later one. All this happens to the first <b>bytes</b> of every
+<b>stride</b> bytes that begin before <b>total,</b> which are the packets of a bit-matrix code. For whole regions, <b>stride</b> and
+<b>total</b> are equal to <b>bytes.</b> The regions may have any size and alignment</li><br>
 
 </ul>
 
