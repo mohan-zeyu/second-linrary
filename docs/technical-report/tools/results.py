@@ -141,7 +141,7 @@ ENCODERS = {
     "Reed–Solomon, 8-bit words, 4 KiB": {
         "2+2": Call("encode", 2, 2, 8, 4 * KIB),
         "4+2": Call("encode", 4, 2, 8, 4 * KIB),
-        "7+3 (default in Ceph)": Call("encode", 7, 3, 8, 4 * KIB),
+        "7+3 (default of the plugin)": Call("encode", 7, 3, 8, 4 * KIB),
         "10+4": Call("encode", 10, 4, 8, 4 * KIB),
     },
     "Reed–Solomon, wider words": {

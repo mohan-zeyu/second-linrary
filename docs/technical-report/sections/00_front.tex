@@ -47,12 +47,12 @@ RISC-V Vector extension, for registers of any length from 128~bits on, and a jer
 over all chunks of an operation in one call. The vector code then reads every data chunk once and
 writes every coding chunk once. The original jerasure passes over the memory $k\cdot m$ times.
 
-Estimated from the published costs of instructions on four cores, encoding with Ceph's default code
-(Reed--Solomon 7+3, chunks of 4\,KiB) takes \encodeCeph{} times fewer cycles than with the scalar
-code, and restoring three lost data chunks \decodeCeph{} times fewer. RAID-6 gains a factor of
-\encodeRaid{}, a Cauchy code \encodeCauchy{}, and Swift's 10+4 code with 16-bit words
-\encodeSwift{}. The 7+3 encoder takes \isalSeven{} times fewer cycles than the hand-written vector
-assembly of Intel's ISA-L.
+Estimated from the published costs of instructions on four cores, encoding with the default code of
+Ceph's plugin \code{jerasure} (Reed--Solomon 7+3, chunks of 4\,KiB) takes \encodeCeph{} times fewer
+cycles than with the scalar code, and restoring three lost data chunks \decodeCeph{} times fewer.
+RAID-6 gains a factor of \encodeRaid{}, a Cauchy code \encodeCauchy{}, and Swift's 10+4 code with
+16-bit words \encodeSwift{}. The 7+3 encoder takes \isalSeven{} times fewer cycles than the
+hand-written vector assembly of Intel's ISA-L.
 
 The results are, byte for byte, those of the scalar code, of the original jerasure, of ISA-L and of
 a multiplication bit by bit. The programs that call the libraries stay as they are, and one library
@@ -66,7 +66,7 @@ estimates. One command measures the same calls on a board.
 \markboth{Results at a glance}{}
 \addcontentsline{toc}{section}{Results at a glance}
 \noindent
-\tile{Ceph's default code}{\encodeCephTile\x}{as fast as the scalar code when it encodes 7+3 chunks
+\tile{Reed--Solomon 7+3, Ceph}{\encodeCephTile\x}{as fast as the scalar code when it encodes chunks
   of 4\,KiB, on four cores}\hfill
 \tile{Three chunks lost}{\decodeCephTile\x}{as fast when it restores three data chunks of the same
   code}\hfill
@@ -103,7 +103,7 @@ estimates. One command measures the same calls on a board.
   the core, by published measurements. Scalar instructions get assumed costs, and waiting for memory
   is left out (\secref{sec:method}). Nothing has run on a RISC-V processor yet (\secref{sec:board}).
 \item \textbf{How much could they be off?} If the units of a core overlapped perfectly, encoding
-  with Ceph's default code would gain \encodeCephOverlap{} instead of \encodeCeph{}, and restoring a
+  with Reed--Solomon 7+3 would gain \encodeCephOverlap{} instead of \encodeCeph{}, and restoring a
   single chunk on the P870 would gain nothing. For chunks that do not fit into the caches, both
   versions wait for the memory, and the real gain is smaller (\secref{sec:trust}).
 \item \textbf{Not everything is faster:} not the XOR of one region with another on the P870, not
