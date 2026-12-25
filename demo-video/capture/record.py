@@ -67,7 +67,10 @@ SESSIONS = {
 
 
 def environment() -> dict[str, str]:
+    """The variables of the caller, with paths that are right in build/demo/ too."""
     result = dict(os.environ)
+    for name in {"QEMU_PREFIX", "UBUNTU_RISCV64"} & result.keys():
+        result[name] = ":".join(os.path.abspath(path) for path in result[name].split(":"))
     if "QEMU_PREFIX" in result:
         result["PATH"] += f":{result['QEMU_PREFIX']}/bin"
     return result

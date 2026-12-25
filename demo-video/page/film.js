@@ -74,8 +74,10 @@ class Scene extends Part {
     if (!data) throw new Error(`the narration has no scene ${name}`);
     super(add(document.getElementById("stage"), `scene ${className}`), data.start, data.end);
     this.data = data;
-    this.animate(this.root, FADE, data.start, 0.4, LINEAR);
-    if (data !== DATA.timeline.scenes.at(-1)) this.hide(this.root, data.end - 0.3);
+    // The first picture of a film is often its preview, and the last one stays on the screen.
+    const { scenes } = DATA.timeline;
+    if (data !== scenes[0]) this.animate(this.root, FADE, data.start, 0.4, LINEAR);
+    if (data !== scenes.at(-1)) this.hide(this.root, data.end - 0.3);
     film.parts.push(this);
   }
 

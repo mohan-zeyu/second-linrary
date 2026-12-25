@@ -53,32 +53,11 @@ def check_costs() -> None:
     claim(all(2.5 < r < 3.5 for r in slower), "the others need about three times as long")
 
 
-def check_comparisons() -> None:
-    """The files of the checks that the film names: they are there, and nothing differs."""
-    for name, column in (
-        ("isal_oracle.csv", "mismatches"),
-        ("liberasurecode_oracle.csv", "mismatches"),
-        ("jerasure_upstream.csv", "failed"),
-        ("ubuntu_pyeclib_tests.csv", "failures"),
-        ("ubuntu_pyeclib_tests.csv", "errors"),
-    ):
-        failures = {int(r[column]) for r in results.rows(REPO, name)}
-        claim(failures == {0}, f"the results are right ({name})")
-    for name in ("check_numpy.csv", "check_fftw.csv", "check_arrays.csv"):
-        failures = {r["failed"] for r in results.rows(FFT, name)}
-        claim(failures == {"0"}, f"the results are right ({name})")
-
-
-def check_project_tests() -> None:
-    """The tests of NumPy, SciPy and PyTorch with vectors of any length."""
-    for library, column, engine, failing in (
-        ("numpy", "variant", "rvv", 0),
-        ("torch", "kernels", "engine", 0),
-        ("scipy", "module", "rvv", 2),
-    ):
-        found = [r for r in results.rows(FFT, f"{library}_distro_tests.csv") if r[column] == engine]
-        failures = {int(r["failed"]) + int(r["errors"]) for r in found if r["cpu"] != "novec"}
-        claim(failures == {failing}, "all tests pass, except for two of SciPy")
+def check_tests() -> None:
+    for name, failures in results.failed_checks().items():
+        claim(failures == 0, f"the results are right ({name})")
+    failed = results.failed_project_tests()
+    claim(failed == {"numpy": {0}, "scipy": {2}, "torch": {0}}, "all tests pass, except for two")
 
 
 def check_board_command() -> None:
@@ -122,8 +101,7 @@ def main() -> int:
     try:
         check_speed()
         check_costs()
-        check_comparisons()
-        check_project_tests()
+        check_tests()
         check_board_command()
         check_sessions()
     except (FalseClaim, results.MissingResult) as e:

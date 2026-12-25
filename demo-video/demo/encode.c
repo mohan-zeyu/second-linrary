@@ -28,13 +28,11 @@ static char *read_blocks(const char *name, int *block)
   long size;
   char *bytes;
 
-  if (!file || fseek(file, 0, SEEK_END) || (size = ftell(file)) < 0)
-    fail(name);
+  if (!file || fseek(file, 0, SEEK_END) || (size = ftell(file)) < 0) fail(name);
   rewind(file);
   *block = (size + K * CACHE_LINE - 1) / (K * CACHE_LINE) * CACHE_LINE;
   bytes = calloc(K, *block);
-  if (!bytes || fread(bytes, 1, size, file) != (size_t) size)
-    fail(name);
+  if (!bytes || fread(bytes, 1, size, file) != (size_t) size) fail(name);
   fclose(file);
   return bytes;
 }
@@ -53,13 +51,11 @@ int main(int argc, char **argv)
   for (i = 1; i < K; i++)
     data[i] = data[0] + (size_t) i * block;
   for (i = 0; i < M; i++)
-    if (!(parity[i] = malloc(block)))
-      fail("encode");
+    if (!(parity[i] = malloc(block))) fail("encode");
 
   jerasure_matrix_encode(K, M, W, matrix, data, parity, block);
 
   for (i = 0; i < M; i++)
-    if (fwrite(parity[i], 1, block, stdout) != (size_t) block)
-      fail("encode");
+    if (fwrite(parity[i], 1, block, stdout) != (size_t) block) fail("encode");
   return 0;
 }

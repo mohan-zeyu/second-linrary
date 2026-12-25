@@ -201,7 +201,7 @@ SCENES = {
             "What do [chart]storage systems gain? Ceph's [reed_solomon]Reed-Solomon code, 7+3, "
             "is {reed_solomon} times as fast."
         ),
-        Caption("[raid6]RAID 6, {raid6} times. A [cauchy]Cauchy code, {cauchy} times."),
+        Caption("[raid6]RAID-6, {raid6} times. A [cauchy]Cauchy code, {cauchy} times."),
         Caption(
             "A 10+4 code in [swift]Swift gains less, {swift} times: "
             "there, jerasure works with numbers of 16 bits, which need more look-ups."

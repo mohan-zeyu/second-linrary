@@ -17,39 +17,31 @@
 #   POCKETFFT_RVV    a checkout of pocketfft-rvv, by default beside this repository
 #   QEMU_PREFIX, UBUNTU_RISCV64   for record, see demo/build.sh
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+. "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib.sh"
 
 PYTHON=${PYTHON:-python3}
+FILM=$REPO/demo-video
 SHORTEST=280 LONGEST=360   # seconds
 LARGEST=16                 # megabytes
 
-die() {
-  echo "make_video.sh: $*" >&2
-  exit 1
-}
-
-usage() {
-  awk 'NR > 4 { if (!/^#/) exit; sub(/^# ?/, ""); print }' make_video.sh
-}
-
 check_tools() {
-  local program font
-  for program in node ffmpeg ffprobe fc-list; do
-    command -v "$program" > /dev/null || die "$program is missing"
-  done
+  local font
+  need node nodejs
+  need ffmpeg ffmpeg
+  need fc-list fontconfig
   for font in Inter Inconsolata; do
     fc-list : family | grep -qw "$font" ||
-      die "the font $font is missing (Ubuntu: fonts-inter, fonts-inconsolata)"
+      die "the font $font is missing (Ubuntu: apt-get install fonts-inter fonts-inconsolata)"
   done
   "$PYTHON" -c 'import numpy, onnxruntime, piper_tts' 2> /dev/null ||
     die "$PYTHON has no piper-tts; PYTHON names another one"
   [[ -e ${VOICE:-} ]] || die "VOICE has to name the voice, see --help"
-  node render.js --check
+  node "$FILM/render.js" --check
 }
 
 # join <pictures> <film>: add the sound, at the loudness that is usual for speech
 join() {
-  ffmpeg -y -loglevel error -i "$1" -i build/narration.wav -c:v copy \
+  ffmpeg -y -loglevel error -i "$1" -i "$FILM/build/narration.wav" -c:v copy \
     -af loudnorm=I=-16:TP=-1.5 -c:a aac -b:a 96k -ar 48000 -ac 1 -movflags +faststart "$2"
 }
 
@@ -58,7 +50,7 @@ check_film() {
   local seconds bytes
   seconds=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$1")
   bytes=$(stat --format=%s "$1")
-  printf '%s: %d:%02d minutes, %d.%d MB\n' "$1" $((${seconds%.*} / 60)) $((${seconds%.*} % 60)) \
+  printf '%s: %d:%02d minutes, %d.%d MB\n' "${1##*/}" $((${seconds%.*} / 60)) $((${seconds%.*} % 60)) \
     $((bytes / 1000000)) $((bytes / 100000 % 10))
   ((${seconds%.*} >= SHORTEST && ${seconds%.*} < LONGEST)) ||
     die "the film should take $SHORTEST to $LONGEST seconds: shorten or extend narration.py"
@@ -70,22 +62,23 @@ task=${1:-film}
 case $task in
   -h | --help) usage; exit ;;
   film | record | draft) ;;
-  *) usage >&2; exit 2 ;;
+  *) die "unknown argument $1 (see --help)" ;;
 esac
 check_tools
 if [[ $task == record ]]; then
-  demo/build.sh
-  capture/record.py
+  "$FILM/demo/build.sh"
+  "$FILM/capture/record.py"
 fi
-./claims.py
-"$PYTHON" make_audio.py
-./make_page_data.py
+"$FILM/claims.py"
+"$PYTHON" "$FILM/make_audio.py"
+"$FILM/make_page_data.py"
+pictures=$FILM/build/pictures.mp4
 if [[ $task == draft ]]; then
-  node render.js --browsers 2 --scale 0.5 --crf 30 build/pictures.mp4
-  join build/pictures.mp4 build/draft.mp4
-  check_film build/draft.mp4
+  result=$FILM/build/draft.mp4
+  node "$FILM/render.js" --browsers 2 --scale 0.5 --crf 30 "$pictures"
 else
-  node render.js build/pictures.mp4
-  join build/pictures.mp4 demo.mp4
-  check_film demo.mp4
+  result=$FILM/demo.mp4
+  node "$FILM/render.js" "$pictures"
 fi
+join "$pictures" "$result"
+check_film "$result"

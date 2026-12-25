@@ -33,7 +33,7 @@ NAMES = {
     "ISA-L": Sound("I.S.A.L", "ˌaɪˌɛsˌeɪˈɛl"),
     "Cauchy": Sound("coashy", "kˈoʊʃi"),
     "Reed-Solomon": Sound("Reed Solamon", "ɹˈiːd sˈɑːləmən"),
-    "RAID": Sound("raid", "ɹˈeɪd"),
+    "RAID-6": Sound("raid six", "ɹˈeɪd sˈɪks"),
 }
 
 UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]

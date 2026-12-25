@@ -132,7 +132,7 @@ What do storage systems gain? Ceph's Reed-Solomon code, 7+3, is 8 to 13 times as
 
 34
 00:04:33,088 --> 00:04:39,108
-RAID 6, 2.5 to 7 times. A Cauchy code, 1.8 to 5 times.
+RAID-6, 2.5 to 7 times. A Cauchy code, 1.8 to 5 times.
 
 35
 00:04:39,608 --> 00:04:49,384

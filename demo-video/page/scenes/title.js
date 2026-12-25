@@ -6,7 +6,7 @@
 {
   const scene = new Scene("title", "dark");
   const lines = ["Fast Fourier transforms", "and erasure codes", "on RISC&#8209;V vectors"];
-  scene.show(add(scene.root, "film-title", { html: lines.join("<br>") }), scene.at(0.2));
+  add(scene.root, "film-title", { html: lines.join("<br>") });
 
   const library = { y: 748, w: 414, h: 100 };
   const step = library.w + 24;

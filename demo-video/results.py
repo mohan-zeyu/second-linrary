@@ -87,7 +87,7 @@ def fft_gains(library: str) -> PerCore:
             cycles[r["code"], r["core"], call] = float(r["cycles"])
     calls = {call for code, _, call in cycles if code == ENGINE}
     if not calls:
-        raise MissingResult(f"cycles.csv of pocketfft-rvv has no calls of {library}")
+        raise MissingResult(f'{FFT}: cycles.csv has no calls of {library} with the code "{ENGINE}"')
 
     def mean_gain(core: str) -> float:
         logarithms = [
@@ -152,6 +152,47 @@ def memory_share(core: str) -> float:
     columns = ("vload", "vstore", "scalar_memory")
     memory = sum(cost("update", PRESENT, core, column) for column in columns)
     return memory / cost("update", PRESENT, core)
+
+
+# ---- checks ----
+
+# The files of the checks that the film names, and their columns with the number of failures.
+CHECKS = (
+    (REPO, "isal_oracle.csv", ("mismatches",)),
+    (REPO, "liberasurecode_oracle.csv", ("mismatches",)),
+    (REPO, "jerasure_upstream.csv", ("failed",)),
+    (REPO, "ubuntu_pyeclib_tests.csv", ("failures", "errors")),
+    (FFT, "check_numpy.csv", ("failed",)),
+    (FFT, "check_fftw.csv", ("failed",)),
+    (FFT, "check_arrays.csv", ("failed",)),
+)
+
+# The column that says with which code a project's own tests ran, and how it calls the engine.
+PROJECT_TESTS = {
+    "numpy": ("variant", "rvv"),
+    "scipy": ("module", "rvv"),
+    "torch": ("kernels", "engine"),
+}
+
+
+def failed_checks() -> dict[str, int]:
+    """How often the results differed from those of other libraries, for each file."""
+    return {
+        name: sum(int(r[column]) for r in rows(repository, name) for column in columns)
+        for repository, name, columns in CHECKS
+    }
+
+
+def failed_project_tests() -> dict[str, set[int]]:
+    """How many of the tests of NumPy, SciPy and PyTorch fail with vectors, over all lengths."""
+    failed = {}
+    for library, (column, engine) in PROJECT_TESTS.items():
+        found = rows(FFT, f"{library}_distro_tests.csv")
+        runs = [r for r in found if r[column] == engine and r["cpu"] != "novec"]
+        if not runs:
+            raise MissingResult(f"{FFT}: {library}_distro_tests.csv has no runs with the engine")
+        failed[library] = {int(r["failed"]) + int(r["errors"]) for r in runs}
+    return failed
 
 
 def fixed_defects() -> int:
