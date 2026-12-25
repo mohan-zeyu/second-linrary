@@ -2,7 +2,8 @@ PyECLib 1.6.1's own tests now and then ask for a byte range that ends beyond the
 
 time_range_decode() in test/test_pyeclib_c.py draws the end of a range with randint(begin, length), which includes the
 length itself: one more than the last byte.  liberasurecode refuses such a range, whichever libgf_complete it uses.
-Output of 2026-12-24, unchanged, from `pyeclib_dropin.py rangeprobe` and `pyeclib_dropin.py tests`.
+Output of 2026-12-24, unchanged, of the program that became liberasurecode/ubuntu/guest_pyeclib.py;
+the modes are `range` and `tests` there.
 
 The last byte, and one byte more:
 
