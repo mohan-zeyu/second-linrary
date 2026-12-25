@@ -34,8 +34,8 @@ set -euo pipefail
 
 CLANG=${CLANG:-clang-18}
 
-RELEASE_1_1=dcfccda # the last commit of version 1.1
-IMPORT=6bb0b46      # the commit that imported gf-complete and jerasure unchanged
+RELEASE_1_1=dcfccda                # the last commit of version 1.1
+REFERENCE=tests/reference/jerasure # upstream's jerasure, unchanged
 
 # The flags of upstream's m4/ax_ext.m4 for a processor with all of these extensions.
 SSE_FLAGS="-msse -DINTEL_SSE -msse2 -DINTEL_SSE2 -msse3 -DINTEL_SSE3 -mssse3 -DINTEL_SSSE3 \
@@ -100,7 +100,7 @@ architecture() {
 
 # settings <variant>: what scripts/build.mk has to know about it
 settings() {
-  local basic=$1 libraries=. extra="" programs="" static=-static reference
+  local basic=$1 libraries=. extra="" programs="" static=-static
   local march=${RV_MARCH_BASE:-rv64gc_zba_zbb_zbs}
   local kernel_march=${RV_MARCH_V:-rv64gcv_zba_zbb_zbs}
   case $1 in
@@ -141,10 +141,10 @@ settings() {
     x86-sse | x86-scalar | a64-neon | a64-scalar) ;;
     *) die "unknown variant $1 (see --help)" ;;
   esac
-  reference=$(sources_of $IMPORT)/jerasure
+  [[ -d $REFERENCE/src ]] || die "upstream's jerasure is missing in $REFERENCE"
   compiler "$basic"
   architecture "$basic" "$march" "$kernel_march"
-  printf '%s\n' "VARIANT := $1" "LIBRARIES := $libraries" "REFERENCE := $reference" \
+  printf '%s\n' "VARIANT := $1" "LIBRARIES := $libraries" "REFERENCE := $REFERENCE" \
     "EXTRA := $extra" "STATIC := $static" "PROGRAMS := $programs"
 }
 
