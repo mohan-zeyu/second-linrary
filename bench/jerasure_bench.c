@@ -1,115 +1,197 @@
 /*
- * P1: jerasure encode/decode benchmark with Ceph's call pattern
- * (src/erasure-code/jerasure/ErasureCodeJerasure.cc):
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (C) 2026 the gf-complete-rvv authors
  *
- *   jerasure_bench <count|time> <technique> <k> <m> <w> <chunk> <iters> [packetsize]
+ * jerasure_bench: encode and decode as Ceph does
+ * (src/erasure-code/jerasure/ErasureCodeJerasure.cc).
  *
- *   technique: reed_sol_van   jerasure_matrix_encode / jerasure_matrix_decode(row_k_ones=1)
- *                             with reed_sol_vandermonde_coding_matrix (Ceph's default technique)
- *              reed_sol_r6_op reed_sol_r6_encode (m must be 2) / jerasure_matrix_decode
- *              cauchy_good    cauchy_good_general_coding_matrix -> bitmatrix ->
- *                             jerasure_smart_bitmatrix_to_schedule, jerasure_schedule_encode /
- *                             jerasure_schedule_decode_lazy(smart=1)   (pure region XOR)
+ *   jerasure_bench <count|time> <technique>[:enc|:dec] <k> <m> <w> <chunk> <iterations> [packet]
  *
- * Each iteration = one encode of k data chunks into m coding chunks, then erasure of m chunks
- * (the first m data chunks: full data reconstruction, the expensive case) and one decode.
- * Encode and decode are timed/counted together; mode "count" also accepts technique suffixes
- * ":enc" / ":dec" to run only one phase per iteration (decode iterations re-decode the same erasures).
- * The decoded data are compared with the original after the last iteration: "verify=OK".
- * Chunks are 64-byte aligned (Ceph aligns to LARGEST_VECTOR_WORDSIZE or more).
+ *   reed_sol_van    jerasure_matrix_encode and jerasure_matrix_decode(row_k_ones = 1) with a
+ *                   Vandermonde matrix, Ceph's default
+ *   reed_sol_r6_op  reed_sol_r6_encode (m = 2) and jerasure_matrix_decode
+ *   cauchy_good     jerasure_schedule_encode and jerasure_schedule_decode_lazy(smart = 1), which
+ *                   only XOR; packets of 2048 bytes unless packet says otherwise
+ *
+ * An iteration encodes k data chunks into m coding chunks, erases the first m data chunks, the
+ * dearest case, and decodes them.  ":enc" and ":dec" run only one of the two.  At the end the data
+ * are compared with the original: "verify=OK", or "verify=FAIL" and exit status 1.  "time" also
+ * prints the speeds in MB/s of data; with "count" the output does not depend on the time, so that
+ * instructions can be counted (bench/counts.py).
  */
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <time.h>
+
+#include "cauchy.h"
+#include "common.h"
+#include "galois.h"
 #include "jerasure.h"
 #include "reed_sol.h"
-#include "cauchy.h"
-#include "galois.h"
 
-static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9; }
+enum technique { REED_SOL_VAN, REED_SOL_R6_OP, CAUCHY_GOOD, TECHNIQUES };
+static const char *const technique_name[TECHNIQUES] = {"reed_sol_van", "reed_sol_r6_op",
+                                                       "cauchy_good"};
+
+typedef struct {
+  enum technique technique;
+  int encodes, decodes; /* what an iteration does */
+  int k, m, w;
+  int chunk, packet; /* bytes */
+  int *matrix, *bitmatrix, **schedule;
+  int *erasures;
+  char **data, **coding, **original;
+} Bench;
+
+/* "<technique>[:enc|:dec]" */
+static void read_technique(Bench *b, const char *text)
+{
+  size_t length = strcspn(text, ":");
+  const char *phase = text + length;
+  int t;
+
+  for (t = 0; t < TECHNIQUES; t++)
+    if (strlen(technique_name[t]) == length && strncmp(text, technique_name[t], length) == 0) break;
+  b->encodes = strcmp(phase, ":dec") != 0;
+  b->decodes = strcmp(phase, ":enc") != 0;
+  if (t == TECHNIQUES || (*phase != '\0' && b->encodes && b->decodes)) {
+    fprintf(stderr, "unknown technique %s\n", text);
+    exit(2);
+  }
+  b->technique = t;
+}
+
+static void check_shape(const Bench *b)
+{
+  const char *problem = NULL;
+
+  if (b->technique == CAUCHY_GOOD && b->chunk % (b->w * b->packet) != 0)
+    problem = "the chunk has to be a multiple of w * packet";
+  if (b->technique == REED_SOL_R6_OP && b->m != 2) problem = "reed_sol_r6_op has m = 2";
+  if (problem != NULL) {
+    fprintf(stderr, "%s\n", problem);
+    exit(2);
+  }
+}
+
+static void make_matrices(Bench *b)
+{
+  if (b->technique == CAUCHY_GOOD) {
+    b->matrix = cauchy_good_general_coding_matrix(b->k, b->m, b->w);
+    b->bitmatrix = jerasure_matrix_to_bitmatrix(b->k, b->m, b->w, b->matrix);
+    b->schedule = jerasure_smart_bitmatrix_to_schedule(b->k, b->m, b->w, b->bitmatrix);
+  } else if (b->technique == REED_SOL_R6_OP) {
+    b->matrix = reed_sol_r6_coding_matrix(b->k, b->w);
+  } else {
+    b->matrix = reed_sol_vandermonde_coding_matrix(b->k, b->m, b->w);
+  }
+  if (b->matrix == NULL) {
+    fprintf(stderr, "no coding matrix for these numbers\n");
+    exit(3);
+  }
+}
+
+static char **new_chunks(int n, int bytes)
+{
+  char **chunks = malloc(sizeof(char *) * n);
+
+  for (int i = 0; i < n; i++)
+    chunks[i] = new_buffer(bytes, 0);
+  return chunks;
+}
+
+static void make_chunks(Bench *b)
+{
+  b->data = new_chunks(b->k, b->chunk);
+  b->original = new_chunks(b->k, b->chunk);
+  b->coding = new_chunks(b->m, b->chunk);
+  for (int i = 0; i < b->k; i++)
+    for (int j = 0; j < b->chunk; j++)
+      b->original[i][j] = b->data[i][j] = (char) (j * 31 + i * 7 + (j >> 9));
+  b->erasures = malloc(sizeof(int) * (b->m + 1));
+  for (int i = 0; i < b->m; i++)
+    b->erasures[i] = i;
+  b->erasures[b->m] = -1;
+}
+
+static void encode(Bench *b)
+{
+  if (b->technique == CAUCHY_GOOD)
+    jerasure_schedule_encode(b->k, b->m, b->w, b->schedule, b->data, b->coding, b->chunk,
+                             b->packet);
+  else if (b->technique == REED_SOL_R6_OP)
+    reed_sol_r6_encode(b->k, b->w, b->data, b->coding, b->chunk);
+  else
+    jerasure_matrix_encode(b->k, b->m, b->w, b->matrix, b->data, b->coding, b->chunk);
+}
+
+static int decode(Bench *b)
+{
+  for (int i = 0; i < b->m; i++)
+    memset(b->data[i], 0, b->chunk);
+  if (b->technique == CAUCHY_GOOD)
+    return jerasure_schedule_decode_lazy(b->k, b->m, b->w, b->bitmatrix, b->erasures, b->data,
+                                         b->coding, b->chunk, b->packet, 1);
+  return jerasure_matrix_decode(b->k, b->m, b->w, b->matrix, 1, b->erasures, b->data, b->coding,
+                                b->chunk);
+}
+
+static unsigned long hash(const Bench *b)
+{
+  unsigned long h = 0;
+
+  for (int i = 0; i < b->m; i++)
+    for (int j = 0; j < b->chunk; j += 61)
+      h = h * 131 + (unsigned char) b->coding[i][j];
+  return h;
+}
+
+static void read_arguments(Bench *b, int argc, char **argv)
+{
+  if (argc < 8 || argc > 9 || (strcmp(argv[1], "count") != 0 && strcmp(argv[1], "time") != 0)) {
+    fprintf(stderr,
+            "usage: %s count|time reed_sol_van|reed_sol_r6_op|cauchy_good[:enc|:dec] "
+            "k m w chunk iterations [packet]\n",
+            argv[0]);
+    exit(2);
+  }
+  read_technique(b, argv[2]);
+  b->k = (int) number(argv[3], 1);
+  b->m = (int) number(argv[4], 1);
+  b->w = (int) number(argv[5], 1);
+  b->chunk = (int) number(argv[6], 1);
+  b->packet = argc > 8 ? (int) number(argv[8], 1) : 2048;
+  check_shape(b);
+}
 
 int main(int argc, char **argv)
 {
-  if (argc < 8) {
-    fprintf(stderr, "usage: %s count|time reed_sol_van|reed_sol_r6_op|cauchy_good[:enc|:dec] k m w chunk iters [packetsize]\n", argv[0]);
-    return 2;
-  }
-  int timing = !strcmp(argv[1], "time");
-  char tech[64]; snprintf(tech, sizeof tech, "%s", argv[2]);
-  int do_enc = 1, do_dec = 1;
-  char *colon = strchr(tech, ':');
-  if (colon) { if (!strcmp(colon, ":enc")) do_dec = 0; else if (!strcmp(colon, ":dec")) do_enc = 0; *colon = 0; }
-  int k = atoi(argv[3]), m = atoi(argv[4]), w = atoi(argv[5]);
-  int chunk = atoi(argv[6]);
-  long iters = atol(argv[7]);
-  int packetsize = argc > 8 ? atoi(argv[8]) : 2048;
-  int cauchy = !strcmp(tech, "cauchy_good");
-  int r6 = !strcmp(tech, "reed_sol_r6_op");
-  if (cauchy && chunk % (w * packetsize)) { fprintf(stderr, "chunk must be a multiple of w*packetsize\n"); return 2; }
-  if (r6 && m != 2) { fprintf(stderr, "reed_sol_r6_op needs m=2\n"); return 2; }
+  Bench b = {0};
+  double encoding = 0, decoding = 0, megabytes;
+  long iterations;
+  int wrong = 0;
 
-  char **data = malloc(sizeof(char *) * k), **coding = malloc(sizeof(char *) * m), **orig = malloc(sizeof(char *) * k);
-  for (int i = 0; i < k; i++) {
-    data[i] = aligned_alloc(64, chunk); orig[i] = aligned_alloc(64, chunk);
-    for (int j = 0; j < chunk; j++) orig[i][j] = data[i][j] = (char) (j * 31 + i * 7 + (j >> 9));
-  }
-  for (int i = 0; i < m; i++) coding[i] = aligned_alloc(64, chunk);
+  read_arguments(&b, argc, argv);
+  iterations = number(argv[7], 1);
+  make_matrices(&b);
+  make_chunks(&b);
+  if (!b.encodes) encode(&b); /* the decoder needs coding chunks */
 
-  int *matrix = NULL, *bitmatrix = NULL, **schedule = NULL;
-  if (cauchy) {
-    matrix = cauchy_good_general_coding_matrix(k, m, w);
-    bitmatrix = jerasure_matrix_to_bitmatrix(k, m, w, matrix);
-    schedule = jerasure_smart_bitmatrix_to_schedule(k, m, w, bitmatrix);
-  } else if (r6) {
-    matrix = reed_sol_r6_coding_matrix(k, w);
-  } else {
-    matrix = reed_sol_vandermonde_coding_matrix(k, m, w);
-  }
-  if (!matrix) { fprintf(stderr, "coding matrix creation failed\n"); return 3; }
-
-  int *erasures = malloc(sizeof(int) * (m + 1));
-  for (int i = 0; i < m; i++) erasures[i] = i;
-  erasures[m] = -1;
-
-  /* decode-only runs need valid coding chunks first */
-  if (!do_enc) {
-    if (cauchy) jerasure_schedule_encode(k, m, w, schedule, data, coding, chunk, packetsize);
-    else if (r6) reed_sol_r6_encode(k, w, data, coding, chunk);
-    else jerasure_matrix_encode(k, m, w, matrix, data, coding, chunk);
+  for (long i = 0; i < iterations; i++) {
+    double start = seconds(), middle;
+    if (b.encodes) encode(&b);
+    middle = seconds();
+    if (b.decodes) wrong |= decode(&b) != 0;
+    encoding += middle - start;
+    decoding += seconds() - middle;
   }
 
-  double t_enc = 0, t_dec = 0;
-  int rc = 0;
-  for (long it = 0; it < iters; it++) {
-    double t0 = now();
-    if (do_enc) {
-      if (cauchy) jerasure_schedule_encode(k, m, w, schedule, data, coding, chunk, packetsize);
-      else if (r6) reed_sol_r6_encode(k, w, data, coding, chunk);
-      else jerasure_matrix_encode(k, m, w, matrix, data, coding, chunk);
-    }
-    double t1 = now();
-    if (do_dec) {
-      for (int i = 0; i < m; i++) memset(data[erasures[i]], 0, chunk);
-      if (cauchy) rc |= jerasure_schedule_decode_lazy(k, m, w, bitmatrix, erasures, data, coding, chunk, packetsize, 1);
-      else rc |= jerasure_matrix_decode(k, m, w, matrix, 1, erasures, data, coding, chunk);
-    }
-    double t2 = now();
-    t_enc += t1 - t0; t_dec += t2 - t1;
+  for (int i = 0; i < b.k; i++)
+    wrong |= memcmp(b.data[i], b.original[i], b.chunk) != 0;
+  printf("tech=%s k=%d m=%d w=%d chunk=%d iters=%ld", argv[2], b.k, b.m, b.w, b.chunk, iterations);
+  if (strcmp(argv[1], "time") == 0) {
+    megabytes = (double) b.k * b.chunk * iterations / 1e6;
+    printf(" encode_MB/s=%.1f decode_MB/s=%.1f", b.encodes ? megabytes / encoding : 0,
+           b.decodes ? megabytes / decoding : 0);
   }
-
-  int ok = (rc == 0);
-  for (int i = 0; i < k; i++) if (memcmp(data[i], orig[i], chunk)) ok = 0;
-  unsigned long h = 0;
-  for (int i = 0; i < m; i++) for (int j = 0; j < chunk; j += 61) h = h * 131 + (unsigned char) coding[i][j];
-
-  double mb = (double) k * chunk * iters / 1e6;
-  if (timing)
-    printf("tech=%s k=%d m=%d w=%d chunk=%d iters=%ld encode_MB/s=%.1f decode_MB/s=%.1f verify=%s coding_hash=%lx\n",
-           argv[2], k, m, w, chunk, iters, do_enc ? mb / t_enc : 0, do_dec ? mb / t_dec : 0, ok ? "OK" : "FAIL", h);
-  else
-    printf("tech=%s k=%d m=%d w=%d chunk=%d iters=%ld verify=%s coding_hash=%lx\n",
-           argv[2], k, m, w, chunk, iters, ok ? "OK" : "FAIL", h);
-  return ok ? 0 : 1;
+  printf(" verify=%s coding_hash=%lx\n", wrong ? "FAIL" : "OK", hash(&b));
+  return wrong;
 }

@@ -1,82 +1,109 @@
 /*
- * P1: region-kernel benchmark.
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (C) 2026 the gf-complete-rvv authors
  *
- *   gf_region_bench <count|time> <w> <method> <bytes> <reps> <xor>
+ * gf_region_bench: one region function of gf-complete, repeated.
  *
- *   method: DEFAULT     gf_init_easy(w)                      (what jerasure / Ceph / Swift use)
- *           SPLIT       explicit split method (8,4 / 16,4 / 32,4), library-selected kernel
- *           NOSIMD      the same split method with GF_REGION_NOSIMD (scalar split kernel)
- *           XOR         gf_multby_one(src, dest, bytes, 1)   (region XOR; w ignored)
+ *   gf_region_bench <count|time> <w> <method> <bytes> <repetitions> <xor>
  *
- * count: performs <reps> region operations on one buffer pair (multiplier changes every rep and is
- *        never 0/1) and prints a checksum; instruction counts are taken under QEMU with the insn
- *        plugin as (insns(reps=N) - insns(reps=1)) / (N-1), which cancels setup, table builds done
- *        once and process start-up.
- * time:  wall-clock MB/s (source bytes processed per second) over <reps> operations, for hardware.
+ *   DEFAULT   the field of gf_init_easy(w), which jerasure, Ceph and Swift use
+ *   SPLIT     the split tables 8,4 or 16,4 or 32,4, with the kernel that gf-complete chooses
+ *   NOSIMD    the same without SIMD
+ *   XOR       gf_multby_one(..., 1); w has no meaning
  *
- * Buffers are 64-byte aligned, as Ceph's chunk buffers are (>= LARGEST_VECTOR_WORDSIZE).
+ *   xor       0: overwrite the destination, 1: add to it
+ *
+ * The multiplier changes with every repetition and is never 0 or 1.  Prints a hash of the
+ * destination, and with "time" the speed in MB/s of source.  With "count" the output does not
+ * depend on the time, so that instructions can be counted (bench/counts.py).
  */
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <time.h>
-#include "gf_complete.h"
-#include "gf_int.h"     /* gf_multby_one() */
 
-static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9; }
+#include "common.h"
+#include "gf_complete.h"
+#include "gf_int.h" /* gf_multby_one() */
+
+static void make_field(gf_t *gf, int w, const char *method)
+{
+  int done;
+
+  if (strcmp(method, "XOR") == 0)
+    done = gf_init_easy(gf, 8);
+  else if (strcmp(method, "DEFAULT") == 0)
+    done = gf_init_easy(gf, w);
+  else if (strcmp(method, "SPLIT") == 0)
+    done = gf_init_hard(gf, w, GF_MULT_SPLIT_TABLE, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT, 0, w, 4,
+                        NULL, NULL);
+  else if (strcmp(method, "NOSIMD") == 0)
+    done = gf_init_hard(gf, w, GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, GF_DIVIDE_DEFAULT, 0, w, 4,
+                        NULL, NULL);
+  else {
+    fprintf(stderr, "unknown method %s\n", method);
+    exit(2);
+  }
+  if (!done) {
+    fprintf(stderr, "no field for w = %d, method %s\n", w, method);
+    exit(3);
+  }
+}
+
+static void multiply(gf_t *gf, int w, uint8_t *from, uint8_t *to, int bytes, long repetitions,
+                     int xor)
+{
+  uint32_t mask = w == 32 ? 0xffffffffu : (1u << w) - 1;
+
+  for (long r = 0; r < repetitions; r++) {
+    uint32_t by = 0x9e3779b9u * (uint32_t) (r + 1) & mask;
+    if (by < 2) by += 2;
+    gf->multiply_region.w32(gf, from, to, by, bytes, xor);
+  }
+}
+
+static unsigned long hash(const uint8_t *region, int bytes)
+{
+  unsigned long h = 0;
+
+  for (int i = 0; i < bytes; i += 61)
+    h = h * 131 + region[i];
+  return h;
+}
 
 int main(int argc, char **argv)
 {
-  if (argc < 7) {
-    fprintf(stderr, "usage: %s count|time w DEFAULT|SPLIT|NOSIMD|XOR bytes reps xor\n", argv[0]);
+  gf_t gf;
+  uint8_t *from, *to;
+  long repetitions;
+  double start, elapsed;
+  int w, bytes, xor;
+
+  if (argc != 7 || (strcmp(argv[1], "count") != 0 && strcmp(argv[1], "time") != 0)) {
+    fprintf(stderr, "usage: %s count|time w DEFAULT|SPLIT|NOSIMD|XOR bytes repetitions xor\n",
+            argv[0]);
     return 2;
   }
-  int timing = !strcmp(argv[1], "time");
-  int w = atoi(argv[2]);
-  const char *method = argv[3];
-  size_t bytes = strtoul(argv[4], 0, 0);
-  long reps = atol(argv[5]);
-  int xr = atoi(argv[6]);
-  gf_t gf;
-  int is_xor = !strcmp(method, "XOR");
-
-  if (is_xor) {
-    /* gf_multby_one() dispatches on the CPU flags that gf_cpu_identify() sets during field creation;
-       jerasure's galois_region_xor() always has a field (galois_init) before it XORs, so do the same. */
-    if (!gf_init_easy(&gf, 8)) { fprintf(stderr, "gf init failed\n"); return 3; }
-  } else {
-    int ok;
-    int a2 = 4, a1 = w;
-    if (!strcmp(method, "DEFAULT")) ok = gf_init_easy(&gf, w);
-    else if (!strcmp(method, "SPLIT")) ok = gf_init_hard(&gf, w, GF_MULT_SPLIT_TABLE, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT, 0, a1, a2, NULL, NULL);
-    else if (!strcmp(method, "NOSIMD")) ok = gf_init_hard(&gf, w, GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, GF_DIVIDE_DEFAULT, 0, a1, a2, NULL, NULL);
-    else { fprintf(stderr, "unknown method %s\n", method); return 2; }
-    if (!ok) { fprintf(stderr, "gf init failed for w=%d %s\n", w, method); return 3; }
+  w = (int) number(argv[2], 1);
+  bytes = (int) number(argv[4], 1);
+  repetitions = number(argv[5], 1);
+  xor = (int) number(argv[6], 0);
+  make_field(&gf, w, argv[3]);
+  from = (uint8_t *) new_buffer(bytes, 0);
+  to = (uint8_t *) new_buffer(bytes, 0);
+  for (int i = 0; i < bytes; i++) {
+    from[i] = (uint8_t) (i * 7 + 3);
+    to[i] = (uint8_t) i;
   }
 
-  uint8_t *S = aligned_alloc(64, bytes + 64), *D = aligned_alloc(64, bytes + 64);
-  for (size_t i = 0; i < bytes; i++) { S[i] = (uint8_t) (i * 7 + 3); D[i] = (uint8_t) i; }
-  uint32_t mask = (w == 32) ? 0xffffffffu : ((1u << w) - 1);
-
-  double t0 = now();
-  for (long r = 0; r < reps; r++) {
-    if (is_xor) {
-      gf_multby_one(S, D, (int) bytes, 1);
-    } else {
-      uint32_t val = (uint32_t) (0x9e3779b9u * (uint32_t) (r + 1)) & mask;
-      if (val < 2) val += 2;
-      gf.multiply_region.w32(&gf, S, D, val, (int) bytes, xr);
-    }
-  }
-  double t1 = now();
-
-  unsigned long h = 0;
-  for (size_t i = 0; i < bytes; i += 61) h = h * 131 + D[i];
-  if (timing)
-    printf("w=%d method=%s bytes=%zu reps=%ld xor=%d MB/s=%.1f hash=%lx\n", w, method, bytes, reps, xr,
-           (double) bytes * reps / (t1 - t0) / 1e6, h);
+  start = seconds();
+  if (strcmp(argv[3], "XOR") == 0)
+    for (long r = 0; r < repetitions; r++)
+      gf_multby_one(from, to, bytes, 1);
   else
-    printf("w=%d method=%s bytes=%zu reps=%ld xor=%d hash=%lx\n", w, method, bytes, reps, xr, h);
+    multiply(&gf, w, from, to, bytes, repetitions, xor);
+  elapsed = seconds() - start;
+
+  printf("w=%d method=%s bytes=%d reps=%ld xor=%d", w, argv[3], bytes, repetitions, xor);
+  if (strcmp(argv[1], "time") == 0)
+    printf(" MB/s=%.1f", (double) bytes * repetitions / elapsed / 1e6);
+  printf(" hash=%lx\n", hash(to, bytes));
   return 0;
 }
