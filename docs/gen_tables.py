@@ -665,8 +665,10 @@ def correctness() -> Iterator[Claim]:
         for r in rows("threads.csv")
         if r["code"] != PRESENT and "4 threads" in r["check"] and "Sanitizer" not in r["build"]
     ]
-    processes, failing = (sum(int(r[c]) for r in control) for c in ("processes", "failing"))
-    yield "more than half of the processes calculate wrong parity", failing > processes / 2
+    for build, which in (("rv", "the processes for RISC-V"), ("x86", "those for x86-64")):
+        some = [r for r in control if r["build"].startswith(build)]
+        processes, failing = (sum(int(r[c]) for r in some) for c in ("processes", "failing"))
+        yield f"{100 * failing / processes:.0f} % of {which}"
     mistakes = rows("mistakes.csv")
     yield f"{len(mistakes)} versions of the libraries were made"
     noticed = all(r["found by"] for r in mistakes)  # by a check, or that a caller cannot notice it

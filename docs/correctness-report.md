@@ -74,8 +74,8 @@ The CI runs a shorter form of all this, `make check`, on every push.
   inaccessible page. So writing before or behind a region is found, and with the page also reading.
 * **Threads.** Four threads make their first calls at the same moment, each time in a new process.
   Each one compares its results with those of a single thread. As a control, the test also runs with
-  upstream's jerasure, where more than half of the processes calculate wrong parity. ThreadSanitizer
-  finds nothing in this version.
+  upstream's jerasure, where 96 % of the processes for RISC-V and 13 % of those for x86-64 calculate
+  wrong parity. ThreadSanitizer finds nothing in this version.
 * **No memory.** Each allocation in jerasure fails once. Every call then reports an error or gives
   the right result, and nothing leaks.
 * **First calls.** Every function that can be the first one of a process is the first one in a
