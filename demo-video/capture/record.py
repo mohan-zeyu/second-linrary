@@ -121,7 +121,7 @@ class Python:
         return self.printed()
 
     def end(self) -> None:
-        os.write(self.terminal, b"exit()\n")
+        os.write(self.terminal, termios.tcgetattr(self.terminal)[6][termios.VEOF])
         self.process.wait()
         os.close(self.terminal)
 

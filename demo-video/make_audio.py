@@ -24,18 +24,19 @@ import wave
 from pathlib import Path
 from typing import NamedTuple
 
-import narration
 import numpy as np
 import onnxruntime
-import speech
 from piper_tts import PiperVoice, SynthesisConfig
 from piper_tts.config import PiperConfig
+
+import narration
+import speech
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / "audio"
 BUILD = HERE / "build"
 
-PACE = 1.04  # length of the sounds; 1 is the voice's own pace
+PACE = 1.0  # length of the sounds; 1 is the voice's own pace
 THREADS = 2
 
 # Seconds of silence.
@@ -200,11 +201,11 @@ def write_wav(path: Path, samples: np.ndarray, rate: int) -> None:
 # ---- subtitles and script ----
 
 
-def clock(seconds: float) -> str:
+def clock(time: float) -> str:
     """Hours, minutes, seconds and milliseconds as SubRip wants them."""
-    milliseconds = round(seconds * 1000)
-    minutes, milliseconds = divmod(milliseconds, 60_000)
-    return f"{minutes // 60:02d}:{minutes % 60:02d}:{milliseconds // 1000:02d},{milliseconds % 1000:03d}"
+    seconds, milliseconds = divmod(round(time * 1000), 1000)
+    minutes, seconds = divmod(seconds, 60)
+    return f"{minutes // 60:02d}:{minutes % 60:02d}:{seconds:02d},{milliseconds:03d}"
 
 
 def subtitles(scenes: list[dict]) -> str:

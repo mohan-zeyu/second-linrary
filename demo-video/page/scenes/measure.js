@@ -20,19 +20,13 @@
         <rect x="430" y="346" width="260" height="228" rx="14"/></g>${pins.join("")}
         <text x="560" y="476" class="sketch-label">RISC-V</text>`,
     );
+    const noBoard = add(layer, "big-label quiet", { html: "no board", x: 260, y: 676, w: 600 });
     scene.show(board, scene.at("board"), FADE);
-    scene.show(
-      add(layer, "big-label quiet", { html: "no board", x: 260, y: 676, w: 600 }),
-      scene.at("board", 0.3),
-    );
-    scene.show(
-      add(layer, "about center", { html: "≈", x: 1060, y: 280, w: 600, h: 360 }),
-      scene.at("estimate"),
-    );
-    scene.show(
-      add(layer, "big-label", { html: "estimates", x: 1060, y: 676, w: 600 }),
-      scene.at("estimate", 0.2),
-    );
+    scene.show(noBoard, scene.at("board", 0.2), FADE);
+    const symbol = add(layer, "about", { html: "≈", x: 1060, y: 280, w: 600, h: 360 });
+    const estimates = add(layer, "big-label", { html: "estimates", x: 1060, y: 676, w: 600 });
+    scene.show(symbol, scene.at("estimate", -0.3));
+    scene.show(estimates, scene.at("estimate", -0.1));
   }
 
   // ---- the costs of four instructions, added up again and again ----
@@ -41,42 +35,43 @@
   const FIRST_ROW = 300;
 
   function addPrices(layer) {
+    const loop = add(layer, "core", {
+      html: "y = a · x + y<span>one loop</span>",
+      x: LEFT,
+      y: 190,
+    });
+    scene.show(loop, scene.at("prices"), FADE);
+    const size = { h: ROW - 8 };
     DATA.loop.forEach(({ instruction, prices }, i) => {
       const y = FIRST_ROW + i * ROW;
-      const name = add(layer, "code price-row", { html: instruction, x: LEFT, y, w: 1728, h: ROW - 8 });
-      scene.show(name, scene.at("prices", 0.12 * i));
+      const name = add(layer, "price code", { html: instruction, x: LEFT, y, ...size });
+      scene.show(name, scene.at("prices", 0.3 + 0.12 * i), FADE);
       prices.forEach((price, core) => {
-        const cell = add(layer, "price number", {
-          html: price.toFixed(2),
-          x: CORE_X[core],
-          y,
-          w: 200,
-          h: ROW - 8,
-        });
+        const cell = add(layer, "price", { html: price.toFixed(2), x: CORE_X[core], y, ...size });
         scene.show(cell, scene.at("cores", 0.15 * core + 0.05 * i), FADE);
       });
     });
   }
 
+  /** A marker runs through the loop again and again, and the cost of its row is added. */
   function addSums(layer) {
     const y = FIRST_ROW + DATA.loop.length * ROW + 36;
     const begin = scene.at("sum", -0.3);
-    const end = scene.at("segment", -1.2);
     scene.show(add(layer, "rule", { x: LEFT, y: y - 20, w: 1728, h: 3 }), begin, FADE);
-    scene.show(add(layer, "row-name", { html: "cycles", x: LEFT, y, w: 390, h: 70 }), begin, FADE);
-    const sums = CORE_X.map((x) => add(layer, "price number strong", { x, y, w: 200, h: 70 }));
+    scene.show(add(layer, "row-name", { html: "cycles", x: LEFT, y, h: 70 }), begin, FADE);
+    const sums = CORE_X.map((x) => add(layer, "price strong", { x, y, h: 70 }));
     sums.forEach((sum) => scene.show(sum, begin, FADE));
 
     const marker = add(layer, "marker", { x: LEFT - 16, y: FIRST_ROW - 4, w: 1744, h: ROW });
     const start = scene.at("emulator", 0.3);
     scene.show(marker, start, FADE, 0.2);
     const instructions = 48;
-    scene.paint(start, end, (progress) => {
-      const done = Math.min(instructions - 1, Math.floor(progress * instructions));
-      marker.style.transform = `translateY(${(done % DATA.loop.length) * ROW}px)`;
+    scene.paint(start, scene.at("count", -1.2), (progress) => {
+      const last = Math.min(instructions - 1, Math.floor(progress * instructions));
+      marker.style.transform = `translateY(${(last % DATA.loop.length) * ROW}px)`;
       sums.forEach((sum, core) => {
         let cycles = 0;
-        for (let i = 0; i <= done; i++) cycles += DATA.loop[i % DATA.loop.length].prices[core];
+        for (let i = 0; i <= last; i++) cycles += DATA.loop[i % DATA.loop.length].prices[core];
         sum.textContent = cycles.toFixed(1);
       });
     });
@@ -85,23 +80,21 @@
   function addCaches(layer) {
     const y = 784;
     const begin = scene.at("caches", -0.4);
-    scene.show(add(layer, "row-name", { html: "data traffic", x: LEFT, y, w: 390, h: 84 }), begin, FADE);
+    scene.show(add(layer, "row-name", { html: "data traffic", x: LEFT, y, h: 84 }), begin, FADE);
     ["L1 cache", "L2 cache", "main memory"].forEach((name, i) => {
-      const box = add(layer, "box", { html: name, x: CORE_X[0] + i * 368, y, w: 300, h: 84 });
-      scene.show(box, begin + 0.2 * i);
+      const x = CORE_X[0] + i * 368;
+      scene.show(add(layer, "box", { html: name, x, y, w: 280, h: 84 }), begin + 0.2 * i, FADE);
+      if (i) {
+        const drawing = addDrawing(layer, arrow(x - 76, y + 42, x - 12, y + 42, true));
+        scene.show(drawing, begin + 0.2 * i, FADE);
+      }
     });
-    const arrows = [0, 1].map((i) => {
-      const x = CORE_X[0] + 312 + i * 368;
-      return `<path d="M${x} 826h40" stroke="#52514e" stroke-width="4" marker-start="url(#head)"
-        marker-end="url(#head)"/>`;
-    });
-    scene.show(addDrawing(layer, ARROW_HEAD + arrows.join("")), begin + 0.3, FADE);
   }
 
   function addModel() {
-    scene.title("Add up what every instruction costs", "prices", "segment");
-    const layer = scene.layer("prices", "segment");
-    addCoreNames(scene, layer, 196, scene.at("cores"));
+    scene.title("Add up what every instruction costs", "prices", "count");
+    const layer = scene.layer("prices", "count");
+    addCoreNames(scene, layer, 190, scene.at("cores"));
     addPrices(layer);
     addSums(layer);
     addCaches(layer);
@@ -110,55 +103,86 @@
   // ---- one load instruction, or two ----
 
   const SIZE = { w: 84, h: 66, gap: 10 };
+  const STEP = SIZE.w + SIZE.gap;
+  const MEMORY_Y = 246;
+  const REGISTERS_Y = 410;
 
-  /** Memory with four pairs, and the two registers into which they are loaded. */
-  function addLoad(layer, { x, begin, name, code, pairs }) {
-    scene.show(add(layer, "load-name", { html: `${name} <code>${code}</code>`, x, y: 178 }), begin, FADE);
-    const kind = pairs ? (i) => i % 2 : (i) => Math.floor(i / 4);
-    const look = (i) => (kind(i) ? "pale-orange" : "pale-blue");
-    const step = SIZE.w + SIZE.gap;
-    addCells(layer, 8, { ...SIZE, x, y: 240, className: look }).forEach((c) => scene.show(c, begin, FADE));
+  /**
+   * Eight numbers in memory and the two registers into which they are loaded: register(i) and
+   * place(i) say where number i goes.
+   */
+  function addLoad(layer, { x, begin, name, code, register, place }) {
+    const html = `${name} <code>${code}</code>`;
+    scene.show(add(layer, "load-name", { html, x, y: 182 }), begin, FADE);
+    const className = (i) => (register(i) ? "pale-orange" : "pale-blue");
+    const memory = addCells(layer, 8, { ...SIZE, x, y: MEMORY_Y, className });
+    memory.forEach((cell) => scene.show(cell, begin, FADE));
     for (let i = 0; i < 8; i++) {
-      const place = pairs ? Math.floor(i / 2) : i % 4;
-      const to = { x: x + kind(i) * 4 * step + place * step + (kind(i) ? 4 : -4), y: 404 };
-      const cell = add(layer, `cell ${kind(i) ? "orange" : "blue"}`, { ...to, w: SIZE.w, h: SIZE.h });
-      const from = `translate(${x + i * step - to.x}px, ${240 - to.y}px)`;
+      const target = 4 * register(i) + place(i);
+      const cell = add(layer, `cell ${register(i) ? "orange" : "blue"}`, {
+        x: x + target * STEP + (register(i) ? 5 : -5),
+        y: REGISTERS_Y,
+        w: SIZE.w,
+        h: SIZE.h,
+      });
+      const start = `translate(${(i - target) * STEP}px, ${MEMORY_Y - REGISTERS_Y}px)`;
       const move = [
-        { opacity: 0, transform: from },
-        { opacity: 1, transform: from, offset: 0.1 },
+        { opacity: 0, transform: start },
+        { opacity: 1, transform: start, offset: 0.1 },
         { opacity: 1, transform: "none" },
       ];
-      scene.animate(cell, move, begin + 0.6 + (pairs ? 0 : 0.5 * kind(i)), 0.9);
+      scene.animate(cell, move, begin + 0.6, 0.9);
     }
-    [0, 1].forEach((register) => {
-      const left = x + register * (4 * step + 4) - (register ? 4 : 12);
-      const frame = add(layer, "frame", { x: left, y: 396, w: 4 * step + 6, h: SIZE.h + 16 });
-      scene.show(frame, begin + 0.4, FADE);
+    [x - 13, x + 4 * STEP - 3].forEach((left) => {
+      const size = { w: 4 * STEP + 6, h: SIZE.h + 16 };
+      scene.show(add(layer, "frame", { x: left, y: REGISTERS_Y - 8, ...size }), begin + 0.4, FADE);
+    });
+  }
+
+  /** How long the one instruction takes; the core on which it is no slower comes first. */
+  function addTimes(layer) {
+    const begin = scene.at("as_fast", -1.0);
+    const scale = 66;
+    addCoreNames(scene, layer, 566, begin);
+    const name = "two instructions = 1";
+    addReference(scene, layer, { y: 672, h: 130, scale, begin, name });
+    const fastest = Math.min(...DATA.segmentLoad);
+    addBars(scene, layer, {
+      name: "time of the<br>one instruction",
+      values: DATA.segmentLoad,
+      y: 714,
+      scale,
+      begin,
+      className: "cost",
+      delays: DATA.segmentLoad.map((v) => (v === fastest ? 1.0 : scene.at("slower") - begin)),
     });
   }
 
   function addCount() {
-    scene.title("Why not just count instructions?", "segment");
-    const layer = scene.layer("segment");
-    const segment = { name: "One instruction:", code: "vlseg2e64.v", pairs: true };
-    addLoad(layer, { x: LEFT, begin: scene.at("segment", 0.2), ...segment });
-    const plain = { name: "Two instructions:", code: "vle64.v", pairs: false };
-    addLoad(layer, { x: 1040, begin: scene.at("plain", -0.6), ...plain });
-
-    const begin = scene.at("as_fast", -1.0);
-    const scale = 66;
-    addCoreNames(scene, layer, 560, begin);
-    addReference(scene, layer, { y: 672, h: 172, scale, begin, name: "two instructions = 1" });
-    const fast = DATA.segmentLoad.indexOf(Math.min(...DATA.segmentLoad));
-    addBars(scene, layer, {
-      name: "time of the<br>one instruction",
-      values: DATA.segmentLoad,
-      y: 702,
-      scale,
-      begin,
-      className: "cost",
-      delays: DATA.segmentLoad.map((_, i) => (i === fast ? 1.0 : scene.at("slower") - begin)),
+    scene.title("Why not just count instructions?", "count");
+    const layer = scene.layer("count");
+    addLoad(layer, {
+      x: LEFT + 13,
+      begin: scene.at("count", 0.2),
+      name: "one instruction:",
+      code: "vlseg2e64.v",
+      register: (i) => i % 2,
+      place: (i) => Math.floor(i / 2),
     });
+    addLoad(layer, {
+      x: 1072,
+      begin: scene.at("plain", -0.6),
+      name: "two instructions:",
+      code: "vle64.v",
+      register: (i) => Math.floor(i / 4),
+      place: (i) => i % 4,
+    });
+    ["memory", "registers"].forEach((html, i) => {
+      const y = i ? REGISTERS_Y : MEMORY_Y;
+      const label = add(layer, "between", { html, x: 872, y, w: 176, h: SIZE.h });
+      scene.show(label, scene.at("count", 0.2 + 0.4 * i), FADE);
+    });
+    addTimes(layer);
   }
 
   addNoBoard();

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (C) 2026 the gf-complete-rvv authors
-"""The Fourier transform in one layer of a vision model: PyTorch with the extension against NumPy."""
+"""The Fourier transform in a layer of a vision model: PyTorch with the extension, and NumPy."""
 
 import numpy
 import torch

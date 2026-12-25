@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (C) 2026 the gf-complete-rvv authors
 //
-// What several scenes draw: rows of cells, drawings with lines, a chart with a column for each of the
-// four cores, and terminals.
+// What several scenes draw: rows of cells, drawings with lines, a chart with a column for each of
+// the four cores, and terminals.
 "use strict";
 
 // The four cores stand in the same places whenever they appear; names of rows are left of them.
@@ -20,7 +20,12 @@ function addCells(parent, n, { x, y, w, h, gap, className = () => "", html = () 
 function addDrawing(parent, content, { x = 0, y = 0, w = 1920, h = 948 } = {}) {
   const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   drawing.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  Object.assign(drawing.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+  Object.assign(drawing.style, {
+    left: `${x}px`,
+    top: `${y}px`,
+    width: `${w}px`,
+    height: `${h}px`,
+  });
   drawing.innerHTML = content;
   parent.append(drawing);
   return drawing;
@@ -34,11 +39,10 @@ function draw(scene, path, begin, seconds) {
   scene.animate(path, keyframes, begin, seconds, { easing: "ease-in-out" });
 }
 
-const ARROW_HEAD = `<defs><marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5"
-  markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#52514e"/></marker></defs>`;
-
-function arrow(x1, y1, x2, y2) {
-  return `<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="#52514e" stroke-width="4"
+/** An arrow for a drawing, with a head at its end or at both ends; index.html has the head. */
+function arrow(x1, y1, x2, y2, both = false) {
+  const start = both ? 'marker-start="url(#head)"' : "";
+  return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#52514e" stroke-width="4" ${start}
     marker-end="url(#head)"/>`;
 }
 
@@ -51,11 +55,19 @@ function addCoreNames(scene, parent, y, begin) {
 }
 
 /**
- * A row of a chart: its name, and a bar for each core on a common scale; scale is the length in pixels
- * of a value of 1. The bars grow at begin plus delays, by default shortly after each other.
+ * A row of a chart: its name, and a bar for each core on a common scale; scale is the length in
+ * pixels of a value of 1. The bars grow at begin plus delays, by default shortly after each other.
  */
 function addBars(scene, parent, options) {
-  const { name, values, y, scale, begin, className = "", delays = [0.25, 0.37, 0.49, 0.61] } = options;
+  const {
+    name,
+    values,
+    y,
+    scale,
+    begin,
+    className = "",
+    delays = [0.25, 0.37, 0.49, 0.61],
+  } = options;
   const height = 40;
   const label = add(parent, "row-name", { html: name, x: LEFT, y: y - 24, w: 390, h: height + 48 });
   scene.show(label, begin, FADE);
@@ -75,7 +87,8 @@ function addReference(scene, parent, { y, h, scale, begin, name }) {
     const line = add(parent, "reference", { x: x + scale - 1, y, h });
     scene.show(line, begin, FADE);
   });
-  if (name) scene.show(add(parent, "key", { html: `<i></i> ${name}`, x: LEFT, y: y - 84 }), begin, FADE);
+  if (name)
+    scene.show(add(parent, "key", { html: `<i></i> ${name}`, x: LEFT, y: y - 84 }), begin, FADE);
 }
 
 // ---- terminals ----
@@ -97,8 +110,8 @@ function addTerminal(scene, head) {
 }
 
 /**
- * Type the lines of a command one after the other from the time begin on, and return the time of the
- * end. What stress matches stands out as soon as it is typed.
+ * Type the lines of a command one after the other from the time begin on, and return the time of
+ * the end. What stress matches stands out as soon as it is typed.
  */
 function typeCommand(scene, page, { prompt, command }, begin, stress) {
   let time = begin;
@@ -119,11 +132,13 @@ function typeCommand(scene, page, { prompt, command }, begin, stress) {
 
 /**
  * A page of a terminal from the time begin to the time end, with steps of a recorded session:
- * {key, begin, stress, mark}. A step begins when the one before it has ended, but not before its own
- * time; stress and mark are regular expressions for what stands out in the command and its output.
+ * {key, begin, stress, mark}. A step begins when the one before it has ended, but not before its
+ * own time; stress and mark are regular expressions for what stands out in the command and in its
+ * output. size is that of the type.
  */
-function addTerminalPage(scene, terminal, session, { begin, end }, steps) {
+function addTerminalPage(scene, terminal, session, { begin, end, size }, steps) {
   const page = add(terminal, "page");
+  page.style.fontSize = `${size}px`;
   scene.show(page, begin, FADE, 0.2);
   if (end !== undefined) scene.hide(page, end);
   let time = begin;

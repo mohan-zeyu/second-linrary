@@ -10,9 +10,8 @@ reads.
 
 from typing import NamedTuple
 
-from speech import span, whole_in_words
-
 import results
+from speech import span, whole_in_words
 
 
 class Caption(NamedTuple):
@@ -73,13 +72,13 @@ SCENES = {
             pause=0.6,
         ),
         Caption(
-            "Why not just count instructions? [segment]Here is a load that reads pairs of numbers "
-            "and separates them. It does the work of [plain]two plain loads."
+            "Why not just [count]count instructions? This one loads pairs of numbers and "
+            "separates them: the work of [plain]two plain loads."
         ),
         Caption(
-            "A count calls that a gain. But only [as_fast]one of the four cores is as fast with "
-            "it. The [slower]others need about three times as long.",
-            pause=0.8,
+            "But only [as_fast]one of the four cores is as fast with it. "
+            "The [slower]others need about three times as long.",
+            pause=1.0,
         ),
     ],
     "fft_idea": [
@@ -138,9 +137,9 @@ SCENES = {
         ),
     ],
     "fft_results": [
-        Caption("How much faster are [chart]whole calls, compared with [scalar]scalar code?"),
         Caption(
-            "Calls of [numpy]NumPy are {numpy} times as fast on average, depending on the core. "
+            "How much faster are [chart]whole calls? [numpy]NumPy's are on average {numpy} times "
+            "as fast as [scalar]scalar code, depending on the core. "
             "Those of [scipy]SciPy, {scipy} times."
         ),
         Caption(
@@ -244,7 +243,7 @@ SCENES = {
     ],
     "close": [
         Caption(
-            "[end]Code, documents and all results are in the two repositories. "
+            "[places]Code, documents and all results are in the two repositories. "
             "Thank you for watching.",
             pause=1.5,
         ),

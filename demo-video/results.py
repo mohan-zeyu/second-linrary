@@ -72,14 +72,16 @@ def rows(repository: Path, name: str) -> list[dict[str, str]]:
 
 # ---- Fourier transforms ----
 
+# How the calls of a library begin in the column "call".
+FUNCTIONS = {"numpy": "numpy", "torch": "torch", "scipy": ("dct", "dst", "fftpack")}
+
 
 @cache
 def fft_gains(library: str) -> PerCore:
     """Cycles of scalar code over those of the engine: the mean over all calls of a library."""
-    functions = {"numpy": "numpy", "torch": "torch", "scipy": ("dct", "dst", "fftpack")}
     cycles = {}
     for r in rows(FFT, "cycles.csv"):
-        if r["call"].startswith(functions[library]):
+        if r["call"].startswith(FUNCTIONS[library]):
             call = (r["call"], r["type"], r["shape"], r["axes"])
             cycles[r["code"], r["core"], call] = float(r["cycles"])
     calls = {call for code, _, call in cycles if code == ENGINE}
@@ -93,6 +95,12 @@ def fft_gains(library: str) -> PerCore:
         return math.exp(sum(logarithms) / len(logarithms))
 
     return {core: mean_gain(core) for core in CORES}
+
+
+def single_precision_share(library: str) -> float:
+    """The part of a library's calls in the benchmark that work with float32 numbers."""
+    calls = [r for r in rows(FFT, "cycles.csv") if r["call"].startswith(FUNCTIONS[library])]
+    return sum(r["type"] == "float" for r in calls) / len(calls)
 
 
 @cache
@@ -222,5 +230,4 @@ def film_data() -> dict:
         "fft": {name: in_order(fft_gains(name)) for name in ("numpy", "scipy", "torch")},
         "layer": in_order(layer_gains()),
         "codes": {name: in_order(code_gains(name)) for name in CODES},
-        "defects": fixed_defects(),
     }

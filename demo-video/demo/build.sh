@@ -20,7 +20,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 repo=$(cd .. && pwd)
 fft=${POCKETFFT_RVV:-$repo/../pocketfft-rvv}
 out=build/demo
-warnings="-Wall -Wextra -Werror"
 export PATH=$PATH${QEMU_PREFIX:+:$QEMU_PREFIX/bin}
 
 die() {
@@ -49,23 +48,22 @@ upstream_sources() {
 
 # build_encoder <program> <directory with both libraries>
 build_encoder() {
+  local gf=$2/gf-complete jerasure=$2/jerasure objects=$out/$1.o source
   local compile=(riscv64-linux-gnu-gcc-14 -O3 -march=rv64gc_zba_zbb_zbs
-    -I"$2/gf-complete/include" -I"$2/jerasure/include" -I"$out")
-  local objects=$out/$1.o source
+    -I"$gf/include" -I"$jerasure/include" -I"$out")
   rm -rf "$objects"
   mkdir -p "$objects"
   : > "$out/config.h"
-  for source in "$2"/gf-complete/src/gf*.c "$2"/jerasure/src/{cauchy,galois,jerasure,liberation,reed_sol}.c; do
+  for source in "$gf"/src/gf*.c "$jerasure"/src/{cauchy,galois,jerasure,liberation,reed_sol}.c; do
     "${compile[@]}" -w -DRISCV_RVV -c "$source" -o "$objects/$(basename "$source" .c).o"
   done
-  for source in "$2"/gf-complete/src/rvv/*.c; do
+  for source in "$gf"/src/rvv/*.c; do
     if [[ -e $source ]]; then
       "${compile[@]}" -march=rv64gcv_zba_zbb_zbs -DRISCV_RVV -c "$source" \
         -o "$objects/$(basename "$source" .c).o"
     fi
   done
-  # shellcheck disable=SC2086
-  "${compile[@]}" $warnings -static demo/encode.c "$objects"/*.o -o "$out/$1"
+  "${compile[@]}" -Wall -Wextra -Werror -static demo/encode.c "$objects"/*.o -o "$out/$1"
 }
 
 need riscv64-linux-gnu-gcc-14 "gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross"

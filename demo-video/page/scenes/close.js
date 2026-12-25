@@ -9,17 +9,14 @@
   const places = [
     ["README.md", "how to build and use it"],
     ["docs/", "design, correctness, performance"],
-    ["results/", "every number, and what makes it"],
+    ["results/", "every number"],
   ];
+  const rows = places.map(
+    ([path, what]) => `<tr><td class="code">${path}</td><td>${what}</td></tr>`,
+  );
   ["pocketfft-rvv", "gf-complete-rvv"].forEach((name, i) => {
-    const x = LEFT + i * 900;
-    const rows = places.map(([place, what]) => `<tr><td class="code">${place}</td><td>${what}</td></tr>`);
-    const card = add(scene.root, "repository", {
-      html: `<div class="name">${name}</div><table>${rows.join("")}</table>`,
-      x,
-      y: 400,
-      w: 828,
-    });
-    scene.show(card, scene.at("end", 0.3 * i));
+    const html = `<div class="name">${name}</div><table>${rows.join("")}</table>`;
+    const card = add(scene.root, "repository", { html, x: LEFT + i * 900, y: 400, w: 828 });
+    scene.show(card, scene.at("places", 0.3 * i));
   });
 }

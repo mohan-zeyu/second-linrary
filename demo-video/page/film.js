@@ -50,7 +50,6 @@ class Scene {
   /** Seconds in the film: of a mark of the narration, or a number of seconds after the start. */
   at(when, offset = 0) {
     if (typeof when === "number") return this.data.start + when + offset;
-    if (when === "end") return this.data.end + offset;
     if (!(when in this.data.marks)) throw new Error(`${this.data.name} has no mark [${when}]`);
     return this.data.marks[when] + offset;
   }
@@ -108,7 +107,8 @@ function addCaptions() {
   film.scenes.pop();
   for (const { captions } of DATA.timeline.scenes) {
     for (const { text, start, end } of captions) {
-      const caption = add(band, "caption", { html: text });
+      const html = text.replace(/(\w)-(\w)/g, "$1&#8209;$2"); // no line ends behind a hyphen
+      const caption = add(band, "caption", { html });
       clock.show(caption, start - 0.1, FADE, 0.2);
       clock.hide(caption, end + 0.1);
     }

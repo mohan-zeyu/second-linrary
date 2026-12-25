@@ -5,12 +5,11 @@
 "use strict";
 {
   const scene = new Scene("ec_results");
-  scene.title("How many times as fast as scalar code");
-  const scale = 17; // pixels for a factor of 1
-  addCoreNames(scene, scene.root, 180, scene.at("chart", -0.3));
-  addReference(scene, scene.root, { y: 286, h: 560, scale, begin: scene.at("chart") });
-  const note = "<i></i> scalar code = 1";
-  scene.show(add(scene.root, "key", { html: note, x: LEFT, y: 200 }), scene.at("chart"), FADE);
+  const scale = 16; // pixels for a factor of 1
+  const begin = scene.at("chart", -0.3);
+  scene.title("Erasure codes: how many times as fast as scalar code");
+  addCoreNames(scene, scene.root, 186, begin);
+  addReference(scene, scene.root, { y: 296, h: 588, scale, begin, name: "scalar code = 1" });
   [
     ["reed_solomon", "Reed-Solomon 7+3", "Ceph, blocks of 4 KiB"],
     ["raid6", "RAID-6, 4+2", "Ceph, blocks of 4 KiB"],
@@ -21,7 +20,7 @@
     addBars(scene, scene.root, {
       name: `${name}<span>${note}</span>`,
       values: DATA.codes[code],
-      y: 310 + i * 112,
+      y: 328 + i * 118,
       scale,
       begin: scene.at(code),
     });

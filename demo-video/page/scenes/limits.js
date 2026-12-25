@@ -7,43 +7,28 @@
   const scene = new Scene("limits");
   scene.title("What only a board can tell");
 
-  function addTimeline(name, y, begin, parts) {
-    scene.show(add(scene.root, "row-name", { html: name, x: LEFT, y, w: 390, h: 84 }), begin, FADE);
-    parts.forEach(([html, x, w, className, row = 0], i) => {
-      const at = { html, x: 500 + x, y: y + row * 52, w, h: row === undefined ? 84 : 84 };
-      const part = add(scene.root, `span ${className}`, at);
-      scene.show(part, begin + 0.15 * i, FADE);
+  function addSpans(name, y, begin, spans) {
+    scene.show(add(scene.root, "side strong", { html: name, x: LEFT, y: y + 20 }), begin, FADE);
+    spans.forEach(([html, x, row, w, className], i) => {
+      const span = add(scene.root, `span ${className}`, { html, x: 460 + x, y: y + row, w, h: 80 });
+      scene.show(span, begin + 0.2 * i, FADE);
     });
   }
 
-  addTimeline("the estimate", 210, scene.at("unknown", 1.6), [
-    ["loads", 0, 330, "neutral"],
-    ["arithmetic", 338, 420, "neutral"],
-    ["stores", 766, 230, "neutral"],
+  addSpans("the estimate", 200, scene.at("unknown", 1.6), [
+    ["loads", 0, 0, 360, "neutral"],
+    ["arithmetic", 370, 0, 460, "neutral"],
+    ["stores", 840, 0, 260, "neutral"],
   ]);
-  const overlap = scene.at("overlap", -0.6);
-  scene.show(
-    add(scene.root, "row-name", { html: "a real core", x: LEFT, y: 370, w: 390, h: 196 }),
-    overlap,
-    FADE,
-  );
-  [
-    ["loads", 0, 330, 370, "blue"],
-    ["arithmetic", 110, 420, 438, "blue"],
-    ["stores", 330, 230, 506, "blue"],
-  ].forEach(([html, x, w, y, className], i) => {
-    const part = add(scene.root, `span ${className}`, { html, x: 500 + x, y, w, h: 60 });
-    scene.show(part, overlap + 0.2 * i);
-  });
-  const wait = add(scene.root, "span waiting", { html: "waits for memory?", x: 1078, y: 370, w: 420, h: 196 });
-  scene.show(wait, scene.at("memory", -0.5));
+  addSpans("a real core", 350, scene.at("overlap", -0.6), [
+    ["loads", 0, 0, 360, "blue"],
+    ["arithmetic", 130, 90, 460, "blue"],
+    ["stores", 390, 180, 260, "blue"],
+  ]);
+  const wait = { html: "waits for memory?", x: 1130, y: 350, w: 430, h: 260 };
+  scene.show(add(scene.root, "span waiting", wait), scene.at("memory", -0.5), FADE);
 
-  const command = add(scene.root, "terminal command", {
-    html: '<span class="prompt">$ </span>python3 bench/board.py --core x60 --cpu 2',
-    x: LEFT,
-    y: 680,
-    w: 1728,
-    h: 130,
-  });
+  const html = '<span class="prompt">$ </span>python3 bench/board.py --core x60 --cpu 2';
+  const command = add(scene.root, "terminal command", { html, x: LEFT, y: 700, w: 1728, h: 150 });
   scene.show(command, scene.at("command", -0.2));
 }

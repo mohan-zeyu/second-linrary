@@ -1,55 +1,54 @@
-# Demo video: RISC-V Vector for pocketfft and gf-complete / jerasure
+# The film
 
-`demo.mp4` (1920x1080, 30 fps, about 8 min 17 s, English narration with burned-in captions) presents the two
-libraries of this work to the judges, including the work of the second round (2026-11-28):
+`demo.mp4` presents both libraries in less than six minutes: 1920 x 1080, 30 frames per second,
+spoken in English, with the same words as captions. `demo.srt` has the captions as a file,
+`script.md` the whole text with times.
 
-| time | content |
-|---|---|
-| 0:00 | title, starting point on RISC-V, the four rules both ports follow |
-| 0:51 | **pocketfft**: every pass has an RVV kernel (complex radix 2/3/4/5/7/8/11 and generic, real radix 2-5 and generic, Bluestein); one `rv64gc` binary that selects the kernels at run time |
-| 1:35 | live run under QEMU: one clang 19 build without V, run at VLEN 128-1024 and on a CPU without V, compared with NumPy (n = 44,100 and the prime 4,099); instruction counts for n = 44,100 |
-| 2:27 | results: lengths with a factor 7, 11 or a larger prime before and after the second round; powers of two from the first round |
-| 3:06 | batched calls, 15,136 transforms against NumPy, Ubuntu 25.04's NumPy with only its FFT module rebuilt |
-| 3:50 | **gf-complete / jerasure**: split tables with `vrgather.vv`, a live run (run-time detection, oracle check in seven situations, Ceph's RS(7,3) encode A/B, Swift's default policy), results |
-| 6:02 | second-round evidence: Intel ISA-L's RVV assembly (instruction counts, with the caveats), Ubuntu 25.04's Swift stack with only `libgf_complete.so.1` replaced |
-| 6:56 | verification and integration (Ceph, OpenStack Swift), CI on GitHub for both repositories, defects fixed |
-| 7:40 | what is not shown (no RISC-V hardware), compilers behind the numbers, deliverables |
-
-`script.md` is the narration with time codes; `demo.srt` the same as subtitles.
+| scene | content |
+|:---|:---|
+| title, who | the two libraries, the programs that use them, and what they lack on RISC-V |
+| measure | why every speed is an estimate, how it is made, and why instruction counts mislead |
+| fft_idea, fft_demo, fft_results | three ideas behind the FFT, PyTorch with the extension, estimated speed of whole calls |
+| ec_idea, ec_demo, ec_results | erasure codes: small tables and one pass over the memory, an encoder, estimated speed |
+| trust, limits, close | how the results were checked, what is not known, where to find everything |
 
 ## What is real in it
 
-* **Terminal scenes** show commands that were executed exactly as displayed (`capture/record.py`, output in
-  `capture/sessions.json`), in `../../pocketfft-rvv` and in this repository, under `qemu-riscv64` 11.1.3. Only the
-  waiting time is cut. The helper functions (`rv`, `norv`, `insn`, `perbyte`, `lec`) and the small scripts they
-  call (`fft_numpy.sh`, `fft_counts.sh`, `ec_check.sh`, `ec_ab.sh`) are in `demo/`. Both sessions were recorded
-  again for the second-round version; the gf-complete commands are unchanged.
-* **Charts and tiles** are filled by `build_html.py` from the result files of the two repositories; no number in a
-  chart is typed by hand. From this repository: `results/*.csv` (including `isal_compare.csv` and `c9_*.csv`).
-  From pocketfft-rvv: `final_insns.csv`, `lengths_insns.csv`, `lengths_insns_before.csv`, `batch_insns.csv`,
-  `check_numpy.csv`, `numpy_distro_tests.csv`, `numpy_distro_counts.csv`.
-* **Compilers.** pocketfft: the second-round numbers (lengths with 7, 11 and primes, batches, NumPy checks) and the
-  live run use clang 19.1 (and GCC 14.2 where stated); the powers-of-two chart is the first round's clang 23
-  measurement; Ubuntu's NumPy module was rebuilt with GCC 14.2. The live run's counts for n = 44,100 reproduce
-  `results/lengths_insns.csv` to within 13 instructions per transform (out of 0.6 to 6.4 million). gf-complete: GCC 14 (and clang 18).
-  Counts from different compilers are not compared with each other.
-* **Every RISC-V performance number is a QEMU dynamic instruction count**, a trend and not a time; no RISC-V
-  hardware was available.
-* **Narration** is synthesized (Piper TTS, voice `en_US-ryan-high`); it is not a human recording.
+* **The terminal scenes** show commands that were run exactly like this, and what they printed.
+  `capture/record.py` has recorded them; only the waiting time is cut. `demo/` has the small
+  programs that they start: `encode.c` encodes a file with the libraries of this repository and with
+  upstream's, `riscv64-python3` starts Ubuntu's Python for RISC-V in QEMU, `layer.py` compares
+  PyTorch with NumPy, and `cycles.py` runs the encoder under the cost model of
+  [`plugins/`](../plugins).
+* **Every number**, on the screen and spoken, comes from the result files of both repositories or
+  from the recorded sessions. `results.py` reads them. The only exceptions are the pictures that
+  explain an idea, such as the matrix of 8 x 8 numbers.
+* **Every claim in words**, such as "PyTorch gains most", is tested by `claims.py`.
+* **No RISC-V processor was used.** All programs ran in the emulator QEMU 11.1.3, and all speeds are
+  estimates. The [performance report](../docs/performance-report.md) says how far to trust them.
+* **The voice** is synthetic: Piper with `en_US-ryan-high`.
 
-## Rebuild
+## How to make it again
 
 ```bash
-./make_video.sh            # audio + timeline, page, frame-accurate render, mux  -> demo.mp4
-./make_video.sh record     # the same, re-running the demo commands under QEMU first
-python3 capture/record.py fft   # re-record one terminal session only (fft or ec)
+demo-video/make_video.sh          # after new results: numbers, speech, pictures, film
+demo-video/make_video.sh record   # the same, and the terminal scenes are recorded again
+demo-video/make_video.sh draft    # only build/draft.mp4, small and coarse
 ```
 
-Pipeline: `narration.py` (text) -> `make_audio.py` (Piper; fixes the timeline from the speech durations) ->
-`build_html.py` + `video.template.html` (one seekable page: Web Animations paused and driven by a `seek(t)`
-function) -> `render.js` (Playwright/Chromium screenshots every frame that can change, piped to ffmpeg) -> mux.
-Requirements: `piper-tts`, `numpy`, the voice model (`VOICE=/path/en_US-ryan-high.onnx`), node with Playwright,
-ffmpeg, the fonts Inter and Inconsolata, a checkout of `pocketfft-rvv` next to this repository
-(`POCKETFFT_RVV=...`). Recording additionally needs clang 19, the riscv64 binutils, QEMU 11.1.3 with its
-`libinsn` plugin, NumPy on the host and the gf-complete builds under `build/` (`rv-rvv-gcc`, `rv-rvv-gcc-dbg`,
-`rv-scalar-gcc`, `lec/*`).
+`make_video.sh --help` lists what has to be set. It needs a checkout of pocketfft-rvv, Python 3.12
+with `piper-tts` and `numpy`, the voice, Node.js with Playwright and Chromium, ffmpeg, and the fonts
+Inter and Inconsolata. `record` also needs GCC 14 for riscv64, QEMU with plugins, and Ubuntu's
+packages of PyTorch for riscv64, which a script of pocketfft-rvv unpacks.
+
+| file | what it does |
+|:---|:---|
+| `narration.py` | the text, with marks at the words where something appears |
+| `results.py`, `claims.py` | the numbers, and the test of the claims |
+| `speech.py`, `make_audio.py` | names and numbers for the voice; speech, time line, `demo.srt`, `script.md` |
+| `page/` | the film as a page; `scenes/` has a file for each scene |
+| `make_page_data.py`, `render.js` | the data of the page; pictures of it, and the film |
+
+To work on a scene, open `page/index.html#42` in a browser: it shows second 42, and the arrow keys
+move by a second. `node render.js --shots DIRECTORY ec_idea` takes stills of a scene. To see how the
+voice reads the text, run `make_audio.py --phonemes`; it stops if a name would sound wrong.

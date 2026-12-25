@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import results
+from speech import whole_in_words
 
 BUILD = Path(__file__).resolve().parent / "build"
 
@@ -16,7 +17,12 @@ BUILD = Path(__file__).resolve().parent / "build"
 def main() -> int:
     argparse.ArgumentParser(description=__doc__).parse_args()
     timeline = json.loads((BUILD / "timeline.json").read_text())
-    data = {"timeline": timeline, "sessions": results.sessions(), **results.film_data()}
+    data = {
+        "timeline": timeline,
+        "sessions": results.sessions(),
+        "defects": whole_in_words(results.fixed_defects()),
+        **results.film_data(),
+    }
     (BUILD / "data.js").write_text(f"const DATA = {json.dumps(data, indent=1)};\n")
     return 0
 

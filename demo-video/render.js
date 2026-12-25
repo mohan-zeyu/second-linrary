@@ -76,10 +76,28 @@ function movingFrames(spans, count) {
 }
 
 function encoder(file, crf) {
-  const input = ["-f", "image2pipe", "-framerate", String(FRAMES_PER_SECOND), "-c:v", "png", "-i", "-"];
+  const input = [
+    "-f",
+    "image2pipe",
+    "-framerate",
+    String(FRAMES_PER_SECOND),
+    "-c:v",
+    "png",
+    "-i",
+    "-",
+  ];
   const video = ["-c:v", "libx264", "-preset", "slow", "-tune", "animation", "-crf", String(crf)];
   const output = ["-pix_fmt", "yuv420p", "-colorspace", "bt709", file];
-  const arguments_ = ["-y", "-loglevel", "error", ...input, "-vf", "scale=out_color_matrix=bt709", ...video, ...output];
+  const arguments_ = [
+    "-y",
+    "-loglevel",
+    "error",
+    ...input,
+    "-vf",
+    "scale=out_color_matrix=bt709",
+    ...video,
+    ...output,
+  ];
   return spawn("ffmpeg", arguments_, { stdio: ["pipe", "inherit", "inherit"] });
 }
 

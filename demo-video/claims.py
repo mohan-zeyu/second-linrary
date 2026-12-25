@@ -39,6 +39,9 @@ def check_speed() -> None:
         largest = max(gains[name][core] for name in results.CODES)
         claim(gains["reed_solomon"][core] == largest, "Ceph's Reed-Solomon code gains most")
         claim(gains["swift"][core] < gains["reed_solomon"][core], "Swift's 10+4 gains less")
+    for name, is_single in (("numpy", False), ("scipy", False), ("torch", True)):
+        share = results.single_precision_share(name)
+        claim(share > 0.7 if is_single else share < 0.3, f"the precision that {name} mostly uses")
 
 
 def check_costs() -> None:
