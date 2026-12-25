@@ -51,8 +51,10 @@ upstream's library.
   to 4.9 times as many bytes, but its cycles are 7.9 to 13.3 times as many. So time for the memory
   brings the two closer together: for regions beyond the caches, the real gain is smaller than the
   estimate.
-* **Latencies.** A look-up in a scalar table has to wait for the byte that it looks up. That makes
-  scalar code slower than its estimate. Section 5 has a case where the time could be measured.
+* **Latencies.** An instruction may have to wait for the result of another one. Scalar code waits
+  for the byte that it looks up, the kernels for their registers, most of all on the X60, which
+  works in order. So both can be slower than estimated. Section 5 has a case where the time could be
+  measured.
 
 The compiler matters little: a call costs between 12 % less and 14 % more with clang 18 than with
 GCC 14, in the mean the same.
@@ -88,8 +90,8 @@ call is. The number in brackets is its cost in cycles per byte of data.
 * **Reed-Solomon, w = 8.** The gain grows with the number of coding devices, because they share the
   loads of the data. 45 to 72 % of the cycles of a 7+3 encoder are vector arithmetic, 15 to 24 %
   vector loads and stores.
-* **w = 16 and 32** need two and four times as many look-ups per byte, and segment loads, which are
-  slow on most cores. A program that can choose should take w = 8.
+* **w = 16 and 32** need two and four times as many look-ups per byte, and segment loads, which cost
+  more than plain loads on every core. A program that can choose should take w = 8.
 * **RAID-6** needs no look-ups: one doubling per data region.
 * **Cauchy codes** consist of XORs only. Every packet is written once, whatever the number of its
   sources is.
