@@ -2,18 +2,11 @@
 
 ## Tools
 
-Ubuntu 24.04 has everything for `make check`:
-
-```bash
-sudo apt-get install --no-install-recommends build-essential git python3 qemu-user \
-  gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross gcc-14-aarch64-linux-gnu libc6-dev-arm64-cross \
-  clang-18 lld-18 autoconf automake libtool cmake ninja-build patch
-```
-
-Programs are looked for in `PATH`. For an emulator elsewhere, set `QEMU_PREFIX` to its installation,
-for example `QEMU_PREFIX=/opt/qemu make check`. The counts and estimates in `results/` come from QEMU
-11.1.3, which has to be configured with `--enable-plugins`. `make lint` needs clang-format 18,
-shellcheck and ruff 0.16.9.
+[README.md](README.md#check) names the packages for `make check`. Programs are looked for in `PATH`.
+For an emulator elsewhere, set `QEMU_PREFIX` to its installation, for example
+`QEMU_PREFIX=/opt/qemu make check`. The counts and estimates in `results/` come from QEMU 11.1.3,
+which has to be configured with `--enable-plugins`. `make lint` needs clang-format 18, shellcheck and
+ruff 0.16.9.
 
 ## Build and test
 
@@ -51,8 +44,8 @@ A check that fails prints the command which repeats the failed run, and keeps it
 
 ## Results, tables and patches
 
-The files in `results/` are written by programs, never by hand: `results/README.md` names the
-program for each file, and `--update` (or `UPDATE=1` with `make`) puts a new one there. Then:
+The numbers in `results/` come from programs. `results/README.md` names the program for each file,
+and `--update` (or `UPDATE=1` with `make`) puts a new one there. Then:
 
 ```bash
 make tables   # the tables in docs/, from results/; `make check` compares them
@@ -62,5 +55,5 @@ make dist     # the patches for upstream, from the commits; needs `make upstream
 `make dist` writes one patch for every commit that touches `gf-complete/` or `jerasure/`. So these
 commits should have one topic each, and a message that upstream can read.
 
-The files that `plugins/SHA256SUMS` lists are the same in pocketfft-rvv; `plugins/README.md` says how
-to change them.
+The files that `plugins/SHA256SUMS` lists are the same in pocketfft-rvv; `plugins/README.md` says
+how to change them.

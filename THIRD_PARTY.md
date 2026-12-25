@@ -7,8 +7,9 @@ means that the files do not say under which licence they are.
 
 | Where | What | From | Licence |
 |:---|:---|:---|:---|
-| `gf-complete/` | gf-complete, without `manual/`, changed by this project | <https://github.com/ceph/gf-complete>, a6862d1 | BSD, three clauses: `gf-complete/COPYING`, and the head of `src/neon/*.c` |
-| `jerasure/` | jerasure, without `Manual.pdf`, changed by this project | <https://github.com/ceph/jerasure>, de1739c | BSD, three clauses: `jerasure/COPYING` |
+| `gf-complete/` | gf-complete, changed by this project | <https://github.com/ceph/gf-complete>, a6862d1 | BSD, three clauses: `gf-complete/COPYING`, and the head of `src/neon/*.c` |
+| `jerasure/` | jerasure, changed by this project | <https://github.com/ceph/jerasure>, de1739c | BSD, three clauses: `jerasure/COPYING` |
+| `tests/reference/jerasure/` | jerasure, unchanged, to compare with | the same | `jerasure/COPYING` |
 | `gf-complete/m4/`, `jerasure/m4/` | macros for Autoconf, part of the two libraries | Autoconf Archive | in most of the files: GPL 3 or later, with an exception for the `configure` that is made with them, or permission to copy with the notice |
 | `dist/` | the changes of this project as patches | | that of the files which they change |
 | `ceph/upstream-files/` | two files of Ceph's build, unchanged | <https://github.com/ceph/ceph>, 08f4d0f | to be checked: Ceph's `COPYING` |
