@@ -50,83 +50,171 @@
 #include <assert.h>
 
 #include "galois.h"
+#include "galois_private.h"
 #include "jerasure.h"
 
 #define talloc(type, num) (type *) malloc(sizeof(type)*(num))
 
-/* The same, but in the array few, if it is large enough: small codes do without malloc() */
-#define TALLOC(few, type, num) (((size_t) (num) <= sizeof(few)/sizeof(type)) ? few : talloc(type, num))
-#define TFREE(few, p) do { if ((p) != few) free(p); } while (0)
+/* An array of so many bytes: the small one of the caller if it is large enough, because for small codes
+   and regions malloc() would take a good part of the time */
+static void *small_or_malloc(void *small, size_t small_bytes, size_t bytes)
+{
+  return (bytes <= small_bytes) ? small : malloc(bytes);
+}
+
+static void free_unless_small(void *small, void *array)
+{
+  if (array != small) free(array);
+}
+
+/* In the arrays on the stack: codes with up to so many devices do without malloc() */
+#define FEW_DEVICES 256
 
 static uint64_t jerasure_total_xor_bytes = 0;
 static uint64_t jerasure_total_gf_bytes = 0;
 static uint64_t jerasure_total_memcpy_bytes = 0;
 
-/* All threads share the counters.  An addition may get lost, as ever, but this is no data race. */
+/* All threads share these counters.  With two at the same time an addition may get lost, but that is
+   no data race. */
 #if defined(__GCC_ATOMIC_LLONG_LOCK_FREE) && __GCC_ATOMIC_LLONG_LOCK_FREE == 2
-#define ADD(counter, n) __atomic_store_n(&counter, __atomic_load_n(&counter, __ATOMIC_RELAXED) + (n), __ATOMIC_RELAXED)
-#define TAKE(counter) __atomic_exchange_n(&counter, 0, __ATOMIC_RELAXED)
+static void add_to_counter(uint64_t *counter, uint64_t bytes)
+{
+  __atomic_store_n(counter, __atomic_load_n(counter, __ATOMIC_RELAXED) + bytes, __ATOMIC_RELAXED);
+}
+
+static uint64_t take_counter(uint64_t *counter)
+{
+  return __atomic_exchange_n(counter, 0, __ATOMIC_RELAXED);
+}
 #else
-#define ADD(counter, n) counter += (n)
-#define TAKE(counter) counter; counter = 0
+static void add_to_counter(uint64_t *counter, uint64_t bytes)
+{
+  *counter += bytes;
+}
+
+static uint64_t take_counter(uint64_t *counter)
+{
+  uint64_t bytes = *counter;
+
+  *counter = 0;
+  return bytes;
+}
 #endif
 
 static void count_bytes(uint64_t xored, uint64_t multiplied, uint64_t copied)
 {
-  ADD(jerasure_total_xor_bytes, xored);
-  ADD(jerasure_total_gf_bytes, multiplied);
-  ADD(jerasure_total_memcpy_bytes, copied);
+  add_to_counter(&jerasure_total_xor_bytes, xored);
+  add_to_counter(&jerasure_total_gf_bytes, multiplied);
+  add_to_counter(&jerasure_total_memcpy_bytes, copied);
 }
 
-/* dest[i] = sum over j of matrix[i*k+j] * src[j], for the m rows i.
-   A row of zeros leaves its destination as it is, and a source is not read if its column is
-   zeros. */
-static void matrix_products(int k, int m, int w, int *matrix, char **src, char **dest, int size)
+/* dest[i] = sum over j of matrix[i*k+j] * src[j], for the m rows i.  See gf_multiply_regions() about
+   rows and columns of zeros, and destinations that are also sources. */
+static void matrix_products(int k, int m, int w, const int *matrix, char **src, char **dest, int size)
 {
-  int i, j, init, done, *row;
-  uint64_t xors, products, copies;
+  uint64_t xors = 0, products = 0, copies = 0;
+  int i, j, ones;
 
-  /* In one pass over the regions, if there are kernels for that.  Then only the counting is
-     left, otherwise it goes region by region. */
+  /* With w = 1 there are only zeros and ones, which are the same in every field */
 
-  done = (w >= 8 && galois_multiply_regions(k, m, w, matrix, src, dest, size));
+  gf_multiply_regions(galois_field(w == 1 ? 8 : w), k, m, matrix, src, dest, size);
 
-  xors = products = copies = 0;
-  for (i = 0; i < m; i++) {
-    row = matrix+(i*k);
-    init = 0;
-
-    /* First copy or xor any data that does not need to be multiplied by a factor */
-
+  for (i = 0; i < m; i++, matrix += k) {
+    ones = 0;
     for (j = 0; j < k; j++) {
-      if (row[j] == 1) {
-        if (init == 0) {
-          if (!done) memcpy(dest[i], src[j], size);
-          copies++;
-          init = 1;
-        } else {
-          if (!done) galois_region_xor(src[j], dest[i], size);
-          xors++;
-        }
-      } else if (row[j] != 0) {
-        products++;
-      }
+      ones += (matrix[j] == 1);
+      products += (matrix[j] != 0 && matrix[j] != 1);
     }
-
-    /* Now do the data that needs to be multiplied by a factor */
-
-    for (j = 0; j < k && !done; j++) {
-      if (row[j] != 0 && row[j] != 1) {
-        switch (w) {
-          case 8:  galois_w08_region_multiply(src[j], row[j], size, dest[i], init); break;
-          case 16: galois_w16_region_multiply(src[j], row[j], size, dest[i], init); break;
-          case 32: galois_w32_region_multiply(src[j], row[j], size, dest[i], init); break;
-        }
-        init = 1;
-      }
+    if (ones > 0) {
+      copies++;
+      xors += ones-1;
     }
   }
   count_bytes(xors*size, products*size, copies*size);
+}
+
+/* A list of XORs for gf_xor_regions(), which describes bytes, stride and total: groups of a
+   destination and its sources.  Up to FEW_XORS groups with FEW_REGIONS regions are on the stack. */
+#define FEW_XORS 32
+#define FEW_REGIONS 96
+
+typedef struct {
+  int bytes, stride, total;
+  int groups, max_groups;                 /* that are complete, and for which there is room */
+  int *sources, few_sources[FEW_XORS];    /* of each group */
+  char **regions, *few_regions[FEW_REGIONS];
+  char **group, **next, **end;            /* in regions: the present group, the first free entry, the end */
+  void *memory;
+} xor_list_t;
+
+/* If there is no memory for so many groups and regions, the work will be done in several parts */
+static void xor_list_begin(xor_list_t *list, int bytes, int stride, int total, size_t groups, size_t regions)
+{
+  list->bytes = bytes;
+  list->stride = stride;
+  list->total = total;
+  list->groups = 0;
+  list->memory = NULL;
+  if (groups > FEW_XORS || regions > FEW_REGIONS) {
+    list->memory = malloc(regions*sizeof(char *) + groups*sizeof(int));
+  }
+  if (list->memory != NULL) {
+    list->regions = (char **) list->memory;
+    list->sources = (int *) (list->regions + regions);
+    list->max_groups = groups;
+    list->end = list->regions + regions;
+  } else {
+    list->regions = list->few_regions;
+    list->sources = list->few_sources;
+    list->max_groups = FEW_XORS;
+    list->end = list->regions + FEW_REGIONS;
+  }
+  list->next = list->regions;
+}
+
+static void xor_list_run(xor_list_t *list)
+{
+  gf_xor_regions(list->groups, list->sources, list->regions, list->bytes, list->stride, list->total);
+  list->groups = 0;
+  list->next = list->regions;
+}
+
+static void xor_list_end(xor_list_t *list)
+{
+  xor_list_run(list);
+  free(list->memory);
+}
+
+static void xor_list_open_group(xor_list_t *list, char *dest)
+{
+  if (list->groups == list->max_groups || list->end - list->next < 3) xor_list_run(list);
+  list->group = list->next;
+  *list->next++ = dest;
+}
+
+static void xor_list_close_group(xor_list_t *list)
+{
+  list->sources[list->groups++] = (int) (list->next - list->group) - 1;
+}
+
+/* Gives the same result as if the source was added to the destination in memory right away.  So if the
+   destination itself comes after other sources, it cancels them: x ^ x = 0.  That happens: Ceph has
+   one buffer of zeros in the place of all absent devices. */
+static void xor_list_add(xor_list_t *list, char *source)
+{
+  char *dest = list->group[0];
+
+  if (source == dest && list->next > list->group + 1) {
+    list->group[1] = dest;
+    list->next = list->group + 2;
+  }
+  if (list->next == list->end) {          /* the other sources have to go into another group */
+    xor_list_close_group(list);
+    xor_list_run(list);
+    xor_list_open_group(list, dest);
+    *list->next++ = dest;
+  }
+  *list->next++ = source;
 }
 
 void jerasure_print_matrix(int *m, int rows, int cols, int w)
@@ -194,7 +282,7 @@ static int replace_lost(int k, int w, int b, int *matrix, int *erased, int *rows
   cols = k*b;
   e = 0;
   for (i = 0; i < k; i++) if (erased[i]) e++;
-  column = TALLOC(few, int, 3*e*b);
+  column = (int *) small_or_malloc(few, sizeof(few), sizeof(int)*3*e*b);
   if (column == NULL) return -1;
   from = column+e*b;                      /* from[p] = what row p had been before rows were swapped */
   moved = from+e*b;
@@ -220,7 +308,7 @@ static int replace_lost(int k, int w, int b, int *matrix, int *erased, int *rows
     to = rows + p*cols;
     for (q = p; q < e*b && rows[q*cols+c] == 0; q++) ;
     if (q == e*b) {
-      TFREE(few, column);
+      free_unless_small(few, column);
       return -1;
     }
     if (q != p) {
@@ -259,7 +347,7 @@ static int replace_lost(int k, int w, int b, int *matrix, int *erased, int *rows
       for (p = 0; p < e*b; p++) row[column[p]] = moved[p];
     }
   }
-  TFREE(few, column);
+  free_unless_small(few, column);
   return e;
 }
 
@@ -316,8 +404,8 @@ typedef struct {
 
 static void free_decoding(decoding_t *d)
 {
-  TFREE(d->few_ints, d->ints);
-  TFREE(d->few_ptrs, d->ptrs);
+  free_unless_small(d->few_ints, d->ints);
+  free_unless_small(d->few_ptrs, d->ptrs);
 }
 
 /* b = 1 for a matrix, w for a bitmatrix: rows per device.  Returns 0 or -1. */
@@ -353,8 +441,8 @@ static int plan_decoding(decoding_t *d, int k, int m, int w, int b, int *matrix,
   from_matrix = lost - parity;
 
   row = k*b*b;               /* ints per device in a matrix */
-  d->ints = TALLOC(d->few_ints, int, (lost+coding)*row + k);
-  d->ptrs = TALLOC(d->few_ptrs, char *, 4*k + m);
+  d->ints = (int *) small_or_malloc(d->few_ints, sizeof(d->few_ints), sizeof(int)*((lost+coding)*row + k));
+  d->ptrs = (char **) small_or_malloc(d->few_ptrs, sizeof(d->few_ptrs), sizeof(char *)*(4*k + m));
   if (d->ints == NULL || d->ptrs == NULL) goto failed;
   memset(d->ptrs, 0, sizeof(char *)*(4*k + m));
   rows = d->ints;
@@ -435,7 +523,7 @@ int jerasure_matrix_decode(int k, int m, int w, int *matrix, int row_k_ones, int
 
   piece = (w == 8) ? 8192 : 16384;
   if (size <= piece || (d.lost.rows > 0) + (d.last.rows > 0) + (d.coding.rows > 0) == 1 ||
-      !galois_multiply_regions(0, 0, w, NULL, NULL, NULL, 0)) piece = size;
+      !gf_regions_in_one_pass(galois_field(w))) piece = size;
 
   for (done = 0; done < size; done += n) {
     n = (size-done < piece) ? size-done : piece;
@@ -506,100 +594,50 @@ static char **source_regions(int k, int b, int *rows, int *src_ids, char **data_
   return src;
 }
 
-/* Whether a destination is one of the sources.  Then the work has to be done in the old order.
-   Ceph, for one, has a single buffer of zeros in the place of all absent devices. */
-static int shared_regions(int k, int m, char **src, char **dest)
-{
-  int i, j;
-
-  for (i = 0; i < m; i++) for (j = 0; j < k; j++) if (dest[i] == src[j]) return 1;
-  return 0;
-}
-
 /* The w packets of dest[i] in every w*packetsize bytes = the rows i*w to i*w+w-1 of the
    bitmatrix times the k*w packets of the regions src.  A row of zeros leaves its packet as
    it is. */
-static void bitmatrix_products(int k, int m, int w, int *bitmatrix, char **src, char **dest, int size, int packetsize)
+static void bitmatrix_products(int k, int m, int w, const int *bitmatrix, char **src, char **dest, int size, int packetsize)
 {
-  int i, j, x, y, n, sindex, stripes, groups, done, *row, *sources;
-  uint64_t xors, copies;
-  char *dptr, *pptr, **regions, **next;
+  xor_list_t list;
+  uint64_t xors = 0, copies = 0, stripes;
+  int row, x, y, ones;
 
   if (size%(w*packetsize) != 0) {
     fprintf(stderr, "jerasure_bitmatrix_dotprod - size%c(w*packetsize)) must = 0\n", '%');
     assert(0);
   }
+
+  xor_list_begin(&list, packetsize, w*packetsize, size, m*w, (size_t) m*w*(1+k*w));
+  for (row = 0; row < m*w; row++) {
+    ones = 0;
+    for (x = 0; x < k; x++) {
+      for (y = 0; y < w; y++) {
+        if (*bitmatrix++ == 0) continue;
+        if (ones == 0) xor_list_open_group(&list, dest[row/w] + (row%w)*packetsize);
+        xor_list_add(&list, src[x] + y*packetsize);
+        ones++;
+      }
+    }
+    if (ones > 0) {
+      xor_list_close_group(&list);
+      copies++;
+      xors += ones-1;
+    }
+  }
+  xor_list_end(&list);
+
   stripes = size/(w*packetsize);
-
-  /* Every packet in one pass over its sources, if there is a kernel for that.  For a few bytes it would take longer to list them. */
-
-  if ((packetsize >= 16 || stripes > 1) && galois_xor_regions(0, NULL, NULL, 0, 0, 0) && !shared_regions(k, m, src, dest)) {
-    sources = talloc(int, m*w);
-    regions = talloc(char *, (size_t) m*w*(1+k*w));
-    done = groups = 0;
-    next = regions;
-    if (sources != NULL && regions != NULL) {
-      row = bitmatrix;
-      for (i = 0; i < m; i++) {
-        for (j = 0; j < w; j++) {
-          *next = dest[i] + j*packetsize;
-          n = 0;
-          for (x = 0; x < k; x++) {
-            for (y = 0; y < w; y++) {
-              if (*row++) next[++n] = src[x] + y*packetsize;
-            }
-          }
-          if (n == 0) continue;
-          sources[groups++] = n;
-          next += 1+n;
-        }
-      }
-      done = galois_xor_regions(groups, sources, regions, packetsize, packetsize*w, size);
-    }
-    xors = next-regions - 2*groups;
-    free(sources);
-    free(regions);
-    if (done) {
-      count_bytes(xors*stripes*packetsize, 0, (uint64_t) groups*stripes*packetsize);
-      return;
-    }
-  }
-
-  xors = copies = 0;
-  for (i = 0; i < m; i++) {
-    for (sindex = 0; sindex < size; sindex += (packetsize*w)) {
-      row = bitmatrix+i*k*w*w;
-      for (j = 0; j < w; j++) {
-        n = 0;
-        pptr = dest[i] + sindex + j*packetsize;
-        for (x = 0; x < k; x++) {
-          for (y = 0; y < w; y++) {
-            if (*row++) {
-              dptr = src[x] + sindex + y*packetsize;
-              if (n == 0) {
-                memcpy(pptr, dptr, packetsize);
-                copies++;
-              } else {
-                galois_region_xor(dptr, pptr, packetsize);
-                xors++;
-              }
-              n = 1;
-            }
-          }
-        }
-      }
-    }
-  }
-  count_bytes(xors*packetsize, 0, copies*packetsize);
+  count_bytes(xors*stripes*packetsize, 0, copies*stripes*packetsize);
 }
 
 void jerasure_bitmatrix_dotprod(int k, int w, int *bitmatrix_row,
                              int *src_ids, int dest_id,
                              char **data_ptrs, char **coding_ptrs, int size, int packetsize)
 {
-  char *dest, *few[256], **src;
+  char *dest, *few[FEW_DEVICES], **src;
 
-  src = TALLOC(few, char *, k);
+  src = (char **) small_or_malloc(few, sizeof(few), sizeof(char *)*k);
   if (src == NULL) {
     fprintf(stderr, "jerasure_bitmatrix_dotprod - out of memory\n");
     assert(0);
@@ -607,28 +645,19 @@ void jerasure_bitmatrix_dotprod(int k, int w, int *bitmatrix_row,
   dest = (dest_id < k) ? data_ptrs[dest_id] : coding_ptrs[dest_id-k];
   bitmatrix_products(k, 1, w, bitmatrix_row, source_regions(k, w, bitmatrix_row, src_ids, data_ptrs, coding_ptrs, src), &dest,
                      size, packetsize);
-  TFREE(few, src);
+  free_unless_small(few, src);
 }
 
 void jerasure_do_parity(int k, char **data_ptrs, char *parity_ptr, int size) 
 {
-  char *few[65], **regions;
-  int i, done;
+  xor_list_t list;
+  int i;
 
-  done = 0;
-  if (size >= 16 && galois_xor_regions(0, NULL, NULL, 0, 0, 0)) {
-    regions = TALLOC(few, char *, k+1);
-    if (regions != NULL) {
-      regions[0] = parity_ptr;
-      for (i = 0; i < k && data_ptrs[i] != parity_ptr; i++) regions[1+i] = data_ptrs[i];
-      if (i == k) done = galois_xor_regions(1, &k, regions, size, size, size);
-    }
-    TFREE(few, regions);
-  }
-  if (!done) {
-    memcpy(parity_ptr, data_ptrs[0], size);
-    for (i = 1; i < k; i++) galois_region_xor(data_ptrs[i], parity_ptr, size);
-  }
+  xor_list_begin(&list, size, size, size, 1, k+1);
+  xor_list_open_group(&list, parity_ptr);
+  for (i = 0; i < k; i++) xor_list_add(&list, data_ptrs[i]);
+  xor_list_close_group(&list);
+  xor_list_end(&list);
   count_bytes((uint64_t) (k-1)*size, 0, size);
 }
 
@@ -838,21 +867,21 @@ void jerasure_matrix_dotprod(int k, int w, int *matrix_row,
                           int *src_ids, int dest_id,
                           char **data_ptrs, char **coding_ptrs, int size)
 {
-  char *dest, *few[256], **src;
+  char *dest, *few[FEW_DEVICES], **src;
 
   if (w != 1 && w != 8 && w != 16 && w != 32) {
     fprintf(stderr, "ERROR: jerasure_matrix_dotprod() called and w is not 1, 8, 16 or 32\n");
     assert(0);
   }
 
-  src = TALLOC(few, char *, k);
+  src = (char **) small_or_malloc(few, sizeof(few), sizeof(char *)*k);
   if (src == NULL) {
     fprintf(stderr, "ERROR: jerasure_matrix_dotprod() is out of memory\n");
     assert(0);
   }
   dest = (dest_id < k) ? data_ptrs[dest_id] : coding_ptrs[dest_id-k];
   matrix_products(k, 1, w, matrix_row, source_regions(k, 1, matrix_row, src_ids, data_ptrs, coding_ptrs, src), &dest, size);
-  TFREE(few, src);
+  free_unless_small(few, src);
 }
 
 
@@ -1075,70 +1104,39 @@ static int **jerasure_generate_decoding_schedule(int k, int m, int w, int *bitma
   return schedule;
 }
 
+/* The packet that two elements of an operation name: a device and the number of the packet */
+static char *packet_of(char **ptrs, const int *id, int packetsize)
+{
+  return ptrs[id[0]] + id[1]*packetsize;
+}
+
 /* Executes a schedule on packetsize bytes per packet, in every stride bytes up to total.
-   The packet numbers of the operations count from ptrs. */
+   The packet numbers of the operations count from ptrs.  Consecutive operations on the same
+   packet become one XOR of all their sources. */
 static void run_schedule(char **ptrs, int **operations, int packetsize, int stride, int total)
 {
-  int op, n, groups, done, sindex, stripes, d, p, *o, *sources;
-  uint64_t xors, copies;
-  char *sptr, *dptr, **regions, **next;
+  xor_list_t list;
+  uint64_t stripes, copies = 0;
+  int i, n;
+  char *dest;
 
-  xors = copies = 0;
+  for (n = 0; operations[n][0] >= 0; n++) copies += (operations[n][4] == 0);
 
-  /* Consecutive operations on the same packet are one XOR of several sources, unless one of
-     these is the packet itself.  For a few bytes it would take longer to list them. */
-
-  if ((packetsize >= 16 || total > stride) && galois_xor_regions(0, NULL, NULL, 0, 0, 0)) {
-    for (n = 0; operations[n][0] >= 0; n++) if (!operations[n][4]) copies++;
-    sources = talloc(int, n+1);
-    regions = talloc(char *, 3*n+1);
-    done = groups = 0;
-    if (sources != NULL && regions != NULL) {
-      next = regions;
-      for (op = 0; op < n; groups++) {
-        d = operations[op][2];
-        p = operations[op][3];
-        dptr = ptrs[d] + p*packetsize;
-        *next++ = dptr;
-        sources[groups] = 0;
-        if (operations[op][4]) {
-          *next++ = dptr;
-          sources[groups]++;
-        }
-        do {
-          o = operations[op++];
-          *next++ = ptrs[o[0]] + o[1]*packetsize;
-          sources[groups]++;
-        } while (op < n && operations[op][4] && operations[op][2] == d && operations[op][3] == p &&
-                 ptrs[operations[op][0]] + operations[op][1]*packetsize != dptr);
-      }
-      done = galois_xor_regions(groups, sources, regions, packetsize, stride, total);
-    }
-    free(sources);
-    free(regions);
-    if (done) {
-      stripes = (total > 0) ? (total-1)/stride+1 : 0;
-      count_bytes((n-copies)*stripes*packetsize, 0, copies*stripes*packetsize);
-      return;
-    }
-    copies = 0;
+  xor_list_begin(&list, packetsize, stride, total, n, 3*(size_t) n);
+  for (i = 0; i < n; ) {
+    dest = packet_of(ptrs, operations[i]+2, packetsize);
+    xor_list_open_group(&list, dest);
+    if (operations[i][4]) xor_list_add(&list, dest);
+    do {
+      xor_list_add(&list, packet_of(ptrs, operations[i], packetsize));
+      i++;
+    } while (i < n && operations[i][4] && packet_of(ptrs, operations[i]+2, packetsize) == dest);
+    xor_list_close_group(&list);
   }
+  xor_list_end(&list);
 
-  for (sindex = 0; sindex < total; sindex += stride) {
-    for (op = 0; operations[op][0] >= 0; op++) {
-      o = operations[op];
-      sptr = ptrs[o[0]] + o[1]*packetsize + sindex;
-      dptr = ptrs[o[2]] + o[3]*packetsize + sindex;
-      if (o[4]) {
-        galois_region_xor(sptr, dptr, packetsize);
-        xors++;
-      } else {
-        memcpy(dptr, sptr, packetsize);
-        copies++;
-      }
-    }
-  }
-  count_bytes(xors*packetsize, 0, copies*packetsize);
+  stripes = (total > 0) ? (total-1)/stride+1 : 0;
+  count_bytes((n-copies)*stripes*packetsize, 0, copies*stripes*packetsize);
 }
 
 int jerasure_schedule_decode_lazy(int k, int m, int w, int *bitmatrix, int *erasures,
@@ -1342,9 +1340,9 @@ int *jerasure_matrix_multiply(int *m1, int *m2, int r1, int c1, int r2, int c2, 
 
 void jerasure_get_stats(double *fill_in)
 {
-  fill_in[0] = TAKE(jerasure_total_xor_bytes);
-  fill_in[1] = TAKE(jerasure_total_gf_bytes);
-  fill_in[2] = TAKE(jerasure_total_memcpy_bytes);
+  fill_in[0] = take_counter(&jerasure_total_xor_bytes);
+  fill_in[1] = take_counter(&jerasure_total_gf_bytes);
+  fill_in[2] = take_counter(&jerasure_total_memcpy_bytes);
 }
 
 void jerasure_do_scheduled_operations(char **ptrs, int **operations, int packetsize)
@@ -1355,10 +1353,10 @@ void jerasure_do_scheduled_operations(char **ptrs, int **operations, int packets
 void jerasure_schedule_encode(int k, int m, int w, int **schedule,
                                    char **data_ptrs, char **coding_ptrs, int size, int packetsize)
 {
-  char *few[256], **ptr_copy;
+  char *few[FEW_DEVICES], **ptr_copy;
   int i;
 
-  ptr_copy = TALLOC(few, char *, k+m);
+  ptr_copy = (char **) small_or_malloc(few, sizeof(few), sizeof(char *)*(k+m));
   if (ptr_copy == NULL) {
     fprintf(stderr, "jerasure_schedule_encode - out of memory\n");
     assert(0);
@@ -1366,7 +1364,7 @@ void jerasure_schedule_encode(int k, int m, int w, int **schedule,
   for (i = 0; i < k; i++) ptr_copy[i] = data_ptrs[i];
   for (i = 0; i < m; i++) ptr_copy[i+k] = coding_ptrs[i];
   run_schedule(ptr_copy, schedule, packetsize, packetsize*w, size);
-  TFREE(few, ptr_copy);
+  free_unless_small(few, ptr_copy);
 }
     
 int **jerasure_dumb_bitmatrix_to_schedule(int k, int m, int w, int *bitmatrix)

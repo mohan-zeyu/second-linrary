@@ -35,8 +35,8 @@
 #include "cauchy.h"
 #include "galois.h"
 
-extern int galois_multiply_regions(int k, int m, int w, int *matrix, char **src, char **dest, int bytes);
-#pragma weak galois_multiply_regions      /* new in the third round, as is the rule about NULL */
+extern int gf_regions_in_one_pass(gf_t *gf);
+#pragma weak gf_regions_in_one_pass      /* a jerasure that needs a gf-complete with this function has the rule about NULL */
 
 #define MAXDEV 64
 
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
   else jerasure_matrix_encode(k, m, w, matrix, dev, dev + k, bytes);
   for (i = 0; i < k + m; i++) memcpy(truth[i], dev[i], bytes);
   memcpy(wanted, dev, sizeof wanted);
-  if (op == REPAIR) for (i = 1; i < n; i++) if (galois_multiply_regions) wanted[erased[i]] = NULL;
+  if (op == REPAIR) for (i = 1; i < n; i++) if (gf_regions_in_one_pass) wanted[erased[i]] = NULL;
 
   double start = now();
   for (long r = 0; r < repetitions; r++) {

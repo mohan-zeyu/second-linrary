@@ -19,7 +19,7 @@
 #       where the standard allows it, on a CPU without V, with RVV disabled, on x86-64 SSE and AArch64 NEON.
 #   C11 tests/jerasure_threads: four threads whose first calls coincide, in fresh processes, and under ThreadSanitizer on x86-64.
 #       The second round is the control: it must fail.   (C5-C7, C9: tests/run_oracles.sh, liberasurecode/)
-#   C12 tests/regions_check: the functions of gf-complete for many regions called directly, with arguments that jerasure never passes.
+#   C12 gf-complete/test/gf_regions_test: the functions of gf-complete for many regions called directly, with arguments that jerasure never passes.
 # Uses JOBS parallel QEMU processes (default 2).
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../scripts/env.sh"
@@ -238,7 +238,11 @@ c8() {
 random_cases() {
   local program=$1 n=$2 csv=$3 jobs=$L/$1.jobs D seed=1; D=$(mktemp -d); : > "$jobs"
   local ones=,rvv_ta_all_1s=true,rvv_ma_all_1s=true half=,rvv_vl_half_avl=true
-  add() { echo "$4 $3 $B/$1/bin/$program $n $seed > $D/$seed.out 2>&1; echo \"$1,$2,$seed,\$?,\$(tail -1 $D/$seed.out | sed -E 's/.* ([0-9]+) checks, ([0-9]+) failed, [^:]*: (.*)/\\1,\\2,\\3/')\" > $D/$seed.row" >> "$jobs"; seed=$((seed+1)); }
+  add() {
+    local args="$n $seed" last="s/.* ([0-9]+) checks, ([0-9]+) failed, [^:]*: (.*)/\\1,\\2,\\3/"
+    [ $program = gf_regions_test ] && args="$seed $n" last="s/.*kernels: ([a-z]+),.* ([0-9]+) comparisons, ([0-9]+) failed/\\2,\\3,\\1/"
+    echo "$4 $3 $B/$1/bin/$program $args > $D/$seed.out 2>&1; echo \"$1,$2,$seed,\$?,\$(tail -1 $D/$seed.out | sed -E '$last')\" > $D/$seed.row" >> "$jobs"; seed=$((seed+1))
+  }
   for b in rv-rvv-gcc rv-rvv-clang; do
     for v in 128 256 512 1024; do add $b "vlen=$v" "-cpu $(rv_cpu $v)" $Q_RV; done
     add $b "vlen=128$ones" "-cpu $(rv_cpu 128)$ones" $Q_RV; add $b "vlen=256$half" "-cpu $(rv_cpu 256)$half" $Q_RV
@@ -254,7 +258,7 @@ random_cases() {
   rm -rf "$D" "$jobs"
 }
 c10() { random_cases jerasure_check ${CASES:-1500} "$R/c10_jerasure_check.csv"; }
-c12() { random_cases regions_check ${CASES:-10000} "$R/c12_regions_check.csv"; }
+c12() { random_cases gf_regions_test ${CASES:-10000} "$R/c12_regions_check.csv"; }
 
 # ---------------------------------------------------------------- C11
 c11() {
@@ -273,7 +277,7 @@ c11() {
       local F="-g -O2 -w -I$T -I$S/gf-complete/include -I$S/jerasure/include" simd=${x86%,*}; x86=${x86#*,}
       [ $simd = SSE ] && F="$F -msse2 -mssse3 -msse4.1 -mpclmul -DINTEL_SSE -DINTEL_SSE2 -DINTEL_SSE3 -DINTEL_SSSE3 -DINTEL_SSE4 -DINTEL_SSE4_PCLMUL"
       [ $x86 = tsan ] && F="$F -fsanitize=thread"
-      gcc $F "$REPO/tests/jerasure_threads.c" "$S"/gf-complete/src/{gf,gf_wgen,gf_w4,gf_w8,gf_w16,gf_w32,gf_w64,gf_w128,gf_rand,gf_general,gf_cpu,gf_method}.c \
+      gcc $F "$REPO/tests/jerasure_threads.c" "$S"/gf-complete/src/*.c \
         "$S"/jerasure/src/{cauchy,galois,jerasure,liberation,reed_sol}.c -lm -lpthread -o "$T/threads" || { echo "C11: build failed"; return; }
       if [ $x86 = plain ]; then
         echo "$code,x86-64 $simd native,1 thread,$(times 3 60 "$T/threads" 1 2)" >> "$R/c11_threads.csv"

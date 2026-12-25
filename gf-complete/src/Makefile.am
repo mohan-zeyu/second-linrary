@@ -15,7 +15,7 @@ libgf_util_la_CFLAGS = -O3 -fPIC -Wsign-compare
 
 # we narrowly use SIMD_FLAGS for code that needs it
 lib_LTLIBRARIES = libgf_complete.la
-libgf_complete_la_SOURCES = gf.c gf_wgen.c gf_w4.c gf_w8.c gf_w16.c gf_w32.c \
+libgf_complete_la_SOURCES = gf.c gf_regions.c gf_wgen.c gf_w4.c gf_w8.c gf_w16.c gf_w32.c \
           gf_w64.c gf_w128.c gf_rand.c gf_general.c gf_cpu.c
 libgf_complete_la_CFLAGS = -O3 $(SIMD_FLAGS) -fPIC -Wsign-compare
 libgf_complete_la_LIBADD = libgf_util.la

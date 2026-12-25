@@ -46,6 +46,18 @@
 extern "C" {
 #endif
 
+/* Threads.  All threads of a process share the fields.  A field is made when it is
+   used first, and that may happen in several threads at the same time, whatever
+   function of jerasure they call.  (This holds for a library that was built with GCC
+   or clang.  With another compiler, call galois_init_default_field() in one thread
+   before.)
+
+   Four functions change what the others use: galois_change_technique(),
+   galois_uninit_field(), galois_init_field() and galois_init_composite_field().
+   Call them only while no other thread uses jerasure.  Whether several threads may
+   use a field that you have made yourself depends on its technique: see section 8
+   of the manual of GF-Complete. */
+
 extern int galois_init_default_field(int w);
 extern int galois_uninit_field(int w);
 extern void galois_change_technique(gf_t *gf, int w);
@@ -57,15 +69,6 @@ extern int galois_inverse(int x, int w);
 void galois_region_xor(           char *src,         /* Source Region */
                                   char *dest,        /* Dest Region (holds result) */
                                   int nbytes);      /* Number of bytes in region */
-
-/* Many regions in one pass over the memory, where gf-complete has a kernel for
-   it.  They return 1 when that is done, or 0 with nothing written: then do it
-   region by region.  gf_complete.h describes the operations and arguments of
-   gf_multiply_regions(), gf_xor_regions() and gf_raid6_regions(). */
-
-int galois_multiply_regions(int k, int m, int w, int *matrix, char **src, char **dest, int nbytes);
-int galois_xor_regions(int groups, int *sources, char **regions, int nbytes, int stride, int total);
-int galois_raid6_regions(int k, int w, char **src, char *p, char *q, int nbytes);
 
 /* These multiply regions in w=8, w=16 and w=32.  They are much faster
    than calling galois_single_multiply.  The regions must be long word aligned. */

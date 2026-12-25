@@ -206,7 +206,8 @@ static int gf_cpu_riscv_kernel_has_v(void)
 {
 #if defined(__linux__) && defined(AT_HWCAP)
   if ((getauxval(AT_HWCAP) & (1UL << ('V' - 'A'))) == 0) return 0;
-#if defined(__NR_riscv_hwprobe) && defined(RISCV_HWPROBE_KEY_IMA_EXT_0) && defined(RISCV_HWPROBE_IMA_V)
+#if defined(__NR_riscv_hwprobe) && defined(RISCV_HWPROBE_KEY_IMA_EXT_0) && \
+    defined(RISCV_HWPROBE_IMA_V)
   struct riscv_hwprobe pair;
   memset(&pair, 0, sizeof(pair));
   pair.key = RISCV_HWPROBE_KEY_IMA_EXT_0;

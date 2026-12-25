@@ -27,7 +27,7 @@ ZLIB_TAG=v1.3.1
 if [ ! -d "$Z/.git" ]; then git clone -q https://github.com/madler/zlib.git "$Z"; fi
 git -C "$Z" checkout -q "$ZLIB_TAG"
 
-GF_SRCS="gf gf_wgen gf_w4 gf_w8 gf_w16 gf_w32 gf_w64 gf_w128 gf_rand gf_general gf_cpu gf_method"
+GF_SRCS="gf gf_regions gf_wgen gf_w4 gf_w8 gf_w16 gf_w32 gf_w64 gf_w128 gf_rand gf_general gf_cpu gf_method"
 JER_SRCS="cauchy galois jerasure liberation reed_sol timing"
 Z_SRCS="adler32 crc32 deflate infback inffast inflate inftrees trees zutil compress uncompr"   # no gz* file I/O: unused
 LEC_SRCS="erasurecode erasurecode_helpers erasurecode_preprocessing erasurecode_postprocessing
@@ -69,6 +69,7 @@ build_one() {
 
   # libgf_complete.so.1 — hooks compiled with the base -march, only src/rvv/*.c with V (as scripts/build.sh)
   for f in $GF_SRCS; do
+    [ -e "$G/src/$f.c" ] || continue      # gf_regions.c is new
     local fcf="$CF $DEFS"; [ "$f" = gf_method ] && fcf="$CF"; [ -n "$VCF" ] && fcf="$CF $DEFS"
     run $CC $fcf -c "$G/src/$f.c" -o "$O/obj/gf/$f.o"
   done

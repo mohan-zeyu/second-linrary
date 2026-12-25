@@ -28,7 +28,7 @@ for r in "x86-sse|" "x86-scalar|" "a64-neon|$Q_A64"; do
   b=${r%%|*}; q=${r#*|}
   $q "$B/$b/bin/jerasure_check" "${CASES:-300}" 5 > "$T/jc.out" 2>&1 || { echo "FAIL jerasure_check $b: $(tail -3 "$T/jc.out")"; fail=1; }
   echo "$b: $(tail -1 "$T/jc.out")"
-  $q "$B/$b/bin/regions_check" 5000 5 > "$T/rg.out" 2>&1 || { echo "FAIL regions_check $b: $(tail -3 "$T/rg.out")"; fail=1; }
+  $q "$B/$b/bin/gf_regions_test" 5 5000 > "$T/rg.out" 2>&1 || { echo "FAIL gf_regions_test $b: $(tail -3 "$T/rg.out")"; fail=1; }
   $q "$B/$b/bin/alloc_check" 15 > "$T/alloc.out" 2>&1 || { echo "FAIL alloc_check $b: $(tail -3 "$T/alloc.out")"; fail=1; }
   $q "$B/$b/bin/first_call" > "$T/first.out" 2>&1 || { echo "FAIL first_call $b: $(tail -1 "$T/first.out")"; fail=1; }
   for i in 1 2 3 4 5; do timeout 120 $q "$B/$b/bin/jerasure_threads" 4 2 > "$T/thr.out" 2>&1 || { echo "FAIL jerasure_threads $b: $(tail -1 "$T/thr.out")"; fail=1; }; done

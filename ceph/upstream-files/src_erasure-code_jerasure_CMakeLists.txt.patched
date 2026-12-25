@@ -82,6 +82,7 @@ set(gf-complete_srcs
   gf-complete/src/gf_general.c
   gf-complete/src/gf_w4.c
   gf-complete/src/gf_rand.c
+  gf-complete/src/gf_regions.c
   gf-complete/src/gf_w8.c)
 
 if(HAVE_ARM_NEON OR HAVE_ARMV8_SIMD)

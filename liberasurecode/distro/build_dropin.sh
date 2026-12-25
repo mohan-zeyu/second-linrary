@@ -22,7 +22,7 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../../scripts/env.sh"
 G=$REPO/gf-complete
 CC=${RV_GCC% -static}
-GF_SRCS="gf gf_wgen gf_w4 gf_w8 gf_w16 gf_w32 gf_w64 gf_w128 gf_rand gf_general gf_cpu gf_method"
+GF_SRCS="gf gf_regions gf_wgen gf_w4 gf_w8 gf_w16 gf_w32 gf_w64 gf_w128 gf_rand gf_general gf_cpu gf_method"
 BASE="-march=rv64gc" VCF="-march=rv64gcv" DEFS="-DRISCV_RVV"
 DEB_FLAGS="-g -O2 -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -D_FORTIFY_SOURCE=3 -O1"
 

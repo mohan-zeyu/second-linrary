@@ -18,7 +18,7 @@
 # Only src/rvv/*.c ever gets a V-enabled -march: the rest of the library stays loadable on cores without V.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"
-GF_SRCS="gf gf_wgen gf_w4 gf_w8 gf_w16 gf_w32 gf_w64 gf_w128 gf_rand gf_general gf_cpu gf_method"
+GF_SRCS="gf gf_regions gf_wgen gf_w4 gf_w8 gf_w16 gf_w32 gf_w64 gf_w128 gf_rand gf_general gf_cpu gf_method"
 NEON_SRCS="gf_w4_neon gf_w8_neon gf_w16_neon gf_w32_neon gf_w64_neon"
 JER_SRCS="cauchy galois jerasure liberation reed_sol timing"
 GF_TOOLS="test/gf_unit tools/gf_time tools/gf_methods tools/gf_mult tools/gf_div tools/gf_inline_time"
@@ -83,6 +83,7 @@ build_one() {
   local CF="-O3 -fPIC -w $BASE $SAN -I$G/include -I$O/include"
   # gf_method.c is built without SIMD flags upstream (strcmp auto-vectorisation); mirror that.
   for f in $GF_SRCS; do
+    [ -e "$G/src/$f.c" ] || continue                     # gf_regions.c is new
     local fcf="$CF $EXTRA_DEFS"
     [ "$f" = gf_method ] && fcf="$CF"
     [ "$SIMD_KIND" = rvv ] && fcf="$CF -DRISCV_RVV"      # hooks only; no V instructions in these objects
@@ -113,7 +114,7 @@ build_one() {
   else
   U=$U/jerasure
   mkdir -p "$O/obj/ref"
-  for f in $GF_SRCS; do run $CC -O2 -w $BASE -I$G/include -I$O/include -c "$G/src/$f.c" -o "$O/obj/ref/gf_$f.o"; done
+  for f in $GF_SRCS; do [ ! -e "$G/src/$f.c" ] || run $CC -O2 -w $BASE -I$G/include -I$O/include -c "$G/src/$f.c" -o "$O/obj/ref/gf_$f.o"; done
   for f in $JER_SRCS; do run $CC -O2 -w $BASE -I$U/include -I$G/include -I$O/include -c "$U/src/$f.c" -o "$O/obj/ref/jer_$f.o"; done
   waitall
   ${BIN}ld -r -o "$O/obj/ref.o" "$O"/obj/ref/*.o
@@ -126,14 +127,14 @@ build_one() {
   waitall
   # our own tests and benchmarks, when present
   local T REF WRAP
-  for T in $REPO/tests/*.c $REPO/bench/*.c; do
+  for T in $REPO/tests/*.c $REPO/gf-complete/test/gf_regions_test.c $REPO/bench/*.c; do
     [ -e "$T" ] || continue
     REF="" WRAP=""
     case $(basename $T) in
       isal_oracle.c|rsvand16_oracle.c|isal_bench.c) continue ;;                             # built by their scripts
       jerasure_check.c) REF=$O/obj/ref.o; [ -n "$U" ] || continue
-        case $v in up-*|r2-*) continue ;; esac ;;                                            # needs the interface of the third round
-      regions_check.c) case $v in up-*|r2-*) continue ;; esac ;;                             # likewise
+        case $v in up-*|r2-*) continue ;; esac ;;                                            # needs gf_regions_in_one_pass()
+      gf_regions_test.c) case $v in up-*|r2-*) continue ;; esac ;;                           # likewise
       v071_check.c) case $v in rv-rvv-*) WRAP="-Wl,--wrap=getauxval,--wrap=syscall" ;; *) continue ;; esac ;;
       first_call.c) case $v in up-*) continue ;; esac ;;                                     # reads gf_cpu_supports_riscv_rvv
       alloc_check.c) WRAP="-Wl,--wrap=malloc,--wrap=calloc,--wrap=free"; case $v in up-*|r2-*) continue ;; esac ;;   # upstream's code needs its memory

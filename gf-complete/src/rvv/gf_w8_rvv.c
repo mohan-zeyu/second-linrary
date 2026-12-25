@@ -1,215 +1,219 @@
 /*
- * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (C) 2026 the gf-complete-rvv authors
  *
- * gf_w8_rvv.c
+ * RISC-V Vector kernels for GF(2^8).  With the split 8,4 tables of Plank, Greenan and Miller
+ * (FAST'13) a product is two look-ups in tables of 16 bytes:
  *
- * RISC-V Vector (RVV 1.0) kernels for GF(2^8) with the split 8,4 tables of Plank et al. (FAST'13):
- *
- *   a * x = low[a][x & 0x0f] ^ high[a][x >> 4]
- *
- * - multiply_region: one source, one destination; the RVV twin of gf_w8_split_multiply_region_sse() (pshufb) and
- *   gf_w8_split_multiply_region_neon() (tbl).  For GF_MULT_DEFAULT (hybrid gf_w8_default_data) and explicit SPLIT 8 4.
- * - gf_multiply_regions(): k sources, m destinations, one pass over the memory.  The sums stay in registers while the sources go by,
- *   so every source is read once and every destination written once, where region by region a (k, m) code reads the sources m times
- *   and reads and writes the destinations k times.
- * - multiply_region of GF_MULT_BYTWO_b, which has no tables.
+ *   a * x = low[a][x & 15] ^ high[a][x >> 4]
  */
 
 #include "gf_int.h"
-#include "gf_w8.h"
 #include "gf_rvv_common.h"
+#include "gf_w8.h"
 
-#define TABLES 32        /* bytes of the tables low, high of one multiplier */
+/* Bytes of the two tables of a multiplier, low and high */
+#define GF_W8_TABLES 32
 
-/* the digits of x0..x3 */
-#define LOW_DIGITS                                                                                                           \
-  lo0 = GF_RVV_LOW_DIGIT(x0); lo1 = GF_RVV_LOW_DIGIT(x1); lo2 = GF_RVV_LOW_DIGIT(x2); lo3 = GF_RVV_LOW_DIGIT(x3)
-#define HIGH_DIGITS                                                                                                          \
-  hi0 = GF_RVV_HIGH_DIGIT(x0); hi1 = GF_RVV_HIGH_DIGIT(x1); hi2 = GF_RVV_HIGH_DIGIT(x2); hi3 = GF_RVV_HIGH_DIGIT(x3)
-/* r = the product with the multiplier of the tables low, high */
-#define SET_PRODUCT(r)                                                                                                       \
-  r##0 = __riscv_vxor_vv_u8m1(GF_RVV_LOOK_UP(low, lo0), GF_RVV_LOOK_UP(high, hi0), h);                                       \
-  r##1 = __riscv_vxor_vv_u8m1(GF_RVV_LOOK_UP(low, lo1), GF_RVV_LOOK_UP(high, hi1), h);                                       \
-  r##2 = __riscv_vxor_vv_u8m1(GF_RVV_LOOK_UP(low, lo2), GF_RVV_LOOK_UP(high, hi2), h);                                       \
-  r##3 = __riscv_vxor_vv_u8m1(GF_RVV_LOOK_UP(low, lo3), GF_RVV_LOOK_UP(high, hi3), h)
+/* s += the product of the bytes that have these digits with the multiplier of these tables.  low
+   and high are variables to load the tables; tables moves on to those of the next product. */
+#define GF_W8_ADD_PRODUCT(s, low, high, tables, low_digit, high_digit, vl)                 \
+  (low = __riscv_vle8_v_u8m1(tables, vl), high = __riscv_vle8_v_u8m1(tables + 16, vl),     \
+   GF_RVV_ADD_LOOK_UP(s, low, low_digit, vl), GF_RVV_ADD_LOOK_UP(s, high, high_digit, vl), \
+   tables += GF_W8_TABLES)
 
-/* d = a s (+ d); also GF(2^4), whose bytes hold two words (gf_w4_rvv.c) */
-void gf_rvv_split_region(const uint8_t *s, uint8_t *d, size_t bytes, const uint8_t *low_table, const uint8_t *high_table, int xor)
+/* s = what the first source, the bytes x, contributes to destination i.  There are digits of x only
+   if the source has products. */
+#define GF_W8_BEGIN(s, source, i, x, low, high, tables, low_digit, high_digit, vl) \
+  do {                                                                             \
+    if ((source)->action[i] == GF_RVV_ITSELF) {                                    \
+      GF_RVV_COPY(s, x);                                                           \
+    } else if ((source)->products > 0 && (source)->action[i] == GF_RVV_PRODUCT) {  \
+      low = __riscv_vle8_v_u8m1(tables, vl);                                       \
+      high = __riscv_vle8_v_u8m1(tables + 16, vl);                                 \
+      GF_RVV_LOOK_UP(s, low, low_digit, vl);                                       \
+      GF_RVV_ADD_LOOK_UP(s, high, high_digit, vl);                                 \
+      tables += GF_W8_TABLES;                                                      \
+    } else {                                                                       \
+      GF_RVV_ZERO(s, vl);                                                          \
+    }                                                                              \
+  } while (0)
+
+/* gf_rvv_sum_of_products.  The sums of dest[0] to dest[3] stay in registers, sumA to sumD, while
+   the sources go by, so that every source is read once and every destination is written once. */
+GF_RVV_INLINE void gf_w8_sums_rvv(int k, const int m, const gf_rvv_source *src,
+                                  const uint8_t *tables, uint8_t *const *dest, size_t bytes)
 {
-  const size_t h = __riscv_vsetvlmax_e8m1();
-  vuint8m1_t low = __riscv_vle8_v_u8m1(low_table, 16), high = __riscv_vle8_v_u8m1(high_table, 16);  /* lanes >= 16: never indexed */
-  size_t vl;
-
-  for (; bytes >= 4 * h; bytes -= 4 * h, s += 4 * h, d += 4 * h) {
-    GF_RVV_DECLARE(x); GF_RVV_DECLARE(lo); GF_RVV_DECLARE(hi); GF_RVV_DECLARE(r);
-    vuint8m4_t group = __riscv_vle8_v_u8m4(s, 4 * h);
-    GF_RVV_SPLIT(x, group);
-    LOW_DIGITS;
-    HIGH_DIGITS;
-    SET_PRODUCT(r);
-    if (xor) {
-      group = __riscv_vle8_v_u8m4(d, 4 * h);
-      GF_RVV_SPLIT(x, group);
-      GF_RVV_ADD(r, x);
-    }
-    GF_RVV_STORE(d, r, 4 * h);
-  }
-  for (; bytes > 0; bytes -= vl, s += vl, d += vl) {
-    vl = __riscv_vsetvl_e8m1(bytes);
-    vuint8m1_t x = __riscv_vle8_v_u8m1(s, vl);
-    vuint8m1_t r = __riscv_vxor_vv_u8m1(GF_RVV_LOOK_UP(low, GF_RVV_LOW_DIGIT(x)), GF_RVV_LOOK_UP(high, GF_RVV_HIGH_DIGIT(x)), h);
-    if (xor) GF_RVV_XOR_TO(r, __riscv_vle8_v_u8m1(d, vl));
-    __riscv_vse8_v_u8m1(d, r, vl);
-  }
-}
-
-/* see gf_rvv_common.h */
-GF_RVV_INLINE void
-sum_of_products(const int M, int k, const uint8_t *actions, const uint8_t *tables, uint8_t *const *src, uint8_t *const *dest,
-                size_t bytes, int add)
-{
-  const size_t h = __riscv_vsetvlmax_e8m1();
-  size_t p, vl;
+  const size_t vlmax = __riscv_vsetvlmax_e8m1();
+  size_t at, n;
   int s;
 
-  for (p = 0; p < bytes; p += vl) {
-    const uint8_t *how = actions, *t = tables;
+  for (at = 0; at < bytes; at += n) {
+    const uint8_t *t = tables;
     vuint8m4_t group;
-    GF_RVV_DECLARE(x); GF_RVV_DECLARE(lo); GF_RVV_DECLARE(hi);
-    GF_RVV_DECLARE(sumA); GF_RVV_DECLARE(sumB); GF_RVV_DECLARE(sumC); GF_RVV_DECLARE(sumD);
+    vuint8m1_t low, high;
+    GF_RVV_DECLARE(x);
+    GF_RVV_DECLARE(low_digit);
+    GF_RVV_DECLARE(high_digit);
+    GF_RVV_DECLARE(sumA);
+    GF_RVV_DECLARE(sumB);
+    GF_RVV_DECLARE(sumC);
+    GF_RVV_DECLARE(sumD);
 
-    vl = __riscv_vsetvl_e8m4(bytes - p);
-#define TABLE_PAIR                                                                                                           \
-    vuint8m1_t low = __riscv_vle8_v_u8m1(t, h), high = __riscv_vle8_v_u8m1(t + 16, h);                                       \
-    t += TABLES;
-#define TIMES(i, sum) if (M > i && how[i] == GF_RVV_PRODUCT) {                                                               \
-      TABLE_PAIR                                                                                                             \
-      GF_RVV_XOR_TO(sum##0, GF_RVV_LOOK_UP(low, lo0)); GF_RVV_XOR_TO(sum##1, GF_RVV_LOOK_UP(low, lo1));                      \
-      GF_RVV_XOR_TO(sum##2, GF_RVV_LOOK_UP(low, lo2)); GF_RVV_XOR_TO(sum##3, GF_RVV_LOOK_UP(low, lo3));                      \
-      GF_RVV_XOR_TO(sum##0, GF_RVV_LOOK_UP(high, hi0)); GF_RVV_XOR_TO(sum##1, GF_RVV_LOOK_UP(high, hi1));                    \
-      GF_RVV_XOR_TO(sum##2, GF_RVV_LOOK_UP(high, hi2)); GF_RVV_XOR_TO(sum##3, GF_RVV_LOOK_UP(high, hi3));                    \
+    n = __riscv_vsetvl_e8m4(bytes - at);
+    GF_RVV_LOAD(x, group, src[0].region + at, n);
+    if (src[0].products > 0) {
+      GF_RVV_LOW_DIGITS(low_digit, x, vlmax);
+      GF_RVV_HIGH_DIGITS(high_digit, x, vlmax);
     }
-/* begin a sum with the first source: its coefficients are only 0 and 1, or there are products among them */
-#define BEGIN_PLAIN(i, sum) if (M > i) {                                                                                     \
-      if (how[i] == GF_RVV_ITSELF) { sum##0 = x0; sum##1 = x1; sum##2 = x2; sum##3 = x3; } else { GF_RVV_ZERO(sum); } }
-#define BEGIN(i, sum) if (M > i && how[i] == GF_RVV_PRODUCT) { TABLE_PAIR SET_PRODUCT(sum); } else BEGIN_PLAIN(i, sum)
-#define LOAD(i, sum) if (M > i) { group = __riscv_vle8_v_u8m4(dest[i] + p, vl); GF_RVV_SPLIT(sum, group); }
-#define STORE(i, sum) if (M > i) { GF_RVV_STORE(dest[i] + p, sum, vl); }
+    if (m > 0) GF_W8_BEGIN(sumA, src, 0, x, low, high, t, low_digit, high_digit, vlmax);
+    if (m > 1) GF_W8_BEGIN(sumB, src, 1, x, low, high, t, low_digit, high_digit, vlmax);
+    if (m > 2) GF_W8_BEGIN(sumC, src, 2, x, low, high, t, low_digit, high_digit, vlmax);
+    if (m > 3) GF_W8_BEGIN(sumD, src, 3, x, low, high, t, low_digit, high_digit, vlmax);
+    for (s = 1; s < k; s++) {
+      const uint8_t *action = src[s].action;
 
-    s = 0;
-    if (add) {
-      LOAD(0, sumA) LOAD(1, sumB) LOAD(2, sumC) LOAD(3, sumD)
-    } else {
-      group = __riscv_vle8_v_u8m4(src[0] + p, vl);
-      GF_RVV_SPLIT(x, group);
-      if (how[M] == 0) {
-        BEGIN_PLAIN(0, sumA) BEGIN_PLAIN(1, sumB) BEGIN_PLAIN(2, sumC) BEGIN_PLAIN(3, sumD)
-      } else {
-        LOW_DIGITS;
-        HIGH_DIGITS;
-        BEGIN(0, sumA) BEGIN(1, sumB) BEGIN(2, sumC) BEGIN(3, sumD)
-      }
-      how += M + 1;
-      s = 1;
+      GF_RVV_LOAD(x, group, src[s].region + at, n);
+      if (m > 0 && action[0] == GF_RVV_ITSELF) GF_RVV_ADD(sumA, x, vlmax);
+      if (m > 1 && action[1] == GF_RVV_ITSELF) GF_RVV_ADD(sumB, x, vlmax);
+      if (m > 2 && action[2] == GF_RVV_ITSELF) GF_RVV_ADD(sumC, x, vlmax);
+      if (m > 3 && action[3] == GF_RVV_ITSELF) GF_RVV_ADD(sumD, x, vlmax);
+      if (src[s].products == 0) continue;
+      GF_RVV_LOW_DIGITS(low_digit, x, vlmax);
+      GF_RVV_HIGH_DIGITS(high_digit, x, vlmax); /* the last use of x: m = 4 needs its registers */
+      if (m > 0 && action[0] == GF_RVV_PRODUCT)
+        GF_W8_ADD_PRODUCT(sumA, low, high, t, low_digit, high_digit, vlmax);
+      if (m > 1 && action[1] == GF_RVV_PRODUCT)
+        GF_W8_ADD_PRODUCT(sumB, low, high, t, low_digit, high_digit, vlmax);
+      if (m > 2 && action[2] == GF_RVV_PRODUCT)
+        GF_W8_ADD_PRODUCT(sumC, low, high, t, low_digit, high_digit, vlmax);
+      if (m > 3 && action[3] == GF_RVV_PRODUCT)
+        GF_W8_ADD_PRODUCT(sumD, low, high, t, low_digit, high_digit, vlmax);
     }
-    for (; s < k; s++, how += M + 1) {
-      group = __riscv_vle8_v_u8m4(src[s] + p, vl);
-      GF_RVV_SPLIT(x, group);
-      GF_RVV_PLAIN(0, sumA) GF_RVV_PLAIN(1, sumB) GF_RVV_PLAIN(2, sumC) GF_RVV_PLAIN(3, sumD)
-      if (how[M] == 0) continue;
-      LOW_DIGITS;
-      HIGH_DIGITS;                /* from here on x is dead: M = 4 has no register to spare */
-      TIMES(0, sumA) TIMES(1, sumB) TIMES(2, sumC) TIMES(3, sumD)
-    }
-    STORE(0, sumA) STORE(1, sumB) STORE(2, sumC) STORE(3, sumD)
+    if (m > 0) GF_RVV_STORE(dest[0] + at, sumA, n, vlmax);
+    if (m > 1) GF_RVV_STORE(dest[1] + at, sumB, n, vlmax);
+    if (m > 2) GF_RVV_STORE(dest[2] + at, sumC, n, vlmax);
+    if (m > 3) GF_RVV_STORE(dest[3] + at, sumD, n, vlmax);
   }
-#undef TABLE_PAIR
-#undef TIMES
-#undef BEGIN_PLAIN
-#undef BEGIN
-#undef LOAD
-#undef STORE
-}
-GF_RVV_KERNEL(sum_of_products, 1)
-GF_RVV_KERNEL(sum_of_products, 2)
-GF_RVV_KERNEL(sum_of_products, 3)
-GF_RVV_KERNEL(sum_of_products, 4)
-
-static
-void
-gf_w8_split_multiply_region_rvv(gf_t *gf, void *src, void *dest, gf_val_32_t val, int bytes, int xor)
-{
-  struct gf_w8_half_table_data *htd;
-  gf_region_data rd;
-
-  if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
-  if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
-
-  /* gf_w8_half_table_data is the prefix of gf_w8_default_data (gf_w8.h), so this serves both the DEFAULT hybrid and SPLIT 8 4. */
-  htd = (struct gf_w8_half_table_data *) ((gf_internal_t *) (gf->scratch))->private;
-
-  /* The argument checks of the scalar table path (align 1); RVV needs no aligned part, so the kernel gets the whole region. */
-  gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 1);
-  gf_rvv_split_region((const uint8_t *) src, (uint8_t *) dest, bytes, htd->low[val], htd->high[val], xor);
 }
 
-static void copy_tables(gf_t *gf, uint32_t val, uint8_t *tables)
+/* One copy of the loop for every m, in which the compiler has answered all questions about m */
+static void gf_w8_sum_of_products_rvv(int k, int m, const gf_rvv_source *src, const uint8_t *tables,
+                                      uint8_t *const *dest, size_t bytes)
 {
-  struct gf_w8_half_table_data *htd = (struct gf_w8_half_table_data *) ((gf_internal_t *) (gf->scratch))->private;
+  switch (m) {
+    case 1:
+      gf_w8_sums_rvv(k, 1, src, tables, dest, bytes);
+      break;
+    case 2:
+      gf_w8_sums_rvv(k, 2, src, tables, dest, bytes);
+      break;
+    case 3:
+      gf_w8_sums_rvv(k, 3, src, tables, dest, bytes);
+      break;
+    case 4:
+      gf_w8_sums_rvv(k, 4, src, tables, dest, bytes);
+      break;
+  }
+}
 
-  memcpy(tables, htd->low[val], 16);
-  memcpy(tables + 16, htd->high[val], 16);
+static void gf_w8_copy_tables(gf_t *gf, uint32_t val, uint8_t *tables)
+{
+  const struct gf_w8_half_table_data *all = ((gf_internal_t *) gf->scratch)->private;
+
+  memcpy(tables, all->low[val], 16);
+  memcpy(tables + 16, all->high[val], 16);
+}
+
+void gf_rvv_translate_bytes(const uint8_t *src, uint8_t *dest, size_t bytes,
+                            const uint8_t *low_table, const uint8_t *high_table, int add)
+{
+  const size_t vlmax = __riscv_vsetvlmax_e8m1();
+  const vuint8m1_t low = __riscv_vle8_v_u8m1(low_table, 16);
+  const vuint8m1_t high = __riscv_vle8_v_u8m1(high_table, 16);
+  size_t vl;
+
+  for (; bytes >= 4 * vlmax; bytes -= 4 * vlmax, src += 4 * vlmax, dest += 4 * vlmax) {
+    vuint8m4_t group;
+    GF_RVV_DECLARE(x);
+    GF_RVV_DECLARE(low_digit);
+    GF_RVV_DECLARE(high_digit);
+    GF_RVV_DECLARE(sum);
+
+    GF_RVV_LOAD(x, group, src, 4 * vlmax);
+    GF_RVV_LOW_DIGITS(low_digit, x, vlmax);
+    GF_RVV_HIGH_DIGITS(high_digit, x, vlmax);
+    GF_RVV_LOOK_UP(sum, low, low_digit, vlmax);
+    GF_RVV_ADD_LOOK_UP(sum, high, high_digit, vlmax);
+    if (add) {
+      GF_RVV_LOAD(x, group, dest, 4 * vlmax);
+      GF_RVV_ADD(sum, x, vlmax);
+    }
+    GF_RVV_STORE(dest, sum, 4 * vlmax, vlmax);
+  }
+  for (; bytes > 0; bytes -= vl, src += vl, dest += vl) {
+    vl = __riscv_vsetvl_e8m1(bytes);
+    vuint8m1_t x = __riscv_vle8_v_u8m1(src, vl);
+    vuint8m1_t sum = gf_rvv_look_up(low, gf_rvv_low_digit(x, vl), vl);
+    sum = gf_rvv_add_look_up(sum, high, gf_rvv_high_digit(x, vl), vl);
+    if (add) sum = gf_rvv_add(sum, __riscv_vle8_v_u8m1(dest, vl), vl);
+    __riscv_vse8_v_u8m1(dest, sum, vl);
+  }
+}
+
+static void gf_w8_split_multiply_region_rvv(gf_t *gf, void *src, void *dest, gf_val_32_t val,
+                                            int bytes, int add)
+{
+  /* Also right for GF_MULT_DEFAULT: its gf_w8_default_data begins with the same tables */
+  const struct gf_w8_half_table_data *tables = ((gf_internal_t *) gf->scratch)->private;
+
+  if (gf_rvv_begin_region(gf, src, dest, val, bytes, add)) return;
+  gf_rvv_translate_bytes(src, dest, bytes, tables->low[val], tables->high[val], add);
 }
 
 const gf_rvv_kernels gf_w8_rvv_kernels = {
-  gf_w8_split_multiply_region_rvv, 1,
-  { sum_of_products_1, sum_of_products_2, sum_of_products_3, sum_of_products_4 }, copy_tables, TABLES, 32
+    .multiply_region = gf_w8_split_multiply_region_rvv,
+    .word_bytes = 1,
+    .destinations = GF_RVV_DESTINATIONS,
+    .sources = GF_RVV_SOURCES,
+    .table_bytes = GF_W8_TABLES,
+    .make_tables = gf_w8_copy_tables,
+    .sum_of_products = gf_w8_sum_of_products_rvv,
 };
+
+/* Shift and add: for val = sum of 2^i, the sum of 2^i * src */
+static void gf_w8_bytwo_b_multiply_region_rvv(gf_t *gf, void *src, void *dest, gf_val_32_t val,
+                                              int bytes, int add)
+{
+  const uint8_t poly = (uint8_t) ((gf_internal_t *) gf->scratch)->prim_poly;
+  const uint8_t *from = src;
+  uint8_t *to = dest;
+  size_t left, vl;
+  gf_val_32_t bits;
+
+  if (gf_rvv_begin_region(gf, src, dest, val, bytes, add)) return;
+
+  for (left = bytes; left > 0; left -= vl, from += vl, to += vl) {
+    vl = __riscv_vsetvl_e8m8(left);
+    vuint8m8_t power = __riscv_vle8_v_u8m8(from, vl), sum;
+    for (bits = val; (bits & 1) == 0; bits >>= 1) {
+      power = gf_rvv_times_two_w8(power, poly, vl);
+    }
+    sum = add ? __riscv_vxor_vv_u8m8(power, __riscv_vle8_v_u8m8(to, vl), vl) : power;
+    while (bits >>= 1) {
+      power = gf_rvv_times_two_w8(power, poly, vl);
+      if (bits & 1) sum = __riscv_vxor_vv_u8m8(sum, power, vl);
+    }
+    __riscv_vse8_v_u8m8(to, sum, vl);
+  }
+}
 
 void gf_w8_rvv_split_init(gf_t *gf)
 {
-  SET_FUNCTION(gf,multiply_region,w32,gf_w8_split_multiply_region_rvv)
-}
-
-/* GF_MULT_BYTWO_b, shift and add: the RVV twin of gf_w8_bytwo_b_sse_multiply_region().  For programs that ask for this method or call
-   jerasure's reed_sol_galois_w08_region_multby_2(), which does; reed_sol_r6_encode() uses gf_raid6_regions() instead. */
-GF_RVV_INLINE vuint8m8_t
-times_two(vuint8m8_t a, uint8_t poly, size_t vl)
-{
-  vbool1_t top = __riscv_vmslt_vx_i8m8_b1(__riscv_vreinterpret_v_u8m8_i8m8(a), 0, vl);
-
-  a = __riscv_vadd_vv_u8m8(a, a, vl);
-  return __riscv_vxor_vx_u8m8_mu(top, a, a, poly, vl);
-}
-
-static
-void
-gf_w8_bytwo_b_multiply_region_rvv(gf_t *gf, void *src, void *dest, gf_val_32_t val, int bytes, int xor)
-{
-  const uint8_t poly = (uint8_t) ((gf_internal_t *) gf->scratch)->prim_poly, *s = (const uint8_t *) src;
-  uint8_t *d = (uint8_t *) dest;
-  gf_region_data rd;
-  size_t n, vl;
-  uint32_t v;
-
-  if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
-  if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
-
-  gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 1);
-  for (n = bytes; n > 0; n -= vl, s += vl, d += vl) {
-    vl = __riscv_vsetvl_e8m8(n);
-    vuint8m8_t a = __riscv_vle8_v_u8m8(s, vl), sum;
-    for (v = val; (v & 1) == 0; v >>= 1) a = times_two(a, poly, vl);
-    sum = xor ? __riscv_vxor_vv_u8m8(a, __riscv_vle8_v_u8m8(d, vl), vl) : a;
-    while (v >>= 1) {
-      a = times_two(a, poly, vl);
-      if (v & 1) sum = __riscv_vxor_vv_u8m8(sum, a, vl);
-    }
-    __riscv_vse8_v_u8m8(d, sum, vl);
-  }
+  SET_FUNCTION(gf, multiply_region, w32, gf_w8_split_multiply_region_rvv)
 }
 
 void gf_w8_rvv_bytwo_b_init(gf_t *gf)
 {
-  SET_FUNCTION(gf,multiply_region,w32,gf_w8_bytwo_b_multiply_region_rvv)
+  SET_FUNCTION(gf, multiply_region, w32, gf_w8_bytwo_b_multiply_region_rvv)
 }

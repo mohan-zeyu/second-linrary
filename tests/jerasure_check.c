@@ -831,7 +831,7 @@ int main(int argc, char **argv)
 {
   int cases = argc > 1 ? atoi(argv[1]) : 300;
   galois_init_default_field(8);
-  any_alignment = galois_multiply_regions(0, 0, 8, NULL, NULL, NULL, 0);
+  any_alignment = gf_regions_in_one_pass(galois_get_field_ptr(8));
   st = argc > 2 ? strtoull(argv[2], 0, 0) * 7919 + 1 : 1;
   matrices();
   for (int i = 0; i < cases; i++) { matrix_case(); sharing_case(); bitmatrix_case(); other_case(); rare_case(); }

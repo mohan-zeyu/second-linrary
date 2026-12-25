@@ -11,7 +11,7 @@
 #      (verify=OK) for the three technique families, at VLEN 256.
 #   4. tests/jerasure_check: every region function of jerasure against upstream's jerasure on scalar code, random shapes, matrices,
 #      alignments and erasures; also with agnostic elements set to ones and with vl below VLMAX where the standard allows it.
-#      tests/regions_check: gf-complete's functions for many regions called directly, in the same situations.
+#      gf-complete/test/gf_regions_test: gf-complete's functions for many regions called directly, in the same situations.
 #      tests/alloc_check: every single allocation of jerasure's functions fails once.
 #   5. tests/first_call: every function that can be the first one of a process; tests/jerasure_threads: four threads whose first calls
 #      coincide.
@@ -73,7 +73,7 @@ check() {      # both programs must succeed, and say whether they used the vecto
   local jc="kernels: RVV" rg="kernels: yes"
   case "$2 $3" in *v=false*|*DISABLE*) jc="kernels: none" rg="kernels: no" ;; esac
   echo "$Q_RV $3 -cpu $2 $B/$1/bin/jerasure_check $N $seed > $T/jc_$seed.out 2>&1 && grep -q '$jc' $T/jc_$seed.out || echo '$1 $2 $3 seed $seed' > $T/jc_$seed.bad" >> "$jobs"
-  echo "$Q_RV $3 -cpu $2 $B/$1/bin/regions_check $((10*N)) $seed > $T/rg_$seed.out 2>&1 && grep -q '$rg' $T/rg_$seed.out || echo '$1 $2 $3 seed $seed' > $T/rg_$seed.bad" >> "$jobs"
+  echo "$Q_RV $3 -cpu $2 $B/$1/bin/gf_regions_test $seed $((10*N)) > $T/rg_$seed.out 2>&1 && grep -q '$rg' $T/rg_$seed.out || echo '$1 $2 $3 seed $seed' > $T/rg_$seed.bad" >> "$jobs"
   seed=$((seed+1))
 }
 ones=,rvv_ta_all_1s=true,rvv_ma_all_1s=true; half=,rvv_vl_half_avl=true
@@ -88,13 +88,13 @@ done
 check rv-rvv-gcc-ubsan "$(rv_cpu 256)" ""     # traps at undefined behaviour
 xargs -d '\n' -P "${JOBS:-$(nproc)}" -I{} bash -c '{}' < "$jobs"
 for f in "$T"/jc_*.bad; do [ -e "$f" ] && bad "jerasure_check $(cat "$f"): $(tail -3 "${f%.bad}.out")"; done
-for f in "$T"/rg_*.bad; do [ -e "$f" ] && bad "regions_check $(cat "$f"): $(tail -3 "${f%.bad}.out")"; done
+for f in "$T"/rg_*.bad; do [ -e "$f" ] && bad "gf_regions_test $(cat "$f"): $(tail -3 "${f%.bad}.out")"; done
 for b in rv-rvv-gcc rv-rvv-gcc-ubsan; do
   $Q_RV -cpu "$(rv_cpu 128)" "$B/$b/bin/alloc_check" 15 > "$T/alloc.out" 2>&1 || bad "alloc_check $b: $(grep -m 3 FAILED "$T/alloc.out")"
   note "$(tail -1 "$T/alloc.out")"
 done
 note "jerasure_check: $((seed-1)) runs, $(sed -n 's/.*, \([0-9]*\) checks.*/\1/p' "$T"/jc_*.out | awk '{s+=$1} END {print s}') comparisons with upstream's jerasure"
-note "regions_check: $((seed-1)) runs, $(sed -n 's/.*, \([0-9]*\) checks.*/\1/p' "$T"/rg_*.out | awk '{s+=$1} END {print s}') comparisons with a bit-serial reference"
+note "gf_regions_test: $((seed-1)) runs, $(sed -n 's/.*, \([0-9]*\) comparisons.*/\1/p' "$T"/rg_*.out | awk '{s+=$1} END {print s}') comparisons with a bit-serial reference"
 
 # ---- 5. first calls, threads
 for b in rv-rvv-gcc rv-rvv-clang; do for c in "$(rv_cpu 128)" "$(rv_cpu 512)" "$RV_CPU_NOV"; do

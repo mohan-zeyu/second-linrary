@@ -1,151 +1,203 @@
 /*
- * GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (C) 2026 the gf-complete-rvv authors
  *
- * gf_w16_rvv.c
+ * RISC-V Vector kernels for GF(2^16), split 4,16 tables, standard memory layout (ALTMAP stays with
+ * the scalar code, see gf_w16.c).  Segment accesses separate the low and the high bytes of the
+ * words.  A product is then the sum of eight look-ups, one for each digit d of the word and byte b
+ * of the product:
  *
- * RISC-V Vector (RVV 1.0) kernels for GF(2^16), split 4,16 lazy method, standard memory layout (ALTMAP stays on the scalar path,
- * see gf_w16.c).  A two-field segment access separates the low and the high byte of every word; the product with a multiplier is
- * then eight look-ups per word, one for every 4-bit digit of the word and byte of the product:
- *
- *   low  byte = L0[lo & 15] ^ L1[lo >> 4] ^ L2[hi & 15] ^ L3[hi >> 4]
- *   high byte = H0[lo & 15] ^ H1[lo >> 4] ^ H2[hi & 15] ^ H3[hi >> 4]
- *
- * - multiply_region: one source, one destination; the RVV twin of gf_w16_split_4_16_lazy_sse_multiply_region() and
- *   neon_w16_split_4_multiply_region().
- * - gf_multiply_regions(): k sources, m destinations, one pass over the memory (see gf_w8_rvv.c).  Every segment access is made once
- *   instead of once per pair.
+ *   byte b = sum over d of table[2d + b][digit d]
  */
 
 #include "gf_int.h"
-#include "gf_w16.h"
 #include "gf_rvv_common.h"
+#include "gf_w16.h"
 
-#define TABLES 128       /* bytes of the tables L0 H0 L1 H1 L2 H2 L3 H3 of one multiplier */
+/* Bytes of the tables of a multiplier: 4 digits, 2 bytes of the product, 16 entries */
+#define GF_W16_TABLES 128
 
-/* see gf_rvv_common.h; registers 0, 1 of x and of a sum hold low bytes, 2, 3 high bytes */
-GF_RVV_INLINE void
-sum_of_products(const int M, int k, const uint8_t *actions, const uint8_t *tables, uint8_t *const *src, uint8_t *const *dest,
-                size_t bytes, int add)
+/* Part i of the bytes of this number in the words of a segment load */
+#define GF_W16_PART(planes, byte, i) \
+  __riscv_vget_v_u8m2_u8m1(__riscv_vget_v_u8m2x2_u8m2(planes, byte), i)
+
+/* s = n <= 2 vlmax words of memory: s0 and s1 have the low bytes, s2 and s3 the high ones.  planes
+   is a variable to load them. */
+#define GF_W16_LOAD(s, planes, address, n)                                           \
+  (planes = __riscv_vlseg2e8_v_u8m2x2(address, n), s##0 = GF_W16_PART(planes, 0, 0), \
+   s##1 = GF_W16_PART(planes, 0, 1), s##2 = GF_W16_PART(planes, 1, 0),               \
+   s##3 = GF_W16_PART(planes, 1, 1))
+
+#define GF_W16_STORE(address, s, n, vlmax) \
+  gf_w16_store_rvv(address, s##0, s##1, s##2, s##3, n, vlmax)
+
+GF_RVV_INLINE void gf_w16_store_rvv(uint8_t *address, vuint8m1_t low0, vuint8m1_t low1,
+                                    vuint8m1_t high0, vuint8m1_t high1, size_t n, size_t vlmax)
 {
-  const size_t h = __riscv_vsetvlmax_e8m1();
-  size_t p, vl, n;
-  int s;
+  const size_t first = (n < vlmax) ? n : vlmax;
 
-  for (p = 0; p < bytes; p += 2 * vl) {
-    const uint8_t *how = actions, *t = tables, *next;
-    vuint8m2x2_t planes;
-    GF_RVV_DECLARE(x);
-    GF_RVV_DECLARE(sumA); GF_RVV_DECLARE(sumB); GF_RVV_DECLARE(sumC); GF_RVV_DECLARE(sumD);
-
-    vl = __riscv_vsetvl_e8m2((bytes - p) / 2);
-#define PART(b, q) __riscv_vget_v_u8m2_u8m1(__riscv_vget_v_u8m2x2_u8m2(planes, b), q)
-#define SPLIT(s) s##0 = PART(0, 0); s##1 = PART(0, 1); s##2 = PART(1, 0); s##3 = PART(1, 1)
-#define LOAD(i, sum) if (M > i && add) { planes = __riscv_vlseg2e8_v_u8m2x2(dest[i] + p, vl); SPLIT(sum); } else GF_RVV_ZERO(sum);
-#define STORE(i, sum) if (M > i) {                                                                                           \
-      __riscv_vsseg2e8_v_u8m1x2(dest[i] + p, __riscv_vcreate_v_u8m1x2(sum##0, sum##2), n);                                   \
-      __riscv_vsseg2e8_v_u8m1x2(dest[i] + p + 2 * n, __riscv_vcreate_v_u8m1x2(sum##1, sum##3), vl - n); }
-/* add what digit d of the words, the index of the bytes in a and b, contributes to the products */
-#define DIGIT(d, index, a, b) {                                                                                              \
-      vuint8m1_t digit0 = index(a), digit1 = index(b);                                                                       \
-      next = t + 32 * d;                                                                                                     \
-      TIMES(0, sumA) TIMES(1, sumB) TIMES(2, sumC) TIMES(3, sumD)                                                            \
-    }
-#define TIMES(i, sum) if (M > i && how[i] == GF_RVV_PRODUCT) {                                                               \
-      vuint8m1_t low = __riscv_vle8_v_u8m1(next, h), high = __riscv_vle8_v_u8m1(next + 16, h);                               \
-      next += TABLES;                                                                                                        \
-      GF_RVV_XOR_TO(sum##0, GF_RVV_LOOK_UP(low, digit0)); GF_RVV_XOR_TO(sum##1, GF_RVV_LOOK_UP(low, digit1));                \
-      GF_RVV_XOR_TO(sum##2, GF_RVV_LOOK_UP(high, digit0)); GF_RVV_XOR_TO(sum##3, GF_RVV_LOOK_UP(high, digit1));              \
-    }
-
-    LOAD(0, sumA) LOAD(1, sumB) LOAD(2, sumC) LOAD(3, sumD)
-    for (s = 0; s < k; s++, how += M + 1) {
-      planes = __riscv_vlseg2e8_v_u8m2x2(src[s] + p, vl);
-      SPLIT(x);
-      GF_RVV_PLAIN(0, sumA) GF_RVV_PLAIN(1, sumB) GF_RVV_PLAIN(2, sumC) GF_RVV_PLAIN(3, sumD)
-      if (how[M] == 0) continue;
-      DIGIT(0, GF_RVV_LOW_DIGIT, x0, x1)
-      DIGIT(1, GF_RVV_HIGH_DIGIT, x0, x1)
-      DIGIT(2, GF_RVV_LOW_DIGIT, x2, x3)
-      DIGIT(3, GF_RVV_HIGH_DIGIT, x2, x3)
-      t = next - 32 * 3;
-    }
-    n = (vl < h) ? vl : h;
-    STORE(0, sumA) STORE(1, sumB) STORE(2, sumC) STORE(3, sumD)
-  }
-#undef PART
-#undef SPLIT
-#undef LOAD
-#undef STORE
-#undef DIGIT
-#undef TIMES
+  __riscv_vsseg2e8_v_u8m1x2(address, __riscv_vcreate_v_u8m1x2(low0, high0), first);
+  __riscv_vsseg2e8_v_u8m1x2(address + 2 * first, __riscv_vcreate_v_u8m1x2(low1, high1), n - first);
 }
 
-/* d = a s (+ d).  With one source and one destination there are registers for all eight tables. */
-static void
-split_region(const uint8_t *s, uint8_t *d, size_t bytes, const uint8_t *tables, int xor)
-{
-  size_t words = bytes / 2;
-  size_t h = __riscv_vsetvlmax_e8m1();
-#define TABLE(n) const vuint8m1_t t##n = __riscv_vle8_v_u8m1(tables + 16 * n, h);
-  TABLE(0) TABLE(1) TABLE(2) TABLE(3) TABLE(4) TABLE(5) TABLE(6) TABLE(7)
-#undef TABLE
+/* s += what one digit of the words contributes to their products with a multiplier.  digit0 and
+   digit1 are this digit in the first and the second half of the words.  low and high are variables
+   to load its two tables. */
+#define GF_W16_ADD_DIGIT(s, low, high, tables, digit0, digit1, vl)                     \
+  (low = __riscv_vle8_v_u8m1(tables, vl), high = __riscv_vle8_v_u8m1(tables + 16, vl), \
+   s##0 = gf_rvv_add_look_up(s##0, low, digit0, vl),                                   \
+   s##1 = gf_rvv_add_look_up(s##1, low, digit1, vl),                                   \
+   s##2 = gf_rvv_add_look_up(s##2, high, digit0, vl),                                  \
+   s##3 = gf_rvv_add_look_up(s##3, high, digit1, vl))
 
-  for (; words > 0; words -= h, s += 2 * h, d += 2 * h) {
+/* s += the products, digit by digit.  tables moves on to those of the next product. */
+#define GF_W16_ADD_PRODUCT(s, low, high, tables, low_digit, high_digit, vl)       \
+  (GF_W16_ADD_DIGIT(s, low, high, tables, low_digit##0, low_digit##1, vl),        \
+   GF_W16_ADD_DIGIT(s, low, high, tables + 32, high_digit##0, high_digit##1, vl), \
+   GF_W16_ADD_DIGIT(s, low, high, tables + 64, low_digit##2, low_digit##3, vl),   \
+   GF_W16_ADD_DIGIT(s, low, high, tables + 96, high_digit##2, high_digit##3, vl), \
+   tables += GF_W16_TABLES)
+
+/* gf_rvv_sum_of_products.  The sums of dest[0] to dest[3] stay in registers, sumA to sumD, while
+   the sources go by, so that every segment access is made once, and not once for every pair of a
+   source and a destination. */
+GF_RVV_INLINE void gf_w16_sums_rvv(int k, const int m, const gf_rvv_source *src,
+                                   const uint8_t *tables, uint8_t *const *dest, size_t bytes)
+{
+  const size_t vlmax = __riscv_vsetvlmax_e8m1();
+  size_t at, n;
+  int s;
+
+  for (at = 0; at < bytes; at += 2 * n) {
+    const uint8_t *t = tables;
+    vuint8m2x2_t planes;
+    vuint8m1_t low, high;
+    GF_RVV_DECLARE(x);
+    GF_RVV_DECLARE(low_digit);
+    GF_RVV_DECLARE(high_digit);
+    GF_RVV_DECLARE(sumA);
+    GF_RVV_DECLARE(sumB);
+    GF_RVV_DECLARE(sumC);
+    GF_RVV_DECLARE(sumD);
+
+    n = __riscv_vsetvl_e8m2((bytes - at) / 2);
+    GF_RVV_ZERO(sumA, vlmax);
+    GF_RVV_ZERO(sumB, vlmax);
+    GF_RVV_ZERO(sumC, vlmax);
+    GF_RVV_ZERO(sumD, vlmax);
+    for (s = 0; s < k; s++) {
+      const uint8_t *action = src[s].action;
+
+      GF_W16_LOAD(x, planes, src[s].region + at, n);
+      if (m > 0 && action[0] == GF_RVV_ITSELF) GF_RVV_ADD(sumA, x, vlmax);
+      if (m > 1 && action[1] == GF_RVV_ITSELF) GF_RVV_ADD(sumB, x, vlmax);
+      if (m > 2 && action[2] == GF_RVV_ITSELF) GF_RVV_ADD(sumC, x, vlmax);
+      if (m > 3 && action[3] == GF_RVV_ITSELF) GF_RVV_ADD(sumD, x, vlmax);
+      if (src[s].products == 0) continue;
+      GF_RVV_LOW_DIGITS(low_digit, x, vlmax);
+      GF_RVV_HIGH_DIGITS(high_digit, x, vlmax); /* the last use of x: m = 4 needs its registers */
+      if (m > 0 && action[0] == GF_RVV_PRODUCT)
+        GF_W16_ADD_PRODUCT(sumA, low, high, t, low_digit, high_digit, vlmax);
+      if (m > 1 && action[1] == GF_RVV_PRODUCT)
+        GF_W16_ADD_PRODUCT(sumB, low, high, t, low_digit, high_digit, vlmax);
+      if (m > 2 && action[2] == GF_RVV_PRODUCT)
+        GF_W16_ADD_PRODUCT(sumC, low, high, t, low_digit, high_digit, vlmax);
+      if (m > 3 && action[3] == GF_RVV_PRODUCT)
+        GF_W16_ADD_PRODUCT(sumD, low, high, t, low_digit, high_digit, vlmax);
+    }
+    if (m > 0) GF_W16_STORE(dest[0] + at, sumA, n, vlmax);
+    if (m > 1) GF_W16_STORE(dest[1] + at, sumB, n, vlmax);
+    if (m > 2) GF_W16_STORE(dest[2] + at, sumC, n, vlmax);
+    if (m > 3) GF_W16_STORE(dest[3] + at, sumD, n, vlmax);
+  }
+}
+
+/* gf_rvv_multiply with registers for all eight tables */
+static void gf_w16_split_region_rvv(const uint8_t *src, uint8_t *dest, size_t bytes,
+                                    const uint8_t *tables, int add)
+{
+  const size_t vlmax = __riscv_vsetvlmax_e8m1();
+  const vuint8m1_t t0 = __riscv_vle8_v_u8m1(tables, vlmax);
+  const vuint8m1_t t1 = __riscv_vle8_v_u8m1(tables + 16, vlmax);
+  const vuint8m1_t t2 = __riscv_vle8_v_u8m1(tables + 32, vlmax);
+  const vuint8m1_t t3 = __riscv_vle8_v_u8m1(tables + 48, vlmax);
+  const vuint8m1_t t4 = __riscv_vle8_v_u8m1(tables + 64, vlmax);
+  const vuint8m1_t t5 = __riscv_vle8_v_u8m1(tables + 80, vlmax);
+  const vuint8m1_t t6 = __riscv_vle8_v_u8m1(tables + 96, vlmax);
+  const vuint8m1_t t7 = __riscv_vle8_v_u8m1(tables + 112, vlmax);
+  size_t words, vl;
+
+  for (words = bytes / 2; words > 0; words -= vl, src += 2 * vl, dest += 2 * vl) {
     vuint8m1x2_t planes;
     vuint8m1_t x, digit, low, high;
 
-    h = __riscv_vsetvl_e8m1(words);              /* from here on also the length in the macros */
-    planes = __riscv_vlseg2e8_v_u8m1x2(s, h);
+    vl = __riscv_vsetvl_e8m1(words);
+    planes = __riscv_vlseg2e8_v_u8m1x2(src, vl);
     x = __riscv_vget_v_u8m1x2_u8m1(planes, 0);
-    digit = GF_RVV_LOW_DIGIT(x);
-    low = GF_RVV_LOOK_UP(t0, digit); high = GF_RVV_LOOK_UP(t1, digit);
-    digit = GF_RVV_HIGH_DIGIT(x);
-    GF_RVV_XOR_TO(low, GF_RVV_LOOK_UP(t2, digit)); GF_RVV_XOR_TO(high, GF_RVV_LOOK_UP(t3, digit));
+    digit = gf_rvv_low_digit(x, vl);
+    low = gf_rvv_look_up(t0, digit, vl);
+    high = gf_rvv_look_up(t1, digit, vl);
+    digit = gf_rvv_high_digit(x, vl);
+    low = gf_rvv_add_look_up(low, t2, digit, vl);
+    high = gf_rvv_add_look_up(high, t3, digit, vl);
     x = __riscv_vget_v_u8m1x2_u8m1(planes, 1);
-    digit = GF_RVV_LOW_DIGIT(x);
-    GF_RVV_XOR_TO(low, GF_RVV_LOOK_UP(t4, digit)); GF_RVV_XOR_TO(high, GF_RVV_LOOK_UP(t5, digit));
-    digit = GF_RVV_HIGH_DIGIT(x);
-    GF_RVV_XOR_TO(low, GF_RVV_LOOK_UP(t6, digit)); GF_RVV_XOR_TO(high, GF_RVV_LOOK_UP(t7, digit));
-    if (xor) {
-      planes = __riscv_vlseg2e8_v_u8m1x2(d, h);
-      GF_RVV_XOR_TO(low, __riscv_vget_v_u8m1x2_u8m1(planes, 0));
-      GF_RVV_XOR_TO(high, __riscv_vget_v_u8m1x2_u8m1(planes, 1));
+    digit = gf_rvv_low_digit(x, vl);
+    low = gf_rvv_add_look_up(low, t4, digit, vl);
+    high = gf_rvv_add_look_up(high, t5, digit, vl);
+    digit = gf_rvv_high_digit(x, vl);
+    low = gf_rvv_add_look_up(low, t6, digit, vl);
+    high = gf_rvv_add_look_up(high, t7, digit, vl);
+    if (add) {
+      planes = __riscv_vlseg2e8_v_u8m1x2(dest, vl);
+      low = gf_rvv_add(low, __riscv_vget_v_u8m1x2_u8m1(planes, 0), vl);
+      high = gf_rvv_add(high, __riscv_vget_v_u8m1x2_u8m1(planes, 1), vl);
     }
-    __riscv_vsseg2e8_v_u8m1x2(d, __riscv_vcreate_v_u8m1x2(low, high), h);
+    __riscv_vsseg2e8_v_u8m1x2(dest, __riscv_vcreate_v_u8m1x2(low, high), vl);
   }
 }
 
-static
-void
-gf_w16_split_4_16_lazy_multiply_region_rvv(gf_t *gf, void *src, void *dest, gf_val_32_t val, int bytes, int xor)
+static void gf_w16_split_4_16_lazy_multiply_region_rvv(gf_t *gf, void *src, void *dest,
+                                                       gf_val_32_t val, int bytes, int add)
 {
-  uint8_t tables[TABLES + __riscv_vlenb()];
-  gf_region_data rd;
+  uint8_t tables[GF_W16_TABLES + __riscv_vlenb()];
 
-  if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
-  if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
-
-  /* The checks of the scalar split 8,16 path (2-byte words); RVV needs no aligned part, so the kernel gets the whole region. */
-  gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 2);
+  if (gf_rvv_begin_region(gf, src, dest, val, bytes, add)) return;
   gf_rvv_digit_tables(gf, val, tables);
-  split_region((const uint8_t *) src, (uint8_t *) dest, bytes, tables, xor);
+  gf_w16_split_region_rvv(src, dest, bytes, tables, add);
 }
 
-static void
-one_destination(int k, const uint8_t *how, const uint8_t *tables, uint8_t *const *src, uint8_t *const *dest, size_t bytes, int add)
+/* One copy of the loop for every m > 1, in which the compiler has answered all questions about m */
+static void gf_w16_sum_of_products_rvv(int k, int m, const gf_rvv_source *src,
+                                       const uint8_t *tables, uint8_t *const *dest, size_t bytes)
 {
-  gf_rvv_one_destination(k, how, tables, src, dest[0], bytes, add, split_region, TABLES);
+  switch (m) {
+    case 1:
+      gf_rvv_one_destination(k, src, tables, GF_W16_TABLES, gf_w16_split_region_rvv, dest[0],
+                             bytes);
+      break;
+    case 2:
+      gf_w16_sums_rvv(k, 2, src, tables, dest, bytes);
+      break;
+    case 3:
+      gf_w16_sums_rvv(k, 3, src, tables, dest, bytes);
+      break;
+    case 4:
+      gf_w16_sums_rvv(k, 4, src, tables, dest, bytes);
+      break;
+  }
 }
-GF_RVV_KERNEL(sum_of_products, 2)
-GF_RVV_KERNEL(sum_of_products, 3)
-GF_RVV_KERNEL(sum_of_products, 4)
 
 const gf_rvv_kernels gf_w16_rvv_kernels = {
-  gf_w16_split_4_16_lazy_multiply_region_rvv, 2,
-  { one_destination, sum_of_products_2, sum_of_products_3, sum_of_products_4 }, gf_rvv_digit_tables, TABLES, 16
+    .multiply_region = gf_w16_split_4_16_lazy_multiply_region_rvv,
+    .word_bytes = 2,
+    .destinations = GF_RVV_DESTINATIONS,
+    .sources = 16,
+    .table_bytes = GF_W16_TABLES,
+    .make_tables = gf_rvv_digit_tables,
+    .sum_of_products = gf_w16_sum_of_products_rvv,
 };
 
 void gf_w16_rvv_split_init(gf_t *gf)
 {
-  SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_multiply_region_rvv)
+  SET_FUNCTION(gf, multiply_region, w32, gf_w16_split_4_16_lazy_multiply_region_rvv)
 }
