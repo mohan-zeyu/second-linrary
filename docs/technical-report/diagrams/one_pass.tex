@@ -1,0 +1,33 @@
+% A 7+3 code: every line is a pass over the two regions that it connects.
+\begin{tikzpicture}[
+  region/.style={draw=rvlightgrey,minimum width=1.5cm,minimum height=0.3cm,inner sep=0pt},
+  way/.style={draw=rvlightgrey,line width=0.5pt},
+  count/.style={anchor=west,align=left,inner sep=0pt}]
+\newcommand{\regions}[2]{% prefix of the names, x of the coding regions
+  \foreach \j in {0,...,6} {
+    \node[region,fill=rvyellow] (#1d\j) at (1.15,-0.42*\j) {};
+    \node[anchor=east,inner sep=2pt] at (#1d\j.west) {$D_\j$};}
+  \foreach \i in {0,1,2} {
+    \node[region,fill=rvgreenfill] (#1c\i) at (#2,-0.42-0.84*\i) {};
+    \node[anchor=west,inner sep=2pt] at (#1c\i.east) {$C_\i$};}}
+% ---------------------------------------------------------------- (a)
+\node[head,anchor=west] at (0,0.62) {(a) region by region: $k\cdot m = 21$ passes};
+\regions{a}{5.3}
+\foreach \i in {0,1,2} \foreach \j in {0,...,6} \draw[way] (ad\j.east) -- (ac\i.west);
+\node[count] at (0,-3.15) {a data region is read \textbf{3} times;};
+\node[count] at (0,-3.6) {a coding region is read \textbf{6} times, written \textbf{7} times};
+% ---------------------------------------------------------------- (b)
+\begin{scope}[xshift=8.6cm]
+\node[head,anchor=west] at (0,0.62) {(b) one pass: the sums stay in registers};
+\regions{b}{6.6}
+\foreach \i in {0,1,2} \node[new,minimum width=1.35cm,minimum height=0.5cm] (s\i) at (4.2,-0.42-0.84*\i) {sum \i};
+\begin{scope}[on background layer]
+\node[draw=rvblue,dashed,rounded corners=3pt,fill=rvfill!45,minimum width=2.0cm,minimum height=3.0cm] (file) at (4.2,-1.26) {};
+\end{scope}
+\node[lab,anchor=south] at (file.north) {vector registers};
+\foreach \j in {0,...,6} \draw[draw=rvblue,line width=0.7pt] (bd\j.east) -- (file.west |- bd\j.east);
+\foreach \i in {0,1,2} \draw[newflow] (s\i) -- (bc\i.west);
+\node[count] at (0,-3.15) {a data region is read \textbf{once};};
+\node[count] at (0,-3.6) {a coding region is written \textbf{once} and never read};
+\end{scope}
+\end{tikzpicture}

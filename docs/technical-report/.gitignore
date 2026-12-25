@@ -1,10 +1,12 @@
+# LaTeX
 *.aux
+*.fdb_latexmk
+*.fls
 *.log
 *.out
 *.toc
-*.fls
-*.fdb_latexmk
 *.xdv
-*.lof
-*.lot
+# the generators
+.fontcache/
+.ruff_cache/
 __pycache__/

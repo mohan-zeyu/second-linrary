@@ -1,0 +1,15 @@
+\section{Conclusion}\label{sec:conclusion}
+
+gf-complete and jerasure use the vectors of RISC-V processors for everything that Ceph and OpenStack Swift ask of them. Two things
+make the difference. Look-ups in vector registers replace look-ups of single bytes, as gf-complete does it on x86-64 and ARM. And one
+pass over the memory replaces $k\cdot m$ passes, because jerasure tells gf-complete about all regions of an operation at once. No
+architecture had that before; here RISC-V is the first.
+
+On four cores with published instruction costs, Ceph's default code is encoded \EncodeCeph{} times faster than by scalar code, a Cauchy
+code \EncodeCauchy{} times, and Swift's code with 16-bit words \EncodeSwift{} times. The 7+3 encoder is ahead of Intel's assembly
+by a factor of \IsalSeven. The results are the same bytes as those of the original libraries, and nothing changes for the programs
+above them. On the way, two races and a wrong success message in the original code were found that can destroy data.
+
+The estimates have to be confirmed on a board; the procedure is ready. After that, the patches can go to the projects that the work
+builds on: to gf-complete and jerasure, to Ceph's build, and to the packages of Debian and Ubuntu, through which Swift would get the
+kernels without any configuration.

@@ -1,81 +1,78 @@
 \section{Background}\label{sec:background}
 
-\subsection{Reed--Solomon codes as jerasure computes them}
+\subsection{Codes as products of a matrix with regions}\label{sec:codes}
 
-A systematic Reed--Solomon code over \GF{w} keeps the $k$ data chunks $D_0..D_{k-1}$ and computes $m$ coding chunks
-$P_i = \bigoplus_j a_{ij} \cdot D_j$, where the products are taken element by element (bytes for $w{=}8$, 16-bit
-words for $w{=}16$) and $\oplus$ is addition in \GF{w}, a bitwise XOR. jerasure computes each $P_i$ with
-\code{jerasure\_matrix\_dotprod}: it copies the first source whose coefficient is 1 (\code{memcpy}), XORs further
-sources with coefficient 1 (\code{galois\_region\_xor}), and multiply-accumulates every other source with
-\code{galois\_w08\_region\_multiply(src, a, n, dst, 1)}, which is \code{gf->multiply\_region.w32} with
-\code{xor = 1}. The Vandermonde coding matrix jerasure builds is normalised so that its first row and first column
-are all ones (\figref{fig:rs}). An encode therefore issues $m$ \code{memcpy} calls, $k{-}1$ region XORs and
-$(m{-}1)(k{-}1)$ region multiply-XORs per stripe. Decoding inverts a $k\times k$ submatrix (negligible for large
-chunks) and runs the same dot products. Ceph's jerasure plugin defaults to \code{reed\_sol\_van} with $k{=}7$,
-$m{=}3$, $w{=}8$; liberasurecode's \code{jerasure\_rs\_vand} defaults to $w{=}16$.
+jerasure calls a chunk a \emph{device}, gf-complete works on \emph{regions}, Swift stores \emph{fragments}. This report says
+\emph{chunk} for what is stored and \emph{region} for the memory that a function reads or writes.
+
+An erasure code treats a region as a sequence of words of $w=8$, 16 or 32~bits. A word of a coding region is a sum of
+products of the data words at the same place (\figref{fig:codes}a). Sums and products are those of the Galois field \GF{w}:
+a sum is an XOR, a product is again a word of $w$~bits, and nothing is ever rounded. Two correct implementations therefore
+agree in every bit.
 
 \begin{figure}[!htbp]\centering
-\resizebox{\textwidth}{!}{\diagram{rs_stripe}}
-\caption{One Reed--Solomon encode ($k{=}4$, $m{=}2$) as \code{jerasure\_matrix\_dotprod} executes it. Blue cells
-become RVV kernels; the \code{memcpy} of the first chunk stays in glibc. \secref{sec:anatomy} shows that this
-formula, with a single fitted \code{memcpy} constant, reproduces all 20 measured encode configurations.}
-\label{fig:rs}
+\diagram{codes}
+\caption{Encoding is the product of a small matrix with a list of regions. (a) A Reed--Solomon code 4+2 as jerasure makes it:
+the first row and the first column are ones, so the first coding region is a plain parity. (b) A Cauchy code writes the
+numbers of its matrix as bits and needs only XORs.}\label{fig:codes}
 \end{figure}
 
-\textbf{Bit-matrix codes} (\code{cauchy\_orig}, \code{cauchy\_good}, \code{liberation}, \code{blaum\_roth},
-\code{liber8tion}) expand each \GF{2^w} coefficient into a $w\times w$ binary matrix. Encoding then becomes a
-\emph{schedule} of XORs of packets (Ceph's default packet size is 2048 bytes): \code{jerasure\_schedule\_encode}
-calls \code{galois\_region\_xor} for every 1 bit, and \code{jerasure\_schedule\_decode\_lazy} first builds the
-decoding schedule. These techniques are 100\,\% region XOR plus scheduling overhead. RAID-6
-(\code{reed\_sol\_r6\_op}, $m{=}2$) computes $P$ as the XOR of the data and $Q$ by Horner's rule with repeated
-multiplication by 2 through a field created with \code{GF\_MULT\_BYTWO\_b}.
+\paragraph{Reed--Solomon codes} multiply whole regions by the numbers of the matrix. Ceph's plugin uses 8-bit words by default.
+Swift's back end \code{jerasure\_rs\_vand} uses 16-bit words, which cost more and which only codes with more than 256 chunks
+need.
+\paragraph{Cauchy codes} replace every number by $w\times w$ bits and cut every chunk into packets, in Ceph of 2\,KiB. A coding
+packet is the XOR of the data packets with a 1 in its row. jerasure writes these XORs down as a \emph{schedule}, in which a
+packet can also start from another one that is already there.
+\paragraph{RAID-6} is the case $m=2$ with a second row of $1, 2, 4, 8, \dots$, so that doubling is the only product.
+\paragraph{Decoding} solves the equations for the chunks that are lost. That gives another small matrix, and its product with
+$k$ of the remaining regions.
 
-\subsection{Region multiplication and split tables}
+\subsection{Multiplying by looking up}\label{sec:splittables}
 
-Multiplication by a constant $a$ is linear over GF(2), so it distributes over any split of $x$ into bit fields. For
-$w{=}8$ and two nibbles,
-\[
-  a\cdot x \;=\; a\cdot(x \mathbin{\&} \mathtt{0x0f}) \;\oplus\; a\cdot(x \mathbin{\&} \mathtt{0xf0})
-          \;=\; T_{\mathrm{low}}[x \mathbin{\&} 15] \;\oplus\; T_{\mathrm{high}}[x \gg 4],
-\]
-where $T_{\mathrm{low}}[j] = a\cdot j$ and $T_{\mathrm{high}}[j] = a\cdot(j \ll 4)$ are two 16-entry tables. A 16-entry
-byte table fits in a 128-bit register, so one table-lookup instruction performs 16 multiplications at once: that is
-the ``screaming fast'' split-table method of Plank, Greenan and Miller (FAST'13), which gf-complete implements
-with SSSE3 \code{pshufb} and NEON \code{tbl}. Wider fields split into more nibbles: $w{=}16$ has 4 nibbles and 2
-output bytes (8 tables), $w{=}32$ has 8 nibbles and 4 output bytes (32 tables). \figref{fig:split} shows the $w{=}8$
-dataflow on concrete lanes.
+A product with a constant $a$ is linear: $a\cdot(x\oplus y) = a\cdot x\oplus a\cdot y$. A byte is the sum of its low and its
+high digit of 4~bits, so its product is the sum of two entries of two tables with 16~entries each. Such a table fits into
+one vector register, and one instruction looks up all bytes of another register in it (\figref{fig:split}). This is the
+method of Plank, Greenan and Miller~\cite{plank13}, which gf-complete uses on x86-64 (\code{pshufb}) and ARM (\code{tbl}). The
+instruction of RISC-V is \code{vrgather.vv}.
 
 \begin{figure}[!htbp]\centering
-\resizebox{\textwidth}{!}{\diagram{split_table}}
-\caption{\GF{8} split-table multiply of one register by $a=2$ (polynomial 0x11D), as the RVV kernel executes it.
-Lane 0 is traced in orange. The table registers are loaded with $\vl{}=16$; lanes beyond 16 are never read.}
-\label{fig:split}
+\diagram{split_table}
+\caption{A register of bytes times 70, the factor of $D_1$ in \figref{fig:codes}a. Two look-ups and one XOR replace one
+table look-up for each byte. All numbers are hexadecimal except the factor and the digits $d$; the orange lane reads
+$\mathrm{CA}\oplus 44 = \mathrm{8E}$.}\label{fig:split}
 \end{figure}
 
-\subsection{RISC-V Vector 1.0 in brief}
+\subsection{The vector extension in brief}\label{sec:rvv}
 
-RVV~1.0 has 32 vector registers of \vlen{} bits; \vlen{} is a property of the implementation (128 on SG2044/C920v2
-and K230/C908, 256 on SpacemiT K1/X60, up to 65{,}536 in the specification). Software does not hard-code it: a
-\code{vsetvl} instruction returns how many elements \vl{} the next instructions process, given the remaining count,
-the element width (SEW) and the register-group multiplier \lmul{} (1, 2, 4 or 8 registers per operand). Loops
-\emph{strip-mine}: each iteration asks for the remaining count and gets at most VLMAX $=$ \vlen{}$/$SEW$\cdot$\lmul{}
-elements, so the tail is just a shorter \vl{} and no scalar remainder loop is needed. Two instructions matter most
-here: \code{vrgather.vv vd, vs2, vs1}, which computes $vd[i] = vs2[vs1[i]]$ (16 nibble lookups per lane group in one
-instruction; indices $\ge$ VLMAX return 0), and segment loads \code{vlseg2e8}/\code{vlseg4e8}, which de-interleave
-2- or 4-byte records into one register per byte position. \figref{fig:rvv} summarises the model.
+RVV~1.0 has 32 vector registers. Their length, \vlen, is a property of the processor: 128~bits on the C920v2 of T-Head
+(in the SG2044), 256~bits on the X60 of SpacemiT (in the K1), up to 65{,}536~bits by the specification. A program asks in
+every step of a loop how many elements it gets (\figref{fig:rvv}a), so the same code runs on all of them and needs no
+separate loop for the remainder. Instructions can work on \emph{groups} of registers; \lmul{} is the size of a group
+(\figref{fig:rvv}b). Segment loads separate the bytes of wider words (\figref{fig:rvv}c).
 
 \begin{figure}[!htbp]\centering
-\resizebox{\textwidth}{!}{\diagram{rvv_model}}
-\caption{The parts of the RVV~1.0 programming model the kernels use: (a) a register and its element views; (b)
-register groups selected by \lmul{}; (c) strip-mining with \code{vsetvl}; (d) \code{vrgather.vv}.}\label{fig:rvv}
+\diagram{rvv}
+\caption{What the kernels use of the vector extension.}\label{fig:rvv}
 \end{figure}
 
-\textbf{Why \vlen{}-agnosticism matters.} One distribution binary must run on all of these cores. ISA-L's riscv64
-port needed a fix for a ``segmentation fault \dots{} when vlen $>$ 128'', so \vlen{}-specific bugs are a real failure
-mode; this work therefore tests one binary at \vlen{} 128, 256, 512 and 1024.
+\subsection{What instructions cost}\label{sec:costs}
 
-\textbf{Cost of \code{vrgather.vv} on hardware.} An instruction-count model treats all instructions alike, but on
-many microarchitectures the cost of \code{vrgather.vv} grows with \lmul{}, often quadratically, because any
-destination element may come from any register of the source group. \lmul{}-1 gathers are cheap; \lmul{}-4 gathers
-may be slower per byte than \lmul{} 1. ISA-L's RVV erasure code uses \lmul{} 1 for this reason; so does the default
-build here (\secref{sec:lmul}).
+The number of instructions says little about the time that a program takes. The project rvv-bench~\cite{rvvbench} measures for
+real cores how many cycles each vector instruction occupies. \figref{fig:costs} shows its results for the instructions that
+the kernels are made of. Three things follow for their design.
+
+\begin{figure}[!htbp]\centering
+\plot{instruction_costs}
+\caption{Moving a register costs about as much as computing with it, and looking up in groups of registers costs several times
+more per register than in single ones. Cycles per register that an instruction occupies the core, measured by rvv-bench.}
+\label{fig:costs}
+\src{\file{plugins/costs/*.tsv}}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Moving data is not free.} Loading or storing a register costs \MoveToLookUp{} times as much as a look-up. Data
+  that is not in the first cache costs more, every time that it is visited; the figure does not show that.
+\item \textbf{Look-ups belong into single registers.} In a group, every element may come from any place, and most cores pay for
+  that: a look-up in a group of two costs \LookUpTwo{} times as much per register, in a group of four \LookUpFour{} times.
+\item \textbf{Separating bytes has its price}: up to \SegmentTwo{} times that of a plain load.
+\end{itemize}

@@ -1,0 +1,24 @@
+\section{How it was developed}\label{sec:development}
+
+The work took place in November and December 2026, in the order of the versions in \file{CHANGELOG.md}.
+
+\paragraph{Versions 1.0 and 1.1} had vector kernels in the places where gf-complete has those for SSSE3 and NEON, and left jerasure as
+it was. Their measure was the number of instructions that the emulator counts. By this measure the work looked finished: with
+registers of 256~bits, a 7+3 encoder executed \DevInstructions{} times fewer instructions than scalar code.
+
+\paragraph{Counting hid the memory traffic} A count charges a load of four registers like an addition, and it does not see how often a
+region passes through the caches. The cost model of \secref{sec:method} showed that such an encoder spends \MovingShare{} of its
+cycles on moving data. That led to version~2.0: one pass over the memory, and a jerasure that asks for it.
+
+\paragraph{The two measures can contradict each other} Swift's 10+4 encoder with 16-bit words is the clearest case. With registers of
+128~bits, version~2.0 executes \DevMoreShort{} times as many instructions as version~1.1, and with 256~bits \DevMoreLong{} times. It
+needs fewer cycles on all four cores: version~1.1 takes \DevCycles{} times as many. The kernel for four destinations loads its tables
+again for every vector, which costs instructions, and reads the data once instead of four times, which saves cycles.
+
+\paragraph{Passing the tests was not enough} When the first form of version~2.0 had passed all tests, reviewers with the task of
+proving it wrong still found calls that crashed or had become slower. Each of them became a new test. Then the tests were tested with
+wrong lines in the library, until they noticed every one that matters.
+
+\paragraph{Tried and left out} Kernels with half registers, faster on one core and slower on another; kernels for several destinations
+with 32-bit words, which gained nothing; one common kernel for the wider words, which was slower than two; and smaller groups of
+registers for loads, which help only the P870.

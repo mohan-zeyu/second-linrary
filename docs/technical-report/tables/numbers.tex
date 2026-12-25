@@ -1,0 +1,114 @@
+% Made by tools/make_tables.py from the files in results/.  Do not edit.
+% estimated cycles of whole calls
+\newcommand{\EncodeCeph}{7.8 to 12.9}  % encode 7+3, 8 bits, 4 KiB: scalar / this work
+\newcommand{\EncodeCephDash}{7.8--12.9}
+\newcommand{\EncodeCephOverlap}{7.3 to 17.8}  % the same, units overlap
+\newcommand{\EncodeCephOverlapDash}{7.3--17.8}
+\newcommand{\DecodeCeph}{6.8 to 12.0}  % decode 7+3, 4 KiB, D0 D1 D2 lost
+\newcommand{\DecodeCephDash}{6.8--12.0}
+\newcommand{\EncodeRaid}{2.9 to 7.8}  % RAID-6 8+2, 8 bits, 4 KiB
+\newcommand{\EncodeRaidDash}{2.9--7.8}
+\newcommand{\EncodeCauchy}{1.8 to 5.2}  % Cauchy schedule 7+3, 1 MiB
+\newcommand{\EncodeCauchyDash}{1.8--5.2}
+\newcommand{\EncodeSwift}{1.9 to 3.2}  % encode 10+4, 16 bits, segment of 1 MiB
+\newcommand{\EncodeSwiftDash}{1.9--3.2}
+\newcommand{\CostSevenXsixty}{1.19}  % encode 7+3, 4 KiB, X60
+\newcommand{\CostSevenOthers}{0.69 to 0.77}  % the other cores
+\newcommand{\CostSevenOthersDash}{0.69--0.77}
+\newcommand{\CostRaid}{0.23 to 0.34}  % RAID-6 8+2, 4 KiB
+\newcommand{\CostRaidDash}{0.23--0.34}
+\newcommand{\SixteenAgainstEight}{2.1 to 2.2}  % encode 10+4, 4 KiB: 16 bits / 8 bits
+\newcommand{\SixteenAgainstEightDash}{2.1--2.2}
+\newcommand{\RepairGain}{4.6 to 7.1}  % D0 C1 C2 of 7+3 lost: all / only D0
+\newcommand{\RepairGainDash}{4.6--7.1}
+\newcommand{\ScheduleShare}{17 to 37\,\%}  % lazy decoder 7+3: 16 KiB against 1 MiB
+\newcommand{\ScheduleShareDash}{17--37\,\%}
+\newcommand{\ScheduleCheaper}{5.7 to 5.9}  % the same difference: upstream's jerasure / this one
+\newcommand{\ScheduleCheaperDash}{5.7--5.9}
+\newcommand{\ClayLarge}{2.9 to 9.3}  % calls of clay codes, sub-chunks of 8 KiB
+\newcommand{\ClayLargeDash}{2.9--9.3}
+\newcommand{\ClaySmall}{1.1 to 4.5}  % calls of clay codes, sub-chunks of 64 bytes
+\newcommand{\ClaySmallDash}{1.1--4.5}
+\newcommand{\XorPeight}{0.6}  % XOR of one region, 64 KiB, P870
+\newcommand{\ThirtyTwoOthers}{1.6}  % encode 7+3, 32 bits, 64 KiB: X60, C920v2, X100
+\newcommand{\ThirtyTwoOthersDash}{1.6}
+\newcommand{\ThirtyTwoPeight}{0.95}  % the same, P870
+\newcommand{\TinyRegion}{0.6 to 0.9}  % multiply one region of 16 bytes
+\newcommand{\TinyRegionDash}{0.6--0.9}
+% one pass against region by region (version 1.1), and memory traffic
+\newcommand{\MovingShare}{40 to 55\,\%}  % encode 7+3, 1 MiB, region by region: loads and stores
+\newcommand{\MovingShareDash}{40--55\,\%}
+\newcommand{\LoadsSaved}{61 to 66\,\%}  % the same call: vector loads
+\newcommand{\LoadsSavedDash}{61--66\,\%}
+\newcommand{\StoresSaved}{82 to 93\,\%}  % the same call: vector stores
+\newcommand{\StoresSavedDash}{82--93\,\%}
+\newcommand{\OnePassSeven}{1.5 to 1.7}  % encode 7+3, 1 MiB: region by region / one pass
+\newcommand{\OnePassSevenDash}{1.5--1.7}
+\newcommand{\OnePassRaid}{3.6 to 4.3}  % RAID-6 8+2, 4 KiB
+\newcommand{\OnePassRaidDash}{3.6--4.3}
+\newcommand{\OnePassCauchy}{2.4 to 2.7}  % Cauchy schedule 7+3, 1 MiB
+\newcommand{\OnePassCauchyDash}{2.4--2.7}
+\newcommand{\DramScalar}{9.0}  % encode 7+3, 1 MiB, X60
+\newcommand{\DramSingle}{9.0}  % the same, region by region
+\newcommand{\DramSingleOthers}{3.8 to 4.2}  % the other cores
+\newcommand{\DramSingleOthersDash}{3.8--4.2}
+\newcommand{\DramThis}{1.9}  % one pass, X60
+\newcommand{\DramLeast}{1.86}  % every byte of data read, every coding byte read and written
+% Intel ISA-L
+\newcommand{\IsalSeven}{1.7 to 2.0}  % encode 7+3, 4 KiB to 1 MiB
+\newcommand{\IsalSevenDash}{1.7--2.0}
+\newcommand{\IsalCodes}{1.5 to 2.3}  % encode 2+2 to 10+4, 4 KiB
+\newcommand{\IsalCodesDash}{1.5--2.3}
+% compilers
+\newcommand{\ClangRange}{0.86 to 1.14}  % all calls: clang 18 / GCC 14
+\newcommand{\ClangRangeDash}{0.86--1.14}
+\newcommand{\ClangMean}{1.00}  % geometric mean of these
+% versions 1.1 and 2.0
+\newcommand{\DevInstructions}{25}  % encode 7+3, 1 MiB, 256 bits
+\newcommand{\DevMoreShort}{1.17}  % encode 10+4, 16 bits: instructions, 128 bits
+\newcommand{\DevMoreLong}{1.08}  % the same with 256 bits
+\newcommand{\DevCycles}{1.2 to 1.4}  % the same call: cycles of 1.1 / 2.0
+\newcommand{\DevCyclesDash}{1.2--1.4}
+% published costs of instructions, per register
+\newcommand{\MoveToLookUp}{0.5 to 2.9}  % vle8.v, vse8.v / vrgather.vv
+\newcommand{\MoveToLookUpDash}{0.5--2.9}
+\newcommand{\LookUpTwo}{2.0 to 6.0}  % vrgather.vv, LMUL 2 / LMUL 1
+\newcommand{\LookUpTwoDash}{2.0--6.0}
+\newcommand{\LookUpFour}{4.0 to 6.5}  % vrgather.vv, LMUL 4 / LMUL 1
+\newcommand{\LookUpFourDash}{4.0--6.5}
+\newcommand{\SegmentTwo}{2.8}  % vlseg2e8.v / vle8.v
+% numbers of instructions
+\newcommand{\InsnRegionScalar}{12}  % multiply one region, 8 bits, rv-scalar-gcc
+\newcommand{\InsnRegionSse}{1.06}  % multiply one region, 8 bits, x86-sse
+\newcommand{\InsnRegionNeon}{0.75}  % multiply one region, 8 bits, a64-neon
+\newcommand{\InsnSevenScalar}{21.5}  % encode 7+3, 1 MiB, scalar
+\newcommand{\OtherEncode}{0.96 to 1.01}  % this work / upstream
+\newcommand{\OtherEncodeDash}{0.96--1.01}
+\newcommand{\OtherDecode}{0.45 to 1.00}  % decoders, 4 KiB and more
+\newcommand{\OtherDecodeDash}{0.45--1.00}
+\newcommand{\OtherWorst}{1.14}  % all calls, x86-64 and AArch64
+% volume of the checks
+\newcommand{\RegionBytes}{71 billion}  % region_kernels.csv
+\newcommand{\ExhaustiveBytes}{21 billion}  % its exhaustive form
+\newcommand{\FunctionCases}{3.2 million}  % region_functions.csv
+\newcommand{\UpstreamCases}{3.0 million}  % jerasure_upstream.csv
+\newcommand{\IsalBytes}{629 million}  % isal_oracle.csv
+\newcommand{\LecWords}{188 million}  % liberasurecode_oracle.csv
+\newcommand{\OwnRuns}{701}  % gf_unit.csv, jerasure_examples.csv, encoder_decoder.csv
+\newcommand{\SwiftPatterns}{139{,}666}  % swift_*.csv, ubuntu_liberasurecode.csv
+\newcommand{\DraftInstructions}{2}  % robustness.csv, V 0.7.1
+\newcommand{\RaceRiscv}{60 of 60}  % threads.csv, upstream's jerasure
+\newcommand{\RaceSse}{169 of 300}  % threads.csv, upstream's jerasure
+\newcommand{\MistakesAll}{100}  % mistakes.csv
+\newcommand{\MistakesSilent}{10}  % without an effect
+\newcommand{\MistakesReal}{90}  % with an effect
+\newcommand{\MistakesMain}{88}  % found by the two main tests
+\newcommand{\CephVectorObjects}{9}  % ceph_build.csv, unpatched
+% Ubuntu's packages, x86-64, size of the kernels
+\newcommand{\UbuntuTotal}{10.6}  % encode() of PyECLib, 256 bits
+\newcommand{\UbuntuFlags}{1.33}  % -O1 against -O3, no V
+\newcommand{\UbuntuVector}{8.0}  % no V against 256 bits
+\newcommand{\XeonTime}{14.8}  % native_x86.csv
+\newcommand{\XeonInstructions}{7.5}  % the same in instructions
+\newcommand{\XeonName}{an Intel Xeon with 2.3\,GHz}  % native_x86.csv
+\newcommand{\KernelLines}{742}  % gf-complete/src/rvv/

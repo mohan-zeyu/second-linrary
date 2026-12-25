@@ -1,0 +1,61 @@
+\section{Building and testing}\label{app:build}
+
+With packages of Ubuntu~24.04 (a cross compiler, clang and QEMU); \file{README.md} lists them.
+\begin{lstlisting}[language=bash]
+make build          # the libraries and all test programs, for riscv64, x86-64 and AArch64
+make check          # what the continuous integration runs: a few minutes
+make check-all      # every check in every situation: hours
+make bench          # the estimated cycles and the numbers of instructions
+make tables         # the tables of the documents and the numbers and plots of this report
+\end{lstlisting}
+
+The libraries themselves, on a board or with a cross compiler:
+\begin{lstlisting}[language=bash]
+cd gf-complete && ./autogen.sh && ./configure --host=riscv64-linux-gnu CC=riscv64-linux-gnu-gcc-14 --prefix=$P
+make && make install
+cd ../jerasure && autoreconf --force --install -I m4 && ./configure --host=riscv64-linux-gnu \
+  CC=riscv64-linux-gnu-gcc-14 --prefix=$P CPPFLAGS=-I$P/include LDFLAGS=-L$P/lib
+make && make install
+\end{lstlisting}
+
+\section{Where the numbers come from}\label{app:sources}
+
+\file{docs/technical-report/tools/} makes every plot, and every measured number in the text, from the files in \file{results/}. The
+diagrams are drawn by hand from the code; the factors in Figures~\ref{fig:codes}, \ref{fig:split} and \ref{fig:decoding} are those
+that jerasure calculates.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{6.4cm}@{}}
+\toprule
+figure or table & file & made by\\\midrule
+Figures \ref{fig:headline}, \ref{fig:encoding}--\ref{fig:overlap} & \file{cycles.csv} & \file{bench/cycles.py} with the plugin
+  \file{plugins/rvvcost.c}\\
+\figref{fig:costs}, \tabref{tab:cores} & \file{plugins/costs/}, \file{plugins/rvvcost.py} & \file{plugins/make\_costs.py} from the
+  pages of rvv-bench\\
+\figref{fig:lengths} & \file{instructions\_*.csv}, \file{isal\_compare.csv} & \file{bench/counts.py}, \file{bench/run\_isal\_compare.sh}\\
+\figref{fig:native} & \file{native\_x86.csv} & \file{bench/run\_native\_x86.sh}\\
+\figref{fig:ubuntu} & \file{ubuntu\_*.csv} & \file{liberasurecode/ubuntu/}\\
+\tabref{tab:checks} & \file{region\_*.csv}, \file{jerasure\_*.csv}, \file{isal\_oracle.csv}, \file{swift\_*.csv} and others &
+  \file{tests/run.py}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{thebibliography}{9}\small
+\setlength{\itemsep}{2pt}
+\bibitem{plank13} J.~S.~Plank, K.~M.~Greenan, E.~L.~Miller: \emph{Screaming Fast Galois Field Arithmetic Using Intel SIMD
+  Instructions}. 11th USENIX Conference on File and Storage Technologies (FAST), 2013.
+\bibitem{jerasure} J.~S.~Plank, K.~M.~Greenan: \emph{Jerasure: A Library in C Facilitating Erasure Coding for Storage Applications},
+  version 2.0, and \emph{GF-Complete: A Comprehensive Open Source Library for Galois Field Arithmetic}, version 1.02. University of
+  Tennessee, 2014. Ceph's versions: \url{https://github.com/ceph/jerasure}, \url{https://github.com/ceph/gf-complete}.
+\bibitem{rvv} RISC-V International: \emph{RISC-V ``V'' Vector Extension}, version 1.0, 2021; \emph{RISC-V Vector C Intrinsics},
+  version 0.12.
+\bibitem{rvvbench} \emph{rvv-bench}, measured costs of vector instructions on RISC-V processors.
+  \url{https://camel-cdr.github.io/rvv-bench-results/}.
+\bibitem{isal} Intel: \emph{Intelligent Storage Acceleration Library}, commit \code{ab01645}.
+  \url{https://github.com/intel/isa-l}.
+\bibitem{ceph} Ceph, commit \code{08f4d0f}: \file{src/erasure-code/jerasure/}, \file{cmake/modules/SIMDExt.cmake}.
+  \url{https://github.com/ceph/ceph}.
+\bibitem{lec} OpenStack: \emph{liberasurecode}, commit \code{8005b07}, \url{https://github.com/openstack/liberasurecode};
+  \emph{PyECLib}; \emph{Swift}.
+\end{thebibliography}

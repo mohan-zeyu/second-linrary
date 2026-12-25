@@ -1,0 +1,62 @@
+\section{Integration}\label{sec:integration}
+
+\subsection{Which library has to be replaced}
+
+The kernels are in gf-complete, and jerasure decides how they are used (\tabref{tab:versions}). All existing functions and the
+names of the shared libraries stay the same. The new libraries export a few more functions and none less.
+
+\begin{table}[!htbp]\centering\small
+\caption{What a combination of old and new libraries gives. The bytes are the same in every case.}\label{tab:versions}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & gf-complete of a distribution & gf-complete of this work\\\midrule
+jerasure of a distribution & scalar code on RISC-V & vector kernels, region by region\\
+jerasure of this work & does not build: \code{configure} asks for the new functions & vector kernels, one pass\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Ceph}\label{sec:ceph}
+
+Ceph compiles its own copies of both libraries into the plugin. Two steps bring this work into it: the submodules have to point to
+versions that contain it, for which \file{dist/} has patches against the present ones, and
+\file{src/erasure-code/jerasure/CMakeLists.txt} needs a small patch. It
+\begin{itemize}
+\item tests whether the compiler knows the intrinsics that the kernels use (GCC~14, clang~17); with an older one the plugin is
+  built with scalar code;
+\item gives the flags for V to the five files with kernels, and takes them away from all others.
+\end{itemize}
+
+The second point repairs a defect of today's Ceph. Its build compiles all of gf-complete with \code{-march=rv64gcv} plus carry-less
+multiplication. The library then has no vector kernels, but \CephVectorObjects{} of its object files contain vector
+instructions that the compiler has put into ordinary loops, and the plugin crashes on a processor without V. The tests
+reproduce this with Ceph's own CMake files, and show that the patched build contains the kernels, runs on processors with and
+without V, and works with link-time optimization.
+
+Nothing changes in the C++ code of the plugins. Only new pools and pools with the plugin \code{jerasure}, \code{shec} or
+\code{clay} are concerned; pools with \code{isa} use ISA-L.
+
+\subsection{OpenStack Swift and distributions}\label{sec:swift}
+
+liberasurecode opens \code{libJerasure.so.2} when a policy asks for \code{jerasure\_rs\_vand} or \code{jerasure\_rs\_cauchy}, and that
+library is linked to \code{libgf\_complete.so.1}. A distribution delivers this work by building its packages \code{gf-complete} and
+\code{jerasure} with the patches in \file{dist/}. For a test, \code{LD\_LIBRARY\_PATH} is enough (\secref{sec:swiftcheck}).
+
+Two facts limit the use for Swift. The example in Swift's documentation has the type \code{liberasurecode\_rs\_vand}, a back end
+that does not call gf-complete; only policies of the two types above gain. And PyECLib~1.6.1 announces that its support for jerasure
+may end.
+
+\subsection{What programs can do themselves}\label{sec:callers}
+
+\begin{itemize}
+\item \textbf{Ask only for the chunks that are needed}: pass \code{NULL} for the others (this version only), or a smaller $m$ if the
+  last coding chunks are not in use (every version).
+\item \textbf{Prefer 8-bit words} where a code has at most 256 chunks. Programs that call liberasurecode directly can choose them;
+  PyECLib, and with it Swift, cannot. An existing policy has to keep its word size, because the fragments do not record it.
+\item \textbf{Keep coding matrices and schedules} instead of making them for every stripe.
+\item \textbf{Threads}: any number of them may use the default fields, from the first call on. A field that a program makes with a
+  method of its own may keep tables of the last factor, and then belongs to one thread.
+\end{itemize}
+
+The environment variable \code{GF\_COMPLETE\_DISABLE\_RVV} switches the vector kernels off when it is set to any value, even 0.
+\code{configure -{}-disable-rvv} leaves them out of the library.

@@ -1,31 +1,31 @@
-% Run-time detection in gf_cpu_identify() (riscv64 branch, built with RISCV_RVV).
-\begin{tikzpicture}[x=1cm,y=1cm,
-  q/.style={decision,text width=3.1cm},
-  note/.style={box,font=\sffamily\scriptsize,align=left,draw=rvlightblue}]
-\node[inbox,font=\sffamily\scriptsize,text width=3.4cm] (start) at (0,0) {\code{gf\_cpu\_identify()}\\{\tiny first \code{gf\_init\_*} call; once per process}};
-\node[q] (env) at (0,-1.8) {\code{GF\_COMPLETE\_DISABLE\_RVV}\\present in the environment?};
-\node[q] (kv) at (0,-4.0) {does the kernel let user\\space use ratified V?};
-\node[q] (vl) at (0,-6.2) {\code{vlenb} $\ge 16$\\i.e.\ \vlen{} $\ge 128$?};
-\node[newbox,font=\sffamily\scriptsize,text width=3.6cm] (yes) at (0,-7.9) {\code{gf\_cpu\_supports\_riscv\_rvv = 1}\\{\tiny RVV kernels installed by every \code{*\_init}}};
-\node[oldbox,font=\sffamily\scriptsize,text width=2.8cm] (no) at (5.2,-7.9) {flag stays 0:\\scalar kernels of the same binary};
-\draw[flow] (start) -- (env);
-\draw[flow] (env) -- node[lab,right]{no} (kv);
-\draw[flow] (kv) -- node[lab,right]{yes} (vl);
-\draw[flow] (vl) -- node[lab,right]{yes} (yes);
-\draw[rvgrey,line width=0.6pt] (env.east) -- node[lab,above]{yes (any value, even \code{0})} (5.2,-1.8);
-\draw[rvgrey,line width=0.6pt] (kv.east) -- node[lab,above]{no} (5.2,-4.0);
-\draw[rvgrey,line width=0.6pt] (vl.east) -- node[lab,above]{no} (5.2,-6.2);
-\draw[flow] (5.2,-1.8) -- (no.north);
-% how the kernel is asked
-\node[note,text width=5.3cm,anchor=west] (k) at (7.0,-3.7)
-  {\textbf{Kernel query} (\code{gf\_cpu\_riscv\_kernel\_has\_v}):\\[2pt]
-   1.\ \code{riscv\_hwprobe(RISCV\_HWPROBE\_KEY\_IMA\_EXT\_0)} and test \code{RISCV\_HWPROBE\_IMA\_V} (Linux $\ge$ 6.4).
-   hwprobe reports only the ratified V 1.0, never the pre-ratification 0.7.1 unit of SG2042 / TH1520 / D1 vendor kernels.\\[2pt]
-   2.\ If the syscall does not exist: \code{getauxval(AT\_HWCAP)} bit \code{'V'-'A'}, the test ISA-L uses.};
-\draw[dashedflow,-] (kv.east) ++(1.9,0) -- (k.west);
-\node[note,text width=5.3cm,anchor=north west] at (7.0,-5.55)
-  {\textbf{First vector instruction.} Only after the kernel has said yes does the library read \code{vlenb} (\code{csrr} in
-   \file{src/rvv/gf\_rvv.c}, the only V-compiled object it calls here), so the probe cannot trap on a core without V.
-   \vlen{} $\ge 128$ is mandated by V (Zvl128b); the check guards against mis-reported Zve* parts, because the kernels
-   keep each 16-entry table in one register.};
+% (a) The tests of gf_cpu_identify() on riscv64.  (b) Which objects of the library are compiled for V.
+\begin{tikzpicture}[
+  test/.style={app,minimum width=2.55cm,minimum height=1.02cm,font=\sffamily\fine,inner sep=2pt},
+  object/.style={old,minimum height=0.46cm,font=\ttfamily\fine,inner sep=2.5pt},
+  kernel/.style={object,fill=rvfill,draw=rvblue}]
+% ---------------------------------------------------------------- (a)
+\node[head,anchor=west] at (0,0.95) {(a) at run time: may this process use the vector kernels?};
+\foreach \n/\x/\t in {
+  a/1.3/{\code{GF\_COMPLETE\_}\\\code{DISABLE\_RVV}\\is not set},
+  b/4.2/{\code{AT\_HWCAP} has\\the bit V},
+  c/7.1/{\code{riscv\_hwprobe}\\does not contradict},
+  d/10.0/{\code{vsetvli} leaves a\\valid \code{vtype}},
+  e/12.9/{a register has\\128 bits or more}} \node[test] (\n) at (\x,0) {\t};
+\node[new,minimum width=1.75cm,minimum height=1.02cm] (yes) at (15.6,0) {vector\\kernels};
+\foreach \f/\t in {a/b,b/c,c/d,d/e,e/yes} \draw[newflow] (\f) -- (\t);
+\node[old,minimum width=16.4cm,minimum height=0.5cm] (no) at (8.2,-2.0) {scalar kernels of the same library};
+\foreach \n/\t in {a/{the switch of\\the user},b/{no V, or switched\\off for the process},c/{V, but not\\version 1.0},
+  d/{draft V 0.7.1\\(SG2042, D1)},e/{only a part\\of V}} {
+  \draw[flow] (\n.south) -- (\n |- no.north);
+  \node[lab,anchor=west,align=left,inner sep=2pt] at ([yshift=-0.62cm]\n.south) {\t};}
+% ---------------------------------------------------------------- (b)
+\begin{scope}[yshift=-3.55cm]
+\node[head,anchor=west] at (0,0.55) {(b) at build time: only the kernels are compiled for V};
+\foreach \x/\w/\n in {0/1.0/gf.c,1.2/1.5/gf\_cpu.c,2.9/1.95/gf\_regions.c,5.05/1.35/gf\_w8.c,6.6/1.5/gf\_w16.c,8.3/0.7/\dots}
+  \node[object,anchor=west,minimum width=\w cm] at (\x,-0.1) {\n};
+\node[lab,anchor=west,inner sep=0pt] at (0,-0.62) {\code{-march=rv64gc}: no vector instruction in these objects};
+\foreach \x/\w/\n in {9.9/2.75/{src/rvv/gf\_rvv.c},12.85/1.95/gf\_w8\_rvv.c,15.0/0.7/\dots}
+  \node[kernel,anchor=west,minimum width=\w cm] at (\x,-0.1) {\n};
+\node[lab,anchor=west,inner sep=0pt] at (9.9,-0.62) {\code{-march=rv64gcv}, called only after (a)};
+\end{scope}
 \end{tikzpicture}

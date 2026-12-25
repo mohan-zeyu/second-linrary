@@ -1,0 +1,174 @@
+\section{Performance}\label{sec:performance}
+
+\subsection{How the cycles are estimated}\label{sec:method}
+
+Without a board, speed can only be estimated. A plugin for the emulator QEMU watches every instruction that a program executes
+and charges it a cost. For a vector instruction this is the cost that rvv-bench measured on the core, for its element width and
+its group of registers. Scalar instructions get assumed costs that follow from the width of the core (\tabref{tab:cores}). The
+plugin also simulates the caches with the real addresses.
+
+\begin{table}[!htbp]\centering\small
+\caption{The four cores of the estimate. Scalar costs are assumptions, in cycles for an integer operation, a memory access and a
+branch. The caches of the P870, for which there is no board, are assumed, too.}\label{tab:cores}
+\input{tables/cores.tex}
+\src{\file{plugins/rvvcost.py}}
+\end{table}
+
+An estimate is the sum of all costs, as if one instruction followed the other. It contains no waiting for results, no parallel
+work of the units, and no time for cache misses, which are counted separately. \secref{sec:trust} says how far this can be
+trusted.
+
+The measured calls are those that Ceph's plugin and liberasurecode make, with their sizes and alignments. The result of a call
+is checked before its cost counts. Costs are given per byte of the $k$ data chunks; the cost of starting the program cancels,
+because every number is the difference of two runs with different numbers of repetitions. All programs are compiled with GCC~14.2
+and \code{-O3}. \textbf{Scalar code} means the same libraries without the vector kernels. That is a strict baseline: it uses the
+bit-manipulation instructions of these cores and the better decoding of this work. The library that Ubuntu ships executes
+\UbuntuFlags{} times more instructions.
+
+\subsection{Encoding}\label{sec:encoding}
+
+\begin{figure}[!htbp]\centering
+\plot{encoding}
+\caption{The more products an encoder calculates, the more it gains. Estimated speed relative to scalar code.}
+\label{fig:encoding}
+\src{\file{results/cycles.csv}}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Reed--Solomon codes with 8-bit words} gain most, because scalar code looks up every byte on its own. A 7+3 encoder
+  needs \CostSevenXsixty{} cycles per byte of data on the X60 and \CostSevenOthers{} on the other cores.
+\item \textbf{Wider words} need more look-ups, while the scalar code handles a whole word at a time. The same 10+4 code costs
+  \SixteenAgainstEight{} times as much with 16-bit words as with 8-bit words. liberasurecode's default for Swift has this price.
+\item \textbf{RAID-6 and Cauchy codes} gain less, because scalar code does XORs eight bytes at a time. They are still the fastest
+  codes: RAID-6 needs \CostRaid{} cycles per byte.
+\end{itemize}
+
+\subsection{Decoding and repair}\label{sec:decodingspeed}
+
+\begin{figure}[!htbp]\centering
+\plot{decoding}
+\caption{Decoding several chunks gains as much as encoding. A single one is an XOR of $k$ regions. Estimated speed relative to
+scalar code.}\label{fig:decodingspeed}
+\src{\file{results/cycles.csv}}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Asking for less helps most.} If one data chunk and two coding chunks of 7+3 are lost and only the data is needed, a
+  \code{NULL} for the other two makes the call \RepairGain{} times faster than calculating all three.
+\item \textbf{Cauchy codes} make a new schedule in every call. With chunks of 16\,KiB that still takes \ScheduleShare{} of the cycles,
+  with 1\,MiB next to nothing.
+\item \textbf{Small calls.} Ceph's clay codes cut chunks into sub-chunks and call jerasure for each. With sub-chunks of 8\,KiB these
+  calls are \ClayLarge{} times faster than scalar code, with 64~bytes \ClaySmall{} times.
+\end{itemize}
+
+\subsection{Where the cycles go}\label{sec:cyclesgo}
+
+\begin{figure}[!htbp]\centering
+\plot{where_cycles_go}
+\caption{One pass takes away most of the loads and stores of an encoder; the arithmetic stays. In Reed--Solomon codes look-ups
+then dominate, in Cauchy codes the loads. Region by region: the same kind of kernels with one source and one destination.}
+\label{fig:cyclesgo}
+\src{\file{results/cycles.csv}}
+\end{figure}
+
+What does one pass bring, compared with vector kernels alone? \figref{fig:cyclesgo} shows a 7+3 encoder in both ways. The kernels
+that go region by region are those of version~1.1 of this library, under upstream's jerasure. Both encoders calculate the same
+products. One pass cuts the cycles for loads by \LoadsSaved{} and those for stores by \StoresSaved, which makes the encoder
+\OnePassSeven{} times faster. RAID-6 gains a factor of \OnePassRaid{} in the same way, a Cauchy code \OnePassCauchy.
+
+The estimate does not contain the time of cache misses, and those are fewer as well. With chunks of 1\,MiB, the encoder
+region by region moves \DramSingle{} bytes from and to main memory for each byte of data on the X60 and \DramSingleOthers{} on
+the other cores, whose L2 caches are larger. In one pass it is \DramThis{} on all of them.
+
+\subsection{Small chunks, and Intel's ISA-L}\label{sec:isal}
+
+ISA-L is the erasure-coding library with a finished port to RISC-V vectors, in hand-written assembly. Ceph uses it for new
+pools. \figref{fig:sizes} compares it with jerasure for the same code, called in the way of Ceph's plugin \code{isa}.
+
+\begin{figure}[!htbp]\centering
+\plot{chunk_sizes}
+\caption{From chunks of 512~bytes on, this work needs fewer cycles than ISA-L on all four cores. For 128~bytes ISA-L is ahead on the
+X60 and the X100. Encoding with 7+3; both axes are logarithmic.}\label{fig:sizes}
+\src{\file{results/cycles.csv}}
+\end{figure}
+
+For codes from 2+2 to 10+4 and chunks of 4\,KiB, jerasure is \IsalCodes{} times faster. Both libraries read every data chunk
+once and write every coding chunk once, so the traffic to main memory is the same. The difference has two reasons. jerasure's
+matrices have a row and a column of ones, where ISA-L multiplies; and the kernels here load four registers at a time, not one,
+which saves loads of tables as well.
+
+Below 512~bytes the set-up of a call shows. ISA-L gets its tables from the caller, who prepares them once. jerasure's
+interface has no place for them.
+
+\subsection{How far the estimates can be trusted}\label{sec:trust}
+
+\begin{figure}[!htbp]\centering
+\plot{overlap}
+\caption{The gains hold under both extreme assumptions about the units of a core, except for restoring one chunk on the P870.
+The calls are those of \figref{fig:headline}.}\label{fig:overlap}
+\src{\file{results/cycles.csv}}
+\end{figure}
+
+\paragraph{Overlap} Real cores let units for memory, vector arithmetic and scalar instructions work at the same time. If they never
+waited for each other, a program would take as long as its busiest unit. \figref{fig:overlap} shows both extremes; the truth lies
+between them.
+
+\paragraph{Memory} The time of cache misses is left out. That favours the scalar code: it goes region by region, so with chunks of
+1\,MiB its 7+3 encoder moves \DramScalar{} bytes for each byte of data on the X60, and this work \DramThis.
+
+\begin{figure}[!htbp]
+\begin{minipage}[c]{0.49\textwidth}
+\plot{native_x86}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.48\textwidth}
+\caption{On x86-64, vector kernels of the same kind save at least as much time as they save instructions. Measured on
+\XeonName; light blue: range of nine runs.}\label{fig:native}
+\src{\file{results/native\_x86.csv}}
+\end{minipage}
+\end{figure}
+
+\paragraph{A processor that can be measured} gf-complete's SSSE3 kernels use the same tables and the same kind of look-up.
+\figref{fig:native} compares the time that they save with the instructions that they save. With 8-bit words they are
+\XeonTime{} times faster and execute \XeonInstructions{} times fewer instructions: the scalar loop consists of loads that
+wait for each other, which costs more than their number suggests. RISC-V cores run the same loop.
+
+\paragraph{What remains open} The costs of scalar instructions are assumptions. The estimate knows nothing of the clock rate, of
+prefetching or of the width of the memory bus. The four cores are very different and agree on the direction, but only a board can
+give the size of the gain.
+
+\subsection{Vector lengths, compilers, other architectures}\label{sec:counts}
+
+\begin{figure}[!htbp]
+\begin{minipage}[c]{0.49\textwidth}
+\plot{vector_lengths}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.48\textwidth}
+\caption{Twice the register length halves the instructions, with one and the same program. Instructions that a 7+3 encoder
+executes for a byte of data, chunks of 1\,MiB. SSSE3 and NEON have registers of 128~bits. Scalar code on RISC-V needs
+\InsnSevenScalar.}\label{fig:lengths}
+\src{\file{results/instructions\_jerasure.csv}, \file{instructions\_jerasure\_other\_isa.csv}, \file{isal\_compare.csv}}
+\end{minipage}
+\end{figure}
+
+Numbers of instructions are exact and can be repeated, and they show that the kernels scale (\figref{fig:lengths}). They are no
+measure of speed: a look-up in a register of 512~bits may cost several times one in a register of 128~bits (\secref{sec:choices}).
+
+\textbf{Compilers.} The kernels are written with intrinsics. Compiled with clang~18, the calls measured here take between \ClangRange{}
+times the cycles of GCC~14, in the mean \ClangMean.
+
+\textbf{x86-64 and AArch64} have no kernels for many regions; there the new functions go region by region with the kernels that exist.
+Encoding takes \OtherEncode{} times the instructions of upstream's library, decoding from chunks of 4\,KiB on \OtherDecode{} times:
+the lazy schedule is cheaper there, too. In the worst case, a call for a few dozen bytes or a tiny schedule, it is
+\OtherWorst{} times.
+
+\subsection{What is not faster}\label{sec:notfaster}
+
+\begin{itemize}
+\item \textbf{The XOR of one region with another} on the P870 reaches \XorPeight{} times the speed of scalar code. The core loads and
+  stores groups of registers slowly, and the estimate grants it three scalar accesses to memory in every cycle. With three
+  sources or more, vectors are ahead on all four cores.
+\item \textbf{32-bit words} with regions of 64\,KiB gain \ThirtyTwoOthers{} on three cores and nothing on the P870
+  (\ThirtyTwoPeight).
+\item \textbf{A few bytes}: multiplying a region of 16~bytes reaches \TinyRegion{} times the speed of scalar code. Decoding
+  64~bytes with two data chunks is as fast as before.
+\end{itemize}

@@ -1,0 +1,28 @@
+% Two threads whose first calls coincide: upstream's code and the code of this work.
+\begin{tikzpicture}[
+  act/.style={box,minimum height=0.62cm,font=\sffamily\fine,inner sep=2.5pt,anchor=west},
+  lane/.style={draw=rvlightgrey,line width=0.5pt}]
+% ---------------------------------------------------------------- (a)
+\node[head,anchor=west] at (0,0.95) {(a) upstream: the field is visible before it is complete};
+\foreach \y/\t in {0.15/A,-0.85/B} {
+  \node[anchor=east,inner sep=2pt] at (0.75,\y) {thread \t};
+  \draw[lane] (0.8,\y) -- (7.7,\y);}
+\node[act,fill=rvgreyfill] (a1) at (0.95,0.15) {store the pointer};
+\node[act,fill=rvgreyfill] (a2) at (3.35,0.15) {fill the tables};
+\node[act,fill=rvgreyfill] (a3) at (6.0,0.15) {calculate};
+\node[act,fill=rvredfill,draw=rvred] (b1) at (3.35,-0.85) {calculates with it: \textbf{wrong parity}};
+\draw[flow] (a1.south) |- (b1.west);
+% ---------------------------------------------------------------- (b)
+\begin{scope}[xshift=8.5cm]
+\node[head,anchor=west] at (0,0.95) {(b) this work: only a complete field is published};
+\foreach \y/\t in {0.15/A,-0.85/B} {
+  \node[anchor=east,inner sep=2pt] at (0.75,\y) {thread \t};
+  \draw[lane] (0.8,\y) -- (7.9,\y);}
+\node[act,fill=rvfill,draw=rvblue] (c1) at (0.95,0.15) {make a field};
+\node[act,fill=rvfill,draw=rvblue] (c2) at (3.05,0.15) {compare and swap: first};
+\node[act,fill=rvgreenfill,draw=rvgreen] (c3) at (6.45,0.15) {calculate};
+\node[act,fill=rvfill,draw=rvblue] (d1) at (0.95,-0.85) {make a field};
+\node[act,fill=rvfill,draw=rvblue] (d2) at (3.55,-0.85) {second: free it, take A's};
+\node[act,fill=rvgreenfill,draw=rvgreen] (d3) at (6.45,-0.85) {calculate};
+\end{scope}
+\end{tikzpicture}
