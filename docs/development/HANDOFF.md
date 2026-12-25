@@ -448,10 +448,10 @@ left. There were real flaws in both repositories. Branch `claude/wizardly-curie-
 
 | | this repository | pocketfft-rvv |
 |---|---|---|
-| What was wrong, what changed, what was tried and left out | [docs/round3.md](docs/round3.md) | `docs/design.md`, sections 2 and 13 |
-| How it works now | [docs/design.md](docs/design.md) | `docs/design.md` (a new engine; the old one and its documents are in `docs/rounds-1-2/`) |
-| Numbers | [docs/performance-report.md](docs/performance-report.md) | `docs/performance-report.md` |
-| Checks | [docs/correctness-report.md](docs/correctness-report.md), C10 to C12 are new | `docs/correctness-report.md` |
+| What was wrong, what changed, what was tried and left out | [docs/round3.md](../round3.md) | `docs/design.md`, sections 2 and 13 |
+| How it works now | [docs/design.md](../design.md) | `docs/design.md` (a new engine; the old one and its documents are in `docs/rounds-1-2/`) |
+| Numbers | [docs/performance-report.md](../performance-report.md) | `docs/performance-report.md` |
+| Checks | [docs/correctness-report.md](../correctness-report.md), C10 to C12 are new | `docs/correctness-report.md` |
 | Tests of the projects that use it | the same, C7 (liberasurecode) and C9 (Ubuntu's packages for Swift) | `docs/numpy-distro.md`: Ubuntu's NumPy, SciPy and PyTorch |
 | An installed PyTorch without building it again | | `pytorch/`, `docs/integration.md`, section 2 |
 

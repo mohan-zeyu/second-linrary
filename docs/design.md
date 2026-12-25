@@ -3,7 +3,7 @@
 What was changed in gf-complete and jerasure and why, how the RVV code is selected at run time, how the kernels work, and the rules they
 follow. Measurements are in [performance-report.md](performance-report.md), verification in
 [correctness-report.md](correctness-report.md), the Ceph and OpenStack Swift wiring in [integration.md](integration.md). What the
-third round found and changed is summarized in [round3.md](round3.md); the plan of the first round is [../PLAN.md](../PLAN.md).
+third round found and changed is summarized in [round3.md](round3.md); the plan of the first round is [development/PLAN.md](development/PLAN.md).
 
 ## 1. Problem
 

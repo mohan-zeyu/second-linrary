@@ -36,7 +36,7 @@ These are **estimates**: cycles from the published cost of each vector instructi
 | Is it fast? | [docs/performance-report.md](docs/performance-report.md) |
 | Ceph, Swift and others: what to replace, and what callers can do themselves | [docs/integration.md](docs/integration.md) |
 | Measuring on a board | [docs/hardware-run-guide.md](docs/hardware-run-guide.md) |
-| Record of the second round | [docs/technical-report/main.pdf](docs/technical-report/main.pdf), [demo-video/](demo-video), [PLAN.md](PLAN.md), [HANDOFF.md](HANDOFF.md), [prototype/](prototype) |
+| Record of the second round | [docs/technical-report/main.pdf](docs/technical-report/main.pdf), [demo-video/](demo-video), [docs/development/](docs/development) |
 | All measured numbers | [`results/`](results); the tables in the documents are generated from them by `docs/gen_tables.py` |
 
 ## Using it
