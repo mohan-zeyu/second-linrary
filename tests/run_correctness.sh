@@ -279,7 +279,7 @@ c11() {
         echo "$code,x86-64 $simd native,1 thread,$(times 3 60 "$T/threads" 1 2)" >> "$R/c11_threads.csv"
         echo "$code,x86-64 $simd native,4 threads,$(times $((5*n)) 60 "$T/threads" 4 2)" >> "$R/c11_threads.csv"
       else
-        echo "$code,x86-64 $simd ThreadSanitizer,4 threads,$(TSAN_OPTIONS="suppressions=$REPO/tests/tsan.supp exitcode=66" times $tsan setarch -R "$T/threads" 4 2)" >> "$R/c11_threads.csv"
+        echo "$code,x86-64 $simd ThreadSanitizer,4 threads,$(TSAN_OPTIONS=exitcode=66 times $tsan setarch -R "$T/threads" 4 2)" >> "$R/c11_threads.csv"
       fi
     done
   done

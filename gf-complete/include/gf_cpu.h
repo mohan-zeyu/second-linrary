@@ -18,7 +18,7 @@ extern int gf_cpu_supports_intel_sse2;
 extern int gf_cpu_supports_arm_neon;
 extern int gf_cpu_supports_riscv_rvv;
 
-/* Whoever sees the flag set must also see the answers above, because scratch sizes and tables depend on them */
+/* Set when the answers above are complete: who sees it set also sees them */
 extern int gf_cpu_identified;
 #if defined(__GNUC__)
 #define GF_CPU_IDENTIFIED __atomic_load_n(&gf_cpu_identified, __ATOMIC_ACQUIRE)
