@@ -1,74 +1,269 @@
 #!/usr/bin/env python3
-"""Synthesize the narration (Piper TTS), fix the timeline, write the audio track and the subtitles.
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the gf-complete-rvv authors
+"""Speak the narration, and lay out the film in time.
 
-    python3 make_audio.py            -> build/timeline.json, build/narration.wav, demo.srt
-Voice model: VOICE=/path/to/en_US-ryan-high.onnx (rhasspy/piper-voices). Segment audio is cached in audio/.
+The length of the spoken sentences decides when a caption, a picture and a scene begin. Written are
+build/narration.wav, build/timeline.json (for the page), demo.srt and script.md. Sentences that were
+spoken before are kept in audio/.
+
+  make_audio.py              do all this
+  make_audio.py --phonemes   only print how the voice reads each caption
+
+environment variable:
+  VOICE    the voice, en_US-ryan-high.onnx of rhasspy/piper-voices, with its .json beside it
 """
-import hashlib, json, os, wave
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import wave
+from pathlib import Path
+from typing import NamedTuple
+
+import narration
 import numpy as np
-from narration import SCENES
+import onnxruntime
+import speech
+from piper_tts import PiperVoice, SynthesisConfig
+from piper_tts.config import PiperConfig
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-VOICE = os.environ.get("VOICE", "/tmp/voice/en_US-ryan-high.onnx")
-LEAD, GAP, TAIL = 0.7, 0.45, 0.9          # seconds: before the first segment, between segments, after the last
-RATE = 22050
+HERE = Path(__file__).resolve().parent
+CACHE = HERE / "audio"
+BUILD = HERE / "build"
 
-_voice = None
-def synth(text, path):
-    global _voice
-    if _voice is None:
-        from piper import PiperVoice
-        _voice = PiperVoice.load(VOICE)
-    with wave.open(path, "wb") as w:
-        _voice.synthesize_wav(text, w)
+PACE = 1.04  # length of the sounds; 1 is the voice's own pace
+THREADS = 2
 
-def load(path):
-    with wave.open(path) as w:
-        assert w.getframerate() == RATE and w.getnchannels() == 1 and w.getsampwidth() == 2
-        return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+# Seconds of silence.
+BEFORE_SCENE, AFTER_SCENE = 0.6, 0.7
+BETWEEN_SENTENCES, BETWEEN_CAPTIONS = 0.32, 0.5
 
-os.makedirs(os.path.join(HERE, "audio"), exist_ok=True)
-os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
-t = 0.0
-scenes, clips, subs = [], [], []
-for sid, segs in SCENES:
-    s0 = t
-    t += LEAD
-    out = []
-    for i, seg in enumerate(segs):
-        h = hashlib.sha1((VOICE + seg["say"]).encode()).hexdigest()[:16]
-        p = os.path.join(HERE, "audio", h + ".wav")
-        if not os.path.exists(p):
-            synth(seg["say"], p)
-        a = load(p)
-        # trim leading/trailing near-silence
-        nz = np.nonzero(np.abs(a) > 250)[0]
-        a = a[max(0, nz[0] - 800): nz[-1] + 1800] if len(nz) else a
-        d = len(a) / RATE
-        out.append({"start": round(t, 3), "end": round(t + d, 3), "cap": seg["cap"], "say": seg["say"]})
-        clips.append((t, a))
-        subs.append((t, t + d, seg["cap"]))
-        t += d + seg.get("hold", 0) + (GAP if i < len(segs) - 1 else 0)
-    t += TAIL
-    scenes.append({"id": sid, "start": round(s0, 3), "end": round(t, 3), "segs": out})
-total = t
-track = np.zeros(int(total * RATE) + RATE, dtype=np.float32)
-for start, a in clips:
-    i = int(start * RATE)
-    track[i:i + len(a)] += a.astype(np.float32)
-peak = np.abs(track).max()
-track = (track / peak * 0.89 * 32767).astype(np.int16)
-with wave.open(os.path.join(HERE, "build", "narration.wav"), "wb") as w:
-    w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(track.tobytes())
-json.dump({"total": round(total, 3), "scenes": scenes}, open(os.path.join(HERE, "build", "timeline.json"), "w"), indent=1)
+LONGEST_CAPTION = 190  # characters: two lines
+MARK = re.compile(r"\[(\w+)\]")
+STRESS_AND_SPACE = set("ˈˌ ")
 
-def ts(x):
-    h, r = divmod(x, 3600); m, s = divmod(r, 60)
-    return f"{int(h):02d}:{int(m):02d}:{int(s):02d},{int(round((s - int(s)) * 1000)):03d}"
-with open(os.path.join(HERE, "demo.srt"), "w") as f:
-    for i, (a, b, c) in enumerate(subs, 1):
-        f.write(f"{i}\n{ts(a)} --> {ts(b)}\n{c}\n\n")
-words = sum(len(s["cap"].split()) for _, segs in SCENES for s in segs)
-print(f"total {total:.1f}s = {int(total // 60)}:{total % 60:04.1f}, {len(subs)} segments, {words} words")
-for s in scenes:
-    print(f"  {s['id']:12s} {s['start']:7.1f} - {s['end']:7.1f}  ({s['end'] - s['start']:.1f}s)")
+
+class Sentence(NamedTuple):
+    samples: np.ndarray
+    sounds: list[str]  # the phonemes
+    lengths: list[int]  # and how many samples each one takes
+
+
+# ---- the voice ----
+
+
+def protobuf_field(number: int, payload: bytes) -> bytes:
+    """A field of a protobuf message that holds another message or a string (up to 127 bytes)."""
+    return bytes([number << 3 | 2, len(payload)]) + payload
+
+
+def with_sound_lengths(model: bytes) -> bytes:
+    """The model with a second output: the length of every sound, which it calculates anyway.
+
+    A protobuf message is merged with one that is appended to it. The appended one says that the
+    tensor w_ceil is an output of the graph: ModelProto.graph (7), GraphProto.output (12),
+    ValueInfoProto.name (1).
+    """
+    return model + protobuf_field(7, protobuf_field(12, protobuf_field(1, b"w_ceil")))
+
+
+def load_voice() -> PiperVoice:
+    path = Path(os.environ.get("VOICE", "en_US-ryan-high.onnx"))
+    if not path.exists():
+        sys.exit(f"make_audio.py: no voice {path}; VOICE has to name en_US-ryan-high.onnx")
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = THREADS
+    session = onnxruntime.InferenceSession(
+        with_sound_lengths(path.read_bytes()), options, providers=["CPUExecutionProvider"]
+    )
+    config = PiperConfig.from_dict(json.loads(Path(f"{path}.json").read_text()))
+    return PiperVoice(session=session, config=config)
+
+
+def phonemes(voice: PiperVoice, text: str) -> str:
+    return "".join(sound for sentence in voice.phonemize(text) for sound in sentence)
+
+
+class Speaker:
+    """Speaks sentences, and remembers in audio/ those that it has spoken."""
+
+    def __init__(self) -> None:
+        self.voice = load_voice()
+        CACHE.mkdir(exist_ok=True)
+
+    def say(self, text: str) -> list[Sentence]:
+        name = hashlib.sha256(f"{PACE} {text}".encode()).hexdigest()[:16]
+        path = CACHE / f"{name}.npz"
+        if not path.exists():
+            self.speak(text, path)
+        with np.load(path) as f:
+            return [
+                Sentence(f[f"samples{i}"], f[f"sounds{i}"].tolist(), f[f"lengths{i}"].tolist())
+                for i in range(len(f.files) // 3)
+            ]
+
+    def speak(self, text: str, path: Path) -> None:
+        arrays = {}
+        config = SynthesisConfig(length_scale=PACE, normalize_audio=False)
+        for i, chunk in enumerate(self.voice.synthesize(text, config, include_alignments=True)):
+            arrays[f"samples{i}"] = chunk.audio_float_array.astype(np.float32)
+            arrays[f"sounds{i}"] = np.array([a.phoneme for a in chunk.phoneme_alignments])
+            arrays[f"lengths{i}"] = np.array([a.num_samples for a in chunk.phoneme_alignments])
+        np.savez(path, **arrays)
+
+    def count_sounds(self, text: str) -> int:
+        return sum(sound not in STRESS_AND_SPACE for sound in phonemes(self.voice, text))
+
+
+# ---- the time line ----
+
+
+def mark_times(speaker: Speaker, text: str, sentences: list[Sentence], rate: int) -> dict:
+    """Seconds from the begin of a caption to each of its marks.
+
+    A mark stands before a word: it belongs behind as many sounds as the text before it has.
+    """
+    starts = []  # of every sound that is no stress mark, space, begin or end
+    time = 0
+    for sentence in sentences:
+        for sound, length in zip(sentence.sounds, sentence.lengths, strict=True):
+            if sound not in STRESS_AND_SPACE | {"^", "$"}:
+                starts.append(time / rate)
+            time += length
+        time += round(BETWEEN_SENTENCES * rate)
+    times = {}
+    for mark in MARK.finditer(text):
+        before = speech.spoken(MARK.sub("", text[: mark.start()])).strip()
+        index = speaker.count_sounds(before) if before else 0
+        times[mark[1]] = starts[min(index, len(starts) - 1)]
+    return times
+
+
+class Timeline:
+    """Scenes, captions and marks, with the audio track that they come from."""
+
+    def __init__(self, speaker: Speaker) -> None:
+        self.speaker = speaker
+        self.rate = speaker.voice.config.sample_rate
+        self.now = 0.0
+        self.scenes = []
+        self.clips = []  # (second, samples)
+
+    def add_scene(self, name: str, captions: list[narration.Caption]) -> None:
+        scene = {"name": name, "start": self.now, "captions": [], "marks": {}}
+        self.now += BEFORE_SCENE
+        for i, caption in enumerate(captions):
+            self.now += BETWEEN_CAPTIONS if i else 0
+            self.add_caption(scene, caption)
+        self.now += AFTER_SCENE
+        scene["end"] = self.now
+        self.scenes.append(scene)
+
+    def add_caption(self, scene: dict, caption: narration.Caption) -> None:
+        text = MARK.sub("", caption.text)
+        if len(text) > LONGEST_CAPTION:
+            sys.exit(f"make_audio.py: {len(text)} characters are too long for a caption: {text}")
+        sentences = self.speaker.say(speech.spoken(text))
+        start = self.now
+        for mark, seconds in mark_times(self.speaker, caption.text, sentences, self.rate).items():
+            if mark in scene["marks"]:
+                sys.exit(f"make_audio.py: scene {scene['name']} has two marks [{mark}]")
+            scene["marks"][mark] = start + seconds
+        for i, sentence in enumerate(sentences):
+            self.now += BETWEEN_SENTENCES if i else 0
+            self.clips.append((self.now, sentence.samples))
+            self.now += len(sentence.samples) / self.rate
+        scene["captions"].append({"text": text, "start": start, "end": self.now})
+        self.now += caption.pause
+
+    def track(self) -> np.ndarray:
+        """The audio track, with a peak of 1 dB below the maximum."""
+        track = np.zeros(int(self.now * self.rate) + 1, np.float32)
+        for second, samples in self.clips:
+            first = round(second * self.rate)
+            track[first : first + len(samples)] += samples
+        return track * (10 ** (-1 / 20) / np.abs(track).max())
+
+
+def write_wav(path: Path, samples: np.ndarray, rate: int) -> None:
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(rate)
+        f.writeframes((samples * 32767).astype("<i2").tobytes())
+
+
+# ---- subtitles and script ----
+
+
+def clock(seconds: float) -> str:
+    """Hours, minutes, seconds and milliseconds as SubRip wants them."""
+    milliseconds = round(seconds * 1000)
+    minutes, milliseconds = divmod(milliseconds, 60_000)
+    return f"{minutes // 60:02d}:{minutes % 60:02d}:{milliseconds // 1000:02d},{milliseconds % 1000:03d}"
+
+
+def subtitles(scenes: list[dict]) -> str:
+    captions = [c for scene in scenes for c in scene["captions"]]
+    return "\n".join(
+        f"{i}\n{clock(c['start'])} --> {clock(c['end'])}\n{c['text']}\n"
+        for i, c in enumerate(captions, 1)
+    )
+
+
+def script(scenes: list[dict]) -> str:
+    lines = [
+        "<!-- Written by make_audio.py from narration.py and the results. -->",
+        "# What the film says",
+        "",
+        "| time | scene | text |",
+        "|---:|:---|:---|",
+    ]
+    for scene in scenes:
+        minutes, seconds = divmod(int(scene["start"]), 60)
+        text = " ".join(c["text"] for c in scene["captions"])
+        lines.append(f"| {minutes}:{seconds:02d} | {scene['name']} | {text} |")
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    summary, _, details = __doc__.partition("\n")
+    parser = argparse.ArgumentParser(
+        description=summary, epilog=details, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--phonemes", action="store_true", help="print how the voice reads it")
+    args = parser.parse_args()
+
+    speaker = Speaker()
+    wrong = speech.wrong_names(lambda text: phonemes(speaker.voice, text))
+    if wrong:
+        sys.exit("make_audio.py: the voice mispronounces\n  " + "\n  ".join(wrong))
+    scenes = narration.scenes()
+    if args.phonemes:
+        for captions in scenes.values():
+            for caption in captions:
+                text = MARK.sub("", caption.text)
+                print(f"{text}\n    {phonemes(speaker.voice, speech.spoken(text))}")
+        return 0
+
+    timeline = Timeline(speaker)
+    for name, captions in scenes.items():
+        timeline.add_scene(name, captions)
+    BUILD.mkdir(exist_ok=True)
+    write_wav(BUILD / "narration.wav", timeline.track(), timeline.rate)
+    data = {"length": timeline.now, "scenes": timeline.scenes}
+    (BUILD / "timeline.json").write_text(json.dumps(data, indent=1))
+    (HERE / "demo.srt").write_text(subtitles(timeline.scenes))
+    (HERE / "script.md").write_text(script(timeline.scenes))
+    for scene in timeline.scenes:
+        print(f"{scene['start']:6.1f} to {scene['end']:6.1f}  {scene['name']}")
+    print(f"{timeline.now:.1f} seconds")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
