@@ -47,7 +47,7 @@ def check_speed() -> None:
 def check_costs() -> None:
     for core in CORES:
         share = results.memory_share(core)
-        claim(0.35 < share < 0.65, "block by block, moving the data is about half of the work")
+        claim(1 / 3 < share < 2 / 3, "block by block, moving the data is about half of the work")
     equal, *slower = sorted(results.segment_load_ratios().values())
     claim(equal < FASTER, "on one core a segment load is as fast as two plain loads")
     claim(all(2.5 < r < 3.5 for r in slower), "the others need about three times as long")

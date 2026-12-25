@@ -29,7 +29,6 @@ CORES = tuple(rvvcost.CORES)
 SCALAR = "scalar"
 ENGINE = "engine"  # pocketfft-rvv
 PRESENT = "present"  # this repository
-REGION_BY_REGION = "1.1"  # vector kernels, but a pass over the memory for each product
 
 KIB, MIB = 1 << 10, 1 << 20
 SWIFT_REGION = 104858  # bytes: a segment of 1 MiB in ten parts, in whole words of 16 bits
@@ -43,6 +42,8 @@ CODES = {
     "swift": ("encode", 10, 4, 16, SWIFT_REGION, "-", 0, 80),
     "repair": ("reconstruct", 10, 4, 16, SWIFT_REGION, "2", 0, 80),
 }
+# One data block changes, and a product of its own updates each of the parity blocks.
+UPDATE = ("delta", 7, 3, 8, 4 * KIB, "3", 0, 0)
 
 # The call of the terminal scene in results/torch_distro_cycles.csv: one layer of a vision model.
 LAYER = "torch.fft.rfft2(x, dim=(1, 2)), 4 x 14 x 14 x 384"
@@ -123,7 +124,7 @@ def layer_gains() -> PerCore:
 def code_costs() -> dict[tuple[str, str, str], dict[str, float]]:
     """Costs per byte of data: {(code of the film, version, core): {column: value}}."""
     columns = ("cycles", "vload", "vstore", "scalar_memory")
-    names = {shape: name for name, shape in CODES.items()}
+    names = {shape: name for name, shape in CODES.items()} | {UPDATE: "update"}
     found = {}
     for r in rows(REPO, "cycles.csv"):
         k, m, w, region = (int(r[c]) for c in ("k", "m", "w", "bytes"))
@@ -147,10 +148,10 @@ def code_gains(code: str) -> PerCore:
 
 
 def memory_share(core: str) -> float:
-    """The part of a 7+3 encoder's cycles that loads and stores take, region by region."""
+    """The part of the cycles that loads and stores take when every product loads its data again."""
     columns = ("vload", "vstore", "scalar_memory")
-    memory = sum(cost("reed_solomon", REGION_BY_REGION, core, column) for column in columns)
-    return memory / cost("reed_solomon", REGION_BY_REGION, core)
+    memory = sum(cost("update", PRESENT, core, column) for column in columns)
+    return memory / cost("update", PRESENT, core)
 
 
 def fixed_defects() -> int:
