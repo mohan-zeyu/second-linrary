@@ -78,13 +78,23 @@ FUNCTIONS = {"numpy": "numpy", "torch": "torch", "scipy": ("dct", "dst", "fftpac
 
 
 @cache
+def calls_of(library: str) -> list[dict[str, str]]:
+    """The rows with a library's calls: the groups of the performance report of pocketfft-rvv.
+
+    That report has two groups for NumPy. The film shows the one for arrays; a single line, of the
+    shape 1,n, gains about as much.
+    """
+    found = [r for r in rows(FFT, "cycles.csv") if r["call"].startswith(FUNCTIONS[library])]
+    return [r for r in found if not (library == "numpy" and r["shape"].startswith("1,"))]
+
+
+@cache
 def fft_gains(library: str) -> PerCore:
-    """Cycles of scalar code over those of the engine: the mean over all calls of a library."""
+    """Cycles of scalar code over those of the engine: the mean over a library's calls."""
     cycles = {}
-    for r in rows(FFT, "cycles.csv"):
-        if r["call"].startswith(FUNCTIONS[library]):
-            call = (r["call"], r["type"], r["shape"], r["axes"])
-            cycles[r["code"], r["core"], call] = float(r["cycles"])
+    for r in calls_of(library):
+        call = (r["call"], r["type"], r["shape"], r["axes"])
+        cycles[r["code"], r["core"], call] = float(r["cycles"])
     calls = {call for code, _, call in cycles if code == ENGINE}
     if not calls:
         raise MissingResult(f'{FFT}: cycles.csv has no calls of {library} with the code "{ENGINE}"')
@@ -100,7 +110,7 @@ def fft_gains(library: str) -> PerCore:
 
 def single_precision_share(library: str) -> float:
     """The part of a library's calls in the benchmark that work with float32 numbers."""
-    calls = [r for r in rows(FFT, "cycles.csv") if r["call"].startswith(FUNCTIONS[library])]
+    calls = calls_of(library)
     return sum(r["type"] == "float" for r in calls) / len(calls)
 
 

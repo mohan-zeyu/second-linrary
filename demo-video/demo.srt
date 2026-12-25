@@ -83,89 +83,89 @@ The extension's architecture tag has no V: it also loads on processors without v
 So the same file runs on five processors: with vectors of 128 to 1,024 bits, and without vectors. The differences from NumPy are rounding errors.
 
 22
-00:02:46,359 --> 00:02:57,947
-How much faster are whole calls? NumPy's are on average 1.5 to 2.1 times as fast as scalar code, depending on the core. Those of SciPy, 1.9 to 3 times.
+00:02:46,359 --> 00:02:57,529
+How much faster are whole calls? NumPy's are on average 1.5 to 2.2 times as fast as scalar code, depending on the core. Those of SciPy, 1.9 to 3 times.
 
 23
-00:02:58,447 --> 00:03:06,825
+00:02:58,029 --> 00:03:06,407
 PyTorch gains most, 2.8 to 4.8 times. It mostly works in single precision, where twice as many numbers fit into a vector.
 
 24
-00:03:07,925 --> 00:03:14,775
+00:03:07,507 --> 00:03:14,357
 And in the PyTorch that you have just seen, the transform of one layer of a vision model is 7 to 13 times as fast.
 
 25
-00:03:17,075 --> 00:03:27,246
+00:03:16,657 --> 00:03:26,828
 The other two libraries protect stored data. From seven data chunks, they calculate three coding chunks. Any three of the ten can get lost: the others are enough to restore them.
 
 26
-00:03:27,746 --> 00:03:33,662
+00:03:27,328 --> 00:03:33,244
 For that, every byte is multiplied by a constant, in a special arithmetic. Two small tables do it.
 
 27
-00:03:34,162 --> 00:03:40,438
+00:03:33,744 --> 00:03:40,020
 The low half of the byte looks into one, the high half into the other. One vector instruction looks up a whole register.
 
 28
-00:03:41,538 --> 00:03:48,999
+00:03:41,120 --> 00:03:48,581
 With that, moving the data is about half of the work. The original code passes over the memory 21 times, once for each product.
 
 29
-00:03:50,499 --> 00:03:57,824
+00:03:50,081 --> 00:03:57,406
 One pass is enough: take a small piece of all seven data chunks, keep the three sums in registers, and store them once.
 
 30
-00:04:00,124 --> 00:04:06,208
+00:03:59,706 --> 00:04:05,790
 This program encodes a file as Ceph does: for every seven data chunks, it writes three coding chunks.
 
 31
-00:04:06,708 --> 00:04:14,400
+00:04:06,290 --> 00:04:13,982
 At four vector lengths, without vectors, and with the vector code switched off, the bytes are the same. And they are the bytes of the original libraries.
 
 32
-00:04:16,500 --> 00:04:24,093
+00:04:16,082 --> 00:04:23,675
 The cost model adds up the cycles for each byte of the file: 5 to 15 with the original, 0.7 to 1.2 here.
 
 33
-00:04:26,393 --> 00:04:33,406
+00:04:25,975 --> 00:04:32,988
 The default code of Ceph's jerasure plugin, Reed-Solomon 7+3, is 8 to 13 times as fast.
 
 34
-00:04:33,906 --> 00:04:40,263
+00:04:33,488 --> 00:04:39,845
 RAID-6, 2.5 to 7 times. A Cauchy code, 1.7 to 4.7 times.
 
 35
-00:04:40,763 --> 00:04:50,539
+00:04:40,345 --> 00:04:50,121
 A 10+4 code in Swift gains less, 1.9 to 3.2 times: there, jerasure works with numbers of 16 bits, which need more look-ups.
 
 36
-00:04:51,039 --> 00:04:55,729
+00:04:50,621 --> 00:04:55,311
 And restoring one lost chunk is 1.4 to 3.9 times as fast.
 
 37
-00:04:58,029 --> 00:05:07,312
+00:04:57,611 --> 00:05:06,894
 Are the results right? They were compared with NumPy and FFTW, with Intel's library ISA-L, with liberasurecode, and with the original code.
 
 38
-00:05:07,812 --> 00:05:17,722
+00:05:07,394 --> 00:05:17,304
 NumPy, SciPy, PyTorch and Swift's library have tests of their own. They pass with Ubuntu's packages, except for two of SciPy: these allow less than a rounding error.
 
 39
-00:05:18,222 --> 00:05:25,635
+00:05:17,804 --> 00:05:25,217
 The work also uncovered nine older defects. In one of them, a thread prepares its tables, and a second one reads them too early.
 
 40
-00:05:26,135 --> 00:05:30,298
+00:05:25,717 --> 00:05:29,880
 The coding chunks are wrong, and nobody notices. All nine are fixed here.
 
 41
-00:05:32,398 --> 00:05:41,618
+00:05:31,980 --> 00:05:41,200
 What is not known? The speed on a real board. The estimate does not see how instructions overlap, nor how long memory takes: large chunks will gain less.
 
 42
-00:05:42,118 --> 00:05:45,706
+00:05:41,700 --> 00:05:45,288
 One command measures the real speed, and shows it next to the estimates.
 
 43
-00:05:48,006 --> 00:05:53,190
+00:05:47,588 --> 00:05:52,772
 Code, documents and all results are in the two repositories. Thank you for watching.

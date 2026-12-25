@@ -13,7 +13,7 @@
     const line = { y: 296, h: 340, scale, begin, name: "scalar code = 1" };
     addReference(scene, scene.root, line);
     [
-      ["numpy", "NumPy", "mostly float64"],
+      ["numpy", "NumPy", "arrays, mostly float64"],
       ["scipy", "SciPy", "mostly float64"],
       ["torch", "PyTorch", "mostly float32"],
     ].forEach(([library, name, type], i) => {
