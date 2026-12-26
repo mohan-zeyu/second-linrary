@@ -1,0 +1,11 @@
+% Written by tools/make_tables.py from results/. Do not edit.
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+core & chip & execution & registers & L1 data & L2 & scalar costs\\
+\midrule
+SpacemiT X60 & K1 (Banana Pi BPI-F3) & in order & 256 bits & 32\,KiB & 512\,KiB & 0.5, 1, 1\\
+XuanTie C920v2 & Sophgo SG2044 & out of order & 128 bits & 64\,KiB & 2\,MiB & 0.33, 0.5, 1\\
+SpacemiT X100 & K3 & out of order & 256 bits & 64\,KiB & 4\,MiB & 0.25, 0.5, 1\\
+SiFive P870 & no board known & out of order & 128 bits & 64\,KiB & 2\,MiB & 0.17, 0.33, 0.5\\
+\bottomrule
+\end{tabular}

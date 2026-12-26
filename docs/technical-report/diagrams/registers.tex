@@ -1,0 +1,23 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
+% What the 32 vector registers hold in the kernel for 8-bit words and four destinations.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  register/.style={draw=white,line width=0.8pt,minimum width=0.5cm,minimum height=0.62cm,
+    inner sep=0pt}]
+\foreach \first/\count/\colour in {0/4/rvblue!80,4/4/rvblue!62,8/4/rvblue!80,12/4/rvblue!62,
+  16/4/rvorange!70,20/8/rvorange!38,28/2/rvlightgrey!75,30/2/rvgreen!55}
+  \foreach \i in {1,...,\count} \node[register,fill=\colour] at (0.5*\first+0.5*\i,0) {};
+\foreach \from/\to/\text in {0/4/{sum 0},4/8/{sum 1},8/12/{sum 2},12/16/{sum 3}}
+  \node[lab,anchor=south,inner sep=2pt] at (0.25+0.25*\from+0.25*\to,0.31) {\text};
+\foreach \from/\to/\text in {
+  0/16/{\textbf{16}: sums of four destinations, four registers each},
+  16/20/{\textbf{4}: data},
+  20/28/{\textbf{8}: its low and high digits},
+  28/30/{\textbf{2}},
+  30/32/{\textbf{2}}}
+  \draw[decorate,decoration={brace,mirror,amplitude=3pt},rvgrey]
+    (0.28+0.5*\from,-0.4) -- (0.22+0.5*\to,-0.4) node[midway,below=4pt,lab] {\text};
+\node[lab] at (14.75,-1.12) {tables};
+\node[lab] at (15.85,-1.12) {results};
+\end{tikzpicture}

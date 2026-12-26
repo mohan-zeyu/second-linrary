@@ -1,0 +1,35 @@
+% Written by tools/make_tables.py from results/. Do not edit.
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{X60} & \multicolumn{2}{c}{C920v2} & \multicolumn{2}{c}{X100} & \multicolumn{2}{c}{P870}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+call & scalar & vectors & scalar & vectors & scalar & vectors & scalar & vectors\\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Reed–Solomon, 8-bit words, 4 KiB: encode}}\\
+\quad 2+2 & 5.00 & 0.74 & 3.10 & 0.60 & 2.79 & 0.46 & 1.77 & 0.46\\
+\quad 4+2 & 7.11 & 0.77 & 4.44 & 0.57 & 3.99 & 0.46 & 2.52 & 0.48\\
+\quad 7+3 (default of the plugin) & 15.37 & 1.19 & 9.60 & 0.77 & 8.60 & 0.69 & 5.45 & 0.70\\
+\quad 10+4 & 23.78 & 1.64 & 14.85 & 0.99 & 13.30 & 0.92 & 8.43 & 0.94\\
+\addlinespace[2pt]\multicolumn{9}{@{}l}{\textbf{Reed–Solomon, wider words: encode}}\\
+\quad 4+2, 16 bits, 4 KiB & 4.03 & 1.35 & 2.50 & 0.84 & 2.17 & 0.83 & 1.41 & 0.83\\
+\quad 10+4, 16 bits (Swift), 1 MiB & 10.63 & 3.34 & 6.51 & 2.09 & 5.55 & 1.84 & 3.65 & 1.94\\
+\quad 7+3, 32 bits, 64 KiB & 7.97 & 4.86 & 4.90 & 3.03 & 4.27 & 2.69 & 2.77 & 2.90\\
+\addlinespace[2pt]\multicolumn{9}{@{}l}{\textbf{Codes that need no look-ups: encode}}\\
+\quad RAID-6, 8+2, 4 KiB & 2.66 & 0.34 & 1.67 & 0.28 & 1.51 & 0.23 & 0.96 & 0.33\\
+\quad Cauchy, 7+3 (Ceph), 16 KiB & 4.82 & 1.02 & 3.08 & 0.85 & 2.87 & 0.65 & 1.81 & 1.06\\
+\quad Cauchy, 10+4 (Swift), 1 MiB & 7.23 & 1.27 & 4.68 & 1.07 & 4.38 & 0.81 & 2.82 & 1.37\\
+\quad local parities, 12+4, 4 KiB & 0.61 & 0.18 & 0.38 & 0.17 & 0.36 & 0.12 & 0.22 & 0.21\\
+\addlinespace[2pt]\multicolumn{9}{@{}l}{\textbf{Reed–Solomon 7+3, 8 bits, 4 KiB: decode, lost}}\\
+\quad one data chunk & 0.69 & 0.18 & 0.44 & 0.15 & 0.41 & 0.11 & 0.26 & 0.18\\
+\quad two data chunks & 9.03 & 0.95 & 5.66 & 0.67 & 5.08 & 0.57 & 3.21 & 0.65\\
+\quad three data chunks & 17.35 & 1.44 & 10.88 & 0.93 & 9.75 & 0.84 & 6.16 & 0.91\\
+\quad one data and two coding chunks & 15.40 & 1.27 & 9.62 & 0.84 & 8.62 & 0.74 & 5.46 & 0.83\\
+\quad the same, only the data wanted & 0.69 & 0.18 & 0.44 & 0.15 & 0.41 & 0.11 & 0.26 & 0.18\\
+\addlinespace[2pt]\multicolumn{9}{@{}l}{\textbf{Reed–Solomon 10+4: decode, lost}}\\
+\quad four data chunks, 8 bits, 4 KiB & 25.87 & 1.89 & 16.20 & 1.14 & 14.51 & 1.07 & 9.18 & 1.14\\
+\quad two, 16 bits (Swift), 1 MiB & 4.29 & 1.56 & 2.64 & 0.92 & 2.27 & 0.95 & 1.48 & 0.87\\
+\addlinespace[2pt]\multicolumn{9}{@{}l}{\textbf{Cauchy code 7+3 (Ceph): decode, lost}}\\
+\quad two data chunks, 16 KiB & 3.45 & 0.98 & 2.21 & 0.77 & 2.06 & 0.62 & 1.30 & 0.81\\
+\quad two data chunks, 1 MiB & 3.14 & 0.61 & 2.00 & 0.52 & 1.87 & 0.39 & 1.18 & 0.67\\
+\bottomrule
+\end{tabular}

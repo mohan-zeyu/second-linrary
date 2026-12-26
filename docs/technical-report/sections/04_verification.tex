@@ -1,0 +1,181 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+\section{Verification}\label{sec:verification}
+
+\begin{keybox}[Result]
+gf-complete and jerasure give the same bytes with the vector kernels as without them, and the same
+as four independent references: a multiplication bit by bit, upstream's jerasure, Intel's ISA-L, and
+the arithmetic of liberasurecode. This holds for registers of 128 to 1,024~bits, with GCC~14 and
+clang~18, on processors without vectors, and with several threads. Swift's libraries make and read
+the same fragments as with Ubuntu's own packages.
+\end{keybox}
+
+\subsection{What is compared with what}\label{sec:checks}
+
+Arithmetic in \GF{w} is exact, so there is no tolerance: a result is right if every byte is right.
+That includes the bytes around a region, which must not change. The references share as little as
+possible with the code under test (\figref{fig:verification}, \tabref{tab:checks}).
+
+\begin{figure}[!htbp]\centering
+\diagram{verification}
+\caption{Every level of the software is compared with references that others have written or that
+  work in another way.}\label{fig:verification}
+\end{figure}
+
+\paragraph{gf-complete} The reference multiplies by shifting and adding single bits, without tables
+and vectors. It runs against every method of gf-complete that multiplies a region, and against the
+functions for many regions with random matrices.
+
+\paragraph{jerasure} One test program contains the library twice: this one, and upstream's
+unmodified sources, whose symbols are renamed and which use scalar code. Random calls go through
+both. Some of them are what a new order of the work could break: one buffer in the place of several
+chunks, as Ceph passes it; destinations that are also sources; losses that cannot be restored.
+Others are only unusual, such as 300 chunks or none. Every byte, every return value and every
+schedule has to be upstream's, except where upstream crashes or returns wrong data
+(\secref{sec:defects}).
+
+\paragraph{ISA-L} The library of Intel uses the same field for 8-bit words. With jerasure's matrix,
+its C code, its assembly for RISC-V and jerasure have to make the same coding chunks, and jerasure
+has to restore data from those of ISA-L.
+
+\paragraph{liberasurecode} It has its own arithmetic for 16-bit words, which works with logarithms.
+
+\begin{table}[!htbp]\centering\small
+\caption{No comparison found a difference. All programs ran in the emulator QEMU.}\label{tab:checks}
+\begin{tabularx}{\textwidth}{@{}%
+>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{5.2cm}r@{}}
+\toprule
+code under test & reference & compared\\\midrule
+multiplication of a region, all methods up to 32-bit words & multiplication bit by bit &
+  \bytesRegions{} bytes\\
+all 65,536 factors of \GF{16}, as many of \GF{32} & the same & \bytesExhaustive{} bytes\\
+the functions for many regions, called directly & the same & \casesFunctions{} calls\\
+jerasure: every function that works on regions & upstream's jerasure & \casesUpstream{} calls\\
+encoding and decoding with 8-bit words & ISA-L, C code and assembly & \bytesIsal{} bytes\\
+multiplication with 16-bit words & liberasurecode's arithmetic & \wordsLiberasurecode{} words\\
+gf-complete's unit test, jerasure's example programs & upstream's expectations, scalar build &
+  \runsOwn{} runs\\
+Swift's libraries: encode, decode, rebuild & the original data, other builds & \lossesSwift{}
+  losses\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Situations}\label{sec:situations}
+
+\paragraph{Processors} The checks run with registers of 128, 256, 512 and 1,024~bits, and without
+vectors. Two more processors are unfriendly on purpose. One writes ones into every element whose
+content the specification leaves open. The other returns shorter vectors than the program asks for,
+wherever the specification allows it. Both are legal, and both break code that relies on habits of a
+single processor.
+
+\paragraph{Draft version of V} A simulated processor has the draft 0.7.1, and its operating system
+calls it V. The library stays with scalar code. It executes \draftInstructions{} vector
+instructions, those that ask for the version.
+
+\paragraph{No vector instruction in the wrong place} A disassembler looks through all objects of the
+library. Only those from \file{gf-complete/src/rvv/} contain vector instructions.
+
+\paragraph{Memory} Regions lie between guard bytes, or end where an inaccessible page begins. Every
+allocation of jerasure is made to fail once; the call then reports an error or gives the right
+result, and nothing leaks.
+
+\paragraph{Threads} Four threads make their first calls at the same moment, in a new process each
+time. With upstream's jerasure, \threadsRiscv{} such processes calculate wrong coding chunks on
+RISC-V and \threadsSse{} on x86-64 with SSE. With this work none does, and ThreadSanitizer, a tool
+that finds races, reports nothing.
+
+\paragraph{Compilers and builds} GCC~14 and clang~18 give the same results. A build with the
+sanitizer for undefined behaviour finds nothing. The library also builds with the options of
+distributions, with a compiler that is too old for the kernels, and with Ceph's own CMake files
+(\secref{sec:ceph}).
+
+\paragraph{Other architectures} jerasure is new code on x86-64 and AArch64, too. The comparison with
+upstream's jerasure and the test of the functions for many regions therefore also run there: with
+SSE, without it, and with NEON.
+
+\subsection{The libraries of OpenStack Swift}\label{sec:swiftcheck}
+
+Three experiments follow the way of a call from Swift down (\figref{fig:stack}).
+
+\begin{itemize}
+\item \textbf{Built from source.} liberasurecode passes its own tests with both types that use
+  jerasure. For \swiftCodes{} codes and objects of 1~byte to 1\,MiB, every loss of one or two
+  fragments and a selection of larger ones is decoded and rebuilt.
+\item \textbf{Mixed clusters.} Fragments that one build has written are read by another: with and
+  without vectors, on RISC-V and on x86-64. A cluster whose machines are replaced one by one needs
+  this.
+\item \textbf{Ubuntu's packages} for riscv64, release 25.04, with \code{libgf\_complete.so.1}
+  replaced and everything else as it is. The fragments are the same as before. PyECLib's own tests
+  pass, and Swift's code for writing, reading and rebuilding objects gives the same fragments and
+  objects.
+\end{itemize}
+
+These packages also show what arrives in whole programs. Python, PyECLib, liberasurecode and Swift
+add work of their own: copies, headers, checksums. \figref{fig:ubuntu} counts all of it. With
+registers of 256~bits, a call of PyECLib's encoder executes \ubuntuTotal{} times fewer instructions,
+and Swift's functions for writing and reading an object \swiftTotal{} times fewer.
+
+\begin{figure}[!htbp]\centering
+\plot{ubuntu}
+\caption{Ubuntu's own Swift packages reach the kernels when one file is replaced. All calls from
+  Python with the 10+4 code and 16-bit words. Ubuntu compiles its library with \code{-O1}, which
+  explains the difference between the grey bars, a factor of \ubuntuFlags{} in PyECLib's encoder.
+  The kernels give the other \ubuntuVectors{} (256~bits).}\label{fig:ubuntu}
+\src{\file{results/ubuntu\_liberasurecode.csv},
+\file{results/ubuntu\_swift\_layer\_instructions.csv}}
+\end{figure}
+
+\subsection{Would the checks notice a mistake?}\label{sec:mistakes}
+
+This was tried. \mistakesAll{} versions of the libraries were made with one wrong line each. In one,
+a decoder uses a factor in the place of its inverse. In another, a comparison takes factors from
+$2^{31}$ on for ones. In a third, a kernel stores a whole register at the end of a region, behind
+the last byte. For \mistakesNothing{} versions the change has no effect that a caller could see. The
+checks find all \mistakesReal{} others. The comparison with upstream's jerasure and the test of the
+functions for many regions find \mistakesMain{} of them. One, a read behind the end of a table,
+shows only in the build with the sanitizer. The last one keeps the kernels from being used, which
+the check of the chosen kernels notices.
+
+\subsection{Defects that existed before}\label{sec:defects}
+
+The checks also found nine defects in the original code (\tabref{tab:defects}). Eight are in
+gf-complete and jerasure and one in the way Ceph builds them. All are repaired here, those in the
+libraries for every architecture.
+
+\begin{table}[!htbp]\centering\small
+\caption{Nine defects of the original code, three of which destroy data without a
+  message.}\label{tab:defects}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.95cm}%
+>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{5.3cm}@{}}
+\toprule
+where & defect & effect\\\midrule
+jerasure & a field or table that two threads make at the same time is visible before it is complete
+  & \textbf{wrong coding chunks}\\
+gf-complete & 32-bit words without vector kernels: the tables of a factor are in the field that all
+  threads share & \textbf{wrong coding chunks} with several threads\\
+jerasure & the decoders with a schedule report success when the lost chunks cannot be restored &
+  \textbf{wrong data}, for example with Blaum--Roth codes and $w=7$, which Ceph accepts for old
+  pools\\
+gf-complete & regions that are shorter than their distance to the next aligned address & access
+  outside of the region, crash\\
+gf-complete & two functions do not ask for the processor if they are the first to be called & a
+  field for 8-bit words is 8\,KiB larger than its memory; scalar code\\
+jerasure & multiplication of a region without a destination, which the header allows & crash\\
+jerasure & decoding with a schedule when nothing is lost & access outside of its memory: crash,
+  endless loop or error\\
+jerasure & the example decoder reserves one byte too little for a name & write outside of the
+  buffer\\
+Ceph & the flags for V apply to all of gf-complete & the plugin crashes on processors without V\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Who can meet them} The first defect needs two threads whose first calls coincide. Ceph
+makes the fields for all sizes of words when it loads its plugin, and it makes matrices one at a
+time, so most of its codes are safe. The encoder for RAID-6 is not: it has fields of its own, which
+upstream makes in the first call. The second defect does not need a first call. It concerns every
+program with 32-bit words and several threads on RISC-V, also Ceph, as long as gf-complete has no
+kernels there. And in an old pool with Blaum--Roth codes and $w=7$, some losses of two chunks cannot
+be restored by anybody; with $k=5$ these are 4 of the 21~pairs. The repaired decoder says so. These
+statements come from reading the code of Ceph, not from a test with Ceph.

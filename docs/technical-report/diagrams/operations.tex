@@ -1,0 +1,46 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
+% Which function of gf-complete does the work of which operation of jerasure.
+\begin{tikzpicture}[
+  row/.style={minimum height=1.12cm,align=left,inner xsep=4pt,inner ysep=2pt},
+  who/.style={inbox,row,text width=4.35cm},
+  jer/.style={box,draw=rvblue,row,text width=4.15cm},
+  gfc/.style={newbox,row,text width=2.95cm},
+  known/.style={oldbox,row,text width=2.95cm},
+  does/.style={row,anchor=west,text width=3.05cm,font=\smallsans,text=rvgrey,inner xsep=0pt}]
+\node[panel,anchor=base west] at (0,0.85) {who calls};
+\node[panel,anchor=base west] at (5.15,0.85) {function of jerasure};
+\node[panel,anchor=base west] at (10.1,0.85) {of gf-complete};
+\node[panel,anchor=base west] at (13.45,0.85) {what its kernel does};
+\newcommand{\operation}[6]{% y, caller, jerasure, gf-complete, style of that, what it does
+  \node[who,anchor=west] (w) at (0,#1) {#2};
+  \node[jer,anchor=west] (j) at (5.15,#1) {#3};
+  \node[#5,anchor=west] (g) at (10.1,#1) {#4};
+  \node[does] at (13.45,#1) {#6};
+  \draw[flow] (w) -- (j);
+  \draw[newflow] (j) -- (g);}
+\operation{0}
+  {\textbf{Reed--Solomon codes}\\Ceph \code{reed\_sol\_van}, \code{shec}, \code{clay}\\
+   Swift \code{jerasure\_rs\_vand}}
+  {\code{jerasure\_matrix\_encode},\\\code{jerasure\_matrix\_decode},\\
+   \code{jerasure\_matrix\_dotprod}}
+  {\code{gf\_multiply\_regions}}{gfc}
+  {sums of products for up to four coding regions in one pass}
+\operation{-1.36}
+  {\textbf{Cauchy and other bit matrices}\\Ceph \code{cauchy\_good}, \code{liberation}, \dots\\
+   Swift \code{jerasure\_rs\_cauchy}}
+  {\code{jerasure\_schedule\_encode},\\\code{jerasure\_bitmatrix\_encode},\\and the decoders}
+  {\code{gf\_xor\_regions}}{gfc}
+  {XOR of any number of regions with one store, in slices of 4\,KiB}
+\operation{-2.72}
+  {\textbf{RAID-6}\\Ceph \code{reed\_sol\_r6\_op}}
+  {\code{reed\_sol\_r6\_encode}}
+  {\code{gf\_raid6\_regions}}{gfc}
+  {both coding regions in one pass, without look-ups}
+\operation{-4.08}
+  {\textbf{One region at a time}\\Ceph: updates of part of a stripe}
+  {\code{galois\_w08\_region\_multiply},\\\code{galois\_region\_xor}}
+  {\code{multiply\_region},\\\code{gf\_multby\_one}}{known}
+  {one source, one destination}
+\end{tikzpicture}

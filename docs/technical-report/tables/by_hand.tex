@@ -1,0 +1,17 @@
+% Written by tools/make_tables.py from results/. Do not edit.
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+instruction & what for & number & cycles each & cycles\\
+\midrule
+\code{vle8.v, LMUL 4} & read a piece of the seven data regions & 7 & 8.25 & 58\\
+\code{vle8.v} & read the tables of 12 products & 24 & 2.35 & 56\\
+\code{vand.vx, vsrl.vi} & separate the digits of six pieces & 48 & 2.00 & 96\\
+\code{vrgather.vv} & look up & 96 & 4.00 & 384\\
+\code{vxor.vv} & add products and plain data to the sums & 120 & 2.00 & 240\\
+\code{vmv1r.v} & begin the sums with the first region & 12 & 2.00 & 24\\
+\code{vse8.v} & write a piece of the three coding regions & 12 & 3.02 & 36\\
+scalar & addresses, loops, set-up of the call &  &  & 137\\
+\midrule
+\textbf{sum} & \multicolumn{3}{l}{for 896 bytes of data: \textbf{1.15 cycles per byte}} & \textbf{1,032}\\
+\bottomrule
+\end{tabular}

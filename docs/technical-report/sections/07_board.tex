@@ -1,0 +1,50 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+\section{Measuring on a board, and limits of this work}\label{sec:board}
+
+\subsection{One command}\label{sec:command}
+
+No RISC-V board was available. On one, these commands build the programs, make all calls of
+\secref{sec:performance} with the scalar code and with the kernels, and print the measured factors
+beside the estimated ones:
+\begin{lstlisting}
+scripts/build.sh rv-rvv-gcc
+python3 bench/board.py --core x60 --cpu 2
+\end{lstlisting}
+
+Both versions come from one binary, in turns and five times each. The programs are statically
+linked, so they can be built on another computer. The board needs a processor with V~1.0, Linux~6.5
+or later, and a clock rate that does not change; \file{docs/hardware-run-guide.md} explains the
+preparations and first checks the results. Suitable processors are the SpacemiT K1 (X60: works in
+order, closest to the cost model), the SpacemiT K3 (X100) and the Sophgo SG2044 (C920v2: short
+registers). The Allwinner D1, the TH1520 and the SG2042 have the draft version of V and run the
+scalar code.
+
+\subsection{Questions for a board}\label{sec:questions}
+
+\begin{enumerate}
+\item \textbf{How much faster are whole calls?} This replaces all estimates of this report.
+\item \textbf{How much does the memory limit the kernels?} For chunks that do not fit into the
+  caches, the real gain should be smaller than the estimate (\secref{sec:trust}).
+\item \textbf{Do half registers pay on the X60?} The costs suggest it (\secref{sec:choices}).
+\item \textbf{How fast are look-ups in registers of 512~bits and more?}
+\end{enumerate}
+
+\subsection{Limits}\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Nothing has run on a RISC-V processor.} All speeds are estimates. The checks ran in an
+  emulator, which follows the specification. It does not show errors of a processor, nor what the
+  weaker order of its memory accesses does to threads.
+\item \textbf{No cluster has run.} The libraries were tested below Ceph and Swift: with Ceph's build
+  files, with Ubuntu's PyECLib and liberasurecode, and with Swift's own code for objects. There were
+  no storage daemons, no proxies, no disks and no network. A complete Ceph was not built.
+\item \textbf{The share of erasure coding} in a write, a read or a repair of a whole cluster was not
+  measured. The rest of the work stays as it is.
+\item \textbf{Several cores} that share a cache and the memory are not in the estimates.
+\item \textbf{Updates of a part of a stripe} multiply single regions. One pass does not help them.
+\item \textbf{Two compilers were tried}, GCC~14 and clang~18. clang~17 and newer versions should
+  work.
+\item \textbf{The original projects do not have the work yet.} The patches apply to the versions
+  that Ceph uses.
+\end{itemize}

@@ -1,0 +1,28 @@
+% SPDX-License-Identifier: BSD-3-Clause
+% Copyright (C) 2026 the gf-complete-rvv authors
+%
+% What an erasure code does: a 7+3 code when it writes, loses three devices, and restores them.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  chunk/.style={draw=rvlightgrey,minimum width=0.78cm,minimum height=0.62cm,inner sep=0pt},
+  data/.style={chunk,fill=rvyellow},
+  coding/.style={chunk,fill=rvgreenfill},
+  lost/.style={chunk,draw=rvred,dashed,fill=rvredfill,text=rvred},
+  restored/.style={chunk,draw=rvblue,line width=0.8pt,fill=rvfill},
+  row/.style={panel,anchor=east}]
+\newcommand{\stripe}[3]{% y, numbers of lost chunks, style of what was lost
+  \foreach \j in {0,...,9} {
+    \pgfmathtruncatemacro\i{\j-7}
+    \edef\kind{\ifnum\j<7 data\else coding\fi}
+    \edef\name{\ifnum\j<7 $D_{\j}$\else $C_{\i}$\fi}
+    \foreach \l in {#2} {\ifnum\j=\l \global\edef\kind{#3}\fi}
+    \node[\kind] (s\j) at (4.05+0.86*\j+\ifnum\j>6 0.3\else 0\fi,#1) {\name};}}
+\node[row] at (3.3,0) {write};
+\stripe{0}{99}{lost}
+\node[lab,anchor=west] at (13.0,0) {one chunk on each of ten devices};
+\node[row] at (3.3,-0.92) {three devices fail};
+\stripe{-0.92}{1,4,8}{lost}
+\node[lab,anchor=west] at (13.0,-0.92) {seven chunks are left};
+\node[row] at (3.3,-1.84) {read, repair};
+\stripe{-1.84}{1,4,8}{restored}
+\node[lab,anchor=west] at (13.0,-1.84) {these seven restore the others};
+\end{tikzpicture}
