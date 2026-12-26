@@ -6,7 +6,8 @@
  *
  * jerasure when memory runs out.  Every function that allocates memory is called again and again,
  * and each time another one of its allocations fails.  It must report the error, or do without that
- * memory and give the right result; and it must not leave any memory behind.
+ * memory and give the right result; and it must not leave any memory behind, nor write behind the
+ * end of a block.
  *
  * Linked with -Wl,--wrap=malloc,--wrap=calloc,--wrap=free.
  */
@@ -22,40 +23,51 @@
 #include "liberation.h"
 #include "reed_sol.h"
 
-/* ---- allocations that fail ---- */
+/* ---- allocations that fail, and blocks that are watched ---- */
 
 void *__real_malloc(size_t bytes);
-void *__real_calloc(size_t n, size_t bytes);
 void __real_free(void *p);
 
 static long until_failure = -1; /* allocations before the one that fails; -1: none fails */
 static long blocks;             /* that are in use */
+static long overrun;            /* blocks behind whose end something was written */
 
-static int fails(void)
-{
-  return until_failure >= 0 && until_failure-- == 0;
-}
+/* A block has its size in front of it and a guard behind it */
+#define HEADER 16 /* bytes, a multiple of the alignment that malloc() guarantees */
+#define GUARD 64  /* bytes */
 
-static void *counted(void *p)
-{
-  if (p != NULL) blocks++;
-  return p;
-}
+static const unsigned char guard[GUARD] = "written over by nobody";
 
 void *__wrap_malloc(size_t bytes)
 {
-  return fails() ? NULL : counted(__real_malloc(bytes));
+  char *p;
+
+  if (until_failure >= 0 && until_failure-- == 0) return NULL;
+  p = __real_malloc(HEADER + bytes + GUARD);
+  if (p == NULL) return NULL;
+  blocks++;
+  memcpy(p, &bytes, sizeof(bytes));
+  memcpy(p + HEADER + bytes, guard, GUARD);
+  return p + HEADER;
 }
 
 void *__wrap_calloc(size_t n, size_t bytes)
 {
-  return fails() ? NULL : counted(__real_calloc(n, bytes));
+  void *p = __wrap_malloc(n * bytes);
+
+  if (p != NULL) memset(p, 0, n * bytes);
+  return p;
 }
 
 void __wrap_free(void *p)
 {
-  if (p != NULL) blocks--;
-  __real_free(p);
+  size_t bytes;
+
+  if (p == NULL) return;
+  blocks--;
+  memcpy(&bytes, (char *) p - HEADER, sizeof(bytes));
+  overrun += (memcmp((char *) p + bytes, guard, GUARD) != 0);
+  __real_free((char *) p - HEADER);
 }
 
 /* ---- the functions ---- */
@@ -310,11 +322,13 @@ static void run_out_of_memory(const function_t *f)
              size, packetsize);
     if (f->work != NOTHING) prepare(f->work);
     blocks_before = blocks;
+    overrun = 0;
     until_failure = n;
     is_done = f->call();
     has_failed = (until_failure < 0);
     until_failure = -1;
     check(blocks == blocks_before, "%ld blocks left behind", blocks - blocks_before);
+    check(overrun == 0, "something written behind the end of %ld blocks", overrun);
     check(is_done || has_failed, "an error although no allocation has failed");
     if (f->work != NOTHING) {
       check(!is_done || different_region(&devices, &expected) < 0, "wrong data without an error");

@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import result_files
 import toolchain
 from checks import CHECKS
+from checks.base import SHORT_PROGRAM
 
 CHECK = CHECKS["region-functions"]  # its last line says what was compared
 BUILD = "rv-rvv-gcc"
@@ -81,7 +82,7 @@ class Driver(InACopy):
 
     def setUp(self) -> None:
         super().setUp()
-        self.put(self.PROGRAM)
+        self.put(self.PROGRAM, f"{BUILD}/bin/{SHORT_PROGRAM}")
 
     def assert_fails(self, emulator: str | None, message: str) -> None:
         status, output = self.run_with(emulator, *self.COMMAND)

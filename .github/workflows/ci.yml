@@ -22,6 +22,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross clang-18 lld-18 qemu-user
       - run: make check-riscv64
+      - name: A sample of the mistakes that the checks have to notice
+        run: tests/mistakes.py --sample
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -4,9 +4,11 @@
 """Run the checks of both libraries.
 
 Without names all checks run completely, which takes hours. --quick is the short form that the CI
-runs on every push; it needs only packages of Ubuntu 24.04. The programs are built beforehand:
+runs on every push; it needs only packages of Ubuntu 24.04. The programs are built beforehand, or by
+--build, which builds no more than these runs need:
 
   scripts/build.sh $(tests/run.py --quick --list-builds)
+  tests/run.py --quick --build region-functions --only 'rv-rvv-gcc [vlen=256]'
 
 With --native the programs run on this machine, a RISC-V board, as far as it can show the situation:
 with its vector registers and with vectors switched off. One of the two compilers is enough:
@@ -22,7 +24,9 @@ failed, if a check has no results, or if a tool or a program is missing.
 import argparse
 import os
 import shutil
+import subprocess
 import sys
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatch
 from pathlib import Path
@@ -58,6 +62,10 @@ def parse_arguments() -> argparse.Namespace:
         metavar="BITS",
         help="on this RISC-V machine with vector registers of so many bits, without an emulator",
     )
+    parser.add_argument(
+        "--only", default="", metavar="TEXT", help="only runs whose name contains TEXT"
+    )
+    parser.add_argument("--build", action="store_true", help="build the programs of the runs first")
     parser.add_argument("--cases", type=int, help="number of cases of the checks with random cases")
     parser.add_argument(
         "--update", action="store_true", help="copy the results to results/ if all checks pass"
@@ -68,9 +76,9 @@ def parse_arguments() -> argparse.Namespace:
     args = parser.parse_args()
     if unknown := [name for name in args.checks if name not in CHECKS]:
         parser.error(f"unknown check {', '.join(unknown)}; there are {', '.join(CHECKS)}")
-    if args.update and (args.quick or args.builds or args.cases or args.native):
+    if args.update and (args.quick or args.builds or args.only or args.cases or args.native):
         parser.error(
-            "--update needs complete results: not with --quick, --builds, --cases, --native"
+            "--update needs complete results: not with --quick, --builds, --only, --cases, --native"
         )
     return args
 
@@ -87,9 +95,9 @@ def select(args: argparse.Namespace) -> list[Check]:
     return with_quick_form
 
 
-def is_wanted(build: str, patterns: list[str] | None) -> bool:
-    is_possible = not toolchain.native_bits or build.startswith("rv-")
-    return is_possible and (not patterns or any(fnmatch(build, pattern) for pattern in patterns))
+def is_wanted(build: str, args: argparse.Namespace) -> bool:
+    is_possible = not args.native or build.startswith("rv-")
+    return is_possible and (not args.builds or any(fnmatch(build, p) for p in args.builds))
 
 
 def list_checks(quick: bool) -> None:
@@ -104,22 +112,38 @@ def list_checks(quick: bool) -> None:
 
 def plan(args: argparse.Namespace, checks: list[Check]) -> dict[Check, list[Job]]:
     """The jobs of each check, after a look at whether everything is there that they need."""
-    needs = {need for check in checks for need in check.needs(args.quick)}
-    toolchain.require_programs(need for need in needs if is_wanted(need[0], args.builds))
+    needs = {need for check in checks for need in check.needs(args.quick, args.only)}
+    needs = {(variant, program) for variant, program in needs if is_wanted(variant, args)}
+    if args.build:
+        build(needs, args.jobs)
+    toolchain.require_programs(needs)
     jobs = {}
     for check in checks:
         jobs[check] = [
             job
             for job in check.jobs(args.quick, args.cases)
-            if is_wanted(job.situation.build, args.builds) and job.situation.is_possible
+            if is_wanted(job.situation.build, args)
+            and args.only in str(job)
+            and job.situation.is_possible
         ]
         for job in jobs[check]:
             job.command()  # raises Missing if there is no emulator
-    if args.builds or args.native:
+    if args.builds or args.only or args.native:
         jobs = {check: some for check, some in jobs.items() if some}
     if args.quick:
         adapt([job for some in jobs.values() for job in some])
     return jobs
+
+
+def build(needs: Iterable[tuple[str, str]], processes: int) -> None:
+    """Build these (variant, program); scripts/build.sh shows the messages of the compiler."""
+    programs: dict[str, list[str]] = {}
+    for variant, program in sorted(needs):
+        programs.setdefault(variant, []).append(program)
+    for variant, names in programs.items():
+        options = ["-j", str(processes), "--programs", ",".join(names)]
+        if subprocess.run(["scripts/build.sh", *options, variant], check=False).returncode:
+            raise RuntimeError(f"{variant} cannot be built")
 
 
 def adapt(jobs: list[Job]) -> None:
@@ -196,12 +220,12 @@ def main() -> int:
     toolchain.native_bits = args.native
     checks = select(args)
     if args.list_builds:
-        builds = {build for check in checks for build, _ in check.needs(args.quick)}
-        print("\n".join(sorted(build for build in builds if is_wanted(build, args.builds))))
+        builds = {variant for check in checks for variant, _ in check.needs(args.quick, args.only)}
+        print("\n".join(sorted(variant for variant in builds if is_wanted(variant, args))))
         return 0
     jobs = plan(args, checks)
     if not jobs:
-        raise Missing("no run of these checks has one of these builds")
+        raise Missing("these checks have no such run")
     print(f"{sum(map(len, jobs.values()))} runs, {args.jobs} at a time", flush=True)
     kind = "native" if args.native else "quick" if args.quick else ""
     failed = execute(jobs, args.jobs, result_files.NEW / kind)

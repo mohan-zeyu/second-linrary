@@ -43,7 +43,8 @@ scalar code.
   measured. The rest of the work stays as it is.
 \item \textbf{Several cores} that share a cache and the memory are not in the estimates.
 \item \textbf{Updates of a part of a stripe} multiply single regions. One pass does not help them.
-\item \textbf{Two compilers were tried}, GCC~14 and clang~18. Newer versions should work.
+\item \textbf{Newer compilers} passed only the short form of the checks: clang~19, 20 and~23. The
+  complete form ran with GCC~14 and clang~18, and no newer GCC was tried.
 \item \textbf{The original projects do not have the work yet.} The patches apply to the versions
   that Ceph uses.
 \end{itemize}

@@ -412,11 +412,8 @@ def wrong_with_threads(code: str, architecture: str) -> tuple[int, int]:
 
 
 def mistakes() -> Counter:
-    """How many of the planted mistakes each check found; "nothing" for those without effect."""
-    return Counter(
-        "nothing" if r["found by"].startswith("changes nothing") else r["found by"]
-        for r in rows("mistakes.csv")
-    )
+    """How many of the planted mistakes each check noticed, by its name without the situation."""
+    return Counter(r["found by"].split(",")[0] for r in rows("mistakes.csv"))
 
 
 def draft_instructions() -> int:

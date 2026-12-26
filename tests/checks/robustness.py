@@ -104,6 +104,13 @@ def without_vectors() -> list[Job]:
     ]
 
 
+def systems_with_v() -> list[Job]:
+    """Every answer that a system can give to the questions about V."""
+    texts = {"processor": "simulated", "quoted": r"^cpu_check: (.*)", "required": " 0 failed"}
+    label = "which systems get the kernels"
+    return [Probe(Situation(b, 128), "cpu_check", (), label, **texts) for b in (GCC, CLANG)]
+
+
 def draft_of_v() -> list[Job]:
     """Processors with the draft 0.7.1 under a kernel that reports it as V."""
     label = "V 0.7.1 and a kernel without riscv_hwprobe"
@@ -140,7 +147,7 @@ def vectors_only_in_kernels() -> list[Job]:
 
 class Robustness(Check):
     name = "robustness"
-    about = "undefined behaviour, no memory, no V, a draft of V, any function as the first call"
+    about = "undefined behaviour, no memory, no V, another V, any function as the first call"
     results = "robustness.csv"
     header = "check,build,cpu,result,detail"
 
@@ -150,6 +157,7 @@ class Robustness(Check):
             first = [Situation(b, vlen) for b in (GCC, CLANG) for vlen in (128, 512, 0)]
             return [
                 *no_access_outside(),
+                *systems_with_v(),
                 *draft_of_v(),
                 *first_calls([*first, *OTHER_ARCHITECTURES]),
                 *failing_allocations([on_128[0], on_128[2], *OTHER_ARCHITECTURES], cases=15),
@@ -160,6 +168,7 @@ class Robustness(Check):
             *without_undefined_behaviour(),
             *no_access_outside(),
             *without_vectors(),
+            *systems_with_v(),
             *draft_of_v(),
             *first_calls(first),
             *failing_allocations(on_128, cases=15),

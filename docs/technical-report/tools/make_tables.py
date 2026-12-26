@@ -226,17 +226,11 @@ def verification_numbers(n: Numbers, say: Statements) -> None:
             results.wrong_with_threads("present", architecture)[0] == 0,
         )
 
-    found = results.mistakes()
-    main_tests = sum(number for by, number in found.items() if re.fullmatch(r"[\w-]+", by))
-    main_tests -= found["nothing"]
-    n["mistakesAll"] = count(found.total())
-    n["mistakesNothing"] = word(found["nothing"])
-    n["mistakesReal"] = count(found.total() - found["nothing"])
-    n["mistakesMain"] = count(main_tests)
-    say.check(
-        "Two planted mistakes need a check other than the two main tests.",
-        found.total() - found["nothing"] - main_tests == 2,
-    )
+    noticed = results.mistakes()
+    n["mistakesAll"] = count(noticed.total())
+    n["mistakesMain"] = count(noticed["jerasure-upstream"] + noticed["region-functions"])
+    n["mistakesBuild"] = word(noticed["autotools"] + noticed["Ceph's CMake files"])
+    say.check("The checks notice all of them.", not noticed["MISSED"] + noticed["ERROR"])
 
 
 def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:

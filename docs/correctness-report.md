@@ -74,8 +74,9 @@ The CI runs a shorter form of all this, `make check`, on every push.
   inaccessible page. So writing before or behind a region is found, and with the page also reading.
 * **Threads.** Four threads make their first calls at the same moment, each time in a new process.
   Each one compares its results with those of a single thread. As a control, the test also runs with
-  upstream's jerasure, where 96 % of the processes for RISC-V and 13 % of those for x86-64 calculate
-  wrong parity. ThreadSanitizer finds nothing in this version.
+  upstream's jerasure, where 98 % of the processes for RISC-V and 78 % of those for x86-64 calculate
+  wrong parity. The threads wait for each other before these calls, so this shows that the defect
+  exists, not how often a program meets it. ThreadSanitizer finds nothing in this version.
 * **No memory.** One allocation of a call fails: each of the first 40, then a sample of the later
   ones. The call reports an error or gives the right result, and nothing leaks.
 * **First calls.** Every function that can be the first one of a process is the first one in a
@@ -99,9 +100,11 @@ The CI runs a shorter form of all this, `make check`, on every push.
 
 ## 6. Do the checks see mistakes?
 
-100 versions of the libraries were made, each with one mistake: a wrong row, a missing test, a step
-in the wrong order. The checks find every mistake that a caller could notice. The list is in
-`results/mistakes.csv`. Mistakes that passed at first led to new cases in the checks.
+`make check-mistakes` plants 81 mistakes in copies of the sources, one at a time: a wrong row, a step
+in the wrong order, an array that is too short, a processor that nobody asks, a flag that the
+compiler does not get. After each one it runs the check that has to notice it. The checks notice all
+of them. `tests/mistakes.toml` is the list, `results/mistakes.csv` the result. It has only mistakes
+that a caller of the libraries can see. Those that passed at first led to new cases in the checks.
 
 ## 7. Defects of upstream that are fixed
 
@@ -139,12 +142,16 @@ builds them.
     instructions everywhere, and the plugin crashes on processors without them. The patch in
     [ceph/](../ceph) compiles only the kernels with V.
 
+One thing is known and stays as it is: on x86-64, upstream compiles the whole library with the flags
+for SSSE3, SSE4 and PCLMUL if the machine that builds it has them. Such a library does not run on
+much older processors.
+
 ## 8. What was not checked
 
 * **A RISC-V processor.** QEMU executes the instructions as the standard describes them. It does not
   show mistakes of a processor, nor what its weaker order of memory accesses does to threads.
 * **A running cluster.** Neither a Ceph OSD nor a Swift proxy was started, and Ceph's plugin was not
   compiled, only the libraries in it.
-* **Other compilers.** Newer versions than GCC 14 and clang 18 should compile the kernels, but were
-  not tried.
+* **Other compilers.** clang 19, 20 and 23 compile the libraries, and the quick checks pass. The
+  complete checks ran with GCC 14 and clang 18 only, and no newer GCC was tried.
 * **Other systems** than Linux, and 32-bit RISC-V, which gets scalar code.

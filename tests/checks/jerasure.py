@@ -272,6 +272,8 @@ THREADS_COMPLETE = [
 THREADS_QUICK = [
     *((s, 4, 6) for s in (Situation(GCC, 128), Situation(GCC, 256), NO_VECTORS)),
     *((s, 4, 5) for s in OTHER_ARCHITECTURES),
+    (SSE_TSAN, 4, 2),
+    (SCALAR_TSAN, 4, 1),
 ]
 
 

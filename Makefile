@@ -20,7 +20,8 @@ OTHERS := --builds 'x86-*,a64-*'
 .DEFAULT_GOAL := help
 .NOTPARALLEL:
 .PHONY: help build check check-riscv64 check-other-architectures check-build-systems check-files \
-  check-all check-swift check-ubuntu bench tables report dist upstream lint format clean
+  check-mistakes check-all check-swift check-ubuntu bench tables report dist upstream lint format \
+  clean
 
 help: ## this list
 	@echo "make <target> [JOBS=n] [UPDATE=1]"
@@ -31,6 +32,7 @@ build: ## both libraries and the test programs, for all three architectures
 
 check: build check-files check-build-systems ## what the CI runs (ten minutes)
 	$(RUN) --quick
+	tests/mistakes.py -j $(JOBS) --sample
 
 check-riscv64: ## the part of `make check` for riscv64
 	$(BUILD) $$(tests/run.py --quick $(RISCV) --list-builds)
@@ -46,11 +48,15 @@ check-build-systems: ## autotools with `make check` of both libraries, and Ceph'
 
 check-files: ## the driver of the checks, the numbers in the documents, shared files
 	tests/test_driver.py
+	tests/test_mistakes.py
 	docs/gen_tables.py --check
 	$(MAKE) --no-print-directory -C docs/technical-report check
 	cd plugins && sha256sum --check --quiet SHA256SUMS
 
-check-all: check check-swift ## the complete matrix of checks (hours; needs `make upstream`)
+check-mistakes: ## plant mistakes in copies of the sources, which the checks have to notice
+	tests/mistakes.py -j $(JOBS) $(UPDATE_OPTION)
+
+check-all: check check-mistakes check-swift ## the complete matrix (hours; needs `make upstream`)
 	scripts/check_autotools.sh -j $(JOBS) $(UPDATE_OPTION)
 	ceph/check_build.py -j $(JOBS) $(UPDATE_OPTION)
 	$(BUILD) $$(tests/run.py --list-builds)

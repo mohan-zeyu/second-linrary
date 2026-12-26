@@ -9,12 +9,16 @@
  * same work.  In the end the main thread does it once more, alone, and the results must be the
  * same.  With -fsanitize=thread the program also shows data races.  Exit status 1 if a result
  * differs.
+ *
+ * Linked with -Wl,--wrap=getenv.
  */
 
 #include <pthread.h>
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "cauchy.h"
 #include "galois.h"
@@ -36,9 +40,35 @@ typedef struct {
 } job_t;
 
 /* The arguments for all threads */
-static int rounds = 3;
+static int threads = 4, rounds = 3;
 static int *matrices[3], *bitmatrix, **schedule;
 static pthread_barrier_t barrier;
+
+/* gf-complete looks for its environment variables while it finds out about the processor.  In the
+   middle of that the threads wait for each other, because by chance they hardly ever are there at
+   the same time.  Nobody waits for ever: another version may let a single thread find out. */
+
+#define LONGEST_WAIT 2 /* seconds */
+
+char *__real_getenv(const char *name);
+
+static int waiting; /* threads that have come here */
+static __thread int has_waited;
+
+char *__wrap_getenv(const char *name)
+{
+  const time_t begin = time(NULL);
+
+  if (strncmp(name, "GF_COMPLETE_", 12) == 0 && !has_waited) {
+    has_waited = 1;
+    __atomic_add_fetch(&waiting, 1, __ATOMIC_RELAXED);
+    while (__atomic_load_n(&waiting, __ATOMIC_RELAXED) < threads &&
+           time(NULL) - begin <= LONGEST_WAIT) {
+      sched_yield();
+    }
+  }
+  return __real_getenv(name);
+}
 
 /* Made without the arithmetic of the library, because that would make the fields before the threads
    start */
@@ -108,12 +138,12 @@ static void work(job_t *job)
   char *ptrs[3][K + M];
   int v, i, round;
 
-  make_cauchy_matrices(job);
   for (v = 0; v < 3; v++) {
     for (i = 0; i < K + M; i++) {
       ptrs[v][i] = job->regions[v][i];
     }
   }
+  make_cauchy_matrices(job);
   for (round = 0; round < rounds; round++) {
     galois_region_xor(ptrs[0][0], ptrs[0][K], SIZE);
     for (v = 0; v < 3; v++) {
@@ -126,8 +156,15 @@ static void work(job_t *job)
   }
 }
 
-static void *start(void *job)
+/* The first call is an XOR, which needs no field but has to find out about the processor.  Nobody
+   goes on before all have done that: ThreadSanitizer remembers only the last few accesses to a
+   variable, so the others would hide those of the thread that has stored it. */
+static void *start(void *argument)
 {
+  job_t *job = argument;
+
+  pthread_barrier_wait(&barrier);
+  galois_region_xor(job->regions[0][0], job->regions[0][K], SIZE);
   pthread_barrier_wait(&barrier);
   work(job);
   return NULL;
@@ -135,11 +172,12 @@ static void *start(void *job)
 
 int main(int argc, char **argv)
 {
-  int threads = (argc > 1) ? atoi(argv[1]) : 4, i, failed;
   pthread_t id[MAX_THREADS];
   job_t *jobs, *alone;
   double statistics[3];
+  int i, failed;
 
+  if (argc > 1) threads = atoi(argv[1]);
   if (argc > 2) rounds = atoi(argv[2]);
   if (threads < 1 || threads > MAX_THREADS || rounds < 1) {
     printf("usage: jerasure_threads [threads, up to %d] [rounds]\n", MAX_THREADS);

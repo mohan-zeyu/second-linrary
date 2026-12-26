@@ -48,8 +48,8 @@ Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
  src/rvv/gf_w16_rvv.c    | 128 ++++++++++++++++++++++-
  src/rvv/gf_w32_rvv.c    |  22 +++-
  src/rvv/gf_w8_rvv.c     | 125 ++++++++++++++++++++++-
- test/gf_regions_test.c  |  36 ++++++-
- 11 files changed, 771 insertions(+), 29 deletions(-)
+ test/gf_regions_test.c  |  50 ++++++++-
+ 11 files changed, 785 insertions(+), 29 deletions(-)
 
 diff --git a/README b/README
 index 7a288fd2d1..440f55367d 100644
@@ -1033,7 +1033,7 @@ index 96a5fe7d91..d8720ce58a 100644
  static void gf_w8_bytwo_b_multiply_region_rvv(gf_t *gf, void *src, void *dest, gf_val_32_t val,
                                                int bytes, int add)
 diff --git a/test/gf_regions_test.c b/test/gf_regions_test.c
-index c78b035d92..f5f42eb9d3 100644
+index c78b035d92..1b3d02fa7d 100644
 --- a/test/gf_regions_test.c
 +++ b/test/gf_regions_test.c
 @@ -182,6 +182,7 @@ typedef struct {
@@ -1093,18 +1093,39 @@ index c78b035d92..f5f42eb9d3 100644
  /* A destination and its sources.  It may be the first one of them, or the first two. */
  static void random_group(char **group, int sources, char **regions, int n)
  {
-@@ -486,6 +511,10 @@ static void run_case(int number)
+@@ -477,6 +502,19 @@ static void random_multiply_region(void)
+   compare_areas(2);
+ }
+ 
++/* With the largest number of the field, which is -1 for w = 32 */
++static void test_largest_factor(void)
++{
++  int f, k;
++
++  for (f = 0; f < fields; f++) {
++    for (k = 1; k <= 2; k++) {
++      matrix[0] = matrix[1] = (int) mask_of(field[f].w);
++      test_multiply_regions(&field[f], k, 1, 1000);
++    }
++  }
++}
++
+ static void run_case(int number)
+ {
+   int i;
+@@ -486,6 +524,11 @@ static void run_case(int number)
    for (i = 0; i < 4; i++) {
      random_word();
    }
 +  if (number == 0) {
 +    test_many_sources();
++    test_largest_factor();
 +    return;
 +  }
    switch (below(5)) {
      case 0:
        random_xor_regions();
-@@ -504,7 +533,7 @@ static void run_case(int number)
+@@ -504,7 +547,7 @@ static void run_case(int number)
  
  int main(int argc, char **argv)
  {
@@ -1113,7 +1134,7 @@ index c78b035d92..f5f42eb9d3 100644
  
    if (argc > 4 || (argc > 1 && (argv[1][0] < '0' || argv[1][0] > '9'))) {
      printf("usage: gf_regions_test [seed] [cases] [case]\n");
-@@ -516,6 +545,11 @@ int main(int argc, char **argv)
+@@ -516,6 +559,11 @@ int main(int argc, char **argv)
    gf_cpu_identify();
    allocate_areas();
    add_fields();

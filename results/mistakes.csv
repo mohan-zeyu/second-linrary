@@ -1,101 +1,80 @@
-id,file,changed line,found by
-c01,cauchy.c,cauchy_n_ones: bits beyond w are counted,changes nothing that a caller can see
-g01,gf.c,row_of_ones: a full list forgets to count dest itself (from the 65th one on),regions_check
-g02,gf.c,"row_of_ones: flushes one source too late, list[] overflows by one",regions_check
-g03,gf.c,"rows: when the first list of sources is empty, the next one adds to the old destination",regions_check
-g04,gf.c,multiply_regions: rows of ones always start at offset 0 (pieces of 16 KiB),jerasure_check
-g05,gf.c,rows: destination without the offset of the piece,jerasure_check
-g06,gf.c,list_sources: source without the offset of the piece,jerasure_check
-g07,gf.c,"multiply_regions: a matrix of 0, 1, 2 counts as zeros and ones",jerasure_check
-g08,gf.c,"multiply_regions: signed comparison, coefficients >= 2^31 count as ones (w = 32)",jerasure_check
-g09,gf.c,multiply_regions: signed comparison when it counts products (w = 32),jerasure_check
-g10,gf.c,"multiply_regions: a row of 0, 1, 2 is taken for ones",jerasure_check
-g11,gf.c,multiply_regions: shared only if the coefficient is not 0 (another row may read it),jerasure_check
-g12,gf.c,rows: how[] too short for 4 rows and more than 25 sources,regions_check
-g13,gf.c,rows: no space for the register that the kernels read beyond the last table,changes nothing that a caller can see
-g14,gf.c,rows: tables[] one row too short,regions_check
-g15,gf.c,row_of_ones: list[] two entries too short,regions_check
-g16,gf.c,"multiply_regions: zeros and ones with the kernels of w = 16, whatever the size (odd sizes with w = 8)",changes nothing that a caller can see
-g17,gf.c,multiply_regions: sizes that are no whole words are accepted,regions_check
-j01,jerasure.c,replace_lost: the additional rows are left as they are,jerasure_check
-j02,jerasure.c,replace_lost: columns do not follow swapped rows in schedules,jerasure_check
-j03,jerasure.c,replace_lost: from[] ignores swapped rows,jerasure_check
-j04,jerasure.c,replace_lost: pivot instead of its inverse,jerasure_check
-j05,jerasure.c,pieces of the decoder: pointers of coding devices do not advance if more devices are lost than there are data devices,jerasure_check
-j06,jerasure.c,pieces of the decoder: destinations do not advance,jerasure_check
-j07,jerasure.c,plan_decoding: the last device from the parity although others are not wanted,jerasure_check
-j08,jerasure.c,plan_decoding: rows do not move up over unwanted devices,jerasure_check
-j09,jerasure.c,plan_decoding: parity device m-1 instead of 0,jerasure_check
-j10,jerasure.c,source_regions: looks only at the first row of the bitmatrix,jerasure_check
-j11,jerasure.c,shared_regions: only the first destination,jerasure_check
-j12,jerasure.c,bitmatrix_products: does not ask for shared regions,jerasure_check
-j13,jerasure.c,run_schedule: a group reads its own destination in the middle,jerasure_check
-j14,jerasure.c,run_schedule: another packet of the same device joins the group,jerasure_check
-j15,jerasure.c,run_schedule: statistics of an incomplete stripe,jerasure_check
-j16,jerasure.c,make_schedule: a word too few for some k*w,jerasure_check
-j17,jerasure.c,make_schedule: no space for the row of zeros,jerasure_check
-j18,jerasure.c,make_schedule: the last best row instead of the first,jerasure_check
-j19,jerasure.c,bits_set: wrong for a byte with 8 ones,jerasure_check
-j20,jerasure.c,run_schedule: list of regions too short for some schedules,jerasure_check
-j21,jerasure.c,plan_decoding: pointers k too short,jerasure_check
-j22,jerasure.c,TALLOC: uses the small array for twice its size,jerasure_check
-j23,jerasure.c,"decode: control, no difference",changes nothing that a caller can see
-j24,jerasure.c,"run_schedule: control, no difference",changes nothing that a caller can see
-j25,jerasure.c,schedule_decode_cache: nothing erased,jerasure_check
-j26,jerasure.c,make_decoding: identity rows of a bitmatrix,jerasure_check
-j27,jerasure.c,plan_decoding: coding rows with one unwanted device stay products of the data devices,jerasure_check
-j28,jerasure.c,"replace_lost: signed comparison, elements >= 2^31 count as 1 (w = 32)",jerasure_check
-l01,galois.c,region_multiply: r2 = NULL with add = 1 adds the region to its product,jerasure_check
-l02,galois.c,raid6: Q in the place of a source,jerasure_check
-l03,galois.c,raid6: always the default polynomials,jerasure_check
-l04,galois.c,"region_xor: control, no difference",changes nothing that a caller can see
-l05,galois.c,region_multiply: by 0 and added,jerasure_check
-l06,galois.c,"single_multiply: control for tables, no difference",changes nothing that a caller can see
-l07,galois.c,single_divide: no answer for a division by 0,jerasure_check
-l08,galois.c,w32_region_multiply: top bit of the multiplier lost,jerasure_check
-l09,galois.c,region_multiply: r2 = region (same buffer) with add = 1 overwrites it,jerasure_check
-n01,galois.c,polynomial kept after galois_change_technique,jerasure_check
-n02,galois.c,polynomial kept after galois_uninit_field,jerasure_check
-n03,jerasure.c,do_parity: into a source,jerasure_check
-n04,jerasure.c,replace_lost: reads gfp_array[w] for bit matrices (only the UBSan build can see it),"jerasure_check, build with -fsanitize=undefined"
-n05,jerasure.c,make_schedule: skips only one device without ones,jerasure_check
-n06,jerasure.c,dumb schedule leaves out a row,jerasure_check
-n07,jerasure.c,smart schedule: XOR instead of copy,jerasure_check
-n08,jerasure.c,do_parity: array too short for more than 64 devices,jerasure_check
-n09,jerasure.c,smart schedule: starts with the last of the best rows,jerasure_check
-n10,jerasure.c,schedule_encode: array too short for more than 256 devices,jerasure_check
-r01,gf_rvv.c,one_destination: from the second page on the first product is added to the old destination,jerasure_check
-r02,gf_rvv.c,one_destination: sources of ones start again after 16 KiB,jerasure_check
-r03,gf_rvv.c,xor_regions: the last slice of a packet runs to the end of the region,regions_check
-r04,gf_rvv.c,xor_regions: rounds the last vector up to 8 bytes (writes beyond the end of odd sizes),regions_check
-r05,gf_rvv.c,one_destination: plain[] too short for 16 ones and dest,regions_check
-r06,gf_rvv.c,"raid6: misaligned pointers accepted (w = 16: odd ones, w = 32: even ones)",regions_check
-r07,gf_w8_rvv.c,"w8 kernel, first source: no difference (equivalent, a control)",changes nothing that a caller can see
-r08,gf_w8_rvv.c,"split_region w8, tail: xor with vl = 16 instead of the whole register (wrong for VLEN > 128)",regions_check
-r09,gf_w8_rvv.c,w8 kernels: only half of the low table is loaded,regions_check
-r10,gf_w16_rvv.c,w16 kernels: the tail stores whole registers,regions_check
-r11,gf_w16_rvv.c,"w16 kernels: control, no difference",changes nothing that a caller can see
-r12,gf_w16_rvv.c,"w16 kernels: control, no difference",changes nothing that a caller can see
-r13,gf_w16_rvv.c,split_region w16: the last 1 to 3 words are left out,regions_check
-r14,gf_w32_rvv.c,split_region w32: the tail reads a whole register of words beyond the end of the source,regions_check
-r15,gf_w32_rvv.c,w32: tables overlap by 16 bytes,regions_check
-r16,gf_w4_rvv.c,w4: upper half of the high table wrong,regions_check
-r17,gf_w8_rvv.c,BYTWO_b: only the highest and the lowest bit of the multiplier count,regions_check
-r18,gf_w8_rvv.c,w8 kernels: the tail reads whole registers beyond the end of the sources but the first,regions_check
-r19,gf_rvv_common.h,store: the third register of a tail is stored whole,regions_check
-r20,gf_rvv.c,CPU check inverted: the vector kernels are never used,"scripts/ci_check.sh, which kernels ran"
-s01,reed_sol.c,multby_2_field: keeps the field after a change of the polynomial,jerasure_check
-s02,reed_sol.c,r6_encode: unknown word size,jerasure_check
-x01,gf_w8_rvv.c,"w8 kernel, more than 32 sources: destinations 2 and 3 are loaded the wrong way round",regions_check
-x02,gf_w8_rvv.c,"w8 kernel, 4 rows: a first source with a single product counts as plain",regions_check
-x03,gf_w8_rvv.c,"w8 kernel, 4 rows: a source with a single product is left out",regions_check
-x04,gf_w16_rvv.c,"w16 kernel, more than 16 sources: the 4th destination forgets the first ones",jerasure_check
-x05,gf.c,rows: the last list of sources reads beyond the end of the rows of the matrix,regions_check
-x06,gf.c,rows: from the third list of sources on the sums start again,regions_check
-x07,gf_rvv.c,one_destination: a product behind source 14 starts again,regions_check
-x09,gf.c,rows: tables[] half as long as needed,regions_check
-x10,gf_rvv.c,one_destination: plain[] too short for more than 6 ones,regions_check
-x11,jerasure.c,bitmatrix_products: list of regions too short for a bit matrix of ones (w = 1: a parity),jerasure_check
-x13,galois.c,raid6: the last source may be P or Q,jerasure_check
-x14,galois.c,"region_xor: fewer than 16 bytes, the odd last one is left out",jerasure_check
-x15,jerasure.c,bitmatrix_products: a row of zeros becomes a group without sources,jerasure_check
+name,file,mistake,found by,message
+doubling-of-zero,gf-complete/src/rvv/gf_rvv_common.h,"2 a: the polynomial is added for a = 0, too","region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=8 poly=11b method=6,0,0,0, k=80, m=2, bytes=1000): wrong bytes in region 0; again: gf_regions_test 1 1200 0"
+doubling-mask-agnostic,gf-complete/src/rvv/gf_rvv_common.h,2 a: numbers without the top bit are left to the processor,"region-functions, VLEN 128, ones","rv-rvv-gcc [vlen=128 rvv_ta_all_1s=true rvv_ma_all_1s=true] seed 5: FAILED gf_multiply_regions(w=8 poly=0 method=6,0,0,0, k=1, m=1, bytes=1000): wrong bytes in region 0; again: gf_regions_test 5 1200 0"
+tail-third-register,gf-complete/src/rvv/gf_rvv_common.h,the end of a region: the third register is stored whole,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 139, no result: qemu: uncaught target signal 11 (Segmentation fault) - core dumped"
+tail-by-vsetvl,gf-complete/src/rvv/gf_rvv_common.h,the end of a region: vsetvl decides how many bytes of a register are stored,"region-functions, VLEN 256, half","rv-rvv-gcc [vlen=256 rvv_vl_half_avl=true] seed 6: FAILED gf_multiply_regions(w=8 poly=11b method=0,0,0,0, k=80, m=2, bytes=1000): wrong bytes in region 0; again: gf_regions_test 6 1200 0"
+factor-zero-clears,gf-complete/src/rvv/gf_rvv_common.h,multiply_region: the factor 0 clears a destination to which it should add,"region-kernels, w = 4",rv-rvv-gcc [vlen=128] gf_region_check 4 quick: wrong products: rvv=1 total mismatches=768
+draft-v-accepted,gf-complete/src/rvv/gf_rvv.c,gf_rvv_vlenb: an illegal vtype is taken for one that is 0,draft of V,rv-rvv-gcc [no V] V 0.7.1 and a kernel without riscv_hwprobe: exit status 1: an instruction that V 0.7.1 does not have
+xor-into-next-packet,gf-complete/src/rvv/gf_rvv.c,gf_xor_regions: the last piece of a packet goes on to the next packet,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 139, no result: qemu: uncaught target signal 11 (Segmentation fault) - core dumped"
+xor-last-packet,gf-complete/src/rvv/gf_rvv.c,gf_xor_regions: the last packet is left out,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_xor_regions(groups=8, bytes=277, stride=277, total=472): wrong bytes in region 0; again: gf_regions_test 1 1200 10"
+raid6-first-source,gf-complete/src/rvv/gf_rvv.c,gf_raid6_regions: the first source is left out,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_raid6_regions(w=8, poly=e3, k=4, bytes=2468): wrong bytes in region 0; again: gf_regions_test 1 1200 2"
+digit-tables-top-bit,gf-complete/src/rvv/gf_rvv.c,tables of w = 32: the top bit of a word of 16 bits decides about the polynomial,"region-kernels, w = 32",rv-rvv-gcc [vlen=128] gf_region_check 32 quick: wrong products: rvv=1 total mismatches=23520
+one-destination-second-piece,gf-complete/src/rvv/gf_rvv.c,"one destination: from the second piece of 4 KiB on, its old contents are added","region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 139, no result: qemu: uncaught target signal 11 (Segmentation fault) - core dumped"
+one-destination-ones-offset,gf-complete/src/rvv/gf_rvv.c,one destination: every piece reads the sources with a factor of 1 from their beginning,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=16 poly=0 method=11,0,16,4, k=9, m=3, bytes=8196): wrong bytes in region 2; again: gf_regions_test 1 1200 52"
+w4-high-digit,gf-complete/src/rvv/gf_w4_rvv.c,w = 4: the products of the high digits stay in the low ones,"region-kernels, w = 4",rv-rvv-gcc [vlen=128] gf_region_check 4 quick: wrong products: rvv=1 total mismatches=21448
+w8-fourth-destination,gf-complete/src/rvv/gf_w8_rvv.c,w = 8: the first source counts for the fourth destination as for the third,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=8 poly=187 method=0,0,0,0, k=8, m=4, bytes=1355): wrong bytes in region 0; again: gf_regions_test 1 1200 69"
+w8-end-of-region,gf-complete/src/rvv/gf_w8_rvv.c,w = 8: whole registers are also read at the end of a region,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 139, no result: qemu: uncaught target signal 11 (Segmentation fault) - core dumped"
+w8-order-of-tables,gf-complete/src/rvv/gf_w8_rvv.c,w = 8: the tables of the low and the high digits are exchanged,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=8 poly=0 method=0,0,0,0, k=1, m=1, bytes=1000): wrong bytes in region 0; again: gf_regions_test 1 1200 0"
+w8-tail-does-not-add,gf-complete/src/rvv/gf_w8_rvv.c,w = 8: the last bytes of a region replace the destination to which they should be added,"region-kernels, w = 8",rv-rvv-gcc [vlen=128] gf_region_check 8 quick: wrong products: rvv=1 total mismatches=324800
+w8-powers-of-two,gf-complete/src/rvv/gf_w8_rvv.c,"w = 8, BYTWO_b: only the highest bit of the factor counts","region-kernels, w = 8",rv-rvv-gcc [vlen=128] gf_region_check 8 quick: wrong products: rvv=1 total mismatches=168192
+w16-second-half-whole,gf-complete/src/rvv/gf_w16_rvv.c,w = 16: the second half of the last words is stored whole,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 139, no result: qemu: uncaught target signal 11 (Segmentation fault) - core dumped"
+w16-digit-register,gf-complete/src/rvv/gf_w16_rvv.c,w = 16: the last digits of the two halves of the words are exchanged,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=16 poly=1002d method=11,0,16,4, k=6, m=3, bytes=1854): wrong bytes in region 0; again: gf_regions_test 1 1200 71"
+w16-last-words,gf-complete/src/rvv/gf_w16_rvv.c,"w = 16: the last words, fewer than a register holds, are left out","region-kernels, w = 16",rv-rvv-gcc [vlen=128] gf_region_check 16 quick: wrong products: rvv=1 total mismatches=108992
+w16-added-byte,gf-complete/src/rvv/gf_w16_rvv.c,w = 16: the low bytes of the destination are added to the high ones,"region-kernels, w = 16",rv-rvv-gcc [vlen=128] gf_region_check 16 quick: wrong products: rvv=1 total mismatches=96416
+w16-stack,gf-complete/src/rvv/gf_w16_rvv.c,w = 16: tables for 32 sources instead of 16 take 16 KiB of the stack,"jerasure-upstream, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 139, no result:"
+w32-end-of-region,gf-complete/src/rvv/gf_w32_rvv.c,w = 32: whole registers are also read at the end of a region,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 139, no result: qemu: uncaught target signal 11 (Segmentation fault) - core dumped"
+w32-distance-of-tables,gf-complete/src/rvv/gf_w32_rvv.c,w = 32: the tables of a digit are taken for 32 bytes long instead of 64,"region-kernels, w = 32",rv-rvv-gcc [vlen=128] gf_region_check 32 quick: wrong products: rvv=1 total mismatches=23520
+list-too-short,gf-complete/include/gf_rvv.h,gf_multiply_regions: the list of sources has no room for the sums,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 134, no result: qemu: uncaught target signal 6 (Aborted) - core dumped"
+shared-buffers,gf-complete/src/gf_regions.c,gf_multiply_regions: only the first source is compared with the destinations,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=8 poly=11b method=0,0,0,0, k=12, m=3, bytes=12671): wrong bytes in region 2; again: gf_regions_test 1 1200 182"
+row-of-zeros,gf-complete/src/gf_regions.c,gf_multiply_regions: a row of zeros clears its destination,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=16 poly=18005 method=0,0,0,0, k=4, m=5, bytes=15140): wrong bytes in region 3; again: gf_regions_test 1 1200 131"
+signed-factors-count,gf-complete/src/gf_regions.c,"gf_multiply_regions: for w = 32, factors with the top bit are not counted as products","region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=32 poly=0 method=0,0,0,0, k=2, m=1, bytes=1000): wrong bytes in region 0; again: gf_regions_test 1 1200 0"
+signed-factors-row,gf-complete/src/gf_regions.c,"gf_multiply_regions: for w = 32, a row whose factors have the top bit is taken for ones","region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=32 poly=0 method=0,0,0,0, k=2, m=1, bytes=1000): wrong bytes in region 0; again: gf_regions_test 1 1200 0"
+xor-row-of-many,gf-complete/src/gf_regions.c,gf_multiply_regions: in a row with more than 32 ones the first 32 are lost,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=32 poly=c5 method=0,0,0,0, k=65, m=1, bytes=1000): wrong bytes in region 0; again: gf_regions_test 1 1200 0"
+xor-row-list,gf-complete/src/gf_regions.c,gf_multiply_regions: the list for a row of ones is one element too short,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 134, no result: qemu: uncaught target signal 6 (Aborted) - core dumped"
+unwanted-source,gf-complete/src/gf_regions.c,gf_multiply_regions: a source that no row wants is read,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 139, no result: qemu: uncaught target signal 11 (Segmentation fault) - core dumped"
+sums-of-many,gf-complete/src/gf_regions.c,"gf_multiply_regions: with more than 32 sources, the sums of the first ones are lost","region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_multiply_regions(w=8 poly=1f5 method=11,0,8,4, k=77, m=2, bytes=96): wrong bytes in region 0; again: gf_regions_test 1 1200 165"
+tables-of-one-row,gf-complete/src/gf_regions.c,gf_multiply_regions: the array has room for the tables of one row only,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: exit status 139, no result: qemu: uncaught target signal 11 (Segmentation fault) - core dumped"
+raid6-shared-buffer,gf-complete/src/gf_regions.c,gf_raid6_regions: a source that is also Q is not noticed,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED gf_raid6_regions(w=8, poly=51, k=2, bytes=17122): wrong bytes in region 1; again: gf_regions_test 1 1200 877"
+raid6-processor,gf-complete/src/gf_regions.c,gf_raid6_regions uses vectors on a processor without V,"region-functions, no V","rv-rvv-gcc [no V] seed 8: exit status 132, no result: qemu: uncaught target signal 4 (Illegal instruction) - core dumped"
+alignment-gap,gf-complete/src/gf.c,a region that ends before the next aligned address is overrun,"region-functions, x86-64","x86-scalar [native] seed 22: exit status 139, no result:"
+scratch-size-first-call,gf-complete/src/gf.c,gf_scratch_size as the first call of a process does not ask for the processor,first calls,rv-rvv-gcc [vlen=128] every function that can be the first call of a process: exit status 1: 126 first calls; 3 failed
+multby-one-first-call,gf-complete/src/gf.c,gf_multby_one as the first call of a process does not ask for the processor,first calls,rv-rvv-gcc [vlen=128] every function that can be the first call of a process: exit status 1: 135 first calls; 1 failed
+altmap-offered,gf-complete/src/gf.c,fields with the alternate mapping are offered although no kernel knows it,"gf-unit, alternate mapping",rv-rvv-gcc [vlen=256] gf_unit 32 A -1 -m SPLIT 32 4 -r ALTMAP -: Problem with region multiply (all values in hex):
+w16-altmap,gf-complete/src/gf_w16.c,w = 16: a field with the alternate mapping multiplies in the standard one,"gf-unit, alternate mapping",rv-rvv-gcc [vlen=256] gf_unit 16 A -1 -m SPLIT 16 4 -r ALTMAP -: Problem with region multiply (all values in hex):
+w32-scalar-digit,gf-complete/src/gf_w32.c,"w = 32, scalar code: a digit is used twice and another one never","region-functions, x86-64","x86-scalar [native] seed 22: FAILED gf_multiply_regions(w=32 poly=80000057 method=0,0,0,0, k=80, m=2, bytes=1000): wrong bytes in region 0; again: gf_regions_test 22 5000 0"
+w32-shared-tables,gf-complete/src/gf_w32.c,"w = 32, scalar code: all threads share the array for the tables","threads, ThreadSanitizer, scalar code",x86-scalar-tsan [native TSAN_OPTIONS=exitcode=66] present: exit status 66: ThreadSanitizer: reported 2 warnings
+w32-scratch-size,gf-complete/src/gf_w32.c,w = 32: gf_scratch_size() forgets the tables of the vector kernel,"region-kernels, w = 32",rv-rvv-gcc [vlen=128] gf_region_check 32 quick: wrong products: rvv=1 total mismatches=1
+w8-processor,gf-complete/src/gf_w8.c,w = 8: a field with SPLIT 8 4 uses vectors on a processor without V,"region-functions, no V","rv-rvv-gcc [no V] seed 8: exit status 132, no result: qemu: uncaught target signal 4 (Illegal instruction) - core dumped"
+short-registers,gf-complete/src/gf_cpu.c,"registers shorter than a table of 16 bytes are accepted, among them the draft of V",draft of V,rv-rvv-gcc [no V] V 0.7.1 and a kernel without riscv_hwprobe: exit status 1: an instruction that V 0.7.1 does not have
+bits-for-bytes,gf-complete/src/gf_cpu.c,the length of a register is compared with 128 bytes instead of bits,"region-functions, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: RVV kernels expected: True; gf_regions_test: vector kernels: no, seed 1, 1200 cases, 16159 comparisons, 0 failed"
+hwcap-ignored,gf-complete/src/gf_cpu.c,vector instructions are used although the system has switched them off for the process,which systems get the kernels,rv-rvv-gcc [vlen=128] which systems get the kernels: exit status 1: 8 systems; 2 failed
+hwprobe-ignored,gf-complete/src/gf_cpu.c,"the system says that V is not the ratified one, and nobody listens",which systems get the kernels,rv-rvv-gcc [vlen=128] which systems get the kernels: exit status 1: 8 systems; 1 failed
+variable-ignored,gf-complete/src/gf_cpu.c,GF_COMPLETE_DISABLE_RVV has no effect,"region-functions, switched off","rv-rvv-gcc [vlen=256 GF_COMPLETE_DISABLE_RVV=1] seed 9: RVV kernels expected: False; gf_regions_test: vector kernels: yes, seed 9, 1200 cases, 15787 comparisons, 0 failed"
+threads-do-not-wait,gf-complete/src/gf_cpu.c,a thread goes on before another one has stored what is known about the processor,"threads, ThreadSanitizer",x86-sse-tsan [native TSAN_OPTIONS=exitcode=66] present: exit status 66: ThreadSanitizer: reported 1 warnings
+flag-before-answers,gf-complete/src/gf_cpu.c,the processor counts as known before the answers are stored,"threads, ThreadSanitizer",x86-sse-tsan [native TSAN_OPTIONS=exitcode=66] present: exit status 66: ThreadSanitizer: reported 1 warnings
+old-system,gf-complete/src/gf_cpu.c,"a system without riscv_hwprobe, before Linux 6.4, gets no vector kernels",which systems get the kernels,rv-rvv-gcc [vlen=128] which systems get the kernels: exit status 1: 8 systems; 2 failed
+xor-with-itself,jerasure/src/jerasure.c,a list of XORs: a source that is the destination itself is not the sum up to there,"jerasure-upstream, VLEN 128","rv-rvv-gcc [vlen=128] seed 1: FAILED jerasure_bitmatrix_dotprod: region 4 differs; random matrix, k=3 m=2 w=5 size=560 packetsize=56; again: jerasure_check 1 120 bitmatrix-codes:2"
+xor-replaces,jerasure/src/jerasure.c,a list of XORs: a group that goes on with its destination replaces it,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: FAILED jerasure_bitmatrix_dotprod: region 1 differs; cauchy_orig, k=2 m=1 w=8 size=59392 packetsize=1856; again: jerasure_check 22 300 bitmatrix-codes:1"
+pivot-of-another-row,jerasure/src/jerasure.c,decoding: the search for a pivot leaves out the row itself,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: exit status 139, no result:"
+order-of-columns,jerasure/src/jerasure.c,decoding: after an exchange of rows the coding devices are taken for each other,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: FAILED jerasure_make_decoding_matrix: another matrix; random matrix, k=3 m=4 w=16 size=15930 packetsize=0; again: jerasure_check 22 300 matrix-codes:37"
+last-columns,jerasure/src/jerasure.c,decoding: the column of the last data device stays where it was,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: FAILED jerasure_make_decoding_matrix: another matrix; cauchy_orig, k=8 m=5 w=8 size=1400 packetsize=0; again: jerasure_check 22 300 matrix-codes:0"
+lost-coding-device,jerasure/src/jerasure.c,"decoding: a coding device that is lost, too, takes part","jerasure-upstream, x86-64","x86-scalar [native] seed 22: FAILED jerasure_make_decoding_matrix: another matrix; cauchy_orig, k=8 m=5 w=8 size=1400 packetsize=0; again: jerasure_check 22 300 matrix-codes:0"
+too-many-losses,jerasure/src/jerasure.c,decoding: one lost device too many is not reported,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: exit status 139, no result:"
+parity-although-lost,jerasure/src/jerasure.c,decoding: the last data device is made of coding device 0 although that is lost,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: exit status 139, no result:"
+singular-schedule,jerasure/src/jerasure.c,jerasure_schedule_decode_lazy: success although the devices cannot be decoded,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: FAILED jerasure_schedule_decode_lazy returns 0 for a singular matrix; random matrix, k=2 m=4 w=8 size=8192 packetsize=1024; again: jerasure_check 22 300 bitmatrix-codes:21"
+copy-in-a-schedule,jerasure/src/jerasure.c,a schedule: a copy into a packet is added to what the operation before it has written,"jerasure-upstream, x86-64",x86-scalar [native] seed 22: FAILED jerasure_schedule_encode: region 4 differs; k=9 m=4 w=9 size=1048 packetsize=152; again: jerasure_check 22 300 any-schedule:0
+stack-of-a-schedule,jerasure/src/jerasure.c,jerasure_schedule_encode: pointers for 2560 devices take 20 KiB of the stack,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: exit status 139, no result:"
+product-in-place,jerasure/src/galois.c,galois_w08_region_multiply and the like: a product in place is added to the region,"jerasure-upstream, x86-64",x86-scalar [native] seed 22: FAILED region_multiply without a destination: region 0 differs; k=9 w=32 size=1556 factor=0x10268570 add=1; again: jerasure_check 22 300 region-functions:0
+old-polynomial,jerasure/src/galois.c,RAID-6 goes on with the polynomial of the field that was there before,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: FAILED RAID-6 or multby_2 with this polynomial; k=5 w=8 size=1000, polynomial 0x169; again: jerasure_check 22 300 other-polynomial:0"
+field-before-tables,jerasure/src/galois.c,another thread may see a new field before its tables,"threads, ThreadSanitizer",x86-sse-tsan [native TSAN_OPTIONS=exitcode=66] present: exit status 66: ThreadSanitizer: reported 7 warnings
+cauchy-top-bit,jerasure/src/cauchy.c,cauchy_n_ones: the top bit of the number is not counted,"jerasure-upstream, x86-64",x86-scalar [native] seed 22: FAILED cauchy_n_ones: 982 of 2000 differ; w=2; again: jerasure_check 22 300 coding-matrices:0
+cauchy-table,jerasure/src/cauchy.c,cauchy_good: w = 11 gets the numbers for w = 10,"jerasure-upstream, x86-64",x86-scalar [native] seed 22: FAILED cauchy_good_general_coding_matrix: another matrix; k=3 m=2 w=11; again: jerasure_check 22 300 coding-matrices:9
+raid6-word-size,jerasure/src/reed_sol.c,reed_sol_r6_encode: success for a word size without a kernel,"jerasure-upstream, x86-64","x86-scalar [native] seed 22: FAILED reed_sol_r6_encode returns 1 instead of 0; k=25 size=1904, into device 20; again: jerasure_check 22 300 parity-into-source:0"
+liber8tion-entry,jerasure/src/liberation.c,liber8tion: a 1 in the wrong column of the bitmatrix,"jerasure-upstream, x86-64",x86-scalar [native] seed 22: FAILED liber8tion_coding_bitmatrix: another matrix; k=5 w=8; again: jerasure_check 22 300 coding-matrices:6
+disable-rvv-ignored,gf-complete/configure.ac,configure --disable-rvv has no effect,"autotools, --disable-rvv",disable-rvv: 4 of 4 tests pass; there are vector kernels (build/logs/autotools-disable-rvv.log)
+segments-not-asked,gf-complete/configure.ac,"configure does not ask for the intrinsics for segments, which GCC 13 does not have","autotools, old compiler",old-compiler: 0 of 0 tests pass; the build fails (build/logs/autotools-old-compiler.log)
+fixed-length,gf-complete/m4/ax_ext.m4,"a register length in CFLAGS holds for the kernels, too","autotools, fixed length",fixed-length: 3 of 4 tests pass; gf_unit fails (build/logs/autotools-fixed-length.log)
+library-for-v,gf-complete/m4/ax_ext.m4,"autotools: the whole library is compiled for V, like that for SSE","autotools, --disable-rvv",disable-rvv: 4 of 4 tests pass; vector code outside src/rvv (build/logs/autotools-disable-rvv.log)
+march-of-the-user,gf-complete/src/Makefile.am,"an -march in CFLAGS holds for the kernels, too","autotools, -march in CFLAGS",default: 0 of 0 tests pass; the build fails (build/logs/autotools-default.log)
+ceph-library-for-v,ceph/0001-erasure-code-jerasure-build-gf-complete-RVV-on-riscv64.patch,Ceph: the whole library is compiled for V,Ceph's CMake files,non-RVV gf-complete objects containing V instructions: 10: gf.c.o gf_general.c.o gf_regions.c.o gf_w128.c.o gf_w16.c.o gf_w32.c.o gf_w4.c.o gf_w64.c.o gf_w8.c.o gf_wgen.c.o: detected vectors [v=false]: rc=132
+ceph-lto,ceph/0001-erasure-code-jerasure-build-gf-complete-RVV-on-riscv64.patch,"Ceph: with link-time optimization the linker has to compile the kernels, without V","Ceph's CMake files, LTO","build: the build fails: cmake --build: exit status 1, see build/logs/ceph-patched-lto.log"

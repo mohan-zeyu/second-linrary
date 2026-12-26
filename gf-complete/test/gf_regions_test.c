@@ -502,6 +502,19 @@ static void random_multiply_region(void)
   compare_areas(2);
 }
 
+/* With the largest number of the field, which is -1 for w = 32 */
+static void test_largest_factor(void)
+{
+  int f, k;
+
+  for (f = 0; f < fields; f++) {
+    for (k = 1; k <= 2; k++) {
+      matrix[0] = matrix[1] = (int) mask_of(field[f].w);
+      test_multiply_regions(&field[f], k, 1, 1000);
+    }
+  }
+}
+
 static void run_case(int number)
 {
   int i;
@@ -513,6 +526,7 @@ static void run_case(int number)
   }
   if (number == 0) {
     test_many_sources();
+    test_largest_factor();
     return;
   }
   switch (below(5)) {

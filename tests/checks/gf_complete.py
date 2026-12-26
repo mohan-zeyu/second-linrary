@@ -154,7 +154,8 @@ class GfUnit(Check):
         lengths = [Situation(GCC, vlen) for vlen in (128, 256, 512)]
         return [s for s in (*lengths, Situation(CLANG, 256), SCALAR_GCC) if s.is_possible]
 
-    def needs(self, quick: bool) -> list[tuple[str, str]]:
+    def needs(self, quick: bool, only: str = "") -> list[tuple[str, str]]:
+        """Those of all runs: jobs() has to ask gf_methods what there is to run."""
         programs = ("gf_unit", "gf_methods")
         return [(s.build, program) for s in self.situations(quick) for program in programs]
 
@@ -162,9 +163,17 @@ class GfUnit(Check):
         jobs = []
         for s in self.situations(quick):
             for w in (4, 8, 16, 32) if quick else (4, 8, 16, 32, 64, 128):
-                tests = [f"{w} A 1 -"] if quick else self.list_of_tests(s, w)
+                tests = self.list_of_tests(s, w)
+                if quick:
+                    tests = [f"{w} A 1 -", *(t for t in tests if self.is_mapped_otherwise(t))]
                 jobs += [Job(s, "gf_unit", tuple(t.split()), merge=True) for t in tests]
         return jobs
+
+    @staticmethod
+    def is_mapped_otherwise(test: str) -> bool:
+        """Whether the regions have the alternate mapping. No RVV kernel knows it, so gf-complete
+        has to refuse such a field or to use scalar code."""
+        return "SPLIT" in test and "ALTMAP" in test
 
     @staticmethod
     def list_of_tests(s: Situation, w: int) -> list[str]:

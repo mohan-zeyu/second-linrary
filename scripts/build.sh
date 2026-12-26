@@ -5,9 +5,10 @@
 # Build both libraries and the test programs without autotools, each variant in a directory of its
 # own: build/<variant>/lib and build/<variant>/bin.
 #
-#   scripts/build.sh [-j jobs] [--libraries] <variant>...
+#   scripts/build.sh [-j jobs] [--libraries | --programs name,...] <variant>...
 #
 #   --libraries   only the libraries, static and shared
+#   --programs    only these programs, and the libraries that they need
 #
 # Variants:
 #   rv-rvv-gcc    rv-rvv-clang      riscv64 with the RVV kernels, which are chosen at run time
@@ -43,8 +44,9 @@ REFERENCE=tests/reference/jerasure # upstream's jerasure, unchanged
 SSE_FLAGS="-msse -DINTEL_SSE -msse2 -DINTEL_SSE2 -msse3 -DINTEL_SSE3 -mssse3 -DINTEL_SSSE3 \
 -mpclmul -DINTEL_SSE4_PCLMUL -msse4.1 -msse4.2 -DINTEL_SSE4"
 NEON_FLAGS="-DARCH_AARCH64 -march=armv8-a+simd -DARM_NEON"
-# debian/rules of gf-complete adds -O1 to the flags of dpkg-buildflags; the last -O counts.
-DEBIAN_FLAGS="-g -O2 -fstack-protector-strong -fstack-clash-protection -O1"
+# debian/rules of gf-complete adds -O1 to the flags of dpkg-buildflags; the last -O counts.  With it
+# GCC no longer sees that the kernels use only what they have loaded, and gives a false alarm.
+DEBIAN_FLAGS="-g -O2 -fstack-protector-strong -fstack-clash-protection -O1 -Wno-maybe-uninitialized"
 
 # sources_of <commit>: a directory with the two libraries as they were then
 sources_of() {
@@ -167,19 +169,22 @@ build() {
   else
     mv "$out/settings.new" "$out/settings.mk" # everything is compiled again
   fi
-  make "${silent[@]}" -j "$jobs" -f scripts/build.mk OUT="$out" "$2" ||
+  make "${silent[@]}" -j "$jobs" -f scripts/build.mk OUT="$out" \
+    ${programs:+PROGRAMS="${programs//,/ }"} "$2" ||
     die "$1 cannot be built"
   echo "built $out"
 }
 
 jobs=$(nproc)
 target=programs
+programs="" # all
 variants=()
 while (($#)); do
   case $1 in
     -h | --help) usage; exit ;;
     -j) jobs=${2:?-j needs a number}; shift ;;
     --libraries) target=libraries ;;
+    --programs) programs=${2:?--programs needs names}; shift ;;
     -*) die "unknown option $1 (see --help)" ;;
     *) variants+=("$1") ;;
   esac

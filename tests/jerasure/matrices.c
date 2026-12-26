@@ -30,6 +30,7 @@ void coding_matrices(int number)
 {
   const int w = 2 + number;
   const uint32_t mask = 0xffffffff >> (32 - w);
+  int x[] = {0, 1, 2, 3}, y[] = {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
   int i, k, m, n, value;
 
   describe("w=%d", w);
@@ -44,10 +45,17 @@ void coding_matrices(int number)
       describe("k=%d m=%d w=%d", k, m, w);
       TEST_MATRIX(k * m, cauchy_original_coding_matrix, (k, m, w));
       TEST_MATRIX(k * m, cauchy_good_general_coding_matrix, (k, m, w));
+      if (w >= 4) TEST_MATRIX(k * m, cauchy_xy_coding_matrix, (k, m, w, x, y));
       if (w != 8 && w != 16 && w != 32) continue;
       TEST_MATRIX(k * m, reed_sol_vandermonde_coding_matrix, (k, m, w));
       TEST_MATRIX(k * 2, reed_sol_r6_coding_matrix, (k, w));
     }
+  }
+  for (k = 1; k <= 9; k++) { /* there is none if k > w */
+    describe("k=%d w=%d", k, w);
+    TEST_MATRIX(2 * k * w * w, liberation_coding_bitmatrix, (k, w));
+    TEST_MATRIX(2 * k * w * w, blaum_roth_coding_bitmatrix, (k, w));
+    if (w == 8) TEST_MATRIX(2 * k * w * w, liber8tion_coding_bitmatrix, (k));
   }
   if (w < 8) return;
   describe("k=100 m=2 w=%d", w);

@@ -1,12 +1,12 @@
 code,build,check,processes,failing
 upstream's jerasure,rv-rvv-gcc,"1 thread, vlen=256",3,0
-upstream's jerasure,rv-rvv-gcc,"4 threads, vlen=256",60,58
-upstream's jerasure,rv-rvv-gcc,"4 threads, no V",60,57
+upstream's jerasure,rv-rvv-gcc,"4 threads, vlen=256",60,60
+upstream's jerasure,rv-rvv-gcc,"4 threads, no V",60,58
 upstream's jerasure,x86-64 SSE native,1 thread,3,0
-upstream's jerasure,x86-64 SSE native,4 threads,300,37
+upstream's jerasure,x86-64 SSE native,4 threads,300,294
 upstream's jerasure,x86-64 SSE ThreadSanitizer,4 threads,10,10
 upstream's jerasure,x86-64 scalar native,1 thread,3,0
-upstream's jerasure,x86-64 scalar native,4 threads,300,42
+upstream's jerasure,x86-64 scalar native,4 threads,300,175
 upstream's jerasure,x86-64 scalar ThreadSanitizer,4 threads,10,10
 present,rv-rvv-gcc,"1 thread, vlen=256",3,0
 present,rv-rvv-gcc,"4 threads, vlen=256",60,0

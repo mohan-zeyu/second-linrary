@@ -159,9 +159,10 @@ def build(configuration: Configuration, jobs: int) -> str:
         text += f"{quote(command)}\n{r.output}\n"
         log.write_text(text)
         if r.status:
-            return f"{' '.join(command[:2])}: exit status {r.status}, see {toolchain.relative(log)}"
+            problem = f"{' '.join(command[:2])}: exit status {r.status}"
+            return f"the build fails: {problem}, see {toolchain.relative(log)}"
     missing = [p for p in configuration.programs if not (directory / p).exists()]
-    return f"no {', '.join(missing)}" if missing else ""
+    return f"the build fails: no {', '.join(missing)}" if missing else ""
 
 
 def vector_objects(objects: list[Path]) -> list[str]:
