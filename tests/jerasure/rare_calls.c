@@ -303,10 +303,13 @@ static void run_with_small_stack(void *(*work)(void *), job_t *job)
   check(job->result == 0, "no result");
 }
 
+/* There are more sources than a kernel takes at a time, so that it has its largest tables.  Not so
+   for w = 32: with 16 and more data devices jerasure_matrix_decode() needs up to 18 KiB, more than
+   the smallest stack has. */
 void small_stack(int number)
 {
-  const int k = 12, m = 4, w = 8 << number, size = 4096, packetsize = size / w;
-  int erasures[] = {1, 2, 13, -1};
+  const int w = 8 << number, k = (w == 32) ? 12 : 40, m = 4, size = 4096, packetsize = size / w;
+  int erasures[] = {1, 2, k + 1, -1};
   int *matrix = reed_sol_vandermonde_coding_matrix(k, m, w);
   int *bits = jerasure_matrix_to_bitmatrix(k, m, w, matrix);
   int **schedule = jerasure_smart_bitmatrix_to_schedule(k, m, w, bits);
