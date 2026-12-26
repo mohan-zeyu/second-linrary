@@ -84,9 +84,10 @@ save_patches() {
   GIT_SEQUENCE_EDITOR=: git -C "$clone" rebase -q --interactive --autosquash upstream ||
     die "finish the rebase in $clone, then use --save $1 again"
   rm -rf "dist/$1"
-  # The options leave out what differs between two clones or git versions
-  git -C "$clone" format-patch -q --no-numbered --zero-commit --no-signature --abbrev=10 \
-    --base=upstream -o "$REPO/dist/$1" upstream..
+  # The same files for everybody: without the user's configuration, and without what depends on the
+  # clone or on the version of git
+  GIT_CONFIG_GLOBAL=/dev/null git -C "$clone" format-patch -q --no-numbered --zero-commit \
+    --no-signature --abbrev=10 --base=upstream -o "$REPO/dist/$1" upstream..
   check_patches "$1"
   rm -rf "$clone"
 }
