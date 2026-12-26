@@ -5,7 +5,7 @@
  * Calls each function of the two libraries that can be the first one of a process, in a process of
  * its own.  gf-complete finds out about the CPU when it is asked for the first time.  A function
  * that forgets to ask runs scalar code, or calculates the size of a field without the tables that
- * the field gets afterwards: AddressSanitizer shows what is then written behind it.
+ * the field gets afterwards, and which then overwrite what is behind it.
  */
 
 #include <stdint.h>
@@ -26,6 +26,7 @@
 #define W 7
 #define PACKET 512 /* bytes */
 #define SIZE (W * PACKET)
+#define TIME_LIMIT 60 /* seconds for a process, which may never end if its heap is overwritten */
 
 static char memory[K + 2][SIZE];
 static char *data[K + 2], **coding = data + K;
@@ -106,13 +107,15 @@ static int known_features(void)
          16 * gf_cpu_supports_arm_neon + 32 * gf_cpu_supports_riscv_rvv;
 }
 
-static void try_first(const char *name, void (*call)(int), int w)
+/* Returns whether everything was right */
+static int try_first(const char *name, void (*call)(int), int w)
 {
   int status, features;
 
   fflush(stdout);
   processes++;
   if (fork() == 0) {
+    alarm(TIME_LIMIT);
     call(w);
     features = known_features();
     gf_cpu_identify();
@@ -120,9 +123,10 @@ static void try_first(const char *name, void (*call)(int), int w)
     printf("the CPU is not known\n");
     exit(1);
   }
-  if (wait(&status) >= 0 && status == 0) return;
+  if (wait(&status) >= 0 && status == 0) return 1;
   failed++;
   printf("FAILED %s, w = %d, as the first call: status %#x\n", name, w, (unsigned) status);
+  return 0;
 }
 
 int main(void)
@@ -140,10 +144,11 @@ int main(void)
     try_first("reed_sol_r6_encode", raid6, w);
   }
   for (w = 1; w <= 32; w++) {
+    /* Without the right size the others would overwrite what is behind the field */
+    if (!try_first("gf_scratch_size", scratch_size, w)) continue;
     try_first("galois_init_field", own_field, w);
     try_first("galois_init_default_field", default_field, w);
     try_first("galois_single_multiply", single_multiply, w);
-    try_first("gf_scratch_size", scratch_size, w);
   }
   printf("first_call: %d first calls, %d failed\n", processes, failed);
   return failed != 0;
