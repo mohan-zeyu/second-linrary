@@ -634,9 +634,13 @@ def call_claims() -> Iterator[Claim]:
 def isa_l_claims() -> Iterator[Claim]:
     longer = gains(calls("encode", wanted=lambda c: c.w == 8 and c.bytes >= 512), ISAL)
     yield "jerasure is ahead from 512 bytes on", min(longer) > 1
-    *others, p870 = (faster(ENCODER._replace(bytes=128), core, ISAL) for core in CORES)
-    yield "With 128 bytes ISA-L is ahead for 7+3 on all cores but the P870", max(others) < 0.95
-    yield "where both are about level", 0.95 < p870 < 1.05
+    short = {core: faster(ENCODER._replace(bytes=128), core, ISAL) for core in CORES}
+    ahead, level = (
+        all(low < short[core] < high for core in cores)
+        for cores, low, high in ((("x60", "x100"), 0, 0.9), (("c920v2", "p870"), 0.94, 1.06))
+    )
+    yield "With 128 bytes ISA-L is ahead for 7+3 on the X60 and the X100", ahead
+    yield "on the other two cores both are about level", level
 
 
 def architecture_claims() -> Iterator[Claim]:
@@ -700,16 +704,19 @@ def integration() -> Iterator[Claim]:
     every = len(re.findall(r"gf-complete/src/\w+\.c", listed))
     vectors = ceph["unpatched", others].split(":")[0]
     yield f"{vectors} of {every} files contain vector instructions"
-    wide, narrow = (Call("encode", 10, 4, w, 4 * KIB) for w in (16, 8))
-    twice = min(cost(wide, core) / cost(narrow, core) for core in CORES) > 2
-    yield "a wider field costs at least twice as much for 10+4", twice
+    for (k, m, w), low, high, text in (
+        ((10, 4, 16), 1.9, 2.1, "w = 16 takes about twice the cycles"),
+        ((7, 3, 32), 4, 5, "w = 32 more than four times the cycles"),
+    ):
+        wide, narrow = (Call("encode", k, m, bits, 4 * KIB) for bits in (w, 8))
+        yield text, all(low < cost(wide, core) / cost(narrow, core) < high for core in CORES)
 
 
 def swift() -> Iterator[Claim]:
     yield f"an estimated {span(gains(SWIFT_CALLS.values()))} times as fast"
     narrow = Call("encode", 10, 4, 8, MIB)
-    half = max(cost(narrow, core) / cost(SWIFT_ENCODE, core) for core in CORES) < 0.5
-    yield "less than half of the cycles for 10+4", half
+    half = all(0.45 < cost(narrow, core) / cost(SWIFT_ENCODE, core) < 0.55 for core in CORES)
+    yield "about half of the cycles for 10+4", half
     abi = rows("swift_abi.csv") + rows("ubuntu_abi.csv")
     same = all(r["soname_new"] == r["soname_ref"] and r["removed"] == "0" for r in abi)
     yield "The sonames are the same and no symbol is missing", same
@@ -736,10 +743,7 @@ def old_jerasure_claims() -> Iterator[Claim]:
         return cost(call, core) / cost(call, core, RELEASE_1_1)
 
     most, third = ([part(c, core) for core in CORES] for c in (SWIFT_ENCODE, SWIFT_BITS_ENCODE))
-    yield (
-        "about four fifths of the speed with `jerasure_rs_vand`",
-        0.7 < min(most) < max(most) < 0.9,
-    )
+    yield f"Writing reaches {percent(most)} of the speed with `jerasure_rs_vand`"
     yield "about a third with `jerasure_rs_cauchy`", 0.3 < min(third) < max(third) < 0.4
     both = (SWIFT_ENCODE, SWIFT_BITS_ENCODE)
     old = [f"{cost(c, 'x60', SCALAR) / cost(c, 'x60', RELEASE_1_1):.1f}" for c in both]

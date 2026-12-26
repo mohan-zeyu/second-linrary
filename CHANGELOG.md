@@ -19,10 +19,10 @@ schedules are new code, also on x86 and ARM ([docs/integration.md](docs/integrat
 | Reed-Solomon, w = 8, regions from 4 KiB on: encode | 1.5 | 1.7 | 1.6 | 1.6 |
 | the same: decode, several devices lost | 1.4 | 1.6 | 1.5 | 1.5 |
 | RAID-6: encode | 4.1 | 4.3 | 3.9 | 3.7 |
-| Cauchy codes: encode, decode | 3.0 | 3.0 | 3.1 | 2.9 |
-| Reed-Solomon, w = 16 and 32: encode | 1.2 | 1.2 | 1.2 | 1.1 |
-| one of several lost devices wanted | 10.6 | 9.2 | 10.2 | 7.1 |
-| decode with k = 2, regions of up to 512 bytes | 0.8 | 0.8 | 0.8 | 0.8 |
+| Cauchy codes: encode, decode | 3.0 | 3.0 | 3.1 | 3.0 |
+| Reed-Solomon, w = 16 and 32: encode | 1.2 | 1.3 | 1.3 | 1.2 |
+| one of several lost devices wanted | 10.8 | 9.4 | 10.4 | 7.2 |
+| decode with k = 2, regions of up to 512 bytes | 1.0 | 0.9 | 0.9 | 0.9 |
 <!-- /gen -->
 
 * **New functions of gf-complete:** `gf_multiply_regions`, `gf_xor_regions`, `gf_raid6_regions` and

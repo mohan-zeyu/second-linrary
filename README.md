@@ -18,11 +18,11 @@ How many times as fast as scalar code, estimated for four cores:
 | operation | X60 | C920v2 | X100 | P870 |
 | :--- | ---: | ---: | ---: | ---: |
 | Ceph, `reed_sol_van` 7+3, chunks of 4 KiB: encode | 12.9 | 12.5 | 12.5 | 7.8 |
-| the same: decode, three data chunks lost | 12.0 | 11.7 | 11.6 | 6.8 |
-| the same: decode, one data chunk lost | 3.9 | 2.9 | 3.6 | 1.4 |
-| Ceph, `reed_sol_r6_op` 4+2, chunks of 4 KiB: encode | 7.1 | 5.2 | 5.8 | 2.5 |
-| Ceph, `cauchy_good` 7+3, chunks of 16 KiB: encode | 4.7 | 3.6 | 4.4 | 1.7 |
-| Swift, `jerasure_rs_vand` 10+4, segments of 1 MiB: encode | 3.2 | 3.1 | 3.0 | 1.9 |
+| the same: decode, three data chunks lost | 12.0 | 11.5 | 11.5 | 6.7 |
+| the same: decode, one data chunk lost | 4.0 | 3.0 | 3.7 | 1.4 |
+| Ceph, `reed_sol_r6_op` 4+2, chunks of 4 KiB: encode | 7.0 | 5.1 | 5.8 | 2.4 |
+| Ceph, `cauchy_good` 7+3, chunks of 16 KiB: encode | 4.8 | 3.7 | 4.4 | 1.7 |
+| Swift, `jerasure_rs_vand` 10+4, segments of 1 MiB: encode | 3.4 | 3.5 | 3.3 | 2.0 |
 <!-- /gen -->
 
 7+3 stands for seven data chunks and three coding chunks. SpacemiT X60 and X100 have vector
@@ -116,7 +116,7 @@ changes.
 * The code is complete and checked in emulators. It has not run on a RISC-V processor, and it has
   not been offered to the upstream projects.
 * By the estimate, a product of 16 bytes is slower than with scalar code on all four cores, by up to
-  1.6 times, and the XOR of one region is slower on one of them. w = 32 gains little.
+  1.7 times, and the XOR of one region is slower on one of them. w = 32 gains little.
 * There are no RISC-V kernels for w = 64 and 128, for the ALTMAP layouts and for single
   multiplications.
 * The kernels work with registers of 512 bits and more, but nobody knows whether they are fast

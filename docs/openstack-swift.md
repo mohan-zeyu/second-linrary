@@ -1,7 +1,7 @@
 # OpenStack Swift
 
 Swift's policies of the types `jerasure_rs_vand` and `jerasure_rs_cauchy` calculate their fragments
-with jerasure. With this gf-complete and jerasure, that is an estimated 1.5 to 5.7 times as fast on
+with jerasure. With this gf-complete and jerasure, that is an estimated 1.5 to 5.6 times as fast on
 RISC-V cores with vectors. Swift, PyECLib and liberasurecode stay as they are, and the
 fragments on the disks stay the same, byte for byte. Policies of other types do not gain.
 
@@ -21,7 +21,7 @@ Swift: proxy server and object reconstructor
 | `jerasure_rs_cauchy` | w = 4 | `jerasure_bitmatrix_encode`, `jerasure_bitmatrix_decode`, `jerasure_bitmatrix_dotprod` | XOR of several regions |
 
 liberasurecode chooses these word sizes, and PyECLib has no parameter for them. A program that calls
-liberasurecode directly can set w = 8. That takes less than half of the cycles for 10+4, ten data
+liberasurecode directly can set w = 8. That takes about half of the cycles for 10+4, ten data
 fragments and four coding fragments. An existing policy has to keep its word size, because the
 fragments do not record it.
 
@@ -40,9 +40,9 @@ environment of the service. `GF_COMPLETE_DISABLE_RVV=1` in the same place switch
 so both runs of a comparison use the same files.
 
 An older `libJerasure.so.2` works with this `libgf_complete.so.1`, but a part of the gain is lost.
-Writing reaches about four fifths of the speed with `jerasure_rs_vand` and about a third with
-`jerasure_rs_cauchy`. On the X60, that is 2.5 and 2.0 times as fast as scalar code instead of 3.2
-and 5.7 times. The reverse, this jerasure on an older gf-complete, is not possible.
+Writing reaches 66 to 76 % of the speed with `jerasure_rs_vand` and about a third with
+`jerasure_rs_cauchy`. On the X60, that is 2.5 and 2.0 times as fast as scalar code instead of 3.4
+and 5.6 times. The reverse, this jerasure on an older gf-complete, is not possible.
 
 ## 3. What Swift gains
 
@@ -52,11 +52,11 @@ code, and in brackets the cycles per byte of data.
 <!-- gen:swift-speed -->
 | policy 10+4, segments of 1 MiB | X60 | C920v2 | X100 | P870 |
 | :--- | ---: | ---: | ---: | ---: |
-| `jerasure_rs_vand`: write a segment | 3.2 (3.34) | 3.1 (2.09) | 3.0 (1.84) | 1.9 (1.94) |
-| `jerasure_rs_vand`: read with two data fragments lost | 2.8 (1.56) | 2.9 (0.92) | 2.4 (0.95) | 1.7 (0.87) |
-| `jerasure_rs_vand`: rebuild one fragment | 4.5 (0.15) | 3.3 (0.13) | 4.1 (0.09) | 1.5 (0.16) |
-| `jerasure_rs_cauchy`: write a segment | 5.7 (1.27) | 4.4 (1.07) | 5.4 (0.81) | 2.0 (1.37) |
-| `jerasure_rs_cauchy`: read with two data fragments lost | 5.6 (0.63) | 4.3 (0.53) | 5.3 (0.40) | 2.0 (0.67) |
+| `jerasure_rs_vand`: write a segment | 3.4 (3.16) | 3.5 (1.83) | 3.3 (1.71) | 2.0 (1.79) |
+| `jerasure_rs_vand`: read with two data fragments lost | 2.8 (1.56) | 2.9 (0.92) | 2.4 (0.94) | 1.7 (0.87) |
+| `jerasure_rs_vand`: rebuild one fragment | 4.6 (0.14) | 3.3 (0.12) | 4.1 (0.09) | 1.5 (0.16) |
+| `jerasure_rs_cauchy`: write a segment | 5.6 (1.27) | 4.3 (1.07) | 5.3 (0.81) | 2.0 (1.37) |
+| `jerasure_rs_cauchy`: read with two data fragments lost | 5.5 (0.62) | 4.2 (0.52) | 5.2 (0.40) | 2.0 (0.67) |
 <!-- /gen -->
 
 PyECLib, liberasurecode and Swift add work of their own to every call: copies, headers, checksums,

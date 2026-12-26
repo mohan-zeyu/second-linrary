@@ -153,8 +153,8 @@ code, called as Ceph's plugin \code{isa} calls it.
 \begin{figure}[!htbp]\centering
 \plot{chunk_sizes}
 \caption{From chunks of 512~bytes on, this work needs fewer cycles than ISA-L on all four cores.
-  With 128~bytes ISA-L is ahead on all cores but the P870. Encoding with 7+3; both axes are
-  logarithmic.}\label{fig:sizes}
+  With 128~bytes ISA-L is ahead on the X60 and the X100, and both are about level on the other two.
+  Encoding with 7+3; both axes are logarithmic.}\label{fig:sizes}
 \src{\file{results/cycles.csv}}
 \end{figure}
 
@@ -274,9 +274,9 @@ These calls are not faster:
 \item \textbf{32-bit words} in regions of 64\,KiB gain \thirtyTwoOthers{} times on three cores and
   nothing on the P870 (\thirtyTwoPeight).
 \item \textbf{A few bytes.} Multiplying a region of 16~bytes reaches \tinyRegion{} times the speed
-  of scalar code. Restoring one of two data chunks of 64~bytes is as fast as with scalar code. On
-  the P870 longer ones do not gain, either: with 1,024~bytes, they reach \shortDecodePeight{} times
-  its speed.
+  of scalar code. Restoring one of two data chunks of 64~bytes is hardly faster than with scalar
+  code. On the P870 longer ones do not gain, either: with 1,024~bytes, they reach
+  \shortDecodePeight{} times its speed.
 \item \textbf{Everything that is not work on regions}: making matrices, single products, and the
   set-up of a call.
 \end{itemize}

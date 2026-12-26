@@ -325,10 +325,10 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         "This work is ahead of ISA-L from 512 bytes on, on all four cores.",
         min(r for c in longer for r in cycles.ratios(c, "isa-l")) > 1.05,
     )
-    *others, p870 = cycles.ratios(Call("encode", 7, 3, 8, 128), "isa-l")
+    x60, c920v2, x100, p870 = cycles.ratios(Call("encode", 7, 3, 8, 128), "isa-l")
     say.check(
-        "ISA-L is ahead for 128 bytes on all cores but the P870, where both are about even.",
-        max(others) < 0.95 < p870 < 1.05,
+        "ISA-L is ahead for 128 bytes on the X60 and the X100, and level on the others.",
+        max(x60, x100) < 0.9 and 0.94 < min(c920v2, p870) < max(c920v2, p870) < 1.06,
     )
 
     # how far to trust the estimates
@@ -405,17 +405,15 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         cycles.ratio(WIDE, "p870") < 1.05 and min(cycles.ratios(WIDE)[:3]) > 1.4,
     )
     say.check(
-        "Regions of 16 bytes are slower; decoding 64 bytes is as fast as the scalar code.",
-        max(cycles.ratios(TINY)) < 1 and all(0.95 < r < 1.1 for r in cycles.ratios(TINY_DECODE)),
+        "Regions of 16 bytes are slower; decoding 64 bytes is hardly faster.",
+        max(cycles.ratios(TINY)) < 1 and all(1 < r < 1.15 for r in cycles.ratios(TINY_DECODE)),
     )
     longer = TINY_DECODE._replace(bytes=KIB)
     n["shortDecodePeight"] = two_digits(cycles.ratio(longer, "p870"))
-    slower = [c for c in cycles.whole() if min(cycles.ratios(c)) < 0.995]
+    slower = {c for c in cycles.whole() if min(cycles.ratios(c)) < 0.995}
     say.check(
         "Of the calls that encode or decode, only 32-bit words and one lost chunk of 2+1 lose.",
-        all(c == WIDE or (c.k, c.m) == (2, 1) for c in slower)
-        and min(cycles.ratio(c, core) for c in slower for core in CORES)
-        == cycles.ratio(longer, "p870"),
+        slower == {WIDE, longer},
     )
 
 
@@ -531,16 +529,28 @@ def integration_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
 
 def development_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
     n["firstCount"] = f"{cycles.ratio(SEVEN_LONG, 'x60', fast='1.1', column='instructions'):.0f}"
-    more = {
-        core: cycles.ratio(SWIFT, core, "present", "1.1", "instructions")
-        for core in ("c920v2", "x60")
-    }
-    n["moreInstructionsShort"] = two_digits(more["c920v2"])
+    executed = cycles.ratios(SWIFT, "present", "1.1", column="instructions")
+    n["sameInstructions"] = f"{min(executed):.2f} to {max(executed):.2f}"
     n.span("fewerCycles", cycles.ratios(SWIFT, "1.1"))
     say.check(
-        "Swift's encoder takes more instructions than in version 1.1 and fewer cycles.",
-        min(more.values()) > 1 and min(cycles.ratios(SWIFT, "1.1")) > 1.05,
+        "Swift's encoder takes about as many instructions as in version 1.1 and fewer cycles.",
+        0.9 < min(executed) < max(executed) < 1.1 and min(cycles.ratios(SWIFT, "1.1")) > 1.2,
     )
+
+    # calls that are slower than in version 1.1
+    more = {
+        (c, core): cycles.ratio(c, core, "present", "1.1") - 1
+        for c in cycles.calls
+        for core in CORES
+    }
+    short = {(c, core) for c, core in more if c.k == 2 and c.bytes <= 512}
+    single = {(c, core) for c, core in more if c not in cycles.whole() and core == "p870"} - short
+    say.check(
+        "Only short calls for two chunks and, on the P870, single regions became slower.",
+        max(more[case] for case in more.keys() - short - single) < 0.02,
+    )
+    n["slowerShort"] = rf"{100 * max(more[case] for case in short):.0f}\,\%"
+    n["slowerSingle"] = rf"{100 * max(more[case] for case in single):.0f}\,\%"
 
 
 # ---- tables ----

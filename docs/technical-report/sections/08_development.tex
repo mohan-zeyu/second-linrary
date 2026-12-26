@@ -16,18 +16,17 @@ the memory, and a jerasure that asks for it (\figref{fig:both}).
 The two measures can contradict each other. Swift's 10+4 encoder with 16-bit words is the clearest
 case (\figref{fig:measures}). The kernel for four destinations loads its tables again for every
 piece of the regions, which costs instructions. In return it reads the data once instead of four
-times. So version~2.0 executes more instructions than version~1.1, and needs fewer cycles on every
-core.
+times. By the number of instructions, version~2.0 gains hardly anything over version~1.1. By the
+cycles, it gains on every core.
 
 \begin{figure}[!htbp]
 \begin{minipage}[c]{0.49\textwidth}
 \plot[\linewidth]{two_measures}
 \end{minipage}\hfill
 \begin{minipage}[c]{0.48\textwidth}
-\caption{More instructions can take fewer cycles. Swift's encoder (10+4, 16-bit words, segments of
-  1\,MiB) in version~2.0 relative to version~1.1: it executes \moreInstructionsShort{} times the
-  instructions with registers of 128~bits, but version~1.1 needs \fewerCycles{} times the
-  cycles.}\label{fig:measures}
+\caption{About as many instructions can take fewer cycles. Swift's encoder (10+4, 16-bit words, segments
+  of 1\,MiB) in version~2.0 relative to version~1.1: it executes \sameInstructions{} times the
+  instructions, but version~1.1 needs \fewerCycles{} times the cycles.}\label{fig:measures}
 \src{\file{results/cycles.csv}}
 \end{minipage}
 \end{figure}
@@ -36,6 +35,11 @@ When version~2.0 had passed all checks for the first time, reviewers who had not
 tried to prove it wrong. They found calls that crashed and calls that had become slower. Each of
 them became a new check. Then the checks were tested themselves, with wrong lines in the library
 (\secref{sec:mistakes}).
+
+A few calls are still slower than in version~1.1. With two data chunks of at most 512~bytes, a call
+can take up to \slowerShort{} more cycles, because preparing one pass over all chunks takes longer
+than the work. On the P870, a call for one or two regions can take up to \slowerSingle{} more,
+because this core is slow at loading groups of registers (\secref{sec:choices}).
 
 Some ideas were tried and left out: kernels with half registers, which are faster on one core and
 slower on another; kernels for several destinations with 32-bit words, which gain nothing; and one

@@ -101,8 +101,9 @@ programs stop because a symbol is missing.
     Older libraries crash, and they have the same soname, `libJerasure.so.2`.
   * Pass a smaller m. If c is the highest coding device that is read, take m = c + 1 and leave the
     devices behind it out of the list. This works with every version.
-* **Take w = 8** if there is a choice. It is enough for 256 devices. By the estimates, a wider field
-  costs at least twice as much for 10+4 ([performance-report.md](performance-report.md), section 2).
+* **Take w = 8** if there is a choice. It is enough for 256 devices. By the estimates, w = 16 takes
+  about twice the cycles and w = 32 more than four times the cycles
+  ([performance-report.md](performance-report.md), section 2).
 * **Make matrices once.** `reed_sol_vandermonde_coding_matrix` and the Cauchy functions are slow.
 * **Keep schedules.** `jerasure_schedule_decode_lazy` makes a new one in every call. For m = 2,
   `jerasure_generate_schedule_cache` and `jerasure_schedule_decode_cache` avoid that.

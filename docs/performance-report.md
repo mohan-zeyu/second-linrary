@@ -5,9 +5,9 @@ estimated factors:
 
 * **Reed-Solomon codes, w = 8**, regions from 4 KiB on: 4 to 15 times for encoding, 5 to 14 times
   for decoding with several lost devices.
-* **RAID-6**: 2.5 to 7.8 times. **Cauchy codes**: 1.7 to 5.7 times for encoding.
-* **Wider fields**: 1.3 to 3.6 times for w = 16, 1.0 to 2.1 times for w = 32.
-* **Not faster:** a product of 16 bytes is slower on all four cores, by up to 1.6 times, and the
+* **RAID-6**: 2.4 to 7.8 times. **Cauchy codes**: 1.7 to 5.6 times for encoding.
+* **Wider fields**: 1.4 to 4.1 times for w = 16, 0.9 to 1.8 times for w = 32.
+* **Not faster:** a product of 16 bytes is slower on all four cores, by up to 1.7 times, and the
   XOR of one region is slower on the P870 (section 4).
 
 These numbers are estimates. No RISC-V board was available, and
@@ -43,10 +43,10 @@ begins with a plan.
 
 * **Scalar instructions.** All cycles of scalar code rest on assumed costs, but only 17 to 31 % of
   the kernels' cycles (the median on each core). If scalar instructions took 20 % fewer cycles than
-  assumed, the mean gain would shrink by 13 to 16 %.
+  assumed, the mean gain would shrink by 14 to 16 %.
 * **Overlap.** Memory, vector and scalar units of a core can work at the same time. If they
-  overlapped perfectly, the mean gain over the 63 calls that encode or decode would be 4.5, 5.0, 4.5
-  and 2.4 times on the four cores. Without any overlap it is 4.8, 4.2, 4.5 and 2.5 times. Perfect
+  overlapped perfectly, the mean gain over the 63 calls that encode or decode would be 4.6, 5.1, 4.6
+  and 2.4 times on the four cores. Without any overlap it is 4.9, 4.3, 4.6 and 2.6 times. Perfect
   overlap would change the factor of a single call by 0.6 to 1.8.
 * **Cache misses.** They are counted, but their time is not in the numbers. An encoder 7+3 with
   regions of 1 MiB moves 1.9 bytes from and to main memory per byte of data. Scalar code moves 2.1
@@ -58,10 +58,10 @@ begins with a plan.
   works in order. So both can be slower than estimated. Section 5 has a case where the time could be
   measured.
 
-The compiler matters little: a call costs between 12 % less and 14 % more with clang 18 than with
+The compiler matters little: a call costs between 12 % less and 12 % more with clang 18 than with
 GCC 14, in the mean the same.
 
-**So how far?** The four cores differ a lot, and still 45 of the 63 calls gain more than 20 % on all
+**So how far?** The four cores differ a lot, and still 44 of the 63 calls gain more than 20 % on all
 of them, with perfect overlap as well as without any. That should hold on a board. A factor near 1
 says nothing.
 
@@ -73,20 +73,20 @@ call is. The number in brackets is its cost in cycles per byte of data.
 <!-- gen:encoding -->
 | code | k+m | w | region | X60 | C920v2 | X100 | P870 |
 | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: |
-| Reed-Solomon | 4+2 | 8 | 4 KiB | 9.3 (0.77) | 7.7 (0.57) | 8.6 (0.46) | 5.3 (0.48) |
-| Reed-Solomon | 7+3 | 8 | 128 bytes | 6.8 (2.53) | 6.6 (1.63) | 6.5 (1.49) | 5.3 (1.18) |
-| Reed-Solomon | 7+3 | 8 | 512 bytes | 10.5 (1.50) | 10.2 (0.96) | 10.2 (0.87) | 6.9 (0.81) |
+| Reed-Solomon | 4+2 | 8 | 4 KiB | 9.3 (0.76) | 7.7 (0.57) | 8.6 (0.47) | 5.3 (0.48) |
+| Reed-Solomon | 7+3 | 8 | 128 bytes | 6.8 (2.48) | 6.7 (1.60) | 6.6 (1.47) | 5.3 (1.17) |
+| Reed-Solomon | 7+3 | 8 | 512 bytes | 10.6 (1.48) | 10.3 (0.96) | 10.2 (0.86) | 7.0 (0.81) |
 | Reed-Solomon | 7+3 | 8 | 4 KiB | 12.9 (1.19) | 12.5 (0.77) | 12.5 (0.69) | 7.8 (0.70) |
 | Reed-Solomon | 7+3 | 8 | 1 MiB | 13.3 (1.15) | 12.9 (0.74) | 13.0 (0.66) | 7.9 (0.69) |
 | Reed-Solomon | 10+4 | 8 | 4 KiB | 14.5 (1.64) | 15.0 (0.99) | 14.4 (0.92) | 8.9 (0.94) |
-| Reed-Solomon | 4+2 | 16 | 4 KiB | 3.0 (1.35) | 3.0 (0.84) | 2.6 (0.83) | 1.7 (0.83) |
-| Reed-Solomon | 10+4 | 16 | 4 KiB | 3.6 (3.56) | 3.6 (2.19) | 3.4 (1.97) | 2.2 (2.01) |
-| Reed-Solomon | 7+3 | 32 | 4 KiB | 2.0 (5.21) | 2.1 (3.18) | 2.0 (2.88) | 1.2 (3.02) |
-| RAID-6 | 4+2 | 8 | 4 KiB | 7.1 (0.34) | 5.2 (0.29) | 5.8 (0.23) | 2.5 (0.35) |
+| Reed-Solomon | 4+2 | 16 | 4 KiB | 3.0 (1.34) | 3.0 (0.83) | 2.6 (0.83) | 1.7 (0.82) |
+| Reed-Solomon | 10+4 | 16 | 4 KiB | 3.7 (3.38) | 4.1 (1.94) | 3.7 (1.83) | 2.4 (1.87) |
+| Reed-Solomon | 7+3 | 32 | 4 KiB | 1.7 (5.20) | 1.8 (3.18) | 1.7 (2.88) | 1.1 (3.02) |
+| RAID-6 | 4+2 | 8 | 4 KiB | 7.0 (0.34) | 5.1 (0.29) | 5.8 (0.23) | 2.4 (0.35) |
 | RAID-6 | 8+2 | 8 | 4 KiB | 7.8 (0.34) | 5.9 (0.28) | 6.6 (0.23) | 2.9 (0.33) |
-| Cauchy, schedule | 7+3 | 8 | 16 KiB | 4.7 (1.02) | 3.6 (0.85) | 4.4 (0.65) | 1.7 (1.06) |
-| Cauchy, schedule | 7+3 | 8 | 1 MiB | 5.2 (0.93) | 3.9 (0.80) | 4.8 (0.60) | 1.8 (1.03) |
-| Cauchy, bit matrix | 10+4 | 4 | 104 KiB | 5.7 (1.27) | 4.4 (1.07) | 5.4 (0.81) | 2.0 (1.37) |
+| Cauchy, schedule | 7+3 | 8 | 16 KiB | 4.8 (1.01) | 3.7 (0.85) | 4.4 (0.65) | 1.7 (1.05) |
+| Cauchy, schedule | 7+3 | 8 | 1 MiB | 5.1 (0.93) | 3.8 (0.79) | 4.7 (0.60) | 1.8 (1.02) |
+| Cauchy, bit matrix | 10+4 | 4 | 104 KiB | 5.6 (1.27) | 4.3 (1.07) | 5.3 (0.81) | 2.0 (1.37) |
 <!-- /gen -->
 
 * **Reed-Solomon, w = 8.** The gain grows with the number of coding devices, because they share the
@@ -105,31 +105,31 @@ D0, D1, ... are data devices, C0, C1, ... coding devices.
 <!-- gen:decoding -->
 | code | k+m | w | region | lost | X60 | C920v2 | X100 | P870 |
 | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: |
-| Reed-Solomon | 7+3 | 8 | 4 KiB | D0 | 3.9 (0.18) | 2.9 (0.15) | 3.6 (0.11) | 1.4 (0.18) |
-| Reed-Solomon | 7+3 | 8 | 4 KiB | D0, D1 | 9.5 (0.95) | 8.4 (0.67) | 8.9 (0.57) | 4.9 (0.65) |
-| Reed-Solomon | 7+3 | 8 | 4 KiB | D0, D1, D2 | 12.0 (1.44) | 11.7 (0.93) | 11.6 (0.84) | 6.8 (0.91) |
-| Reed-Solomon | 7+3 | 8 | 4 KiB | D0, C1 | 9.5 (0.85) | 8.2 (0.61) | 8.8 (0.51) | 4.8 (0.60) |
-| Reed-Solomon | 7+3 | 8 | 4 KiB | C0, C1 | 10.0 (0.80) | 8.7 (0.58) | 9.4 (0.48) | 5.8 (0.49) |
-| Reed-Solomon | 10+4 | 8 | 4 KiB | D0, D1, D2, D3 | 13.7 (1.89) | 14.2 (1.14) | 13.6 (1.07) | 8.1 (1.14) |
-| Reed-Solomon | 20+4 | 8 | 1,400 bytes | D3, D7 | 9.0 (1.04) | 8.3 (0.70) | 8.5 (0.62) | 5.0 (0.66) |
-| Reed-Solomon, only D0 wanted | 7+3 | 8 | 4 KiB | D0, C1, C2 | 3.9 (0.18) | 2.9 (0.15) | 3.6 (0.11) | 1.4 (0.18) |
-| Reed-Solomon | 10+4 | 16 | 104,858 bytes | D0, D1 | 2.8 (1.56) | 2.9 (0.92) | 2.4 (0.95) | 1.7 (0.87) |
+| Reed-Solomon | 7+3 | 8 | 4 KiB | D0 | 4.0 (0.17) | 3.0 (0.14) | 3.7 (0.11) | 1.4 (0.18) |
+| Reed-Solomon | 7+3 | 8 | 4 KiB | D0, D1 | 9.6 (0.94) | 8.6 (0.66) | 8.9 (0.57) | 5.0 (0.64) |
+| Reed-Solomon | 7+3 | 8 | 4 KiB | D0, D1, D2 | 12.0 (1.45) | 11.5 (0.94) | 11.5 (0.85) | 6.7 (0.92) |
+| Reed-Solomon | 7+3 | 8 | 4 KiB | D0, C1 | 9.6 (0.83) | 8.4 (0.60) | 8.9 (0.51) | 4.8 (0.59) |
+| Reed-Solomon | 7+3 | 8 | 4 KiB | C0, C1 | 10.1 (0.80) | 8.7 (0.58) | 9.3 (0.48) | 5.8 (0.50) |
+| Reed-Solomon | 10+4 | 8 | 4 KiB | D0, D1, D2, D3 | 13.6 (1.90) | 14.1 (1.15) | 13.5 (1.07) | 8.0 (1.14) |
+| Reed-Solomon | 20+4 | 8 | 1,400 bytes | D3, D7 | 9.2 (1.02) | 8.5 (0.69) | 8.6 (0.61) | 5.1 (0.65) |
+| Reed-Solomon, only D0 wanted | 7+3 | 8 | 4 KiB | D0, C1, C2 | 4.0 (0.17) | 3.0 (0.15) | 3.6 (0.11) | 1.4 (0.18) |
+| Reed-Solomon | 10+4 | 16 | 104,858 bytes | D0, D1 | 2.8 (1.56) | 2.9 (0.92) | 2.4 (0.94) | 1.7 (0.87) |
 | Cauchy, schedule | 7+3 | 8 | 16 KiB | D0, D1 | 3.5 (0.98) | 2.9 (0.77) | 3.3 (0.62) | 1.6 (0.81) |
-| Cauchy, schedule | 7+3 | 8 | 1 MiB | D0, D1 | 5.1 (0.61) | 3.8 (0.52) | 4.7 (0.39) | 1.8 (0.67) |
-| Cauchy, bit matrix | 10+4 | 4 | 104 KiB | D0, D1 | 5.6 (0.63) | 4.3 (0.53) | 5.3 (0.40) | 2.0 (0.67) |
+| Cauchy, schedule | 7+3 | 8 | 1 MiB | D0, D1 | 5.1 (0.61) | 3.8 (0.52) | 4.7 (0.39) | 1.7 (0.67) |
+| Cauchy, bit matrix | 10+4 | 4 | 104 KiB | D0, D1 | 5.5 (0.62) | 4.2 (0.52) | 5.2 (0.40) | 2.0 (0.67) |
 <!-- /gen -->
 
 * **One lost data device** is the XOR of k regions, because the first row of the matrix consists of
   ones. Scalar code is good at this, too, so the factor is smaller than for other losses.
 * **Several lost devices** are calculated in one pass, like coding devices.
-* **One wanted device among several lost ones** costs as little as a single loss. The call is 4.6 to
-  7.1 times as fast as one that calculates all three. The caller has to ask for it ([integration.md](integration.md),
+* **One wanted device among several lost ones** costs as little as a single loss. The call is 4.7 to
+  7.4 times as fast as one that calculates all three. The caller has to ask for it ([integration.md](integration.md),
   section 6).
 * **Schedules.** `jerasure_schedule_decode_lazy`, which Ceph uses, makes a new schedule in every
-  call. With regions of 16 KiB this takes 17 to 37 % of the call; with 1 MiB it does not matter.
+  call. With regions of 16 KiB this takes 17 to 38 % of the call; with 1 MiB it does not matter.
 * **Clay codes.** Ceph's `clay` plugin cuts every chunk into 8 or 64 parts and calls jerasure for
   pairs of them. With parts of 64 bytes such a call is 1.1 to 1.4 times as fast as with scalar code,
-  with parts of 8 KiB 2.9 to 8.0 times. So large chunks pay off.
+  with parts of 8 KiB 3.0 to 8.2 times. So large chunks pay off.
 
 ## 4. What is not faster
 
@@ -139,13 +139,13 @@ Times as fast as scalar code:
 | call | region | X60 | C920v2 | X100 | P870 |
 | :--- | :--- | ---: | ---: | ---: | ---: |
 | XOR of one region | 4 KiB | 2.5 | 1.6 | 2.1 | 0.6 |
-| multiply and add one region, w = 8 | 16 bytes | 0.9 | 0.8 | 0.7 | 0.6 |
-| multiply and add one region, w = 32 | 64 KiB | 1.6 | 1.6 | 1.6 | 1.0 |
-| encode 7+3, w = 32 | 64 KiB | 1.6 | 1.6 | 1.6 | 1.0 |
-| encode four parities of three devices each | 4 KiB | 3.4 | 2.3 | 2.9 | 1.1 |
-| encode 2+1, w = 8 | 128 bytes | 1.1 | 1.2 | 1.1 | 1.0 |
-| decode 2+1, w = 8, one data device lost | 64 bytes | 1.0 | 1.0 | 1.0 | 1.0 |
-| the same | 1 KiB | 1.7 | 1.4 | 1.6 | 0.9 |
+| multiply and add one region, w = 8 | 16 bytes | 0.8 | 0.8 | 0.7 | 0.6 |
+| multiply and add one region, w = 32 | 64 KiB | 1.6 | 1.6 | 1.5 | 0.9 |
+| encode 7+3, w = 32 | 64 KiB | 1.6 | 1.6 | 1.6 | 0.9 |
+| encode four parities of three devices each | 4 KiB | 3.5 | 2.4 | 3.0 | 1.1 |
+| encode 2+1, w = 8 | 128 bytes | 1.3 | 1.4 | 1.3 | 1.2 |
+| decode 2+1, w = 8, one data device lost | 64 bytes | 1.1 | 1.1 | 1.0 | 1.1 |
+| the same | 1 KiB | 1.9 | 1.5 | 1.7 | 0.9 |
 <!-- /gen -->
 
 * **The XOR of one region** is slower on the P870 by this estimate. The kernel moves groups of eight
@@ -169,10 +169,10 @@ times as fast as ISA-L jerasure is, and in brackets jerasure's cycles per byte o
 <!-- gen:isa-l -->
 | k+m | region | X60 | C920v2 | X100 | P870 |
 | :--- | :--- | ---: | ---: | ---: | ---: |
-| 2+1 | 128 bytes | 0.8 (1.49) | 1.1 (0.93) | 0.8 (0.93) | 1.0 (0.68) |
-| 7+3 | 128 bytes | 0.9 (2.53) | 0.9 (1.63) | 0.8 (1.49) | 1.0 (1.18) |
-| 7+3 | 512 bytes | 1.4 (1.50) | 1.6 (0.96) | 1.3 (0.87) | 1.5 (0.81) |
-| 4+2 | 4 KiB | 2.1 (0.77) | 2.1 (0.57) | 1.9 (0.46) | 1.9 (0.48) |
+| 2+1 | 128 bytes | 1.0 (1.27) | 1.2 (0.80) | 0.9 (0.81) | 1.1 (0.60) |
+| 7+3 | 128 bytes | 0.9 (2.48) | 1.0 (1.60) | 0.8 (1.47) | 1.1 (1.17) |
+| 7+3 | 512 bytes | 1.4 (1.48) | 1.6 (0.96) | 1.3 (0.86) | 1.5 (0.81) |
+| 4+2 | 4 KiB | 2.1 (0.76) | 2.1 (0.57) | 1.9 (0.47) | 1.9 (0.48) |
 | 7+3 | 4 KiB | 1.8 (1.19) | 2.0 (0.77) | 1.7 (0.69) | 1.7 (0.70) |
 | 10+4 | 4 KiB | 1.6 (1.64) | 1.8 (0.99) | 1.5 (0.92) | 1.6 (0.94) |
 | 7+3 | 1 MiB | 1.8 (1.15) | 2.0 (0.74) | 1.7 (0.66) | 1.8 (0.69) |
@@ -180,8 +180,8 @@ times as fast as ISA-L jerasure is, and in brackets jerasure's cycles per byte o
 
 Both read every data region once. jerasure is ahead from 512 bytes on. Its matrix has a row and a
 column of ones, which need no multiplication, and its kernel loads four registers at a time. With
-128 bytes ISA-L is ahead for 7+3 on all cores but the P870, where both are about level. Its callers
-prepare the tables beforehand; jerasure's interface has no place for them.
+128 bytes ISA-L is ahead for 7+3 on the X60 and the X100; on the other two cores both are about
+level. Its callers prepare the tables beforehand; jerasure's interface has no place for them.
 
 **x86-64 and AArch64** use the kernels that upstream has, region by region. The table has
 instructions per byte for regions of 1 MiB; it compares work, not time. With registers of 128 bits,
