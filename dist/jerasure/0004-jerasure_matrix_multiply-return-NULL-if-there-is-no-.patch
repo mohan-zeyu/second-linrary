@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 05:53:59 +0000
+Subject: [PATCH] jerasure_matrix_multiply: return NULL if there is no memory
+
+The other functions that return a new matrix do so.  This one writes to
+the null pointer.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ src/jerasure.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/jerasure.c b/src/jerasure.c
+index dedc68eb52..ca3638966b 100644
+--- a/src/jerasure.c
++++ b/src/jerasure.c
+@@ -1181,6 +1181,7 @@ int *jerasure_matrix_multiply(int *m1, int *m2, int r1, int c1, int r2, int c2,
+   int *product, i, j, k;
+ 
+   product = (int *) malloc(sizeof(int)*r1*c2);
++  if (product == NULL) return NULL;
+   for (i = 0; i < r1*c2; i++) product[i] = 0;
+ 
+   for (i = 0; i < r1; i++) {

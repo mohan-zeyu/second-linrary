@@ -1,0 +1,385 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 06:04:41 +0000
+Subject: [PATCH] Stay inside of regions that end before their first aligned
+ address
+
+gf_set_region_data() splits a region into a head up to the first aligned
+address, a body and a tail.  If the region ends before that address, the
+head goes on behind its end: to multiply 4 bytes at an address of 4
+modulo 16 by 2 writes 12 bytes, with the default methods of w = 8, 16
+and 32 on x86-64 with SSSE3.  With a factor of 1 it is worse:
+gf_multby_one() starts its tail behind the end, never meets it, and
+writes until it reaches a page that is not there.
+
+End the head where the region ends.
+
+The new test gf_regions_test, a part of "make check", calls
+multiply_region() of fields with different methods, polynomials and word
+sizes with random arguments, and compares every byte with a reference
+that multiplies bit by bit.  Most regions begin or end at a page that
+cannot be accessed.  Without the correction, 5 of its 2000 comparisons
+fail on x86-64.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ .gitignore             |   1 +
+ src/gf.c               |   6 +
+ test/Makefile.am       |   7 +
+ test/gf_regions_test.c | 300 +++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 314 insertions(+)
+ create mode 100644 test/gf_regions_test.c
+
+diff --git a/.gitignore b/.gitignore
+index bfc1dfc109..5150c474de 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -64,6 +64,7 @@ examples/gf_example_4
+ examples/gf_example_5
+ examples/gf_example_6
+ examples/gf_example_7
++test/gf_regions_test
+ test/gf_unit
+ tools/gf_add
+ tools/gf_div
+diff --git a/src/gf.c b/src/gf.c
+index 84d6996d99..24bef3de5c 100644
+--- a/src/gf.c
++++ b/src/gf.c
+@@ -859,6 +859,12 @@ void gf_set_region_data(gf_region_data *rd,
+ 
+   uls %= a;
+   if (uls != 0) uls = (a-uls);
++  /* A region shorter than its alignment gap is all "initial alignment".  Without
++     this clamp s_start lies beyond src+bytes and the head/tail loops of every
++     caller (gf_multby_one, gf_unaligned_xor, the SSE/NEON/scalar split kernels)
++     read and write past the end of the region (out-of-bounds store, or an
++     endless tail loop in gf_multby_one). */
++  if (uls > (unsigned long) bytes) uls = bytes;
+   rd->s_start = (uint8_t *)rd->src + uls;
+   rd->d_start = (uint8_t *)rd->dest + uls;
+   bytes -= uls;
+diff --git a/test/Makefile.am b/test/Makefile.am
+index f590ecca03..6b0233b8bd 100644
+--- a/test/Makefile.am
++++ b/test/Makefile.am
+@@ -9,3 +9,10 @@ gf_unit_SOURCES = gf_unit.c
+ #gf_unit_LDFLAGS = -lgf_complete
+ gf_unit_LDADD = ../src/libgf_complete.la
+ 
++check_PROGRAMS = gf_regions_test
++
++gf_regions_test_SOURCES = gf_regions_test.c
++gf_regions_test_LDADD = ../src/libgf_complete.la
++
++TESTS = $(check_PROGRAMS)
++
+diff --git a/test/gf_regions_test.c b/test/gf_regions_test.c
+new file mode 100644
+index 0000000000..944da1abe3
+--- /dev/null
++++ b/test/gf_regions_test.c
+@@ -0,0 +1,300 @@
++/*
++ * SPDX-License-Identifier: BSD-3-Clause
++ * Copyright (C) 2026 the gf-complete-rvv authors
++ *
++ * gf_regions_test [seed] [cases] [case]
++ *
++ * Calls multiply_region() of fields with different methods, polynomials and word sizes with
++ * random arguments, and compares every byte of the regions and around them with a reference that
++ * multiplies bit by bit.  Most regions begin or end at a page that cannot be accessed.  With a
++ * third argument only this one of the cases runs.  Exit status 1 if a comparison fails.
++ */
++
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/mman.h>
++
++#include "gf_complete.h"
++
++static uint64_t random_state;
++
++static uint32_t random_word(void)
++{
++  random_state = random_state * 6364136223846793005ULL + 1442695040888963407ULL;
++  return (uint32_t) (random_state >> 32);
++}
++
++static int below(int n)
++{
++  return (int) (random_word() % (uint32_t) n);
++}
++
++static int one_in(int n)
++{
++  return below(n) == 0;
++}
++
++/* What is being tested, for the message if it fails */
++static unsigned long long seed = 1;
++static int cases = 1000, this_case;
++static char call[200];
++static int comparisons, failed;
++
++static void check(int good, const char *problem, int number)
++{
++  comparisons++;
++  if (good) return;
++  failed++;
++  if (failed > 20) return;
++  printf("FAILED %s: %s %d; again: gf_regions_test %llu %d %d\n", call, problem, number, seed,
++         cases, this_case);
++}
++
++/* Areas of memory between two pages that cannot be accessed, and what should be in them */
++
++#define PAGE 4096
++#define LONGEST (20 * 1024)
++#define AREA (LONGEST + PAGE)
++#define AREAS 2
++
++static uint8_t *area[AREAS], *expected[AREAS];
++
++static void allocate_areas(void)
++{
++  int a;
++
++  for (a = 0; a < AREAS; a++) {
++    uint8_t *p = mmap(NULL, AREA + 2 * PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
++
++    expected[a] = malloc(AREA);
++    if (p == MAP_FAILED || expected[a] == NULL ||
++        mprotect(p + PAGE, AREA, PROT_READ | PROT_WRITE)) {
++      perror("gf_regions_test");
++      exit(2);
++    }
++    area[a] = p + PAGE;
++  }
++}
++
++/* A region with random contents in an area: often at its end, sometimes at its beginning or
++   anywhere.  Its address is offset plus a multiple of align. */
++static char *make_region(int a, int bytes, int align, int offset)
++{
++  const int last = (AREA - bytes - offset) / align;
++  int i, at = last;
++  uint32_t word;
++
++  if (one_in(4)) at = 0;
++  if (one_in(4)) at = below(last + 1);
++  for (i = 0; i < AREA; i += 4) {
++    word = random_word();
++    memcpy(area[a] + i, &word, 4);
++  }
++  memcpy(expected[a], area[a], AREA);
++  return (char *) area[a] + at * align + offset;
++}
++
++/* The place where the expected contents of a region are */
++static uint8_t *expected_region(const char *region)
++{
++  int a;
++
++  for (a = 0; a < AREAS; a++) {
++    if ((const uint8_t *) region >= area[a] && (const uint8_t *) region <= area[a] + AREA) {
++      return expected[a] + ((const uint8_t *) region - area[a]);
++    }
++  }
++  return NULL;
++}
++
++static void compare_areas(int n)
++{
++  int a;
++
++  for (a = 0; a < n; a++) {
++    check(memcmp(area[a], expected[a], AREA) == 0, "wrong bytes in region", a);
++  }
++}
++
++/* The reference */
++
++static uint32_t mask_of(int w)
++{
++  return (w == 32) ? 0xffffffffu : (1u << w) - 1;
++}
++
++static uint32_t multiply(int w, uint32_t poly, uint32_t a, uint32_t b)
++{
++  uint32_t product = 0;
++
++  for (; b != 0; b >>= 1) {
++    if (b & 1) product ^= a;
++    a = ((a << 1) ^ ((a >> (w - 1) & 1) ? poly : 0)) & mask_of(w);
++  }
++  return product;
++}
++
++/* dest = factor * src (+ dest if add).  By digits of 4 bits, whose products are calculated once. */
++static void multiply_reference(int w, uint32_t poly, uint32_t factor, const uint8_t *src,
++                               uint8_t *dest, int bytes, int add)
++{
++  const int word = (w == 4) ? 1 : w / 8, digits = 2 * word;
++  uint32_t product[8][16], value, sum;
++  int d, v, at;
++
++  for (d = 0; d < digits; d++) {
++    for (v = 0; v < 16; v++) {
++      product[d][v] = (w == 4) ? multiply(4, poly, factor, v) << (4 * d)
++                               : multiply(w, poly, factor, (uint32_t) v << (4 * d));
++    }
++  }
++  for (at = 0; at < bytes; at += word) {
++    value = 0;
++    memcpy(&value, src + at, word);
++    sum = 0;
++    for (d = 0; d < digits; d++) {
++      sum ^= product[d][value >> (4 * d) & 15];
++    }
++    value = 0;
++    if (add) memcpy(&value, dest + at, word);
++    sum ^= value;
++    memcpy(dest + at, &sum, word);
++  }
++}
++
++/* The fields */
++
++typedef struct {
++  gf_t gf;
++  int w;
++  uint32_t poly;
++  char name[60];
++} field_t;
++
++static field_t field[60];
++static int fields;
++
++static void add_field(int w, uint32_t poly, int mult, int region, int arg1, int arg2)
++{
++  static const uint32_t default_poly[33] = {[4] = 0x3, [8] = 0x1d, [16] = 0x100b, [32] = 0x400007};
++  field_t *f = &field[fields];
++
++  if (!gf_init_hard(&f->gf, w, mult, region, GF_DIVIDE_DEFAULT, poly, arg1, arg2, NULL, NULL)) {
++    gf_error();
++    exit(2);
++  }
++  /* Carry-less multiplication on x86 lacks some polynomials */
++  if (f->gf.multiply.w32 == NULL) return;
++  f->w = w;
++  f->poly = (poly ? poly : default_poly[w]) & mask_of(w);
++  sprintf(f->name, "w=%d poly=%x method=%d,%d,%d,%d", w, poly, mult, region, arg1, arg2);
++  fields++;
++}
++
++static void add_fields(void)
++{
++  static const uint32_t poly[4][4] = {{0, 0x19},
++                                      {0, 0x11b, 0x187, 0x1f5},
++                                      {0, 0x1002d, 0x1a801, 0x18005},
++                                      {0, 0xc5, 0x04c11db7, 0x80000057}};
++  int i, j, w;
++
++  for (i = 0; i < 4; i++) {
++    w = 4 << i;
++    for (j = 0; j < 4 && (j == 0 || poly[i][j] != 0); j++) {
++      add_field(w, poly[i][j], GF_MULT_DEFAULT, GF_REGION_DEFAULT, 0, 0);
++      if (w == 4) continue;
++      add_field(w, poly[i][j], GF_MULT_SPLIT_TABLE, GF_REGION_DEFAULT, w, 4);
++      add_field(w, poly[i][j], GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, w, 4);
++      add_field(w, poly[i][j], GF_MULT_BYTWO_b, GF_REGION_DEFAULT, 0, 0);
++      if (w > 8) add_field(w, poly[i][j], GF_MULT_SPLIT_TABLE, GF_REGION_DEFAULT, 8, w);
++    }
++  }
++}
++
++/* Whole words, often near the sizes at which the kernels change to something else */
++static int random_size(int word)
++{
++  int n;
++
++  switch (below(6)) {
++    case 0:
++      n = below(200);
++      break;
++    case 1:
++      n = below(LONGEST);
++      break;
++    case 2:
++      n = 4096 * (1 + below(4)) + below(9) * word - 4 * word;
++      break;
++    case 3:
++      n = 64 * (1 + below(30)) + below(9) * word - 4 * word;
++      break;
++    default:
++      n = below(3000);
++      break;
++  }
++  return n / word * word;
++}
++
++/* Sometimes 0 or 1, and often a power of two */
++static uint32_t random_factor(int w)
++{
++  if (one_in(10)) return below(2);
++  return one_in(4) ? 1u << below(w) : random_word() & mask_of(w);
++}
++
++static void random_multiply_region(void)
++{
++  field_t *f = &field[below(fields)];
++  const int word = (f->w == 4) ? 1 : f->w / 8, bytes = random_size(word), add = one_in(2);
++  const int align = 16, offset = below(align / word) * word; /* the same for both regions */
++  const uint32_t factor = random_factor(f->w);
++  char *src = make_region(0, bytes, align, offset), *dest = make_region(1, bytes, align, offset);
++
++  if (one_in(4)) dest = src;
++  sprintf(call, "multiply_region(%s, factor=%x, bytes=%d, add=%d)", f->name, factor, bytes, add);
++  multiply_reference(f->w, f->poly, factor, expected_region(src), expected_region(dest), bytes,
++                     add);
++  f->gf.multiply_region.w32(&f->gf, src, dest, factor, bytes, add);
++  compare_areas(2);
++}
++
++static void run_case(int number)
++{
++  int i;
++
++  this_case = number;
++  random_state = seed * 1000003 + (unsigned) number;
++  for (i = 0; i < 4; i++) {
++    random_word();
++  }
++  random_multiply_region();
++}
++
++int main(int argc, char **argv)
++{
++  int i;
++
++  if (argc > 4 || (argc > 1 && (argv[1][0] < '0' || argv[1][0] > '9'))) {
++    printf("usage: gf_regions_test [seed] [cases] [case]\n");
++    return 2;
++  }
++  if (argc > 1) seed = strtoull(argv[1], NULL, 0);
++  if (argc > 2) cases = atoi(argv[2]);
++
++  allocate_areas();
++  add_fields();
++  if (argc > 3) {
++    run_case(atoi(argv[3]));
++  } else {
++    for (i = 0; i < cases; i++) {
++      run_case(i);
++    }
++  }
++  printf("gf_regions_test: seed %llu, %d cases, %d comparisons, %d failed\n", seed,
++         (argc > 3) ? 1 : cases, comparisons, failed);
++  return failed != 0;
++}
+
+base-commit: a6862d10c9db467148f20eef2c6445ac9afd94d8
