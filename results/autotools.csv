@@ -1,0 +1,8 @@
+configuration,result,kernels_with_v,other_objects_with_v,tests_passed,tests
+native,pass,,,11,11
+default,pass,4,0,8,8
+disable-rvv,pass,0,0,8,8
+disable-sse,pass,4,0,8,8
+vpath,pass,4,0,8,8
+old-compiler,pass,0,0,8,8
+fixed-length,pass,4,10,4,4
