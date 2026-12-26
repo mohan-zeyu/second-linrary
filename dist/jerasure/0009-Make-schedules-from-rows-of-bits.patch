@@ -22,10 +22,10 @@ This also corrects three errors:
 
 test_round_trip also decodes when no device is lost.
 
-For cauchy_good with k = 7, m = 3 and w = 8, a smart schedule takes 174000
-instructions instead of 179000 on x86-64, and 240000 instead of 270000 on
-riscv64.  A dumb one takes more than before: 175000 instead of 162000, and
-245000 instead of 169000.
+Counted with QEMU, a smart schedule for cauchy_good with k = 7, m = 3 and
+w = 8 takes 174000 instructions instead of 179000 on x86-64, and 240000
+instead of 270000 on riscv64.  A dumb one takes more than before: 175000
+instead of 162000, and 245000 instead of 169000.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv

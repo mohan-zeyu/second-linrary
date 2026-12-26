@@ -23,11 +23,11 @@ for them and otherwise builds the library without the kernels, as it does
 with --disable-rvv.  tools/test_simd.sh knows riscv64.
 
 A call for 4096 bytes that adds the products to the destination, before
-and after: instructions with registers of 256 bits, and estimated cycles
-on two cores.  The estimates weigh each vector instruction with its
-throughput on the core, from
-https://camel-cdr.github.io/rvv-bench-results/, and add the misses of
-simulated caches.  They are not measured times.
+and after: instructions with registers of 256 bits, counted with QEMU,
+and estimated cycles on two cores, whose registers have 256 and 128 bits.
+The estimates weigh each vector instruction with its throughput on the
+core, from https://camel-cdr.github.io/rvv-bench-results/, and add the
+misses of simulated caches.  They are not measured times.
 
              instructions   SpacemiT X60     XuanTie C920v2
     w = 4    36990   1394   28798    3270    17786   2157

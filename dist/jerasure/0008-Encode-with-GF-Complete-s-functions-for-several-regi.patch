@@ -17,9 +17,9 @@ functions.
 The results are the same, also if a destination is one of the sources.
 That happens: Ceph passes one buffer of zeros for all absent devices.
 
-Before and after: instructions on x86-64 (GCC 13), and estimated cycles
-on two RISC-V cores.  The estimates weigh each vector instruction with
-its throughput on the core, from
+Before and after: instructions on x86-64 (GCC 13), counted with QEMU, and
+estimated cycles on two RISC-V cores.  The estimates weigh each vector
+instruction with its throughput on the core, from
 https://camel-cdr.github.io/rvv-bench-results/, and add the misses of
 simulated caches.  They are not measured times.
 

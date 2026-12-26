@@ -17,7 +17,7 @@ to share.  The field needs 4 KiB less.
 The tables are made in every call then.  To keep that cheap for short
 regions, below 1536 bytes they are for digits of 4 bits instead of 8,
 128 entries instead of 1024.  Instructions of a call on x86-64 (GCC 13,
--O3), before and after:
+-O3, no SIMD), counted with QEMU, before and after:
 
     bytes   new multiplier     the same as in the last call
        64     5511    2239        679    2239
