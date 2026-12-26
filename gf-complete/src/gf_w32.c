@@ -1454,7 +1454,7 @@ gf_w32_split_lazy_tables(uint32_t *t, uint32_t v, uint32_t pp, int bits)
   for (i = 0; i < 32/bits; i++, t += size) {
     t[0] = 0;
     for (j = 1; j < size; j <<= 1) {
-      for (k = 0; k < j; k++) t[k^j] = (v ^ t[k]);
+      for (k = 0; k < j; k++) t[j + k] = v ^ t[k];
       v = (v & GF_FIRST_BIT) ? ((v << 1) ^ pp) : (v << 1);
     }
   }
@@ -1463,7 +1463,7 @@ gf_w32_split_lazy_tables(uint32_t *t, uint32_t v, uint32_t pp, int bits)
 /* Regions of fewer words take digits of 4 bits: to make the 128 entries of their tables
    and to look up twice as often is less work than to make the 1024 entries for 8 bits. */
 
-#define GF_W32_MIN_WORDS_FOR_8_BITS (384)
+#define GF_W32_MIN_WORDS_FOR_8_BITS (160)
 
 /* The tables are on the stack and not in gf->scratch.  Without SIMD this is the default
    method, and threads that share a gf_t would overwrite each other's tables. */

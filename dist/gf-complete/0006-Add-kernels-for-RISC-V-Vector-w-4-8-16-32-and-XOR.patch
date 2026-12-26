@@ -33,7 +33,7 @@ misses of simulated caches.  They are not measured times.
     w = 4    36990   1394   28798    3270    17786   2157
     w = 8    49185   1394   34836    3286    21763   2177
     w = 16   30079   2306   19002    6247    11840   3515
-    w = 32   39417   5511   25483   12193    16076   7457
+    w = 32   33726   5511   21942   12193    13756   7458
 
 gf_regions_test takes any alignment of words where these kernels are in
 use.  It passes in QEMU with registers of 128 to 1024 bits and on a CPU
@@ -532,7 +532,7 @@ index 831689267b..2135800782 100644
  #endif
    }
 diff --git a/src/gf_w32.c b/src/gf_w32.c
-index e59ce5d742..c6712de876 100644
+index 32788883dc..15b9cc3594 100644
 --- a/src/gf_w32.c
 +++ b/src/gf_w32.c
 @@ -2296,14 +2296,19 @@ int gf_w32_split_init(gf_t *gf)

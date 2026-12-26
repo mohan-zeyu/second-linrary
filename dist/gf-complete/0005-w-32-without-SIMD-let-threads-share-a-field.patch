@@ -15,15 +15,16 @@ multiply_region().  The manual lists both among the methods that are safe
 to share.  The field needs 4 KiB less.
 
 The tables are made in every call then.  To keep that cheap for short
-regions, below 1536 bytes they are for digits of 4 bits instead of 8,
+regions, below 640 bytes they are for digits of 4 bits instead of 8,
 128 entries instead of 1024.  Instructions of a call on x86-64 (GCC 13,
 -O3, no SIMD), counted with QEMU, before and after:
 
     bytes   new multiplier     the same as in the last call
-       64     5511    2239        679    2239
-     1536    15813   17876      10981   17876
-     4096    33727   31156      28895   31156
-    65536   463687  349876     458855  349876
+       64     5511    1889        679    1889
+      512     8647    6649       3815    6649
+     1024    12229    7951       7397    7951
+     4096    33727   23887      28895   23887
+    65536   463687  342607     458855  342607
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
@@ -74,7 +75,7 @@ index 6e62f5db46..38767c6669 100644
  <li> The <b>"COMPOSITE"</b> operations are only safe if the implementations of the underlying fields are safe.</li>
  </ul>
 diff --git a/src/gf_w32.c b/src/gf_w32.c
-index 976b68b2ed..e59ce5d742 100644
+index 976b68b2ed..32788883dc 100644
 --- a/src/gf_w32.c
 +++ b/src/gf_w32.c
 @@ -1441,36 +1441,45 @@ gf_w32_split_8_8_multiply (gf_t *gf, uint32_t a32, uint32_t b32)
@@ -94,7 +95,7 @@ index 976b68b2ed..e59ce5d742 100644
 +  for (i = 0; i < 32/bits; i++, t += size) {
 +    t[0] = 0;
 +    for (j = 1; j < size; j <<= 1) {
-+      for (k = 0; k < j; k++) t[k^j] = (v ^ t[k]);
++      for (k = 0; k < j; k++) t[j + k] = v ^ t[k];
 +      v = (v & GF_FIRST_BIT) ? ((v << 1) ^ pp) : (v << 1);
 +    }
 +  }
@@ -103,7 +104,7 @@ index 976b68b2ed..e59ce5d742 100644
 +/* Regions of fewer words take digits of 4 bits: to make the 128 entries of their tables
 +   and to look up twice as often is less work than to make the 1024 entries for 8 bits. */
 +
-+#define GF_W32_MIN_WORDS_FOR_8_BITS (384)
++#define GF_W32_MIN_WORDS_FOR_8_BITS (160)
 +
 +/* The tables are on the stack and not in gf->scratch.  Without SIMD this is the default
 +   method, and threads that share a gf_t would overwrite each other's tables. */
