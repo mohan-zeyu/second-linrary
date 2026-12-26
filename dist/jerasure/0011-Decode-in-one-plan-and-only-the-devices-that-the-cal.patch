@@ -145,7 +145,7 @@ index 58b6c74934..2b4e56b360 100644
  
  int jerasure_matrix_decode(int k, int m, int w, 
 diff --git a/src/jerasure.c b/src/jerasure.c
-index 5d90d99c50..b9f3ef32a8 100644
+index 4a317885cd..73a41d59dd 100644
 --- a/src/jerasure.c
 +++ b/src/jerasure.c
 @@ -72,7 +72,10 @@ static void free_unless_small(void *small, void *array)

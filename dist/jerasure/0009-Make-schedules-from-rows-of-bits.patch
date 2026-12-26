@@ -92,7 +92,7 @@ index 8008b1caca..47b29a3f4a 100644
  JERASURE_HIDDEN gf_t *galois_field(int w);
  
 diff --git a/src/jerasure.c b/src/jerasure.c
-index 9e325b47a7..b76b1ba1c8 100644
+index d18c8a8b52..210e53acf5 100644
 --- a/src/jerasure.c
 +++ b/src/jerasure.c
 @@ -988,6 +988,159 @@ static int set_up_ids_for_scheduled_decoding(int k, int m, int *erasures, int *r

@@ -66,7 +66,7 @@ index 561af1c690..586f5ad8f7 100644
  include_HEADERS = ../include/jerasure.h
  
 diff --git a/src/jerasure.c b/src/jerasure.c
-index b76b1ba1c8..5d90d99c50 100644
+index 210e53acf5..4a317885cd 100644
 --- a/src/jerasure.c
 +++ b/src/jerasure.c
 @@ -72,6 +72,7 @@ static void free_unless_small(void *small, void *array)

@@ -68,7 +68,7 @@ static void free_unless_small(void *small, void *array)
 }
 
 /* What the arrays on the stack have room for.  Together they are small enough for a thread with
-   the smallest stack, 16 KiB, in which gf-complete needs up to 9 KiB for its tables. */
+   the smallest stack, 16 KiB, of which gf-complete needs up to 7 KiB for its tables. */
 #define FEW_DEVICES 256                   /* pointers to the regions of a call */
 #define FEW_XORS 32                       /* in a list of XORs: destinations */
 #define FEW_REGIONS 96                    /* and those with their sources */

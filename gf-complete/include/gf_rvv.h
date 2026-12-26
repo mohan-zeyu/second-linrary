@@ -71,7 +71,7 @@ typedef struct {
   void (*multiply_region)(gf_t *gf, void *src, void *dest, gf_val_32_t val, int bytes, int add);
   int word_bytes;
   int destinations; /* the most at a time; 1 if several in one pass are not faster */
-  int sources;      /* the most at a time: their tables are on the stack, up to 8 KiB */
+  int sources;      /* the most at a time: their tables are on the stack, up to 6 KiB */
   int table_bytes;  /* for each product */
   void (*make_tables)(gf_t *gf, uint32_t val, uint8_t *tables);
   gf_rvv_sum_of_products *sum_of_products;

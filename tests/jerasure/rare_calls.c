@@ -261,17 +261,20 @@ typedef struct {
   int result;
 } job_t;
 
+/* All lost devices are data, and none is restored with the row of ones: the most look-up tables */
 static void *work_with_matrix(void *argument)
 {
   job_t *job = argument;
   const code_t *c = &job->code;
   char **data = job->ptrs, **coding = job->ptrs + c->k;
+  int lost[] = {0, 5, 9, 15, -1}, i;
 
   jerasure_matrix_encode(c->k, c->m, c->w, c->matrix, data, coding, c->size);
-  memset(job->ptrs[job->erasures[0]], 0, c->size);
-  job->result =
-      jerasure_matrix_decode(c->k, c->m, c->w, c->matrix, 1, job->erasures, data, coding, c->size);
-  jerasure_matrix_dotprod(c->k, c->w, c->matrix, NULL, c->k, data, coding, c->size);
+  for (i = 0; lost[i] >= 0; i++) {
+    memset(data[lost[i]], 0, c->size);
+  }
+  job->result = jerasure_matrix_decode(c->k, c->m, c->w, c->matrix, 0, lost, data, coding, c->size);
+  jerasure_matrix_dotprod(c->k, c->w, c->matrix + c->k, NULL, c->k + 1, data, coding, c->size);
   return NULL;
 }
 
@@ -305,7 +308,7 @@ static void run_with_small_stack(void *(*work)(void *), job_t *job)
 
 void small_stack(int number)
 {
-  const int k = 12, m = 4, w = 8 << number, size = 4096, packetsize = size / w;
+  const int k = 16, m = 4, w = 8 << number, size = 4096, packetsize = size / w;
   int erasures[] = {1, 2, 13, -1};
   int *matrix = reed_sol_vandermonde_coding_matrix(k, m, w);
   int *bits = jerasure_matrix_to_bitmatrix(k, m, w, matrix);

@@ -105,7 +105,7 @@ index c26f55aaf8..8008b1caca 100644
  
  #endif /* JERASURE_GALOIS_PRIVATE_H */
 diff --git a/src/jerasure.c b/src/jerasure.c
-index 6abff10f8f..9e325b47a7 100644
+index 6abff10f8f..d18c8a8b52 100644
 --- a/src/jerasure.c
 +++ b/src/jerasure.c
 @@ -55,6 +55,24 @@
@@ -125,7 +125,7 @@ index 6abff10f8f..9e325b47a7 100644
 +}
 +
 +/* What the arrays on the stack have room for.  Together they are small enough for a thread with
-+   the smallest stack, 16 KiB, in which gf-complete needs up to 9 KiB for its tables. */
++   the smallest stack, 16 KiB, of which gf-complete needs up to 7 KiB for its tables. */
 +#define FEW_DEVICES 256                   /* pointers to the regions of a call */
 +#define FEW_XORS 32                       /* in a list of XORs: destinations */
 +#define FEW_REGIONS 96                    /* and those with their sources */

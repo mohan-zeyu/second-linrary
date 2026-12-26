@@ -99,7 +99,7 @@ index 3be4fd9d86..f1cc2bd92e 100644
     after the other: a destination and then its sources[g] >= 1 sources.  Every
     destination becomes the XOR of its sources, group after group, so a group can
 diff --git a/include/gf_rvv.h b/include/gf_rvv.h
-index 51a3f15cbb..0db0db7193 100644
+index 51a3f15cbb..6525616ef2 100644
 --- a/include/gf_rvv.h
 +++ b/include/gf_rvv.h
 @@ -22,4 +22,61 @@ unsigned long gf_rvv_vlenb(void);
@@ -155,7 +155,7 @@ index 51a3f15cbb..0db0db7193 100644
 +  void (*multiply_region)(gf_t *gf, void *src, void *dest, gf_val_32_t val, int bytes, int add);
 +  int word_bytes;
 +  int destinations; /* the most at a time; 1 if several in one pass are not faster */
-+  int sources;      /* the most at a time: their tables are on the stack, up to 8 KiB */
++  int sources;      /* the most at a time: their tables are on the stack, up to 6 KiB */
 +  int table_bytes;  /* for each product */
 +  void (*make_tables)(gf_t *gf, uint32_t val, uint8_t *tables);
 +  gf_rvv_sum_of_products *sum_of_products;
@@ -697,7 +697,7 @@ index 6538f941a5..dacc3a8ddf 100644
  /* gf_w8_rvv.c: dest = low[byte & 15] ^ high[byte >> 4] (^ dest if add) for every byte of src */
  void gf_rvv_translate_bytes(const uint8_t *src, uint8_t *dest, size_t bytes, const uint8_t *low,
 diff --git a/src/rvv/gf_w16_rvv.c b/src/rvv/gf_w16_rvv.c
-index 5260dd698f..d6938bff90 100644
+index 5260dd698f..500e26eb92 100644
 --- a/src/rvv/gf_w16_rvv.c
 +++ b/src/rvv/gf_w16_rvv.c
 @@ -17,7 +17,102 @@
@@ -833,7 +833,7 @@ index 5260dd698f..d6938bff90 100644
 +    .multiply_region = gf_w16_split_4_16_lazy_multiply_region_rvv,
 +    .word_bytes = 2,
 +    .destinations = GF_RVV_DESTINATIONS,
-+    .sources = 16,
++    .sources = 12,
 +    .table_bytes = GF_W16_TABLES,
 +    .make_tables = gf_rvv_digit_tables,
 +    .sum_of_products = gf_w16_sum_of_products_rvv,
@@ -843,7 +843,7 @@ index 5260dd698f..d6938bff90 100644
  {
    SET_FUNCTION(gf, multiply_region, w32, gf_w16_split_4_16_lazy_multiply_region_rvv)
 diff --git a/src/rvv/gf_w32_rvv.c b/src/rvv/gf_w32_rvv.c
-index de94c973ba..638f8c4706 100644
+index de94c973ba..e143812782 100644
 --- a/src/rvv/gf_w32_rvv.c
 +++ b/src/rvv/gf_w32_rvv.c
 @@ -45,8 +45,7 @@ GF_RVV_INLINE vuint8m1_t gf_w32_table_rvv(const uint8_t *tables, int d, int b, s
@@ -873,7 +873,7 @@ index de94c973ba..638f8c4706 100644
 +    .multiply_region = gf_w32_split_4_32_lazy_multiply_region_rvv,
 +    .word_bytes = 4,
 +    .destinations = 1,
-+    .sources = 16,
++    .sources = 8,
 +    .table_bytes = GF_W32_TABLES,
 +    .make_tables = gf_rvv_digit_tables,
 +    .sum_of_products = gf_w32_sum_of_products_rvv,
