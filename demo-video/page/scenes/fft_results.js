@@ -39,7 +39,7 @@
     });
   }
 
-  scene.title("Whole calls: how many times as fast as scalar code");
+  scene.title("Complete calls: how many times as fast as scalar code");
   addLibraries();
   addLayer();
 }

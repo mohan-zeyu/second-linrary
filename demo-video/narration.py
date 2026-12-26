@@ -46,8 +46,8 @@ SCENES = {
         Caption(
             "The second is a pair: [ec]gf-complete and jerasure. "
             "It adds [coding]coding chunks to the data, so that [lost]lost chunks can be "
-            "[restored]restored: for [ceph]Ceph and [swift]OpenStack Swift.",
-            take=1,
+            "[restored]restored: for [swift]OpenStack Swift and for [ceph]Ceph.",
+            take=3,
         ),
         Caption(
             "On [x86]x86 and ARM, both have vector code: "
@@ -100,7 +100,7 @@ SCENES = {
         Caption(
             "[lock_step]Second: many lines move in lock step. Every line has its own "
             "[lane]place in the vector. Nothing is rearranged between the steps, "
-            "and the vectors stay [full]full to the last one.",
+            "and all vectors are [full]full to the last one.",
             pause=0.5,
         ),
         Caption(
@@ -113,7 +113,7 @@ SCENES = {
             "In a plain matrix, their numbers would lie far apart."
         ),
         Caption(
-            "Here, they are stored in the [reading]order in which they are read. "
+            "Here, they are stored in [reading]reading order. "
             "And the data goes to main memory and back only [twice]twice.",
             pause=0.6,
         ),
@@ -139,7 +139,7 @@ SCENES = {
     ],
     "fft_results": [
         Caption(
-            "[chart]Whole calls of [numpy]NumPy are on average {numpy} times "
+            "[chart]Complete calls of [numpy]NumPy are on average {numpy} times "
             "as fast as scalar code, depending on the core. "
             "Those of [scipy]SciPy, {scipy} times."
         ),

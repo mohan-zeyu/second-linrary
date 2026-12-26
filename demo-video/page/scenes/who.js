@@ -90,8 +90,8 @@
       name: "gf-complete and jerasure",
       what: "erasure codes",
       users: [
-        ["ceph", "Ceph"],
         ["swift", "OpenStack Swift"],
+        ["ceph", "Ceph"],
       ],
       x: RIGHT,
     });
