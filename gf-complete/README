@@ -32,7 +32,7 @@ RISC-V
 
 On riscv64 there are kernels for the vector extension V 1.0 (RVV): for w = 4,
 8, 16 and 32, for XOR, and for the operations on several regions in
-gf_complete.h, such as gf_multiply_regions().  They need GCC 14 or clang 17, or
+gf_complete.h, such as gf_multiply_regions().  They need GCC 14 or clang 18, or
 a later version.  With an older compiler the library is built without them;
 the line "checking for RVV 1.0 intrinsics" in the output of configure tells.
 

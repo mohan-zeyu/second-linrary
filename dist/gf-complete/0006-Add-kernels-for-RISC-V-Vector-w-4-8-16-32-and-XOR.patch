@@ -18,7 +18,7 @@ there is one.  CPUs with the draft V 0.7.1 are recognised and get the
 scalar code.  GF_COMPLETE_DISABLE_RVV in the environment switches the
 kernels off, as the other GF_COMPLETE_DISABLE variables do on other CPUs.
 
-The kernels need the intrinsics of GCC 14 or clang 17.  configure tests
+The kernels need the intrinsics of GCC 14 or clang 18.  configure tests
 for them and otherwise builds the library without the kernels, as it does
 with --disable-rvv.  tools/test_simd.sh knows riscv64.
 
@@ -92,7 +92,7 @@ index 5f89fe3c5d..552c504b6e 100644
  
  EXTRA_DIST = autogen.sh License.txt README.txt manual/gf-complete.html manual/style.css \
 diff --git a/README b/README
-index 15ae40c8e7..50b695e489 100644
+index 15ae40c8e7..7a288fd2d1 100644
 --- a/README
 +++ b/README
 @@ -25,3 +25,24 @@ To compile, do:
@@ -105,7 +105,7 @@ index 15ae40c8e7..50b695e489 100644
 +------
 +
 +On riscv64 there are kernels for the vector extension V 1.0 (RVV): for w = 4,
-+8, 16 and 32, and for XOR.  They need GCC 14 or clang 17, or a later version.
++8, 16 and 32, and for XOR.  They need GCC 14 or clang 18, or a later version.
 +With an older compiler the library is built without them; the line "checking
 +for RVV 1.0 intrinsics" in the output of configure tells.
 +
