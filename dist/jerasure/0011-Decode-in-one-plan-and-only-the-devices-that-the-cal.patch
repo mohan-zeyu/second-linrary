@@ -1,0 +1,643 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 05:54:00 +0000
+Subject: [PATCH] Decode in one plan, and only the devices that the caller
+ wants
+
+jerasure_matrix_decode() and jerasure_bitmatrix_decode() decode one device
+after the other.  Let them first plan all of it, in up to three steps:
+the lost data devices from the survivors, the last one of them from the
+parity device if that is cheaper, and the lost coding devices from the
+data.  Each step is one product of a matrix and the regions, for which
+GF-Complete may have kernels that visit every region once.  If it has, long
+regions are decoded in pieces, so that a step finds the results of the
+one before it in the cache.
+
+An erased device whose pointer is NULL is left out.  To repair one of
+several missing devices, or to read from it, no longer takes the work and
+the buffers for all of them.  Up to now NULL crashes.  jerasure.h
+describes it, and test_round_trip tests it.
+
+Estimated cycles for k = 7, m = 3, w = 8 and 4 KiB per device, before and
+after.  The estimates weigh each vector instruction with its throughput
+on the core, from https://camel-cdr.github.io/rvv-bench-results/, and add
+the misses of simulated caches.  They are not measured times.  On x86-64
+the number of instructions stays the same within 2 percent.
+
+                                         SpacemiT X60    XuanTie C920v2
+    1 data device lost                    4997    4909     4206    4158
+    3 data devices lost                  49537   41677    34275   27113
+    the same, but only one is wanted     49537   23237    34275   15602
+    1 data and 2 coding devices lost     42801   36326    30240   24133
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ Examples/test_round_trip.c |  31 +--
+ include/jerasure.h         |   8 +
+ src/jerasure.c             | 424 ++++++++++++++++++++++---------------
+ 3 files changed, 274 insertions(+), 189 deletions(-)
+
+diff --git a/Examples/test_round_trip.c b/Examples/test_round_trip.c
+index 42ff80a308..81e2e6d6e3 100644
+--- a/Examples/test_round_trip.c
++++ b/Examples/test_round_trip.c
+@@ -3,7 +3,8 @@
+  * Copyright (C) 2026 the gf-complete-rvv authors
+  *
+  * Encodes, loses every combination of up to m devices, decodes and compares: small codes with every
+- * encoder and decoder of jerasure.  Exit status 1 if a device differs.
++ * encoder and decoder of jerasure, also for a caller who wants only one of the lost devices back.
++ * Exit status 1 if a device differs.
+  */
+ 
+ #include <stdio.h>
+@@ -34,8 +35,9 @@ typedef int decoder_t(const code_t *c, int *erasures, char **ptrs, int size);
+ static long original[DEVICES][LONGS], repaired[DEVICES][LONGS];
+ static int decoded, failed;
+ 
+-/* Loses the devices that have a bit in lost and decodes */
+-static void round_trip(const code_t *c, decoder_t *decode, int lost)
++/* Loses the devices that have a bit in lost and decodes.  If only_one, the caller wants only the
++   first of them back and passes NULL for the others. */
++static void round_trip(const code_t *c, decoder_t *decode, int lost, int only_one)
+ {
+   const int devices = c->k + c->m, size = c->w * PACKET * STRIPES;
+   int erasures[DEVICES + 1];
+@@ -47,6 +49,7 @@ static void round_trip(const code_t *c, decoder_t *decode, int lost)
+     ptrs[i] = (char *) repaired[i];
+     if ((lost >> i & 1) == 0) continue;
+     memset(ptrs[i], 0xff, size);
++    if (only_one && n > 0) ptrs[i] = NULL;
+     erasures[n++] = i;
+   }
+   erasures[n] = -1;
+@@ -54,21 +57,21 @@ static void round_trip(const code_t *c, decoder_t *decode, int lost)
+ 
+   is_right = (decode(c, erasures, ptrs, size) == 0);
+   for (i = 0; i < devices; i++) {
+-    if (memcmp(repaired[i], original[i], size) != 0) is_right = 0;
++    if (ptrs[i] != NULL && memcmp(repaired[i], original[i], size) != 0) is_right = 0;
+   }
+   decoded++;
+   if (is_right) return;
+   failed++;
+-  printf("%s, k = %d, m = %d, w = %d: wrong after the loss of devices %#x\n", c->name, c->k, c->m,
+-         c->w, lost);
++  printf("%s, k = %d, m = %d, w = %d: wrong after the loss of devices %#x%s\n", c->name, c->k, c->m,
++         c->w, lost, only_one ? ", of which one is wanted" : "");
+ }
+ 
+-static void every_loss(const code_t *c, decoder_t *decode)
++static void every_loss(const code_t *c, decoder_t *decode, int only_one)
+ {
+   int lost;
+ 
+   for (lost = 0; lost < 1 << (c->k + c->m); lost++) {
+-    round_trip(c, decode, lost);
++    round_trip(c, decode, lost, only_one);
+   }
+ }
+ 
+@@ -109,7 +112,8 @@ static void try_matrix(const char *name, int k, int m, int w, int *matrix, encod
+   const code_t code = {name, k, m, w, 1, matrix};
+ 
+   encode_random_data(&code, encode);
+-  every_loss(&code, decode_matrix);
++  every_loss(&code, decode_matrix, 0);
++  every_loss(&code, decode_matrix, 1);
+   free(matrix);
+ }
+ 
+@@ -173,10 +177,11 @@ static void try_bitmatrix(const char *name, int k, int m, int w, int first_row_o
+ 
+   for (i = 0; i < 3; i++) {
+     encode_random_data(&code, encoders[i]);
+-    every_loss(&code, decode_bitmatrix);
+-    every_loss(&code, decode_dumb_schedule);
+-    every_loss(&code, decode_smart_schedule);
+-    if (m == 2) every_loss(&code, decode_schedule_cache);
++    every_loss(&code, decode_bitmatrix, 0);
++    every_loss(&code, decode_bitmatrix, 1);
++    every_loss(&code, decode_dumb_schedule, 0);
++    every_loss(&code, decode_smart_schedule, 0);
++    if (m == 2) every_loss(&code, decode_schedule_cache, 0);
+   }
+   free(bitmatrix);
+ }
+diff --git a/include/jerasure.h b/include/jerasure.h
+index 58b6c74934..2b4e56b360 100644
+--- a/include/jerasure.h
++++ b/include/jerasure.h
+@@ -184,6 +184,14 @@ void jerasure_schedule_encode(int k, int m, int w, int **schedule,
+    All decoders return 0, or -1 if the devices that are left do not determine the
+    erased ones, or if there is no memory.  Up to libJerasure.so.2.0.0 the decoders
+    with a schedule return 0 in the first case, and wrong data.
++
++   jerasure_matrix_decode and jerasure_bitmatrix_decode do not reconstruct an
++   erased device whose pointer is NULL.  Every device that they reconstruct costs
++   about as much as encoding one coding device, so an application that repairs one
++   of several missing devices, or needs one of them for a degraded read, should
++   pass NULL for the others.  This is possible from libJerasure.so.2.1.0 on; older
++   libraries with the same soname, libJerasure.so.2, crash.  The decoders with a
++   schedule need a buffer for every erased device.
+  */
+ 
+ int jerasure_matrix_decode(int k, int m, int w, 
+diff --git a/src/jerasure.c b/src/jerasure.c
+index 5d90d99c50..b9f3ef32a8 100644
+--- a/src/jerasure.c
++++ b/src/jerasure.c
+@@ -72,7 +72,10 @@ static void free_unless_small(void *small, void *array)
+ #define FEW_DEVICES 256                   /* pointers to the regions of a call */
+ #define FEW_XORS 32                       /* in a list of XORs: destinations */
+ #define FEW_REGIONS 96                    /* and those with their sources */
++#define FEW_MARKS 64                      /* that say whether a device is erased */
+ #define FEW_LOST_ROWS 64                  /* of a matrix that is being solved */
++#define FEW_ELEMENTS 256                  /* in a plan for decoding: elements of a matrix */
++#define FEW_POINTERS 80                   /* and pointers to regions */
+ 
+ /* All threads share these counters.  If two of them count at the same time, a part may get lost. */
+ static uint64_t jerasure_total_xor_bytes = 0;
+@@ -271,6 +274,23 @@ static size_t row_elements(const code_t *code)
+   return (size_t) code->k*code->width*code->width;
+ }
+ 
++/* erased[i] = 1 for the devices in the list, 0 for the others.  Returns -1 if fewer than k are
++   left. */
++static int mark_erased(int k, int m, const int *erasures, int *erased)
++{
++  int i, left = k+m;
++
++  for (i = 0; i < k+m; i++) erased[i] = 0;
++
++  for (i = 0; erasures[i] != -1; i++) {
++    if (erased[erasures[i]]) continue;
++    erased[erasures[i]] = 1;
++    left--;
++    if (left < k) return -1;
++  }
++  return 0;
++}
++
+ static int count_lost_data(int k, const int *erased)
+ {
+   int i, lost = 0;
+@@ -475,112 +495,247 @@ int jerasure_make_decoding_bitmatrix(int k, int m, int w, int *matrix, int *eras
+   return make_decoding(&code, erased, decoding_matrix, dm_ids);
+ }
+ 
+-int jerasure_matrix_decode(int k, int m, int w, int *matrix, int row_k_ones, int *erasures,
+-                          char **data_ptrs, char **coding_ptrs, int size)
++/* What jerasure_matrix_decode() and jerasure_bitmatrix_decode() have to compute: up to three steps,
++   each a product of the rows of some devices with a list of k regions.  A step may read what an
++   earlier one has written. */
++typedef struct {
++  int devices;
++  int *rows;
++  char **src, **dest;
++} step_t;
++
++typedef struct {
++  int steps;
++  step_t step[3];
++  int *ints, few_ints[FEW_ELEMENTS];      /* the rows of the steps */
++  char **ptrs, *few_ptrs[FEW_POINTERS];   /* k data devices, k sources each of the first two steps,
++                                             m destinations; NULL where nothing is needed */
++  int ptr_count;
++} plan_t;
++
++/* The devices that are lost.  The caller wants those of them back that have a pointer. */
++typedef struct {
++  int *erased, few_marks[FEW_MARKS];
++  int data, unwanted_data;
++  int last_data;                          /* the last one of the lost data devices */
++  int from_parity;                        /* it can be made of coding device 0 and the others */
++  int wanted_coding;
++} losses_t;
++
++/* Returns -1 if fewer than k devices are left, or if there is no memory */
++static int find_losses(losses_t *lost, const code_t *code, int row_k_ones, int *erasures,
++                       char **data_ptrs, char **coding_ptrs)
+ {
+-  int i, edd, lastdrive;
+-  int *tmpids;
+-  int *erased, *decoding_matrix, *dm_ids;
++  const int k = code->k, m = code->m;
++  int i;
+ 
+-  if (w != 8 && w != 16 && w != 32) return -1;
++  lost->data = lost->unwanted_data = lost->last_data = lost->wanted_coding = 0;
++  lost->erased = (int *) small_or_malloc(lost->few_marks, sizeof(lost->few_marks),
++                                         sizeof(int)*(k+m));
++  if (lost->erased == NULL) return -1;
++  if (mark_erased(k, m, erasures, lost->erased) < 0) {
++    free_unless_small(lost->few_marks, lost->erased);
++    return -1;
++  }
++  for (i = 0; i < k; i++) {
++    if (!lost->erased[i]) continue;
++    lost->data++;
++    lost->last_data = i;
++    if (data_ptrs[i] == NULL) lost->unwanted_data++;
++  }
++  for (i = 0; i < m; i++) {
++    if (lost->erased[k+i] && coding_ptrs[i] != NULL) lost->wanted_coding++;
++  }
++  lost->from_parity = (row_k_ones && !lost->erased[k] &&
++                       lost->data > 0 && lost->unwanted_data == 0);
++  return 0;
++}
+ 
+-  erased = jerasure_erasures_to_erased(k, m, erasures);
+-  if (erased == NULL) return -1;
++static void free_plan(plan_t *plan)
++{
++  free_unless_small(plan->few_ints, plan->ints);
++  free_unless_small(plan->few_ptrs, plan->ptrs);
++}
+ 
+-  /* Find the number of data drives failed */
++static int allocate_plan(plan_t *plan, size_t ints, int ptrs)
++{
++  plan->ints = (int *) small_or_malloc(plan->few_ints, sizeof(plan->few_ints), sizeof(int)*ints);
++  plan->ptrs = (char **) small_or_malloc(plan->few_ptrs, sizeof(plan->few_ptrs),
++                                         sizeof(char *)*ptrs);
++  if (plan->ints == NULL || plan->ptrs == NULL) {
++    free_plan(plan);
++    return -1;
++  }
++  memset(plan->ptrs, 0, sizeof(char *)*ptrs);
++  plan->ptr_count = ptrs;
++  return 0;
++}
+ 
+-  lastdrive = k;
++/* Copies the rows of the lost coding devices that the caller wants, and their pointers */
++static int copy_lost_coding(const code_t *code, const int *erased, char **coding_ptrs,
++                            int *rows, char **dest)
++{
++  const size_t elements = row_elements(code);
++  int i, n = 0;
+ 
+-  edd = 0;
+-  for (i = 0; i < k; i++) {
+-    if (erased[i]) {
+-      edd++;
+-      lastdrive = i;
+-    }
++  for (i = 0; i < code->m; i++) {
++    if (!erased[code->k+i] || coding_ptrs[i] == NULL) continue;
++    memcpy(rows + n*elements, code->matrix + i*elements, sizeof(int)*elements);
++    dest[n++] = coding_ptrs[i];
+   }
+-    
+-  /* You only need to create the decoding matrix in the following cases:
+-
+-      1. edd > 0 and row_k_ones is false.
+-      2. edd > 0 and row_k_ones is true and coding device 0 has been erased.
+-      3. edd > 1
++  return n;
++}
+ 
+-      We're going to use lastdrive to denote when to stop decoding data.
+-      At this point in the code, it is equal to the last erased data device.
+-      However, if we can't use the parity row to decode it (i.e. row_k_ones=0
+-         or erased[k] = 1, we're going to set it to k so that the decoding 
+-         pass will decode all data.
+-   */
++/* Lost data devices are products of the survivors.  If not all of them will be back, the lost
++   coding devices are made in this step as well, because the next ones have only the data devices.
++   Returns -1 if that is not possible. */
++static int plan_lost_data(plan_t *plan, const code_t *code, const losses_t *lost,
++                          char **coding_ptrs)
++{
++  const int k = code->k, *erased = lost->erased;
++  const size_t elements = row_elements(code);
++  char **data = plan->ptrs, **src = data + k, *dest;
++  step_t *step = &plan->step[plan->steps];
++  int i, n;
+ 
+-  if (!row_k_ones || erased[k]) lastdrive = k;
++  step->rows = plan->ints;
++  step->src = src;
++  step->dest = data + 3*k;
+ 
+-  dm_ids = NULL;
+-  decoding_matrix = NULL;
++  /* The destinations of all rows; NULL if one is not wanted or comes in the next step */
+ 
+-  if (edd > 1 || (edd > 0 && (!row_k_ones || erased[k]))) {
+-    dm_ids = talloc(int, k);
+-    if (dm_ids == NULL) {
+-      free(erased);
+-      return -1;
++  for (i = n = 0; i < k; i++) {
++    if (erased[i]) step->dest[n++] = data[i];
++  }
++  if (lost->from_parity) step->dest[n-1] = NULL;
++  if (lost->unwanted_data > 0) {
++    n += copy_lost_coding(code, erased, coding_ptrs, step->rows + n*elements, step->dest + n);
++  }
++  if (replace_lost(code, erased, step->rows, n - lost->data, 1) < 0) return -1;
++
++  step->devices = 0;
++  for (i = 0; i < n; i++) {
++    dest = step->dest[i];
++    step->dest[i] = NULL;
++    if (dest == NULL) continue;
++    if (step->devices != i) {
++      memcpy(step->rows + step->devices*elements, step->rows + i*elements, sizeof(int)*elements);
+     }
++    step->dest[step->devices++] = dest;
++  }
+ 
+-    decoding_matrix = talloc(int, k*k);
+-    if (decoding_matrix == NULL) {
+-      free(erased);
+-      free(dm_ids);
+-      return -1;
+-    }
++  for (i = n = 0; n < k; i++) {
++    if (!erased[i]) src[n++] = device_ptr(i, k, data, coding_ptrs);
++  }
++  if (step->devices > 0) plan->steps++;
++  return 0;
++}
+ 
+-    if (jerasure_make_decoding_matrix(k, m, w, matrix, erased, decoding_matrix, dm_ids) < 0) {
+-      free(erased);
+-      free(dm_ids);
+-      free(decoding_matrix);
+-      return -1;
+-    }
++/* The last lost data device is the sum of the others and coding device 0 */
++static void plan_last_data(plan_t *plan, const code_t *code, const losses_t *lost,
++                           char **coding_ptrs)
++{
++  const int k = code->k;
++  char **data = plan->ptrs;
++  step_t *step = &plan->step[plan->steps++];
++  int i, n = 0;
++
++  step->devices = 1;
++  step->rows = code->matrix;
++  step->src = data + 2*k;
++  step->dest = data + lost->last_data;
++  for (i = 0; i < k; i++) {
++    if (i != lost->last_data) step->src[n++] = data[i];
+   }
++  step->src[n] = coding_ptrs[0];
++}
+ 
+-  /* Decode the data drives.  
+-     If row_k_ones is true and coding device 0 is intact, then only decode edd-1 drives.
+-     This is done by stopping at lastdrive.
+-     We test whether edd > 0 so that we can exit the loop early if we're done.
+-   */
++/* Lost coding devices are products of the data devices */
++static void plan_lost_coding(plan_t *plan, const code_t *code, const losses_t *lost,
++                             char **coding_ptrs)
++{
++  step_t *step = &plan->step[plan->steps++];
+ 
+-  for (i = 0; edd > 0 && i < lastdrive; i++) {
+-    if (erased[i]) {
+-      jerasure_matrix_dotprod(k, w, decoding_matrix+(i*k), dm_ids, i, data_ptrs, coding_ptrs, size);
+-      edd--;
+-    }
++  step->rows = plan->ints + lost->data*row_elements(code);
++  step->src = plan->ptrs;
++  step->dest = plan->ptrs + 3*code->k + lost->data;
++  step->devices = copy_lost_coding(code, lost->erased, coding_ptrs, step->rows, step->dest);
++}
++
++static int fill_plan(plan_t *plan, const code_t *code, const losses_t *lost,
++                     char **data_ptrs, char **coding_ptrs)
++{
++  if (lost->data + lost->wanted_coding == 0) return 0;
++
++  memcpy(plan->ptrs, data_ptrs, sizeof(char *)*code->k);
++  if (lost->data > lost->from_parity && plan_lost_data(plan, code, lost, coding_ptrs) < 0) {
++    return -1;
++  }
++  if (lost->from_parity) plan_last_data(plan, code, lost, coding_ptrs);
++  if (lost->wanted_coding > 0 && lost->unwanted_data == 0) {
++    plan_lost_coding(plan, code, lost, coding_ptrs);
++  }
++  return 0;
++}
++
++/* Returns -1 if the lost devices cannot be decoded, or if there is no memory.  Otherwise the caller
++   has to free the plan. */
++static int plan_decoding(plan_t *plan, const code_t *code, int row_k_ones, int *erasures,
++                         char **data_ptrs, char **coding_ptrs)
++{
++  losses_t lost;
++  size_t ints;
++  int rc;
++
++  if (find_losses(&lost, code, row_k_ones, erasures, data_ptrs, coding_ptrs) < 0) return -1;
++
++  plan->steps = 0;
++  ints = (lost.data + lost.wanted_coding)*row_elements(code);
++  rc = allocate_plan(plan, ints, 3*code->k + code->m);
++  if (rc == 0) {
++    rc = fill_plan(plan, code, &lost, data_ptrs, coding_ptrs);
++    if (rc < 0) free_plan(plan);
+   }
++  free_unless_small(lost.few_marks, lost.erased);
++  return rc;
++}
+ 
+-  /* Then if necessary, decode drive lastdrive */
++/* Decoding in several steps goes in pieces, because then a step finds what an earlier one has
++   written in the cache: the L1 cache for w = 8, the L2 cache for larger words, whose kernels take
++   longer to set up.  Bytes of a region. */
++#define PIECE_W8 8192
++#define PIECE_W16_W32 16384
+ 
+-  if (edd > 0) {
+-    tmpids = talloc(int, k);
+-    if (!tmpids) {
+-      free(erased);
+-      free(dm_ids);
+-      free(decoding_matrix);
+-      return -1;
+-    }
+-    for (i = 0; i < k; i++) {
+-      tmpids[i] = (i < lastdrive) ? i : i+1;
+-    }
+-    jerasure_matrix_dotprod(k, w, matrix, tmpids, lastdrive, data_ptrs, coding_ptrs, size);
+-    free(tmpids);
++int jerasure_matrix_decode(int k, int m, int w, int *matrix, int row_k_ones, int *erasures,
++                          char **data_ptrs, char **coding_ptrs, int size)
++{
++  const code_t code = { k, m, w, 1, matrix };
++  plan_t plan;
++  step_t *step;
++  int i, n, done, piece = size;
++
++  if (w != 8 && w != 16 && w != 32) return -1;
++
++  if (plan_decoding(&plan, &code, row_k_ones, erasures, data_ptrs, coding_ptrs) < 0) return -1;
++
++  /* If gf-complete goes region by region, every piece would need new tables for every region */
++
++  if (plan.steps > 1 && gf_regions_in_one_pass(galois_field(w))) {
++    piece = (w == 8) ? PIECE_W8 : PIECE_W16_W32;
+   }
+-  
+-  /* Finally, re-encode any erased coding devices */
+ 
+-  for (i = 0; i < m; i++) {
+-    if (erased[k+i]) {
+-      jerasure_matrix_dotprod(k, w, matrix+(i*k), NULL, i+k, data_ptrs, coding_ptrs, size);
++  for (done = 0; done < size; done += n) {
++    n = (size-done < piece) ? size-done : piece;
++    for (i = 0; i < plan.steps; i++) {
++      step = &plan.step[i];
++      matrix_products(k, step->devices, w, step->rows, step->src, step->dest, n);
++    }
++    for (i = 0; i < plan.ptr_count && done+n < size; i++) {
++      if (plan.ptrs[i] != NULL) plan.ptrs[i] += n;
+     }
+   }
+ 
+-  free(erased);
+-  if (dm_ids != NULL) free(dm_ids);
+-  if (decoding_matrix != NULL) free(decoding_matrix);
+-
++  free_plan(&plan);
+   return 0;
+ }
+ 
+@@ -866,27 +1021,13 @@ int jerasure_invertible_matrix(int *mat, int rows, int w)
+ 
+ int *jerasure_erasures_to_erased(int k, int m, int *erasures)
+ {
+-  int td;
+-  int t_non_erased;
+   int *erased;
+-  int i;
+ 
+-  td = k+m;
+-  erased = talloc(int, td);
++  erased = talloc(int, k+m);
+   if (erased == NULL) return NULL;
+-  t_non_erased = td;
+-
+-  for (i = 0; i < td; i++) erased[i] = 0;
+-
+-  for (i = 0; erasures[i] != -1; i++) {
+-    if (erased[erasures[i]] == 0) {
+-      erased[erasures[i]] = 1;
+-      t_non_erased--;
+-      if (t_non_erased < k) {
+-        free(erased);
+-        return NULL;
+-      }
+-    }
++  if (mark_erased(k, m, erasures, erased) < 0) {
++    free(erased);
++    return NULL;
+   }
+   return erased;
+ }
+@@ -946,88 +1087,19 @@ void jerasure_matrix_dotprod(int k, int w, int *matrix_row,
+ int jerasure_bitmatrix_decode(int k, int m, int w, int *bitmatrix, int row_k_ones, int *erasures,
+                             char **data_ptrs, char **coding_ptrs, int size, int packetsize)
+ {
++  const code_t code = { k, m, w, w, bitmatrix };
++  plan_t plan;
++  step_t *step;
+   int i;
+-  int *erased;
+-  int *decoding_matrix;
+-  int *dm_ids;
+-  int edd, *tmpids, lastdrive;
+-  
+-  erased = jerasure_erasures_to_erased(k, m, erasures);
+-  if (erased == NULL) return -1;
+ 
+-  /* See jerasure_matrix_decode for the logic of this routine.  This one works just like
+-     it, but calls the bitmatrix ops instead */
++  if (plan_decoding(&plan, &code, row_k_ones == 1, erasures, data_ptrs, coding_ptrs) < 0) return -1;
+ 
+-  lastdrive = k;
+-    
+-  edd = 0;
+-  for (i = 0; i < k; i++) {
+-    if (erased[i]) {
+-      edd++;
+-      lastdrive = i;
+-    } 
++  for (i = 0; i < plan.steps; i++) {
++    step = &plan.step[i];
++    bitmatrix_products(k, step->devices, w, step->rows, step->src, step->dest, size, packetsize);
+   }
+ 
+-  if (row_k_ones != 1 || erased[k]) lastdrive = k;
+-  
+-  dm_ids = NULL;
+-  decoding_matrix = NULL;
+-  
+-  if (edd > 1 || (edd > 0 && (row_k_ones != 1 || erased[k]))) {
+-
+-    dm_ids = talloc(int, k);
+-    if (dm_ids == NULL) {
+-      free(erased);
+-      return -1;
+-    }
+-  
+-    decoding_matrix = talloc(int, k*k*w*w);
+-    if (decoding_matrix == NULL) {
+-      free(erased);
+-      free(dm_ids);
+-      return -1;
+-    }
+-  
+-    if (jerasure_make_decoding_bitmatrix(k, m, w, bitmatrix, erased, decoding_matrix, dm_ids) < 0) {
+-      free(erased);
+-      free(dm_ids);
+-      free(decoding_matrix);
+-      return -1;
+-    }
+-  }
+-
+-  for (i = 0; edd > 0 && i < lastdrive; i++) {
+-    if (erased[i]) {
+-      jerasure_bitmatrix_dotprod(k, w, decoding_matrix+i*k*w*w, dm_ids, i, data_ptrs, coding_ptrs, size, packetsize);
+-      edd--;
+-    }
+-  }
+-
+-  if (edd > 0) {
+-    tmpids = talloc(int, k);
+-    if (!tmpids) {
+-      free(erased);
+-      free(dm_ids);
+-      free(decoding_matrix);
+-      return -1;
+-    }
+-    for (i = 0; i < k; i++) {
+-      tmpids[i] = (i < lastdrive) ? i : i+1;
+-    }
+-    jerasure_bitmatrix_dotprod(k, w, bitmatrix, tmpids, lastdrive, data_ptrs, coding_ptrs, size, packetsize);
+-    free(tmpids);
+-  }
+-
+-  for (i = 0; i < m; i++) {
+-    if (erased[k+i]) {
+-      jerasure_bitmatrix_dotprod(k, w, bitmatrix+i*k*w*w, NULL, k+i, data_ptrs, coding_ptrs, size, packetsize);
+-    }
+-  }
+-
+-  free(erased);
+-  if (dm_ids != NULL) free(dm_ids);
+-  if (decoding_matrix != NULL) free(decoding_matrix);
+-
++  free_plan(&plan);
+   return 0;
+ }
+ 

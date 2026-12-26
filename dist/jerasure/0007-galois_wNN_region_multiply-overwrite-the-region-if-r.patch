@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 05:53:59 +0000
+Subject: [PATCH] galois_wNN_region_multiply: overwrite the region if r2 is
+ NULL
+
+This is what galois.h says about r2.  But GF-Complete gets the null
+pointer as the destination, and the program crashes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ src/galois.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/galois.c b/src/galois.c
+index d2e3cc9806..fff7c432d4 100644
+--- a/src/galois.c
++++ b/src/galois.c
+@@ -380,6 +380,10 @@ static void region_multiply(int w, char *region, int multby, int nbytes, char *r
+ {
+   gf_t *gf = galois_field(w);
+ 
++  if (r2 == NULL) {                       /* overwrite the region */
++    r2 = region;
++    add = 0;
++  }
+   gf->multiply_region.w32(gf, region, r2, multby, nbytes, add);
+ }
+ 

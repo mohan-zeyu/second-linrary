@@ -1,0 +1,102 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 06:04:41 +0000
+Subject: [PATCH] Put everything into the archive that "make dist" makes
+
+It does not compile: the seven headers that are not installed, from
+gf_cpu.h to gf_w64.h, are missing.  So are the manual, the license,
+README.txt, autogen.sh and three scripts in tools.  List them for
+automake.
+
+The README names a file Manual.pdf that does not exist, and begins with
+./configure, which does not exist either after a git clone.  Name the
+manual that is there, and all steps.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ Makefile.am       | 6 ++++++
+ README            | 8 +++++++-
+ README.txt        | 8 +++++++-
+ tools/Makefile.am | 2 ++
+ 4 files changed, 22 insertions(+), 2 deletions(-)
+
+diff --git a/Makefile.am b/Makefile.am
+index cfb293a155..5f89fe3c5d 100644
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -5,6 +5,12 @@ SUBDIRS = src tools test examples
+ ACLOCAL_AMFLAGS = -I m4
+ 
+ include_HEADERS = include/gf_complete.h include/gf_method.h include/gf_rand.h include/gf_general.h
++noinst_HEADERS = include/gf_cpu.h include/gf_int.h include/gf_w4.h include/gf_w8.h \
++                 include/gf_w16.h include/gf_w32.h include/gf_w64.h
++
++EXTRA_DIST = autogen.sh License.txt README.txt manual/gf-complete.html manual/style.css \
++             manual/image1.png manual/image2.png manual/image3.png manual/image4.png \
++             manual/image5.png manual/image6.png manual/image7.png
+ 
+ # display the output of failed TESTS after a failed make check
+ export VERBOSE = true
+diff --git a/README b/README
+index 7fd2f0494e..15ae40c8e7 100644
+--- a/README
++++ b/README
+@@ -8,7 +8,7 @@ Authors: James S. Plank (University of Tennessee)
+          Adam W. Disney (University of Tennessee,
+          Allen C. McBride (University of Tennessee)
+ 
+-The user's manual is in the file Manual.pdf.  
++The user's manual is in the file manual/gf-complete.html.
+ 
+ The online home for GF-Complete is:
+ 
+@@ -16,6 +16,12 @@ The online home for GF-Complete is:
+ 
+ To compile, do:
+ 
++   ./autogen.sh
+    ./configure
+    make
++   make check
+    sudo make install
++
++autogen.sh needs autoconf, automake and libtool.  Leave it out if there is a
++file "configure" already, as in the archives that "make dist" makes.
++"make check" is optional.
+diff --git a/README.txt b/README.txt
+index cd2d66e1e4..4361db032a 100644
+--- a/README.txt
++++ b/README.txt
+@@ -8,7 +8,7 @@ Authors: James S. Plank (University of Tennessee)
+          Adam W. Disney (University of Tennessee,
+          Allen C. McBride (University of Tennessee)
+ 
+-The user's manual is in the file Manual.pdf.  
++The user's manual is in the file manual/gf-complete.html.
+ 
+ The online home for GF-Complete is:
+ 
+@@ -16,6 +16,12 @@ The online home for GF-Complete is:
+ 
+ To compile, do:
+ 
++   ./autogen.sh
+    ./configure
+    make
++   make check
+    sudo make install
++
++autogen.sh needs autoconf, automake and libtool.  Leave it out if there is a
++file "configure" already, as in the archives that "make dist" makes.
++"make check" is optional.
+diff --git a/tools/Makefile.am b/tools/Makefile.am
+index 4ca9131aa3..ebf2d0de57 100644
+--- a/tools/Makefile.am
++++ b/tools/Makefile.am
+@@ -54,3 +54,5 @@ SH_LOG_COMPILER = $(SHELL)
+ AM_SH_LOG_FLAGS = -e
+ 
+ CLEANFILES = $(TESTS)
++
++EXTRA_DIST = test_simd.sh test_simd_qemu.sh time_tool.sh

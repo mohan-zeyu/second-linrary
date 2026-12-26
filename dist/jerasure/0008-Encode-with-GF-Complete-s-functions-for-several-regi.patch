@@ -1,0 +1,695 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 05:53:59 +0000
+Subject: [PATCH] Encode with GF-Complete's functions for several regions
+
+Let the encoders, dot products, parity, schedules and RAID-6 describe the
+whole operation to gf_multiply_regions(), gf_xor_regions() and
+gf_raid6_regions() instead of calling GF-Complete for every pair of
+regions.  Where it has kernels for that, on RISC-V with vectors, every
+region is visited once.  On other CPUs the same work is done as before.
+In a schedule, consecutive operations on a packet become one XOR of
+several packets.
+
+Jerasure needs libgf_complete.so.1.1.0 for this.  configure tests for the
+functions.
+
+The results are the same, also if a destination is one of the sources.
+That happens: Ceph passes one buffer of zeros for all absent devices.
+
+Before and after: instructions on x86-64 (GCC 13), and estimated cycles
+on two RISC-V cores.  The estimates weigh each vector instruction with
+its throughput on the core, from
+https://camel-cdr.github.io/rvv-bench-results/, and add the misses of
+simulated caches.  They are not measured times.
+
+                     x86-64           SpacemiT X60     XuanTie C920v2
+    encode       67391    66957     51972    34078     35991    22042
+    RAID-6       57783    57237     32178    11121     29446     9202
+    schedule   1769078  1633121   1200257   437299   1006332   370472
+
+encode: jerasure_matrix_encode() with k = 7, m = 3, w = 8, 4 KiB per device
+RAID-6: reed_sol_r6_encode() with k = 8, w = 8, 4 KiB per device
+schedule: jerasure_schedule_encode() with cauchy_good, k = 7, m = 3, w = 8,
+64 KiB per device in packets of 1 KiB
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ README               |   3 +
+ configure.ac         |  10 +
+ src/galois.c         |   2 +-
+ src/galois_private.h |   2 +-
+ src/jerasure.c       | 421 +++++++++++++++++++++++++++++--------------
+ src/reed_sol.c       |  23 +--
+ 6 files changed, 301 insertions(+), 160 deletions(-)
+
+diff --git a/README b/README
+index 1b8013f471..4e9e120c95 100644
+--- a/README
++++ b/README
+@@ -20,6 +20,9 @@ See the file Manual.pdf for the programmer's manual and tutorial.
+ See http://jerasure.org/jerasure/gf-complete for GF-Complete.
+ 
+ NOTE: You must have GF-Complete installed (or compiled) in order to use Jerasure 2.0.
++It must be libgf_complete.so.1.1.0 or later, which has the functions for several
++regions, such as gf_multiply_regions(): "configure" tests for them.  That version
++comes with this Jerasure, in the directory gf-complete beside this one.
+ 
+ There are two directories of source code:
+ 
+diff --git a/configure.ac b/configure.ac
+index 63e6b0e1a1..60251c1f3a 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -27,6 +27,16 @@ AC_CHECK_LIB([gf_complete], [gf_init_easy], [],
+                   gf_complete is available from http://jerasure.org/jerasure/gf-complete])
+              ])
+ 
++# The functions for several regions, of which the encoders and decoders are made
++AC_CHECK_FUNCS([gf_multby_one gf_multiply_regions gf_raid6_regions gf_regions_in_one_pass \
++                gf_xor_regions],
++               [],
++               [AC_MSG_FAILURE(
++                 [Your gf_complete is too old: it does not have all of these functions.
++                  You need libgf_complete.so.1.1.0 or later.  It comes with this Jerasure,
++                  in the directory gf-complete beside this one.])
++               ])
++
+ # Checks for header files.
+ AC_CHECK_HEADERS([stddef.h stdint.h stdlib.h string.h sys/time.h unistd.h])
+ AC_CHECK_HEADERS([gf_complete.h gf_general.h gf_method.h gf_rand.h])
+diff --git a/src/galois.c b/src/galois.c
+index fff7c432d4..1b16a84f56 100644
+--- a/src/galois.c
++++ b/src/galois.c
+@@ -442,7 +442,7 @@ void galois_w32_region_xor(void *src, void *dest, int nbytes)
+ void galois_region_xor(char *src, char *dest, int nbytes)
+ {
+   if (nbytes >= 16) {
+-    galois_w32_region_xor(src, dest, nbytes);
++    gf_multby_one(src, dest, nbytes, 1);
+   } else {
+     int i = 0;
+     for (i = 0; i < nbytes; i++) {
+diff --git a/src/galois_private.h b/src/galois_private.h
+index c26f55aaf8..8008b1caca 100644
+--- a/src/galois_private.h
++++ b/src/galois_private.h
+@@ -57,7 +57,7 @@ static inline int count_ones(uint64_t x)
+ JERASURE_HIDDEN gf_t *galois_field(int w);
+ 
+ /* A field with the same polynomial that is good at multiplying regions by two, for w = 8, 16 and
+-   32.  Made on the first call, too. */
++   32, see gf_raid6_regions().  Made on the first call, too. */
+ JERASURE_HIDDEN gf_t *galois_times_two_field(int w);
+ 
+ #endif /* JERASURE_GALOIS_PRIVATE_H */
+diff --git a/src/jerasure.c b/src/jerasure.c
+index 6abff10f8f..9e325b47a7 100644
+--- a/src/jerasure.c
++++ b/src/jerasure.c
+@@ -55,6 +55,24 @@
+ 
+ #define talloc(type, num) (type *) malloc(sizeof(type)*(num))
+ 
++/* An array of so many bytes: the small one of the caller if it is large enough, because for small
++   codes and regions malloc() would take a good part of the time */
++static void *small_or_malloc(void *small, size_t small_bytes, size_t bytes)
++{
++  return (bytes <= small_bytes) ? small : malloc(bytes);
++}
++
++static void free_unless_small(void *small, void *array)
++{
++  if (array != small) free(array);
++}
++
++/* What the arrays on the stack have room for.  Together they are small enough for a thread with
++   the smallest stack, 16 KiB, in which gf-complete needs up to 9 KiB for its tables. */
++#define FEW_DEVICES 256                   /* pointers to the regions of a call */
++#define FEW_XORS 32                       /* in a list of XORs: destinations */
++#define FEW_REGIONS 96                    /* and those with their sources */
++
+ /* All threads share these counters.  If two of them count at the same time, a part may get lost. */
+ static uint64_t jerasure_total_xor_bytes = 0;
+ static uint64_t jerasure_total_gf_bytes = 0;
+@@ -67,6 +85,139 @@ static void count_bytes(uint64_t xored, uint64_t multiplied, uint64_t copied)
+   JERASURE_STORE(jerasure_total_memcpy_bytes, JERASURE_LOAD(jerasure_total_memcpy_bytes) + copied);
+ }
+ 
++/* dest[i] = sum over j of matrix[i*k+j] * src[j], for the m rows i.  See gf_multiply_regions()
++   about rows and columns of zeros, and destinations that are also sources. */
++static void matrix_products(int k, int m, int w, const int *matrix, char **src, char **dest,
++                            int size)
++{
++  int i, j, ones, xors = 0, products = 0, copies = 0;
++
++  /* With w = 1 there are only zeros and ones, which are the same in every field */
++
++  gf_multiply_regions(galois_field(w == 1 ? 8 : w), k, m, matrix, src, dest, size);
++
++  /* The first 1 of a row is a copy, the others are XORs */
++
++  for (i = 0; i < m; i++, matrix += k) {
++    ones = 0;
++    for (j = 0; j < k; j++) {
++      if (matrix[j] == 1) {
++        ones++;
++      } else if (matrix[j] != 0) {
++        products++;
++      }
++    }
++    if (ones > 0) {
++      copies++;
++      xors += ones-1;
++    }
++  }
++  count_bytes((uint64_t) xors*size, (uint64_t) products*size, (uint64_t) copies*size);
++}
++
++/* A list of XORs for gf_xor_regions(), which describes bytes, stride and total: groups of a
++   destination and its sources */
++typedef struct {
++  int bytes, stride, total;
++  int groups, max_groups;                 /* that are complete, and for which there is room */
++  int *sources, few_sources[FEW_XORS];    /* of each group */
++  char **regions, *few_regions[FEW_REGIONS], **end;
++  void *memory;
++  char **group;                           /* the present group: its place in regions */
++  int add;                                /* and whether its first source is its destination */
++  uint64_t xors, copies;                  /* for the statistics: a copy, then XORs */
++} xor_list_t;
++
++/* If the list needs more groups or regions than that, or if there is no memory for them, the work
++   will be done in several parts */
++static void xor_list_begin(xor_list_t *list, int bytes, int stride, int total,
++                           size_t groups, size_t regions)
++{
++  list->bytes = bytes;
++  list->stride = stride;
++  list->total = total;
++  list->groups = 0;
++  list->xors = list->copies = 0;
++  list->memory = NULL;
++  if (groups > FEW_XORS || regions > FEW_REGIONS) {
++    list->memory = malloc(regions*sizeof(char *) + groups*sizeof(int));
++  }
++  if (list->memory != NULL) {
++    list->regions = (char **) list->memory;
++    list->sources = (int *) (list->regions + regions);
++    list->max_groups = groups;
++    list->end = list->regions + regions;
++  } else {
++    list->regions = list->few_regions;
++    list->sources = list->few_sources;
++    list->max_groups = FEW_XORS;
++    list->end = list->regions + FEW_REGIONS;
++  }
++  list->group = list->regions;
++}
++
++static void xor_list_run(xor_list_t *list)
++{
++  gf_xor_regions(list->groups, list->sources, list->regions,
++                 list->bytes, list->stride, list->total);
++  list->groups = 0;
++  list->group = list->regions;
++}
++
++static void xor_list_end(xor_list_t *list)
++{
++  uint64_t stripes = (list->total > 0) ? (list->total-1)/list->stride + 1 : 0;
++
++  xor_list_run(list);
++  free(list->memory);
++  count_bytes(list->xors*stripes*list->bytes, 0, list->copies*stripes*list->bytes);
++}
++
++/* If add, the destination is the first one of its own sources.  Returns the place for the next. */
++static char **xor_group_begin(xor_list_t *list, char *dest, int add)
++{
++  if (list->groups == list->max_groups || list->end - list->group < 3) xor_list_run(list);
++  list->add = add;
++  list->group[0] = dest;
++  if (!add) return list->group+1;
++  list->group[1] = dest;
++  return list->group+2;
++}
++
++/* next: the place behind the last source.  Without sources there is no group. */
++static void xor_group_end(xor_list_t *list, char **next)
++{
++  int sources = (int) (next - list->group) - 1;
++
++  if (sources == 0) return;
++  list->sources[list->groups++] = sources;
++  list->group = next;
++  list->xors += sources-1;
++  if (!list->add) list->copies++;
++}
++
++/* The group goes on in another one, which begins with the sum up to here */
++static JERASURE_COLD char **xor_group_split(xor_list_t *list, char **next)
++{
++  char *dest = list->group[0];
++
++  if (next == list->group+1) return next;
++  xor_group_end(list, next);
++  return xor_group_begin(list, dest, 1);
++}
++
++/* Returns the place for the next source.  The result is the same as if every source was added to
++   the destination in memory: if the source is the destination itself, it is the sum up to here.
++   That happens: Ceph has one buffer of zeros in the place of all absent devices.
++   end is list->end, which the compiler would otherwise load for every source. */
++static char **xor_group_add(xor_list_t *list, char **next, char *const *end, const char *dest,
++                            char *source)
++{
++  if (source == dest || next == end) next = xor_group_split(list, next);
++  *next = source;
++  return next+1;
++}
++
+ void jerasure_print_matrix(int *m, int rows, int cols, int w)
+ {
+   int i, j;
+@@ -105,6 +256,11 @@ void jerasure_print_bitmatrix(int *m, int rows, int cols, int w)
+   }
+ }
+ 
++static char *device_ptr(int id, int k, char **data_ptrs, char **coding_ptrs)
++{
++  return (id < k) ? data_ptrs[id] : coding_ptrs[id-k];
++}
++
+ int jerasure_make_decoding_matrix(int k, int m, int w, int *matrix, int *erased, int *decoding_matrix, int *dm_ids)
+ {
+   int i, j, *tmpmat;
+@@ -317,75 +473,103 @@ int *jerasure_matrix_to_bitmatrix(int k, int m, int w, int *matrix)
+ void jerasure_matrix_encode(int k, int m, int w, int *matrix,
+                           char **data_ptrs, char **coding_ptrs, int size)
+ {
+-  int i;
+-  
+   if (w != 8 && w != 16 && w != 32) {
+     fprintf(stderr, "ERROR: jerasure_matrix_encode() and w is not 8, 16 or 32\n");
+     assert(0);
+   }
+ 
+-  for (i = 0; i < m; i++) {
+-    jerasure_matrix_dotprod(k, w, matrix+(i*k), NULL, k+i, data_ptrs, coding_ptrs, size);
++  matrix_products(k, m, w, matrix, data_ptrs, coding_ptrs, size);
++}
++
++/* Whether the row of a coding device mentions data device i: its element in a matrix (width = 1) or
++   its width*width elements in a bitmatrix */
++static int is_mentioned(const int *row, int k, int width, int i)
++{
++  int x, y;
++
++  for (y = 0; y < width; y++) {
++    for (x = 0; x < width; x++) {
++      if (row[(y*k+i)*width+x] != 0) return 1;
++    }
+   }
++  return 0;
+ }
+ 
+-void jerasure_bitmatrix_dotprod(int k, int w, int *bitmatrix_row,
+-                             int *src_ids, int dest_id,
+-                             char **data_ptrs, char **coding_ptrs, int size, int packetsize)
++/* The regions of k devices by their id's, see jerasure_matrix_dotprod().  NULL for one that the row
++   does not mention: its id may be anything. */
++static char **source_regions(int k, int width, const int *row, const int *src_ids,
++                             char **data_ptrs, char **coding_ptrs, char **src)
+ {
+-  int j, sindex, pstarted, index, x, y;
+-  char *dptr, *pptr, *bdptr, *bpptr;
++  int i;
++
++  if (src_ids == NULL) return data_ptrs;
++  for (i = 0; i < k; i++) {
++    src[i] = NULL;
++    if (is_mentioned(row, k, width, i)) src[i] = device_ptr(src_ids[i], k, data_ptrs, coding_ptrs);
++  }
++  return src;
++}
++
++/* The w packets of dest[i] in every w*packetsize bytes = the rows i*w to i*w+w-1 of the
++   bitmatrix times the k*w packets of the regions src.  A row of zeros leaves its packet as
++   it is. */
++static void bitmatrix_products(int k, int m, int w, const int *bitmatrix, char **src, char **dest,
++                               int size, int packetsize)
++{
++  xor_list_t list;
++  char *packet, *device, **next, **end;
++  int row, x, y;
+ 
+   if (size%(w*packetsize) != 0) {
+     fprintf(stderr, "jerasure_bitmatrix_dotprod - size%c(w*packetsize)) must = 0\n", '%');
+     assert(0);
+   }
+ 
+-  bpptr = (dest_id < k) ? data_ptrs[dest_id] : coding_ptrs[dest_id-k];
+-
+-  for (sindex = 0; sindex < size; sindex += (packetsize*w)) {
+-    index = 0;
+-    for (j = 0; j < w; j++) {
+-      pstarted = 0;
+-      pptr = bpptr + sindex + j*packetsize;
+-      for (x = 0; x < k; x++) {
+-        if (src_ids == NULL) {
+-          bdptr = data_ptrs[x];
+-        } else if (src_ids[x] < k) {
+-          bdptr = data_ptrs[src_ids[x]];
+-        } else {
+-          bdptr = coding_ptrs[src_ids[x]-k];
+-        }
+-        for (y = 0; y < w; y++) {
+-          if (bitmatrix_row[index]) {
+-            dptr = bdptr + sindex + y*packetsize;
+-            if (!pstarted) {
+-              memcpy(pptr, dptr, packetsize);
+-              count_bytes(0, 0, packetsize);
+-              pstarted = 1;
+-            } else {
+-              galois_region_xor(dptr, pptr, packetsize);
+-              count_bytes(packetsize, 0, 0);
+-            }
+-          }
+-          index++;
+-        }
++  xor_list_begin(&list, packetsize, w*packetsize, size, m*w, (size_t) m*w*(1+k*w));
++  end = list.end;
++  for (row = 0; row < m*w; row++) {
++    packet = dest[row/w] + (row%w)*packetsize;
++    next = xor_group_begin(&list, packet, 0);
++    for (x = 0; x < k; x++) {
++      device = src[x];
++      for (y = 0; y < w; y++) {
++        if (*bitmatrix++) next = xor_group_add(&list, next, end, packet, device + y*packetsize);
+       }
+     }
++    xor_group_end(&list, next);
++  }
++  xor_list_end(&list);
++}
++
++void jerasure_bitmatrix_dotprod(int k, int w, int *bitmatrix_row,
++                             int *src_ids, int dest_id,
++                             char **data_ptrs, char **coding_ptrs, int size, int packetsize)
++{
++  char *dest, *few[FEW_DEVICES], **src;
++
++  src = (char **) small_or_malloc(few, sizeof(few), sizeof(char *)*k);
++  if (src == NULL) {
++    fprintf(stderr, "jerasure_bitmatrix_dotprod - out of memory\n");
++    assert(0);
+   }
++  dest = device_ptr(dest_id, k, data_ptrs, coding_ptrs);
++  bitmatrix_products(k, 1, w, bitmatrix_row,
++                     source_regions(k, w, bitmatrix_row, src_ids, data_ptrs, coding_ptrs, src),
++                     &dest, size, packetsize);
++  free_unless_small(few, src);
+ }
+ 
+ void jerasure_do_parity(int k, char **data_ptrs, char *parity_ptr, int size) 
+ {
++  xor_list_t list;
++  char **next;
+   int i;
+ 
+-  memcpy(parity_ptr, data_ptrs[0], size);
+-  count_bytes(0, 0, size);
+-  
+-  for (i = 1; i < k; i++) {
+-    galois_region_xor(data_ptrs[i], parity_ptr, size);
+-    count_bytes(size, 0, 0);
+-  }
++  xor_list_begin(&list, size, size, size, 1, k+1);
++  next = xor_group_begin(&list, parity_ptr, 0);
++  for (i = 0; i < k; i++) next = xor_group_add(&list, next, list.end, parity_ptr, data_ptrs[i]);
++  xor_group_end(&list, next);
++  xor_list_end(&list);
+ }
+ 
+ int jerasure_invert_matrix(int *mat, int *inv, int rows, int w)
+@@ -593,61 +777,23 @@ void jerasure_matrix_dotprod(int k, int w, int *matrix_row,
+                           int *src_ids, int dest_id,
+                           char **data_ptrs, char **coding_ptrs, int size)
+ {
+-  int init;
+-  char *dptr, *sptr;
+-  int i;
++  char *dest, *few[FEW_DEVICES], **src;
+ 
+   if (w != 1 && w != 8 && w != 16 && w != 32) {
+     fprintf(stderr, "ERROR: jerasure_matrix_dotprod() called and w is not 1, 8, 16 or 32\n");
+     assert(0);
+   }
+ 
+-  init = 0;
+-
+-  dptr = (dest_id < k) ? data_ptrs[dest_id] : coding_ptrs[dest_id-k];
+-
+-  /* First copy or xor any data that does not need to be multiplied by a factor */
+-
+-  for (i = 0; i < k; i++) {
+-    if (matrix_row[i] == 1) {
+-      if (src_ids == NULL) {
+-        sptr = data_ptrs[i];
+-      } else if (src_ids[i] < k) {
+-        sptr = data_ptrs[src_ids[i]];
+-      } else {
+-        sptr = coding_ptrs[src_ids[i]-k];
+-      }
+-      if (init == 0) {
+-        memcpy(dptr, sptr, size);
+-        count_bytes(0, 0, size);
+-        init = 1;
+-      } else {
+-        galois_region_xor(sptr, dptr, size);
+-        count_bytes(size, 0, 0);
+-      }
+-    }
+-  }
+-
+-  /* Now do the data that needs to be multiplied by a factor */
+-
+-  for (i = 0; i < k; i++) {
+-    if (matrix_row[i] != 0 && matrix_row[i] != 1) {
+-      if (src_ids == NULL) {
+-        sptr = data_ptrs[i];
+-      } else if (src_ids[i] < k) {
+-        sptr = data_ptrs[src_ids[i]];
+-      } else {
+-        sptr = coding_ptrs[src_ids[i]-k];
+-      }
+-      switch (w) {
+-        case 8:  galois_w08_region_multiply(sptr, matrix_row[i], size, dptr, init); break;
+-        case 16: galois_w16_region_multiply(sptr, matrix_row[i], size, dptr, init); break;
+-        case 32: galois_w32_region_multiply(sptr, matrix_row[i], size, dptr, init); break;
+-      }
+-      count_bytes(0, size, 0);
+-      init = 1;
+-    }
++  src = (char **) small_or_malloc(few, sizeof(few), sizeof(char *)*k);
++  if (src == NULL) {
++    fprintf(stderr, "ERROR: jerasure_matrix_dotprod() is out of memory\n");
++    assert(0);
+   }
++  dest = device_ptr(dest_id, k, data_ptrs, coding_ptrs);
++  matrix_products(k, 1, w, matrix_row,
++                  source_regions(k, 1, matrix_row, src_ids, data_ptrs, coding_ptrs, src),
++                  &dest, size);
++  free_unless_small(few, src);
+ }
+ 
+ 
+@@ -997,11 +1143,41 @@ static int **jerasure_generate_decoding_schedule(int k, int m, int w, int *bitma
+   return schedule;
+ }
+ 
++/* Executes a schedule on packetsize bytes per packet, in every stride bytes up to total.
++   The packet numbers of the operations count from ptrs.  Consecutive operations on the same
++   packet become one XOR of all their sources. */
++static void run_schedule(char **ptrs, int **operations, int packetsize, int stride, int total)
++{
++  xor_list_t list;
++  char *dest, *source, **next, **end;
++  int n, device, packet, *o;
++
++  for (n = 0; operations[n][0] >= 0; n++) ;
++
++  /* Two operations for a packet, or more, are usual.  A list with fewer runs in several parts. */
++
++  xor_list_begin(&list, packetsize, stride, total, n/2, 2*(size_t) n);
++  end = list.end;
++  o = *operations;
++  while (o[0] >= 0) {
++    device = o[2];
++    packet = o[3];
++    dest = ptrs[device] + packet*packetsize;
++    next = xor_group_begin(&list, dest, o[4]);
++    do {
++      source = ptrs[o[0]] + o[1]*packetsize;
++      next = xor_group_add(&list, next, end, dest, source);
++      o = *++operations;
++    } while (o[0] >= 0 && o[4] && o[2] == device && o[3] == packet);
++    xor_group_end(&list, next);
++  }
++  xor_list_end(&list);
++}
++
+ int jerasure_schedule_decode_lazy(int k, int m, int w, int *bitmatrix, int *erasures,
+                             char **data_ptrs, char **coding_ptrs, int size, int packetsize, 
+                             int smart)
+ {
+-  int i, tdone;
+   char **ptrs;
+   int **schedule;
+  
+@@ -1014,10 +1190,7 @@ int jerasure_schedule_decode_lazy(int k, int m, int w, int *bitmatrix, int *eras
+     return -1;
+   }
+ 
+-  for (tdone = 0; tdone < size; tdone += packetsize*w) {
+-  jerasure_do_scheduled_operations(ptrs, schedule, packetsize);
+-    for (i = 0; i < k+m; i++) ptrs[i] += (packetsize*w);
+-  }
++  run_schedule(ptrs, schedule, packetsize, packetsize*w, size);
+ 
+   jerasure_free_schedule(schedule);
+   free(ptrs);
+@@ -1028,7 +1201,6 @@ int jerasure_schedule_decode_lazy(int k, int m, int w, int *bitmatrix, int *eras
+ int jerasure_schedule_decode_cache(int k, int m, int w, int ***scache, int *erasures,
+                             char **data_ptrs, char **coding_ptrs, int size, int packetsize)
+ {
+-  int i, tdone;
+   char **ptrs;
+   int **schedule;
+   int index;
+@@ -1046,11 +1218,7 @@ int jerasure_schedule_decode_cache(int k, int m, int w, int ***scache, int *eras
+   ptrs = set_up_ptrs_for_scheduled_decoding(k, m, erasures, data_ptrs, coding_ptrs);
+   if (ptrs == NULL) return -1;
+ 
+-
+-  for (tdone = 0; tdone < size; tdone += packetsize*w) {
+-  jerasure_do_scheduled_operations(ptrs, schedule, packetsize);
+-    for (i = 0; i < k+m; i++) ptrs[i] += (packetsize*w);
+-  }
++  run_schedule(ptrs, schedule, packetsize, packetsize*w, size);
+ 
+   free(ptrs);
+ 
+@@ -1215,43 +1383,24 @@ void jerasure_get_stats(double *fill_in)
+ 
+ void jerasure_do_scheduled_operations(char **ptrs, int **operations, int packetsize)
+ {
+-  char *sptr;
+-  char *dptr;
+-  int op;
+-
+-  for (op = 0; operations[op][0] >= 0; op++) {
+-    sptr = ptrs[operations[op][0]] + operations[op][1]*packetsize;
+-    dptr = ptrs[operations[op][2]] + operations[op][3]*packetsize;
+-    if (operations[op][4]) {
+-/*      printf("%d,%d %d,%d\n", operations[op][0], 
+-      operations[op][1], 
+-      operations[op][2], 
+-      operations[op][3]); 
+-      printf("xor(0x%x, 0x%x -> 0x%x, %d)\n", sptr, dptr, dptr, packetsize); */
+-      galois_region_xor(sptr, dptr, packetsize);
+-      count_bytes(packetsize, 0, 0);
+-    } else {
+-/*      printf("memcpy(0x%x <- 0x%x)\n", dptr, sptr); */
+-      memcpy(dptr, sptr, packetsize);
+-      count_bytes(0, 0, packetsize);
+-    }
+-  }  
++  run_schedule(ptrs, operations, packetsize, packetsize, packetsize);
+ }
+ 
+ void jerasure_schedule_encode(int k, int m, int w, int **schedule,
+                                    char **data_ptrs, char **coding_ptrs, int size, int packetsize)
+ {
+-  char **ptr_copy;
+-  int i, tdone;
++  char *few[FEW_DEVICES], **ptr_copy;
++  int i;
+ 
+-  ptr_copy = talloc(char *, (k+m));
++  ptr_copy = (char **) small_or_malloc(few, sizeof(few), sizeof(char *)*(k+m));
++  if (ptr_copy == NULL) {
++    fprintf(stderr, "jerasure_schedule_encode - out of memory\n");
++    assert(0);
++  }
+   for (i = 0; i < k; i++) ptr_copy[i] = data_ptrs[i];
+   for (i = 0; i < m; i++) ptr_copy[i+k] = coding_ptrs[i];
+-  for (tdone = 0; tdone < size; tdone += packetsize*w) {
+-    jerasure_do_scheduled_operations(ptr_copy, schedule, packetsize);
+-    for (i = 0; i < k+m; i++) ptr_copy[i] += (packetsize*w);
+-  }
+-  free(ptr_copy);
++  run_schedule(ptr_copy, schedule, packetsize, packetsize*w, size);
++  free_unless_small(few, ptr_copy);
+ }
+     
+ int **jerasure_dumb_bitmatrix_to_schedule(int k, int m, int w, int *bitmatrix)
+@@ -1463,8 +1612,6 @@ error:
+ void jerasure_bitmatrix_encode(int k, int m, int w, int *bitmatrix,
+                             char **data_ptrs, char **coding_ptrs, int size, int packetsize)
+ {
+-  int i;
+-
+   if (packetsize%sizeof(long) != 0) {
+     fprintf(stderr, "jerasure_bitmatrix_encode - packetsize(%d) %c sizeof(long) != 0\n", packetsize, '%');
+     assert(0);
+@@ -1475,9 +1622,7 @@ void jerasure_bitmatrix_encode(int k, int m, int w, int *bitmatrix,
+     assert(0);
+   }
+ 
+-  for (i = 0; i < m; i++) {
+-    jerasure_bitmatrix_dotprod(k, w, bitmatrix+i*k*w*w, NULL, k+i, data_ptrs, coding_ptrs, size, packetsize);
+-  }
++  bitmatrix_products(k, m, w, bitmatrix, data_ptrs, coding_ptrs, size, packetsize);
+ }
+ 
+ /*
+diff --git a/src/reed_sol.c b/src/reed_sol.c
+index ca8e630dbc..3371c67b78 100644
+--- a/src/reed_sol.c
++++ b/src/reed_sol.c
+@@ -123,28 +123,11 @@ void reed_sol_galois_w32_region_multby_2(char *region, int nbytes)
+ 
+ int reed_sol_r6_encode(int k, int w, char **data_ptrs, char **coding_ptrs, int size)
+ {
+-  int i;
++  if (w != 8 && w != 16 && w != 32) return 0;
+ 
+-  /* First, put the XOR into coding region 0 */
++  /* The XOR goes into coding region 0, the sum of (2^j)*Dj into coding region 1 */
+ 
+-  memcpy(coding_ptrs[0], data_ptrs[0], size);
+-
+-  for (i = 1; i < k; i++) galois_region_xor(data_ptrs[i], coding_ptrs[0], size);
+-
+-  /* Next, put the sum of (2^j)*Dj into coding region 1 */
+-
+-  memcpy(coding_ptrs[1], data_ptrs[k-1], size);
+-
+-  for (i = k-2; i >= 0; i--) {
+-    switch (w) {
+-      case 8:  reed_sol_galois_w08_region_multby_2(coding_ptrs[1], size); break;
+-      case 16: reed_sol_galois_w16_region_multby_2(coding_ptrs[1], size); break;
+-      case 32: reed_sol_galois_w32_region_multby_2(coding_ptrs[1], size); break;
+-      default: return 0;
+-    }
+-
+-    galois_region_xor(data_ptrs[i], coding_ptrs[1], size);
+-  }
++  gf_raid6_regions(galois_times_two_field(w), k, data_ptrs, coding_ptrs[0], coding_ptrs[1], size);
+   return 1;
+ }
+ 

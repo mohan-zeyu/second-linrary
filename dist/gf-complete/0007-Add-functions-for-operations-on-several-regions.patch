@@ -1,0 +1,605 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 06:04:42 +0000
+Subject: [PATCH] Add functions for operations on several regions
+
+An erasure code with k data and m coding devices calls multiply_region()
+for each of the k*m elements of its matrix.  So every source is read m
+times, and every destination is read and written k times.  To do better,
+a kernel has to see the whole operation.  Three functions describe one:
+
+* gf_multiply_regions() multiplies a matrix by a vector of regions,
+* gf_xor_regions() performs a list of XORs, such as the schedule of a
+  bit-matrix code,
+* gf_raid6_regions() makes P and Q of RAID-6.
+
+This is the version for all CPUs, in portable C.  It consists of
+multiply_region() and gf_multby_one(), so it is as fast as the calls that
+it replaces.
+
+gf_multby_one() moves to gf_complete.h: it is the XOR and the copy for
+regions of any size and alignment, and does not need a field.
+
+The header and the manual also say what happens if a destination is one
+of the sources, because programs do that.  gf_regions_test compares all
+four functions with a reference, including these cases.
+
+The library becomes libgf_complete.so.1.1.0.  Nothing is taken away, so
+its soname stays libgf_complete.so.1.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ include/gf_complete.h   |  49 ++++++++
+ include/gf_int.h        |   1 -
+ manual/gf-complete.html |  32 +++++-
+ src/Makefile.am         |   4 +-
+ src/gf_regions.c        |  98 ++++++++++++++++
+ test/gf_regions_test.c  | 246 ++++++++++++++++++++++++++++++++++++++--
+ 6 files changed, 415 insertions(+), 15 deletions(-)
+ create mode 100644 src/gf_regions.c
+
+diff --git a/include/gf_complete.h b/include/gf_complete.h
+index c4783e80aa..3be4fd9d86 100644
+--- a/include/gf_complete.h
++++ b/include/gf_complete.h
+@@ -177,6 +177,55 @@ extern int gf_size(GFP gf);
+ 
+ extern int gf_free(GFP gf, int recursive);
+ 
++/* What multiply_region() does with a factor of 1, but without a field and for
++   regions of any size and alignment: dest = src, or dest ^= src if add. */
++
++extern void gf_multby_one(void *src, void *dest, int bytes, int add);
++
++/* Operations on many regions at once.
++
++   multiply_region() combines one source with one destination, so a code with
++   k sources and m destinations reads every source m times, and reads and writes
++   every destination k times.  The following functions do all of that in one
++   call.
++
++   Sizes and alignments are those that multiply_region() of the field accepts.
++   Two regions are either the same or do not overlap. */
++
++/* dest[i] = sum over j of matrix[i*k+j] * src[j], for 0 <= i < m and 0 <= j < k.
++   The field has w <= 32.
++
++   If a row of the matrix is zeros, its destination stays as it is.  If a column
++   is zeros, its source is not read and may be NULL.  A destination may also be a
++   source.  Then the order matters: the rows take effect one after the other, and
++   in each row first the sources with a factor of 1, then the others. */
++
++extern void gf_multiply_regions(GFP gf, int k, int m, const int *matrix,
++                                char **src, char **dest, int bytes);
++
++/* XORs of regions of any size and alignment.  The array regions lists groups one
++   after the other: a destination and then its sources[g] >= 1 sources.  Every
++   destination becomes the XOR of its sources, group after group, so a group can
++   use what an earlier one has made.  A destination may be its own first source:
++   then the others are added to it.  If it is the second one as well, this begins
++   with zeros.  It must not be a later one.
++
++   This happens to the first bytes of every stride bytes that begin before total,
++   which are the packets of a bit-matrix code.  For whole regions, stride and
++   total are the same as bytes. */
++
++extern void gf_xor_regions(int groups, const int *sources, char **regions,
++                           int bytes, int stride, int total);
++
++/* The coding regions of RAID-6: p = sum of src[j], q = sum of 2^j * src[j], for
++   0 <= j < k and k >= 1.  The field times_two has w = 8, 16 or 32 and is made
++   with GF_MULT_BYTWO_b.
++
++   If p or q is also a source, the order is: p from the first source to the last,
++   then q = 2q + src[j] from the last one to the first. */
++
++extern void gf_raid6_regions(GFP times_two, int k, char **src, char *p, char *q, int bytes);
++
+ /* This is support for inline single multiplications and divisions.
+    I know it's yucky, but if you've got to be fast, you've got to be fast.
+    We support inlining for w=4, w=8 and w=16.  
+diff --git a/include/gf_int.h b/include/gf_int.h
+index 0356920fd4..a576eecccd 100644
+--- a/include/gf_int.h
++++ b/include/gf_int.h
+@@ -121,7 +121,6 @@ extern void gf_do_final_region_alignment(gf_region_data *rd);
+ extern void gf_two_byte_region_table_multiply(gf_region_data *rd, uint16_t *base);
+ 
+ extern void gf_multby_zero(void *dest, int bytes, int xor);
+-extern void gf_multby_one(void *src, void *dest, int bytes, int xor);
+ 
+ typedef enum {GF_E_MDEFDIV, /* Dev != Default && Mult == Default */
+               GF_E_MDEFREG, /* Reg != Default && Mult == Default */
+diff --git a/manual/gf-complete.html b/manual/gf-complete.html
+index b380b0d813..28a25d7755 100644
+--- a/manual/gf-complete.html
++++ b/manual/gf-complete.html
+@@ -437,6 +437,7 @@ include.</li><br>
+ The following C files compose <b>gf_complete.a,</b> and they are in the direcoty src. You shouldn't have to mess with these
+ files, but we include them in case you have to:<br><br>
+ <li><b> gf_.c:</b> This implements all of the procedures in both <b>gf_complete.h</b> and <b>gf_int.h.</b> </li><br>
++<li><b> gf_regions.c:</b> The procedures of <b>gf_complete.h</b> that work on several regions at once</li><br>
+ <li><b> gf_w4.c:</b> Procedures specific to <em>w </em> = 4. </li><br>
+ <li> <b>gf_w8.c:</b> Procedures specific to <em>w </em> = 8</li><br>
+ <li> <b>gf_w16.c:</b> Procedures specific to <em>w </em> = 16</li><br>
+@@ -480,7 +481,8 @@ operations in GF-Complete</li><br>
+ <h3>2.4 &nbsp &nbsp The unit tester in the "test" directory </h3>
+ 
+ The test directory contains the proram <b>gf_unit.c,</b> which performs a battery of unit tests on GF-Complete. This is
+-explained in more detail in section 6.3.
++explained in more detail in section 6.3. The program <b>gf_regions_test.c</b> tests the procedures that work on several
++regions at once.
+ 
+ 
+ <h3>2.5&nbsp &nbsp Example programs in the "examples" directory </h3>
+@@ -2829,6 +2831,8 @@ For <em>w </em> = 4, <b>region_multiply.w32()</b> is unsafe in in "-m TABLE -r Q
+ <b>"SPLIT"</b> implementations are unsafe.</li><br>
+ <li> For <em>w </em> &#8712 {64, 128}, all <b>"SPLIT"</b> implementations are unsafe for <b>region_multiply().</b> This means that if the
+ default uses <b>"SPLIT"</b> (see Table 1 for when that occurs), then <b>region_multiply()</b> is not thread safe.</li><br>
++<li> <b>gf_multiply_regions()</b> and <b>gf_raid6_regions()</b> are safe if <b>region_multiply()</b> of their <b>gf_t</b> is.
++<b>gf_multby_one()</b> and <b>gf_xor_regions()</b> are always safe.</li><br>
+ <li> The <b>"COMPOSITE"</b> operations are only safe if the implementations of the underlying fields are safe.</li>
+ </ul>
+ 
+@@ -2939,6 +2943,24 @@ recommend calling create <b>gf_from argv()</b> when you can, instead of <b>gf_ i
+ <li> <b>gf_ mult_type_t </b> in <b>gf_complete.h: </b> the different ways to specify multiplication when using <b>gf_init hard()</b>. See
+ section 6.4</li><br>
+ 
++<li> <b>gf_multby_one()</b> in <b>gf_complete.h: </b> This copies a region or XOR's it into another one, which is what
++<b>multiply_region()</b> does when it multiplies by 1. It needs no <b>gf_t,</b> and the regions may have any size and alignment</li><br>
++
++<li> <b>gf_multiply_regions()</b> in <b>gf_complete.h: </b> This multiplies a matrix by a vector of regions. After
++<b>gf_multiply_regions(gf, k, m, matrix, src, dest, bytes),</b> each of the <em>m</em> regions <b>dest[i]</b> is the sum of
++<b>matrix[i*k+j]*src[j]</b> over the <em>k</em> regions <b>src[j].</b> The result is the same as from <b>multiply_region()</b> with
++every element of the matrix.
++The field must have <em>w </em> &#8804 32, and the regions must have a size and alignment that <b>multiply_region()</b> accepts.
++If a row of the matrix is all zeros, its destination is left as it is. If a column is all zeros, its source is not read and may be
++<b>NULL.</b> A destination may also be a source. Then the rows take effect one after the other, and in each row first the sources
++that are multiplied by 1, then the others</li><br>
++
++<li> <b>gf_raid6_regions()</b> in <b>gf_complete.h: </b> This calculates the two coding regions of RAID-6. After
++<b>gf_raid6_regions(times_two, k, src, p, q, bytes),</b> <b>p</b> is the sum of the <em>k</em> regions <b>src[j],</b> and <b>q</b> is the
++sum of 2<sup>j</sup><b>*src[j].</b> The <b>gf_t times_two</b> has <em>w </em> &#8712 {8, 16, 32} and uses <b>"BYTWO_b."</b> If <b>p</b> or
++<b>q</b> is also a source, then the order is: <b>p</b> from the first source to the last, then <b>q</b> = 2<b>q</b> + <b>src[j]</b> from the
++last source to the first</li><br>
++
+ <li> <b>gf_region_type_t</b> in <b>gf_complete.h: </b> the different ways to specify region multiplication when using <b>gf_init_hard()</b>.
+ See section 6.4</li><br>
+ 
+@@ -2984,6 +3006,14 @@ when <em>w </em> = 8. See section 7.1</li><br>
+ <li> <b>gf_w8_get_mult_table()</b> in <b>gf_complete.h: </b> This returns a pointer to a multiplication table that can be used for
+ inlining when <em>w </em> = 8. See section 7.1</li><br>
+ 
++<li> <b>gf_xor_regions()</b> in <b>gf_complete.h: </b> This performs a list of XOR's, for example the schedule of a bit-matrix code. In
++<b>gf_xor_regions(groups, sources, regions, bytes, stride, total),</b> the array <b>regions</b> lists the groups one after the other:
++a destination and then its <b>sources[g]</b> &#8805 1 sources. Every destination becomes the XOR of its sources, group after group, so a
++group can use what an earlier one has made. A destination may be its own first source: then the others are added to it. If it is
++the second one as well, this begins with zeros. It must not be a later one. All this happens to the first <b>bytes</b> of every
++<b>stride</b> bytes that begin before <b>total,</b> which are the packets of a bit-matrix code. For whole regions, <b>stride</b> and
++<b>total</b> are equal to <b>bytes.</b> The regions may have any size and alignment</li><br>
++
+ </ul>
+ 
+ 
+diff --git a/src/Makefile.am b/src/Makefile.am
+index d1895f5d94..aca8fe0636 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -15,7 +15,7 @@ libgf_util_la_CFLAGS = -O3 -fPIC -Wsign-compare
+ 
+ # we narrowly use SIMD_FLAGS for code that needs it
+ lib_LTLIBRARIES = libgf_complete.la
+-libgf_complete_la_SOURCES = gf.c gf_wgen.c gf_w4.c gf_w8.c gf_w16.c gf_w32.c \
++libgf_complete_la_SOURCES = gf.c gf_regions.c gf_wgen.c gf_w4.c gf_w8.c gf_w16.c gf_w32.c \
+           gf_w64.c gf_w128.c gf_rand.c gf_general.c gf_cpu.c
+ libgf_complete_la_CFLAGS = -O3 $(SIMD_FLAGS) -fPIC -Wsign-compare
+ libgf_complete_la_LIBADD = libgf_util.la
+@@ -49,5 +49,5 @@ clean-local:
+ 	-rm -rf rvv/*.lo rvv/*.o rvv/.libs
+ endif
+ 
+-libgf_complete_la_LDFLAGS = -version-info 1:0:0
++libgf_complete_la_LDFLAGS = -version-info 2:0:1
+ 
+diff --git a/src/gf_regions.c b/src/gf_regions.c
+new file mode 100644
+index 0000000000..c50d00743a
+--- /dev/null
++++ b/src/gf_regions.c
+@@ -0,0 +1,98 @@
++/*
++ * SPDX-License-Identifier: BSD-3-Clause
++ * Copyright (C) 2026 the gf-complete-rvv authors
++ *
++ * Operations on many regions at once: gf_multiply_regions(), gf_xor_regions() and
++ * gf_raid6_regions(), see gf_complete.h.  They consist of multiply_region() and gf_multby_one().
++ */
++
++#include <string.h>
++
++#include "gf_int.h"
++
++/* dest += src, or without add a copy.  The two may be the same region.  gf_multby_one() can copy,
++   too, but for a short region the way through it takes as long as the copy. */
++static void gf_add_or_copy(char *src, char *dest, int bytes, int add)
++{
++  if (add) {
++    gf_multby_one(src, dest, bytes, 1);
++  } else if (src != dest) {
++    memcpy(dest, src, bytes);
++  }
++}
++
++/* dest = sum over j of row[j] * src[j], first the sources with a factor of 1.  A row of zeros
++   leaves dest as it is. */
++static void gf_multiply_row(gf_t *gf, int k, const int *row, char **src, char *dest, int bytes)
++{
++  int j, begun = 0, products = 0;
++
++  for (j = 0; j < k; j++) {
++    if (row[j] == 1) {
++      gf_add_or_copy(src[j], dest, bytes, begun);
++      begun = 1;
++    } else if (row[j] != 0) {
++      products++;
++    }
++  }
++  for (j = 0; products > 0; j++) {
++    if (row[j] == 0 || row[j] == 1) continue;
++    gf->multiply_region.w32(gf, src[j], dest, row[j], bytes, begun);
++    begun = 1;
++    products--;
++  }
++}
++
++/* group[0] = XOR of the regions group[1] to group[sources], from the offset at on */
++static void gf_xor_group(int sources, char **group, size_t at, int bytes)
++{
++  char *dest = group[0] + at;
++  int i;
++
++  gf_add_or_copy(group[1] + at, dest, bytes, 0);
++  for (i = 2; i <= sources; i++) {
++    gf_multby_one(group[i] + at, dest, bytes, 1);
++  }
++}
++
++void gf_multiply_regions(gf_t *gf, int k, int m, const int *matrix, char **src, char **dest,
++                         int bytes)
++{
++  int i;
++
++  for (i = 0; i < m; i++) {
++    gf_multiply_row(gf, k, matrix + i * k, src, dest[i], bytes);
++  }
++}
++
++void gf_xor_regions(int groups, const int *sources, char **regions, int bytes, int stride,
++                    int total)
++{
++  char **group;
++  size_t at;
++  int g;
++
++  for (at = 0; at < (size_t) total; at += stride) {
++    group = regions;
++    for (g = 0; g < groups; g++) {
++      gf_xor_group(sources[g], group, at, bytes);
++      group += sources[g] + 1;
++    }
++  }
++}
++
++void gf_raid6_regions(gf_t *times_two, int k, char **src, char *p, char *q, int bytes)
++{
++  int j;
++
++  for (j = 0; j < k; j++) {
++    gf_add_or_copy(src[j], p, bytes, j > 0);
++  }
++
++  /* Horner's rule, from the last source down */
++  gf_add_or_copy(src[k - 1], q, bytes, 0);
++  for (j = k - 2; j >= 0; j--) {
++    times_two->multiply_region.w32(times_two, q, q, 2, bytes, 0);
++    gf_multby_one(src[j], q, bytes, 1);
++  }
++}
+diff --git a/test/gf_regions_test.c b/test/gf_regions_test.c
+index 24b0ff36b2..c78b035d92 100644
+--- a/test/gf_regions_test.c
++++ b/test/gf_regions_test.c
+@@ -4,7 +4,7 @@
+  *
+  * gf_regions_test [seed] [cases] [case]
+  *
+- * Calls multiply_region() of fields with different methods, polynomials and word sizes with
++ * Calls gf_multiply_regions(), gf_xor_regions(), gf_raid6_regions() and multiply_region() with
+  * random arguments, and compares every byte of the regions and around them with a reference that
+  * multiplies bit by bit.  Most regions begin or end at a page that cannot be accessed.  With a
+  * third argument only this one of the cases runs.  Exit status 1 if a comparison fails.
+@@ -58,7 +58,9 @@ static void check(int good, const char *problem, int number)
+ #define PAGE 4096
+ #define LONGEST (20 * 1024)
+ #define AREA (LONGEST + PAGE)
+-#define AREAS 2
++#define SOURCES 80
++#define DESTINATIONS 6
++#define AREAS (SOURCES + DESTINATIONS)
+ 
+ static uint8_t *area[AREAS], *expected[AREAS];
+ 
+@@ -165,6 +167,15 @@ static void multiply_reference(int w, uint32_t poly, uint32_t factor, const uint
+   }
+ }
+ 
++static void xor_reference(const uint8_t *src, uint8_t *dest, int bytes, int add)
++{
++  int i;
++
++  for (i = 0; i < bytes; i++) {
++    dest[i] = src[i] ^ (add ? dest[i] : 0);
++  }
++}
++
+ /* The fields */
+ 
+ typedef struct {
+@@ -243,11 +254,211 @@ static int random_size(int word)
+   return n / word * word;
+ }
+ 
+-/* Sometimes 0 or 1, and often a power of two */
+-static uint32_t random_factor(int w)
++/* gf_multiply_regions() */
++
++static int matrix[DESTINATIONS * SOURCES];
++
++/* Zeros and ones in percent; the other elements are often powers of two */
++static void random_matrix(int w, int elements, int zeros, int ones)
+ {
+-  if (one_in(10)) return below(2);
+-  return one_in(4) ? 1u << below(w) : random_word() & mask_of(w);
++  int i, r;
++
++  for (i = 0; i < elements; i++) {
++    r = below(100);
++    if (r < zeros) {
++      matrix[i] = 0;
++    } else if (r < zeros + ones) {
++      matrix[i] = 1;
++    } else {
++      matrix[i] = (int) (one_in(4) ? 1u << below(w) : random_word() & mask_of(w));
++    }
++  }
++}
++
++/* Some of the special cases that a random matrix does not have */
++static void change_matrix(int k, int m)
++{
++  int i, j, row;
++
++  if (one_in(5)) { /* no source in two rows */
++    for (j = 0; j < k; j++) {
++      row = below(m);
++      for (i = 0; i < m; i++) {
++        if (i != row) matrix[i * k + j] = 0;
++      }
++    }
++  }
++  if (one_in(4)) { /* a source that nobody wants */
++    j = below(k);
++    for (i = 0; i < m; i++) {
++      matrix[i * k + j] = 0;
++    }
++  }
++  if (one_in(8)) { /* a row of zeros */
++    row = below(m);
++    for (j = 0; j < k; j++) {
++      matrix[row * k + j] = 0;
++    }
++  }
++}
++
++/* As gf_complete.h says: row by row, and in each row first the ones */
++static void expect_products(const field_t *f, int k, int m, char **src, char **dest, int bytes)
++{
++  int i, j, products, begun, factor;
++
++  for (i = 0; i < m; i++) {
++    begun = 0;
++    for (products = 0; products < 2; products++) {
++      for (j = 0; j < k; j++) {
++        factor = matrix[i * k + j];
++        if (factor == 0 || (factor != 1) != products) continue;
++        if (products) {
++          multiply_reference(f->w, f->poly, factor, expected_region(src[j]),
++                             expected_region(dest[i]), bytes, begun);
++        } else {
++          xor_reference(expected_region(src[j]), expected_region(dest[i]), bytes, begun);
++        }
++        begun = 1;
++      }
++    }
++  }
++}
++
++static void test_multiply_regions(const field_t *f, int k, int m, int bytes)
++{
++  const int word = (f->w == 4) ? 1 : f->w / 8, align = f->any_alignment ? word : 16;
++  const int offset = below(align / word) * word;
++  char *src[SOURCES], *dest[DESTINATIONS];
++  int i, j, used;
++
++  sprintf(call, "gf_multiply_regions(%s, k=%d, m=%d, bytes=%d)", f->name, k, m, bytes);
++  for (i = 0; i < m; i++) {
++    dest[i] = make_region(i, bytes, align, offset);
++  }
++  for (j = 0; j < k; j++) {
++    src[j] = make_region(m + j, bytes, align, offset);
++    used = 0;
++    for (i = 0; i < m; i++) {
++      used |= matrix[i * k + j];
++    }
++    if (!used && one_in(2)) {
++      src[j] = NULL;
++    } else if (j > 0 && src[j - 1] != NULL && one_in(20)) {
++      src[j] = src[j - 1];
++    }
++  }
++  while (one_in(8)) {
++    src[below(k)] = dest[below(m)];
++  }
++  if (one_in(20)) dest[below(m)] = dest[below(m)];
++
++  expect_products(f, k, m, src, dest, bytes);
++  gf_multiply_regions(&field[f - field].gf, k, m, matrix, src, dest, bytes);
++  compare_areas(m + k);
++}
++
++static void random_multiply_regions(void)
++{
++  const field_t *f = &field[below(fields)];
++  int k = 1 + below(one_in(4) ? SOURCES : 12), m = 1 + below(DESTINATIONS), bytes, zeros, ones;
++
++  zeros = below(3) * 40;
++  ones = below(3) * 25;
++  if (one_in(6)) ones = 100 - zeros;
++  bytes = random_size((f->w == 4) ? 1 : f->w / 8);
++  if (k * m > 100) bytes = bytes % 4000 / 4 * 4;
++  random_matrix(f->w, k * m, zeros, ones);
++  change_matrix(k, m);
++  if (zeros + ones == 100 && one_in(2)) bytes = below(3000); /* without products any size will do */
++  test_multiply_regions(f, k, m, bytes);
++}
++
++/* A destination and its sources.  It may be the first one of them, or the first two. */
++static void random_group(char **group, int sources, char **regions, int n)
++{
++  int i, may_be_dest = 1;
++
++  group[0] = regions[below(n)];
++  for (i = 1; i <= sources; i++) {
++    do {
++      group[i] = regions[below(n)];
++    } while (group[i] == group[0] && !may_be_dest);
++    may_be_dest = (i == 1 && group[1] == group[0]);
++  }
++}
++
++static void random_xor_regions(void)
++{
++  enum { REGIONS = 14, GROUPS = 12, MOST = 12 };
++  const int n = 2 + below(REGIONS - 1), groups = 1 + below(GROUPS), packets = 1 + below(4);
++  const int bytes = 1 + below(one_in(3) ? 300 : LONGEST / 4);
++  const int stride = one_in(2) ? bytes : bytes + below(LONGEST / packets - bytes + 1);
++  const int total = stride * packets - (one_in(2) ? 0 : below(stride)); /* the same packets */
++  int sources[GROUPS], g, i, at;
++  char *start[REGIONS], *regions[GROUPS * (1 + MOST)], **group = regions;
++  uint8_t sum[LONGEST];
++
++  sprintf(call, "gf_xor_regions(groups=%d, bytes=%d, stride=%d, total=%d)", groups, bytes, stride,
++          total);
++  for (i = 0; i < n; i++) {
++    start[i] = make_region(i, stride * (packets - 1) + bytes, 1, 0);
++  }
++  for (g = 0; g < groups; g++) {
++    sources[g] = 1 + below(MOST);
++    random_group(group, sources[g], start, n);
++    group += 1 + sources[g];
++  }
++  for (at = 0; at < total; at += stride) {
++    group = regions;
++    for (g = 0; g < groups; g++) {
++      for (i = 1; i <= sources[g]; i++) {
++        xor_reference(expected_region(group[i]) + at, sum, bytes, i > 1);
++      }
++      memcpy(expected_region(group[0]) + at, sum, bytes);
++      group += 1 + sources[g];
++    }
++  }
++  gf_xor_regions(groups, sources, regions, bytes, stride, total);
++  compare_areas(n);
++}
++
++static void random_raid6_regions(void)
++{
++  const int w = 8 << below(3), word = w / 8, k = 1 + below(one_in(4) ? 60 : 12);
++  const int bytes = random_size(word), align = gf_cpu_supports_riscv_rvv ? word : 16;
++  const int offset = below(align / word) * word;
++  const uint32_t poly = 1 | (random_word() & mask_of(w));
++  char *region[62], **src = region + 2, *p, *q;
++  uint8_t *sum_p, *sum_q;
++  gf_t times_two;
++  int j;
++
++  sprintf(call, "gf_raid6_regions(w=%d, poly=%x, k=%d, bytes=%d)", w, poly, k, bytes);
++  if (!gf_init_hard(&times_two, w, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT, poly, 0,
++                    0, NULL, NULL)) {
++    gf_error();
++    exit(2);
++  }
++  for (j = 0; j < k + 2; j++) {
++    region[j] = make_region(j, bytes, align, offset);
++  }
++  if (one_in(8)) region[below(k + 2)] = region[below(k + 2)];
++  p = region[0];
++  q = region[1];
++  sum_p = expected_region(p);
++  sum_q = expected_region(q);
++  for (j = 0; j < k; j++) {
++    xor_reference(expected_region(src[j]), sum_p, bytes, j > 0);
++  }
++  xor_reference(expected_region(src[k - 1]), sum_q, bytes, 0);
++  for (j = k - 2; j >= 0; j--) {
++    multiply_reference(w, poly, 2, sum_q, sum_q, bytes, 0);
++    xor_reference(expected_region(src[j]), sum_q, bytes, 1);
++  }
++  gf_raid6_regions(&times_two, k, src, p, q, bytes);
++  compare_areas(k + 2);
++  gf_free(&times_two, 0);
+ }
+ 
+ static void random_multiply_region(void)
+@@ -255,14 +466,14 @@ static void random_multiply_region(void)
+   field_t *f = &field[below(fields)];
+   const int word = (f->w == 4) ? 1 : f->w / 8, bytes = random_size(word), add = one_in(2);
+   const int align = f->any_alignment ? word : 16, offset = below(align / word) * word;
+-  const uint32_t factor = random_factor(f->w);
+   char *src = make_region(0, bytes, align, offset), *dest = make_region(1, bytes, align, offset);
+ 
+   if (one_in(4)) dest = src;
+-  sprintf(call, "multiply_region(%s, factor=%x, bytes=%d, add=%d)", f->name, factor, bytes, add);
+-  multiply_reference(f->w, f->poly, factor, expected_region(src), expected_region(dest), bytes,
++  random_matrix(f->w, 1, 5, 5);
++  sprintf(call, "multiply_region(%s, factor=%x, bytes=%d, add=%d)", f->name, matrix[0], bytes, add);
++  multiply_reference(f->w, f->poly, matrix[0], expected_region(src), expected_region(dest), bytes,
+                      add);
+-  f->gf.multiply_region.w32(&f->gf, src, dest, factor, bytes, add);
++  f->gf.multiply_region.w32(&f->gf, src, dest, matrix[0], bytes, add);
+   compare_areas(2);
+ }
+ 
+@@ -275,7 +486,20 @@ static void run_case(int number)
+   for (i = 0; i < 4; i++) {
+     random_word();
+   }
+-  random_multiply_region();
++  switch (below(5)) {
++    case 0:
++      random_xor_regions();
++      break;
++    case 1:
++      random_raid6_regions();
++      break;
++    case 2:
++      random_multiply_region();
++      break;
++    default:
++      random_multiply_regions();
++      break;
++  }
+ }
+ 
+ int main(int argc, char **argv)

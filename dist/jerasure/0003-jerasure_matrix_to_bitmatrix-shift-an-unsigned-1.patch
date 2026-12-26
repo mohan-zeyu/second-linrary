@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 05:53:58 +0000
+Subject: [PATCH] jerasure_matrix_to_bitmatrix: shift an unsigned 1
+
+For w = 32 the loop reaches 1 << 31, which is undefined in C.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ src/jerasure.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/jerasure.c b/src/jerasure.c
+index 6874a8a563..dedc68eb52 100644
+--- a/src/jerasure.c
++++ b/src/jerasure.c
+@@ -294,7 +294,7 @@ int *jerasure_matrix_to_bitmatrix(int k, int m, int w, int *matrix)
+       elt = matrix[i*k+j];
+       for (x = 0; x < w; x++) {
+         for (l = 0; l < w; l++) {
+-          bitmatrix[colindex+x+l*rowelts] = ((elt & (1 << l)) ? 1 : 0);
++          bitmatrix[colindex+x+l*rowelts] = ((elt & (1u << l)) ? 1 : 0);
+         }
+         elt = galois_single_multiply(elt, 2, w);
+       }

@@ -1,0 +1,231 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 06:04:42 +0000
+Subject: [PATCH] w = 32 without SIMD: let threads share a field
+
+Without SSSE3 or NEON the default method for w = 32 is SPLIT 8 32.  Its
+multiply_region() keeps the tables of the last multiplier in the memory
+of the field.  Threads that share the field overwrite each other's
+tables: when four threads multiplied regions of 4 KiB by different
+numbers, 558 of 16000 results were wrong.  The defaults for w = 4, 8 and
+16 have no such problem.
+
+Put these tables on the stack, also for SPLIT 8 8, which has the same
+multiply_region().  The manual lists both among the methods that are safe
+to share.  The field needs 4 KiB less.
+
+The tables are made in every call then.  To keep that cheap for short
+regions, below 1536 bytes they are for digits of 4 bits instead of 8,
+128 entries instead of 1024.  Instructions of a call on x86-64 (GCC 13,
+-O3), before and after:
+
+    bytes   new multiplier     the same as in the last call
+       64     5511    2239        679    2239
+     1536    15813   17876      10981   17876
+     4096    33727   31156      28895   31156
+    65536   463687  349876     458855  349876
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ include/gf_w32.h        |  7 ---
+ manual/gf-complete.html |  4 +-
+ src/gf_w32.c            | 99 ++++++++++++++++++++---------------------
+ 3 files changed, 52 insertions(+), 58 deletions(-)
+
+diff --git a/include/gf_w32.h b/include/gf_w32.h
+index 7734f30ffd..97a40f4385 100644
+--- a/include/gf_w32.h
++++ b/include/gf_w32.h
+@@ -28,8 +28,6 @@ struct gf_split_2_32_lazy_data {
+ 
+ struct gf_w32_split_8_8_data {
+     uint32_t      tables[7][256][256];
+-    uint32_t      region_tables[4][256];
+-    uint32_t      last_value;
+ };
+ 
+ struct gf_w32_group_data {
+@@ -45,11 +43,6 @@ struct gf_split_16_32_lazy_data {
+     uint32_t      last_value;
+ };
+ 
+-struct gf_split_8_32_lazy_data {
+-    uint32_t      tables[4][256];
+-    uint32_t      last_value;
+-};
+-
+ struct gf_split_4_32_lazy_data {
+     uint32_t      tables[8][16];
+     uint32_t      last_value;
+diff --git a/manual/gf-complete.html b/manual/gf-complete.html
+index 6e62f5db46..38767c6669 100644
+--- a/manual/gf-complete.html
++++ b/manual/gf-complete.html
+@@ -2822,7 +2822,9 @@ gf_t for each thread:
+ For <em>w </em> = 4, <b>region_multiply.w32()</b> is unsafe in in "-m TABLE -r QUAD -r LAZY." </li><br>
+ <li> For <em>w </em> = 8, <b> region_multiply.w32()</b> is unsafe in in "-m TABLE -r DOUBLE -r LAZY."</li><br>
+ <li> For <em>w </em> = 16, <b>region_multiply.w32() </b> is unsafe in in "-m TABLE."</li><br>
+-<li> For <em>w </em> &#8712 {32, 64, 128}, all <b>"SPLIT"</b> implementations are unsafe for <b>region_multiply().</b> This means that if the
++<li> For <em>w </em> = 32, <b>region_multiply.w32()</b> is safe with the default, "-m SPLIT 8 32" and "-m SPLIT 8 8." The other
++<b>"SPLIT"</b> implementations are unsafe.</li><br>
++<li> For <em>w </em> &#8712 {64, 128}, all <b>"SPLIT"</b> implementations are unsafe for <b>region_multiply().</b> This means that if the
+ default uses <b>"SPLIT"</b> (see Table 1 for when that occurs), then <b>region_multiply()</b> is not thread safe.</li><br>
+ <li> The <b>"COMPOSITE"</b> operations are only safe if the implementations of the underlying fields are safe.</li>
+ </ul>
+diff --git a/src/gf_w32.c b/src/gf_w32.c
+index 976b68b2ed..e59ce5d742 100644
+--- a/src/gf_w32.c
++++ b/src/gf_w32.c
+@@ -1441,36 +1441,45 @@ gf_w32_split_8_8_multiply (gf_t *gf, uint32_t a32, uint32_t b32)
+   return product;
+ }
+ 
++/* t[i*2^bits + d] = v times the word whose digit i is d and whose other digits are 0.
++   Digits have this number of bits. */
++
++static
++void
++gf_w32_split_lazy_tables(uint32_t *t, uint32_t v, uint32_t pp, int bits)
++{
++  const int size = 1 << bits;
++  int i, j, k;
++
++  for (i = 0; i < 32/bits; i++, t += size) {
++    t[0] = 0;
++    for (j = 1; j < size; j <<= 1) {
++      for (k = 0; k < j; k++) t[k^j] = (v ^ t[k]);
++      v = (v & GF_FIRST_BIT) ? ((v << 1) ^ pp) : (v << 1);
++    }
++  }
++}
++
++/* Regions of fewer words take digits of 4 bits: to make the 128 entries of their tables
++   and to look up twice as often is less work than to make the 1024 entries for 8 bits. */
++
++#define GF_W32_MIN_WORDS_FOR_8_BITS (384)
++
++/* The tables are on the stack and not in gf->scratch.  Without SIMD this is the default
++   method, and threads that share a gf_t would overwrite each other's tables. */
++
+ static
+-inline
+ void
+ gf_w32_split_8_32_lazy_multiply_region(gf_t *gf, void *src, void *dest, uint32_t val, int bytes, int xor)
+ {
+-  gf_internal_t *h;
+-  uint32_t *s32, *d32, *top, p, a, v;
+-  struct gf_split_8_32_lazy_data *d8;
+-  struct gf_w32_split_8_8_data *d88;
+-  uint32_t *t[4];
+-  int i, j, k, change;
+-  uint32_t pp;
++  uint32_t *s32, *d32, *top;
++  uint32_t pp, t[4*256], a, p;
+   gf_region_data rd;
+   
+   if (val == 0) { gf_multby_zero(dest, bytes, xor); return; }
+   if (val == 1) { gf_multby_one(src, dest, bytes, xor); return; }
+ 
+-  h = (gf_internal_t *) gf->scratch;
+-  if (h->arg1 == 32 || h->arg2 == 32 || h->mult_type == GF_MULT_DEFAULT) {
+-    d8 = (struct gf_split_8_32_lazy_data *) h->private;
+-    for (i = 0; i < 4; i++) t[i] = d8->tables[i];
+-    change = (val != d8->last_value);
+-    if (change) d8->last_value = val;
+-  } else {
+-    d88 = (struct gf_w32_split_8_8_data *) h->private;
+-    for (i = 0; i < 4; i++) t[i] = d88->region_tables[i];
+-    change = (val != d88->last_value);
+-    if (change) d88->last_value = val;
+-  }
+-  pp = h->prim_poly;
++  pp = ((gf_internal_t *) gf->scratch)->prim_poly;
+ 
+   gf_set_region_data(&rd, gf, src, dest, bytes, val, xor, 4);
+   gf_do_initial_region_alignment(&rd);
+@@ -1479,32 +1488,26 @@ gf_w32_split_8_32_lazy_multiply_region(gf_t *gf, void *src, void *dest, uint32_t
+   d32 = (uint32_t *) rd.d_start;
+   top = (uint32_t *) rd.d_top;
+   
+-  if (change) {
+-    v = val;
+-    for (i = 0; i < 4; i++) {
+-      t[i][0] = 0;
+-      for (j = 1; j < 256; j <<= 1) {
+-        for (k = 0; k < j; k++) {
+-          t[i][k^j] = (v ^ t[i][k]);
+-        }
+-        v = (v & GF_FIRST_BIT) ? ((v << 1) ^ pp) : (v << 1);
+-      }
++  if (top - d32 < GF_W32_MIN_WORDS_FOR_8_BITS) {
++    gf_w32_split_lazy_tables(t, val, pp, 4);
++    while (d32 < top) {
++      a = *s32;
++      p = t[a & 15] ^ t[16 + (a >> 4 & 15)] ^ t[32 + (a >> 8 & 15)] ^
++          t[48 + (a >> 12 & 15)] ^ t[64 + (a >> 16 & 15)] ^ t[80 + (a >> 20 & 15)] ^
++          t[96 + (a >> 24 & 15)] ^ t[112 + (a >> 28)];
++      *d32 = (xor) ? (*d32 ^ p) : p;
++      d32++;
++      s32++;
+     }
+-  } 
+-
+-  while (d32 < top) {
+-    p = (xor) ? *d32 : 0;
+-    a = *s32;
+-    i = 0;
+-    while (a != 0) {
+-      v = (a & 0xff);
+-      p ^= t[i][v];
+-      a >>= 8;
+-      i++;
++  } else {
++    gf_w32_split_lazy_tables(t, val, pp, 8);
++    while (d32 < top) {
++      a = *s32;
++      p = t[a & 255] ^ t[256 + (a >> 8 & 255)] ^ t[512 + (a >> 16 & 255)] ^ t[768 + (a >> 24)];
++      *d32 = (xor) ? (*d32 ^ p) : p;
++      d32++;
++      s32++;
+     }
+-    *d32 = p;
+-    d32++;
+-    s32++;
+   }
+   gf_do_final_region_alignment(&rd);
+ }
+@@ -2232,7 +2235,6 @@ int gf_w32_split_init(gf_t *gf)
+   struct gf_split_2_32_lazy_data *ld2;
+   struct gf_split_4_32_lazy_data *ld4;
+   struct gf_w32_split_8_8_data *d8;
+-  struct gf_split_8_32_lazy_data *d32;
+   struct gf_split_16_32_lazy_data *d16;
+   uint32_t p, basep;
+   int i, j, exp;
+@@ -2319,8 +2321,6 @@ int gf_w32_split_init(gf_t *gf)
+ 
+   if ((h->arg1 == 8 && h->arg2 == 32) || (h->arg1 == 32 && h->arg2 == 8) || 
+        h->mult_type == GF_MULT_DEFAULT) {
+-    d32 = (struct gf_split_8_32_lazy_data *) h->private;
+-    d32->last_value = 0;
+     SET_FUNCTION(gf,multiply_region,w32,gf_w32_split_8_32_lazy_multiply_region)
+     return 1;
+   }
+@@ -2329,7 +2329,6 @@ int gf_w32_split_init(gf_t *gf)
+ 
+   if (h->arg1 == 8 && h->arg2 == 8) {
+     d8 = (struct gf_w32_split_8_8_data *) h->private;
+-    d8->last_value = 0;
+     SET_FUNCTION(gf,multiply,w32,gf_w32_split_8_8_multiply)
+     SET_FUNCTION(gf,multiply_region,w32,gf_w32_split_8_32_lazy_multiply_region)
+     basep = 1;
+@@ -2708,7 +2707,7 @@ int gf_w32_scratch_size(int mult_type, int region_type, int divide_type, int arg
+         }
+         if ((arg1 == 8 && arg2 == 32) || (arg2 == 8 && arg1 == 32) || 
+              (mult_type == GF_MULT_DEFAULT && !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon))) {
+-          return sizeof(gf_internal_t) + sizeof(struct gf_split_8_32_lazy_data) + 64;
++          return sizeof(gf_internal_t) + 64;
+         }
+         if ((arg1 == 4 && arg2 == 32) || 
+             (arg2 == 4 && arg1 == 32) ||

@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 05:53:58 +0000
+Subject: [PATCH] Examples/decoder: allocate room for the terminating zero
+
+cs1 gets a copy of argv[1] and is one byte too small for it.  With
+_FORTIFY_SOURCE, which GCC sets by default on Ubuntu, for example, the
+decoder stops with "buffer overflow detected".  So encode_decode.sh and
+"make check" fail there.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ Examples/decoder.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Examples/decoder.c b/Examples/decoder.c
+index 229dccc49d..90d24676dc 100644
+--- a/Examples/decoder.c
++++ b/Examples/decoder.c
+@@ -142,7 +142,7 @@ int main (int argc, char **argv) {
+ 	assert(curdir == getcwd(curdir, 1000));
+ 	
+ 	/* Begin recreation of file names */
+-	cs1 = (char*)malloc(sizeof(char)*strlen(argv[1]));
++	cs1 = (char*)malloc(sizeof(char)*(strlen(argv[1])+1));
+ 	cs2 = strrchr(argv[1], '/');
+ 	if (cs2 != NULL) {
+ 		cs2++;
+
+base-commit: de1739cc8483696506829b52e7fda4f6bb195e6a

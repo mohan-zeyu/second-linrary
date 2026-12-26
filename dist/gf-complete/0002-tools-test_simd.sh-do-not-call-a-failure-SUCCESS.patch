@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 06:04:41 +0000
+Subject: [PATCH] tools/test_simd.sh: do not call a failure SUCCESS
+
+"test_simd.sh runtime" switches the SIMD code off in two ways, with
+options of configure and with environment variables, and compares what
+gf_methods says in both cases.  If there is a difference, the exit status
+is 1, but the file with the results says SUCCESS.  Write FAIL.
+
+On a CPU for which it has no case, for example where "uname -p" prints
+"unknown", the script tests nothing, and "test_simd.sh compile" returns
+0 all the same.  Let it say that there are no tests, and return 1.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ tools/test_simd.sh | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/tools/test_simd.sh b/tools/test_simd.sh
+index e514e4f6f4..457a689720 100755
+--- a/tools/test_simd.sh
++++ b/tools/test_simd.sh
+@@ -8,6 +8,11 @@ host_cpu=`uname -p`
+ results=${script_dir}/test_simd.results
+ nprocs=$(grep -c ^processor /proc/cpuinfo)
+ 
++unknown_cpu() {
++    echo "No tests for the CPU \"${host_cpu}\"" | tee -a ${results}
++    return 1
++}
++
+ # runs unit tests and save the results
+ test_unit(){
+     { ./configure && make clean && make; } || { echo "Compile FAILED" >> ${results}; return 1; }
+@@ -126,6 +131,7 @@ test_compile() {
+     case $host_cpu in
+         aarch64*|arm*) compile_arm ;;
+         i[[3456]]86*|x86_64*|amd64*) compile_intel ;;
++        *) unknown_cpu ;;
+     esac
+ }
+ 
+@@ -344,6 +350,7 @@ test_runtime() {
+             runtime_intel_flags ${results}.left
+             runtime_intel_env ${results}.right
+             ;;
++        *) unknown_cpu ;;
+     esac
+ 
+     echo "======LEFT======" > ${results}
+@@ -355,7 +362,7 @@ test_runtime() {
+         echo SUCCESS >> ${results}
+         return 0
+     else
+-        echo SUCCESS >> ${results}
++        echo FAIL >> ${results}
+         return 1
+     fi
+ }

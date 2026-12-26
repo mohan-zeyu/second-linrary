@@ -1,0 +1,280 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 06:04:41 +0000
+Subject: [PATCH] Look for the CPU's features before every use, and store them
+ once
+
+gf_cpu_identify() sets the flags that say which SIMD code may be used.
+Only gf_init_hard() calls it, and that is not enough:
+
+* gf_scratch_size() may be the first call of a program that provides the
+  memory for a field itself.  It returns the size for a CPU without SIMD
+  code: 131192 bytes for the default field of w = 8 on x86-64.  But the
+  field that gf_init_hard() then makes in this memory takes 139384.
+* gf_multby_one() needs no field.  Before there is one, it copies and
+  adds without SIMD code.
+* Threads that make their first fields at the same time all store the
+  flags, one after the other, without any order that others can rely on.
+  ThreadSanitizer reported that in each of 20 runs of such a program, and
+  in none with this change.
+
+Let gf_error_check(), which gf_scratch_size() calls first, and
+gf_multby_one() ask as well.  Collect the answers in a structure.  The
+first thread stores them, and gf_cpu_identified with release semantics
+after them, while others that came at the same time wait.  For that, the
+compiler has to know the __atomic builtins, as GCC and clang do; with
+others the flags are stored as before.
+
+The manual says that gf_t's may be initialized in several threads at the
+same time.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ include/gf_cpu.h        |  8 ++++
+ manual/gf-complete.html |  1 +
+ src/gf.c                |  3 ++
+ src/gf_cpu.c            | 97 ++++++++++++++++++++++++++++++-----------
+ 4 files changed, 83 insertions(+), 26 deletions(-)
+
+diff --git a/include/gf_cpu.h b/include/gf_cpu.h
+index 71c722706f..313bcb1575 100644
+--- a/include/gf_cpu.h
++++ b/include/gf_cpu.h
+@@ -17,4 +17,12 @@ extern int gf_cpu_supports_intel_sse3;
+ extern int gf_cpu_supports_intel_sse2;
+ extern int gf_cpu_supports_arm_neon;
+ 
++/* Set when the answers above are complete: who sees it set also sees them */
++extern int gf_cpu_identified;
++#if defined(__GNUC__)
++#define GF_CPU_IDENTIFIED __atomic_load_n(&gf_cpu_identified, __ATOMIC_ACQUIRE)
++#else
++#define GF_CPU_IDENTIFIED gf_cpu_identified
++#endif
++
+ void gf_cpu_identify(void);
+diff --git a/manual/gf-complete.html b/manual/gf-complete.html
+index ed79e25766..6e62f5db46 100644
+--- a/manual/gf-complete.html
++++ b/manual/gf-complete.html
+@@ -2790,6 +2790,7 @@ for more information on the motivation behind <b>"CAUCHY."</b> </p>
+ 
+ <h2>8 &nbsp Thread Safety </h2>
+ 
++You may initialize different <b>gf_t's</b> in multiple threads at the same time.
+ Once you initialize a <b>gf_t,</b> you may use it wontonly in multiple threads for all operations except for the ones below.
+ With the implementations listed below, the scratch space in the <b>gf_t</b> is used for temporary tables, and therefore you
+ cannot call <b>region_multiply,</b> and in some cases <b>multiply</b> from multiple threads because they will overwrite each
+diff --git a/src/gf.c b/src/gf.c
+index 24bef3de5c..4a7ec00df7 100644
+--- a/src/gf.c
++++ b/src/gf.c
+@@ -187,6 +187,8 @@ int gf_error_check(int w, int mult_type, int region_type, int divide_type,
+   int rdouble, rquad, rlazy, rsimd, rnosimd, raltmap, rcauchy, tmp;
+   gf_internal_t *sub;
+ 
++  gf_cpu_identify();       /* gf_scratch_size() may be the first call of a process */
++
+   rdouble = (region_type & GF_REGION_DOUBLE_TABLE);
+   rquad   = (region_type & GF_REGION_QUAD_TABLE);
+   rlazy   = (region_type & GF_REGION_LAZY);
+@@ -928,6 +930,7 @@ void gf_multby_one(void *src, void *dest, int bytes, int xor)
+       memcpy(dest, src, bytes);
+     return;
+   }
++  if (!GF_CPU_IDENTIFIED) gf_cpu_identify();       /* there may be no field yet */
+   uls = (unsigned long) src;
+   uld = (unsigned long) dest;
+ 
+diff --git a/src/gf_cpu.c b/src/gf_cpu.c
+index f65131f584..51a82447f9 100644
+--- a/src/gf_cpu.c
++++ b/src/gf_cpu.c
+@@ -10,6 +10,11 @@
+ 
+ #include <stdio.h>
+ #include <stdlib.h>
++#if defined(__GNUC__)
++#include <sched.h>
++#endif
++
++#include "gf_cpu.h"
+ 
+ int gf_cpu_identified = 0;
+ 
+@@ -20,6 +25,17 @@ int gf_cpu_supports_intel_sse3 = 0;
+ int gf_cpu_supports_intel_sse2 = 0;
+ int gf_cpu_supports_arm_neon = 0;
+ 
++/* What gf_cpu_find() finds.  There is one for each architecture; it need not find anything in a
++   build without vector code. */
++typedef struct {
++  int intel_pclmul;
++  int intel_sse4;
++  int intel_ssse3;
++  int intel_sse3;
++  int intel_sse2;
++  int arm_neon;
++} gf_cpu_answers_t;
++
+ #if defined(__x86_64__)
+ 
+ /* CPUID Feature Bits */
+@@ -51,19 +67,16 @@ void cpuid(int info[4], int InfoType){
+ 
+ #endif
+ 
+-void gf_cpu_identify(void)
++static void gf_cpu_find(gf_cpu_answers_t *cpu)
+ {
+-  if (gf_cpu_identified) {
+-      return;
+-  }
+-
+   int reg[4];
+ 
++  (void) cpu;
+   cpuid(reg, 1);
+ 
+ #if defined(INTEL_SSE4_PCLMUL)
+   if ((reg[2] & GF_CPU_PCLMUL) != 0 && !getenv("GF_COMPLETE_DISABLE_SSE4_PCLMUL")) {
+-      gf_cpu_supports_intel_pclmul = 1;
++      cpu->intel_pclmul = 1;
+ #ifdef DEBUG_CPU_DETECTION
+       printf("#gf_cpu_supports_intel_pclmul\n");
+ #endif
+@@ -72,7 +85,7 @@ void gf_cpu_identify(void)
+ 
+ #if defined(INTEL_SSE4)
+   if (((reg[2] & GF_CPU_SSE42) != 0 || (reg[2] & GF_CPU_SSE41) != 0) && !getenv("GF_COMPLETE_DISABLE_SSE4")) {
+-      gf_cpu_supports_intel_sse4 = 1;
++      cpu->intel_sse4 = 1;
+ #ifdef DEBUG_CPU_DETECTION
+       printf("#gf_cpu_supports_intel_sse4\n");
+ #endif
+@@ -81,7 +94,7 @@ void gf_cpu_identify(void)
+ 
+ #if defined(INTEL_SSSE3)
+   if ((reg[2] & GF_CPU_SSSE3) != 0 && !getenv("GF_COMPLETE_DISABLE_SSSE3")) {
+-      gf_cpu_supports_intel_ssse3 = 1;
++      cpu->intel_ssse3 = 1;
+ #ifdef DEBUG_CPU_DETECTION
+       printf("#gf_cpu_supports_intel_ssse3\n");
+ #endif
+@@ -90,7 +103,7 @@ void gf_cpu_identify(void)
+ 
+ #if defined(INTEL_SSE3)
+   if ((reg[2] & GF_CPU_SSE3) != 0 && !getenv("GF_COMPLETE_DISABLE_SSE3")) {
+-      gf_cpu_supports_intel_sse3 = 1;
++      cpu->intel_sse3 = 1;
+ #ifdef DEBUG_CPU_DETECTION
+       printf("#gf_cpu_supports_intel_sse3\n");
+ #endif
+@@ -99,14 +112,12 @@ void gf_cpu_identify(void)
+ 
+ #if defined(INTEL_SSE2)
+   if ((reg[3] & GF_CPU_SSE2) != 0 && !getenv("GF_COMPLETE_DISABLE_SSE2")) {
+-      gf_cpu_supports_intel_sse2 = 1;
++      cpu->intel_sse2 = 1;
+ #ifdef DEBUG_CPU_DETECTION
+       printf("#gf_cpu_supports_intel_sse2\n");
+ #endif
+   }
+ #endif
+-
+-  gf_cpu_identified = 1;
+ }
+ 
+ #elif defined(__arm__) || defined(__aarch64__)
+@@ -139,42 +150,76 @@ unsigned long get_hwcap(unsigned long type) {
+ 
+ #endif // linux
+ 
+-void gf_cpu_identify(void)
++static void gf_cpu_find(gf_cpu_answers_t *cpu)
+ {
+-  if (gf_cpu_identified) {
+-      return;
+-  }
+-
++  (void) cpu;
+ #if defined(ARM_NEON)
+   if (!getenv("GF_COMPLETE_DISABLE_NEON")) {
+ #if __linux__ && __arm__
+-	  gf_cpu_supports_arm_neon = (get_hwcap(AT_HWCAP) & HWCAP_NEON) > 0;
++	  cpu->arm_neon = (get_hwcap(AT_HWCAP) & HWCAP_NEON) > 0;
+ #elif __aarch64__
+     // ASIMD is supported on all aarch64 architectures
+-	  gf_cpu_supports_arm_neon = 1;
++	  cpu->arm_neon = 1;
+ #else
+     // we assume that NEON is supported if the compiler supports
+     // NEON and we dont have a reliable way to detect runtime support.
+-	  gf_cpu_supports_arm_neon = 1;
++	  cpu->arm_neon = 1;
+ #endif
+ 
+ #ifdef DEBUG_CPU_DETECTION
+-    if (gf_cpu_supports_arm_neon) {
++    if (cpu->arm_neon) {
+       printf("#gf_cpu_supports_arm_neon\n");
+     }
+ #endif
+   }
+ #endif // defined(ARM_NEON)
+-
+-  gf_cpu_identified = 1;
+ }
+ 
+ #else // defined(__arm__) || defined(__aarch64__)
+ 
+-int gf_cpu_identify(void)
++static void gf_cpu_find(gf_cpu_answers_t *cpu)
+ {
+-    gf_cpu_identified = 1;
+-    return 0;
++  (void) cpu;
+ }
+ 
+ #endif
++
++/* Threads whose first calls coincide all come here, with the same answers.  The
++   first one stores them, the others wait for these few stores.  So every flag is
++   stored once, before anybody reads it.  (pthread_once() would need one more
++   library with glibc before 2.34.) */
++static void gf_cpu_publish(const gf_cpu_answers_t *cpu)
++{
++#if defined(__GNUC__)
++  static int claimed = 0;
++
++  if (__atomic_exchange_n(&claimed, 1, __ATOMIC_RELAXED) != 0) {
++    while (!GF_CPU_IDENTIFIED) sched_yield();
++    return;
++  }
++#endif
++
++  gf_cpu_supports_intel_pclmul = cpu->intel_pclmul;
++  gf_cpu_supports_intel_sse4 = cpu->intel_sse4;
++  gf_cpu_supports_intel_ssse3 = cpu->intel_ssse3;
++  gf_cpu_supports_intel_sse3 = cpu->intel_sse3;
++  gf_cpu_supports_intel_sse2 = cpu->intel_sse2;
++  gf_cpu_supports_arm_neon = cpu->arm_neon;
++
++#if defined(__GNUC__)
++  __atomic_store_n(&gf_cpu_identified, 1, __ATOMIC_RELEASE);
++#else
++  gf_cpu_identified = 1;
++#endif
++}
++
++void gf_cpu_identify(void)
++{
++  gf_cpu_answers_t answers = { 0 };
++
++  if (GF_CPU_IDENTIFIED) {
++      return;
++  }
++  gf_cpu_find(&answers);
++  gf_cpu_publish(&answers);
++}

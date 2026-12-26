@@ -1,0 +1,661 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 05:54:00 +0000
+Subject: [PATCH] Solve only for the lost devices, and say so if that is not
+ possible
+
+To decode, Jerasure makes a matrix with a row for each of k survivors and
+inverts it, although most of these rows are those of the identity.  With a
+bitmatrix it has k*w rows.  Instead, take only the rows of the coding
+devices that replace lost data devices, and solve them for the lost
+columns.  jerasure_make_decoding_matrix(), its twin for bitmatrices and the
+decoders with a schedule share this code, and make the same matrices and
+schedules as before.
+
+If the survivors do not determine the lost devices, the decoders with a
+schedule do not look at the result of the inversion, and return 0 and
+wrong data.  Let them return -1, as the others do.  jerasure.h says so.
+
+jerasure_free_schedule() accepts NULL.
+
+The library becomes libJerasure.so.2.1.0, with the same soname.
+
+Instructions on x86-64 (GCC 13), before and after:
+
+    decoding matrix, k = 7, m = 3, 2 lost                4935     1575
+    decoding matrix, k = 10, m = 4, 4 lost              14925     4604
+    decoding bitmatrix, k = 7, m = 3, w = 8, 2 lost    123210    23776
+    jerasure_schedule_decode_lazy() for the last one,
+    64 KiB per device in packets of 1 KiB             1287038  1106216
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ include/jerasure.h |   5 +-
+ src/Makefile.am    |   2 +-
+ src/jerasure.c     | 483 +++++++++++++++++++++------------------------
+ 3 files changed, 232 insertions(+), 258 deletions(-)
+
+diff --git a/include/jerasure.h b/include/jerasure.h
+index 1cedff09bd..58b6c74934 100644
+--- a/include/jerasure.h
++++ b/include/jerasure.h
+@@ -180,7 +180,10 @@ void jerasure_schedule_encode(int k, int m, int w, int **schedule,
+          each device's id, according to whether the device is erased.
+  
+    jerasure_erasures_to_erased allocates and returns erased from erasures.
+-    
++
++   All decoders return 0, or -1 if the devices that are left do not determine the
++   erased ones, or if there is no memory.  Up to libJerasure.so.2.0.0 the decoders
++   with a schedule return 0 in the first case, and wrong data.
+  */
+ 
+ int jerasure_matrix_decode(int k, int m, int w, 
+diff --git a/src/Makefile.am b/src/Makefile.am
+index 561af1c690..586f5ad8f7 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -5,7 +5,7 @@ AM_CFLAGS = $(SIMD_FLAGS)
+ 
+ lib_LTLIBRARIES = libJerasure.la
+ libJerasure_la_SOURCES = galois.c jerasure.c reed_sol.c cauchy.c liberation.c
+-libJerasure_la_LDFLAGS = -version-info 2:0:0
++libJerasure_la_LDFLAGS = -version-info 3:0:1
+ libJerasure_la_LIBADD = -lgf_complete
+ include_HEADERS = ../include/jerasure.h
+ 
+diff --git a/src/jerasure.c b/src/jerasure.c
+index b76b1ba1c8..5d90d99c50 100644
+--- a/src/jerasure.c
++++ b/src/jerasure.c
+@@ -72,6 +72,7 @@ static void free_unless_small(void *small, void *array)
+ #define FEW_DEVICES 256                   /* pointers to the regions of a call */
+ #define FEW_XORS 32                       /* in a list of XORs: destinations */
+ #define FEW_REGIONS 96                    /* and those with their sources */
++#define FEW_LOST_ROWS 64                  /* of a matrix that is being solved */
+ 
+ /* All threads share these counters.  If two of them count at the same time, a part may get lost. */
+ static uint64_t jerasure_total_xor_bytes = 0;
+@@ -256,78 +257,222 @@ void jerasure_print_bitmatrix(int *m, int rows, int cols, int w)
+   }
+ }
+ 
++/* A code.  In its matrix each data device has one column, and each coding device one row.  In a
++   bitmatrix they have w of them. */
++typedef struct {
++  int k, m, w;
++  int width;                              /* rows or columns of a device: 1 or w */
++  int *matrix;
++} code_t;
++
++/* The number of elements in the rows of a device */
++static size_t row_elements(const code_t *code)
++{
++  return (size_t) code->k*code->width*code->width;
++}
++
++static int count_lost_data(int k, const int *erased)
++{
++  int i, lost = 0;
++
++  for (i = 0; i < k; i++) lost += (erased[i] != 0);
++  return lost;
++}
++
+ static char *device_ptr(int id, int k, char **data_ptrs, char **coding_ptrs)
+ {
+   return (id < k) ? data_ptrs[id] : coding_ptrs[id-k];
+ }
+ 
+-int jerasure_make_decoding_matrix(int k, int m, int w, int *matrix, int *erased, int *decoding_matrix, int *dm_ids)
++/* Equations that say how devices are made of k others.  The first lost_rows of them are the rows of
++   coding devices that will be solved for the columns of the lost data devices, row i for column
++   lost_column[i]. */
++typedef struct {
++  int rows, cols;
++  int *element;                           /* rows*cols */
++  int lost_rows, *lost_column;
++  int *row_before;                        /* where row i was before rows changed places */
++  int changed;                            /* whether any did */
++} equations_t;
++
++/* Row i needs an element other than 0 in this column: takes one from further down if it has none.
++   Returns 0 if there is no such row. */
++static int place_pivot(equations_t *eq, int i, int column)
+ {
+-  int i, j, *tmpmat;
++  const int cols = eq->cols;
++  int j, x, tmp, *a, *b;
++
++  for (j = i; j < eq->lost_rows && eq->element[j*cols + column] == 0; j++) ;
++  if (j == eq->lost_rows) return 0;
++  if (j == i) return 1;
++
++  a = eq->element + i*cols;
++  b = eq->element + j*cols;
++  for (x = 0; x < cols; x++) {
++    tmp = a[x];
++    a[x] = b[x];
++    b[x] = tmp;
++  }
++  tmp = eq->row_before[i];
++  eq->row_before[i] = eq->row_before[j];
++  eq->row_before[j] = tmp;
++  eq->changed = 1;
++  return 1;
++}
+ 
+-  j = 0;
+-  for (i = 0; j < k; i++) {
+-    if (erased[i] == 0) {
+-      dm_ids[j] = i;
+-      j++;
++/* row += factor * other.  gf may be NULL if the factor is 1. */
++static void add_multiple(int *row, int factor, const int *other, int cols, gf_t *gf)
++{
++  int x;
++
++  if (factor == 1) {
++    for (x = 0; x < cols; x++) row[x] ^= other[x];
++  } else {
++    for (x = 0; x < cols; x++) row[x] ^= gf->multiply.w32(gf, factor, other[x]);
++  }
++}
++
++/* C = x*D + rest is the same as D = 1/x*C + 1/x*rest.  So each lost column changes places with one
++   of the rows, and that row is added to all others that need D.  This is Gauss-Jordan elimination,
++   but only for the lost columns, and in place.  gf may be NULL if all elements are 0 or 1.
++   Returns -1 if the rows do not determine the lost columns. */
++static int solve(equations_t *eq, gf_t *gf)
++{
++  const int rows = eq->rows, cols = eq->cols, lost_rows = eq->lost_rows;
++  int i, j, x, factor, column, *solved, *row;
++
++  for (i = 0; i < lost_rows; i++) {
++    column = eq->lost_column[i];
++    if (!place_pivot(eq, i, column)) return -1;
++    solved = eq->element + i*cols;
++    factor = solved[column];
++    solved[column] = 1;
++    if (factor != 1) {
++      factor = gf->divide.w32(gf, 1, factor);
++      for (x = 0; x < cols; x++) solved[x] = gf->multiply.w32(gf, solved[x], factor);
++    }
++
++    for (j = 0, row = eq->element; j < rows; j++, row += cols) {
++      factor = row[column];
++      if (j == i || factor == 0) continue;
++      row[column] = 0;
++      add_multiple(row, factor, solved, cols, gf);
+     }
+   }
++  return 0;
++}
+ 
+-  tmpmat = talloc(int, k*k);
+-  if (tmpmat == NULL) { return -1; }
+-  for (i = 0; i < k; i++) {
+-    if (dm_ids[i] < k) {
+-      for (j = 0; j < k; j++) tmpmat[i*k+j] = 0;
+-      tmpmat[i*k+dm_ids[i]] = 1;
+-    } else {
+-      for (j = 0; j < k; j++) {
+-        tmpmat[i*k+j] = matrix[(dm_ids[i]-k)*k+j];
++/* After solve(), lost_column[i] is the column of the coding device whose row was row_before[i].
++   Puts these columns into the order of the coding devices: in the places of the lost data devices,
++   or if sorted, behind all intact ones.  tmp has room for lost_rows elements. */
++static void order_columns(equations_t *eq, int sorted, int *tmp)
++{
++  const int *lost = eq->lost_column;      /* in ascending order */
++  const int rows = eq->rows, cols = eq->cols, n = eq->lost_rows;
++  int i, j, x, end, *row, *to;
++
++  for (j = 0, row = eq->element; j < rows; j++, row += cols) {
++    for (i = 0; i < n; i++) tmp[eq->row_before[i]] = row[lost[i]];
++    if (sorted) {
++      to = row + lost[0];
++      for (i = 0; i < n; i++) {
++        end = (i+1 < n) ? lost[i+1] : cols;
++        for (x = lost[i]+1; x < end; x++) *to++ = row[x];
+       }
++      for (i = 0; i < n; i++) to[i] = tmp[i];
++    } else {
++      for (i = 0; i < n; i++) row[lost[i]] = tmp[i];
+     }
+   }
+-
+-  i = jerasure_invert_matrix(tmpmat, decoding_matrix, k, w);
+-  free(tmpmat);
+-  return i;
+ }
+ 
+-/* Internal Routine */
+-int jerasure_make_decoding_bitmatrix(int k, int m, int w, int *matrix, int *erased, int *decoding_matrix, int *dm_ids)
++/* The rows of the code say how coding devices are made of the k data devices.  This makes rows that
++   say how lost devices are made of the survivors: the intact data devices, and as many coding
++   devices as data devices are lost, the first ones that are intact.
++
++   The first rows are those of all lost data devices, in the order of their id's.  Behind them the
++   caller may have put the rows of more devices, in which the lost data devices are replaced, too.
++   Of the columns, the coding devices take the places of the lost data devices, the first one that
++   of the first and so on, or if sorted, all survivors are in the order of their id's.
++
++   Returns -1 if the survivors do not determine the lost devices, or if there is no memory. */
++static int replace_lost(const code_t *code, const int *erased, int *rows, int more, int sorted)
+ {
+-  int i, j, *tmpmat;
+-  int index, mindex;
++  const int k = code->k, lost = count_lost_data(k, erased), width = code->width;
++  const size_t elements = row_elements(code);
++  int few[3*FEW_LOST_ROWS], *to = rows;
++  int i, x, n = 0, coding = 0, rc;
++  equations_t eq;
++
++  eq.rows = (lost+more)*width;
++  eq.cols = k*width;
++  eq.element = rows;
++  eq.lost_rows = lost*width;
++  eq.changed = 0;
++  eq.lost_column = (int *) small_or_malloc(few, sizeof(few), sizeof(int)*3*eq.lost_rows);
++  if (eq.lost_column == NULL) return -1;
++  eq.row_before = eq.lost_column + eq.lost_rows;
+ 
+-  j = 0;
+-  for (i = 0; j < k; i++) {
+-    if (erased[i] == 0) {
+-      dm_ids[j] = i;
+-      j++;
++  for (i = 0; i < k; i++) {
++    if (!erased[i]) continue;
++    while (erased[k+coding]) coding++;
++    memcpy(to, code->matrix + coding*elements, sizeof(int)*elements);
++    coding++;
++    to += elements;
++    for (x = 0; x < width; x++, n++) {
++      eq.lost_column[n] = i*width+x;
++      eq.row_before[n] = n;
+     }
+   }
+ 
+-  tmpmat = talloc(int, k*k*w*w);
+-  if (tmpmat == NULL) { return -1; }
+-  for (i = 0; i < k; i++) {
+-    if (dm_ids[i] < k) {
+-      index = i*k*w*w;
+-      for (j = 0; j < k*w*w; j++) tmpmat[index+j] = 0;
+-      index = i*k*w*w+dm_ids[i]*w;
+-      for (j = 0; j < w; j++) {
+-        tmpmat[index] = 1;
+-        index += (k*w+1);
+-      }
+-    } else {
+-      index = i*k*w*w;
+-      mindex = (dm_ids[i]-k)*k*w*w;
+-      for (j = 0; j < k*w*w; j++) {
+-        tmpmat[index+j] = matrix[mindex+j];
+-      }
++  rc = solve(&eq, (width == 1) ? galois_field(code->w) : NULL);
++  if (rc == 0 && lost > 0 && (sorted || eq.changed)) {
++    order_columns(&eq, sorted, eq.row_before + eq.lost_rows);
++  }
++  free_unless_small(few, eq.lost_column);
++  return rc;
++}
++
++/* The whole decoding matrix: the rows of the lost data devices as above, those of the others are
++   rows of the identity.  dm_ids are the survivors. */
++static int make_decoding(const code_t *code, const int *erased, int *decoding_matrix, int *dm_ids)
++{
++  const int k = code->k, width = code->width, cols = k*width, lost = count_lost_data(k, erased);
++  int i, n = 0, from = lost*width;
++
++  for (i = 0; n < k; i++) {
++    if (!erased[i]) dm_ids[n++] = i;
++  }
++  if (replace_lost(code, erased, decoding_matrix, 0, 1) < 0) return -1;
++
++  /* Every row to its place, from the bottom up */
++
++  for (i = cols-1; i >= 0; i--) {
++    if (!erased[i/width]) {
++      memset(decoding_matrix + i*cols, 0, sizeof(int)*cols);
++    } else if (--from != i) {
++      memcpy(decoding_matrix + i*cols, decoding_matrix + from*cols, sizeof(int)*cols);
+     }
+   }
++  for (i = 0; i < (k-lost)*width; i++) {
++    decoding_matrix[(dm_ids[i/width]*width + i%width)*cols + i] = 1;
++  }
++  return 0;
++}
+ 
+-  i = jerasure_invert_bitmatrix(tmpmat, decoding_matrix, k*w);
+-  free(tmpmat);
+-  return i;
++int jerasure_make_decoding_matrix(int k, int m, int w, int *matrix, int *erased, int *decoding_matrix, int *dm_ids)
++{
++  code_t code = { k, m, w, 1, matrix };
++
++  return make_decoding(&code, erased, decoding_matrix, dm_ids);
++}
++
++/* Internal Routine */
++int jerasure_make_decoding_bitmatrix(int k, int m, int w, int *matrix, int *erased, int *decoding_matrix, int *dm_ids)
++{
++  code_t code = { k, m, w, w, matrix };
++
++  return make_decoding(&code, erased, decoding_matrix, dm_ids);
+ }
+ 
+ int jerasure_matrix_decode(int k, int m, int w, int *matrix, int row_k_ones, int *erasures,
+@@ -750,6 +895,7 @@ void jerasure_free_schedule(int **schedule)
+ {
+   int i;
+ 
++  if (schedule == NULL) return;
+   for (i = 0; schedule[i][0] >= 0; i++) free(schedule[i]);
+   free(schedule[i]);
+   free(schedule);
+@@ -887,32 +1033,20 @@ int jerasure_bitmatrix_decode(int k, int m, int w, int *bitmatrix, int row_k_one
+ 
+ static char **set_up_ptrs_for_scheduled_decoding(int k, int m, int *erasures, char **data_ptrs, char **coding_ptrs)
+ {
+-  int ddf, cdf;
+   int *erased;
+   char **ptrs;
+   int i, j, x;
+ 
+-  ddf = 0;
+-  cdf = 0;
+-  for (i = 0; erasures[i] != -1; i++) {
+-    if (erasures[i] < k) ddf++; else cdf++;
+-  }
+-  
+   erased = jerasure_erasures_to_erased(k, m, erasures);
+   if (erased == NULL) return NULL;
+ 
+-  /* Set up ptrs.  It will be as follows:
++  /* Set up ptrs.  It will be as follows, like the rows and columns of replace_lost():
+ 
+        - If data drive i has not failed, then ptrs[i] = data_ptrs[i].
+        - If data drive i has failed, then ptrs[i] = coding_ptrs[j], where j is the 
+             lowest unused non-failed coding drive.
+-       - Elements k to k+ddf-1 are data_ptrs[] of the failed data drives.
+-       - Elements k+ddf to k+ddf+cdf-1 are coding_ptrs[] of the failed data drives.
+-
+-       The array row_ids contains the ids of ptrs.
+-       The array ind_to_row_ids contains the row_id of drive i.
+-  
+-       However, we're going to set row_ids and ind_to_row in a different procedure.
++       - Then come the data_ptrs[] of the failed data drives.
++       - Then come the coding_ptrs[] of the failed coding drives.
+    */
+          
+   ptrs = talloc(char *, k+m);
+@@ -944,50 +1078,6 @@ static char **set_up_ptrs_for_scheduled_decoding(int k, int m, int *erasures, ch
+   return ptrs;
+ }
+ 
+-static int set_up_ids_for_scheduled_decoding(int k, int m, int *erasures, int *row_ids, int *ind_to_row)
+-{
+-  int ddf, cdf;
+-  int *erased;
+-  int i, j, x;
+-
+-  ddf = 0;
+-  cdf = 0;
+-  for (i = 0; erasures[i] != -1; i++) {
+-    if (erasures[i] < k) ddf++; else cdf++;
+-  }
+-  
+-  erased = jerasure_erasures_to_erased(k, m, erasures);
+-  if (erased == NULL) return -1;
+-
+-  /* See set_up_ptrs_for_scheduled_decoding for how these are set */
+-
+-  j = k;
+-  x = k;
+-  for (i = 0; i < k; i++) {
+-    if (erased[i] == 0) {
+-      row_ids[i] = i;
+-      ind_to_row[i] = i;
+-    } else {
+-      while (erased[j]) j++;
+-      row_ids[i] = j;
+-      ind_to_row[j] = i;
+-      j++;
+-      row_ids[x] = i;
+-      ind_to_row[i] = x;
+-      x++;
+-    }
+-  }
+-  for (i = k; i < k+m; i++) {
+-    if (erased[i]) {
+-      row_ids[x] = i;
+-      ind_to_row[i] = x;
+-      x++;
+-    }
+-  }
+-  free(erased);
+-  return 0;
+-}
+-
+ /* The rows of a bitmatrix, with 64 elements in a word, and for a smart schedule how to make each of
+    them: from the row of zeros behind the last one, or from another row that is there already */
+ typedef struct {
+@@ -1141,158 +1231,36 @@ static int **separate_operations(int **schedule)
+   return copy;
+ }
+ 
+-static int **jerasure_generate_decoding_schedule(int k, int m, int w, int *bitmatrix, int *erasures, int smart)
++/* In one block of memory, see make_schedule() */
++static int **jerasure_generate_decoding_schedule(int k, int m, int w, int *bitmatrix, int *erasures,
++                                                 int smart)
+ {
+-  int i, j, x, drive, y, index, z;
+-  int *decoding_matrix, *inverse, *real_decoding_matrix;
+-  int *ptr;
+-  int *row_ids;
+-  int *ind_to_row;
+-  int ddf, cdf;
+-  int **schedule;
+-  int *b1, *b2;
+- 
+- /* First, figure out the number of data drives that have failed, and the
+-    number of coding drives that have failed: ddf and cdf */
++  const code_t code = { k, m, w, w, bitmatrix };
++  const size_t elements = row_elements(&code);
++  int i, lost, coding = 0;
++  int *erased, *rows;
++  int **schedule = NULL;
+ 
+-  ddf = 0;
+-  cdf = 0;
+-  for (i = 0; erasures[i] != -1; i++) {
+-    if (erasures[i] < k) ddf++; else cdf++;
+-  }
+-  
+-  row_ids = talloc(int, k+m);
+-  if (!row_ids) return NULL;
+-  ind_to_row = talloc(int, k+m);
+-  if (!ind_to_row) {
+-    free(row_ids);
+-    return NULL;
+-  }
+-
+-  if (set_up_ids_for_scheduled_decoding(k, m, erasures, row_ids, ind_to_row) < 0) {
+-    free(row_ids);
+-    free(ind_to_row);
+-    return NULL;
+-  }
+-
+-  /* Now, we're going to create one decoding matrix which is going to 
+-     decode everything with one call.  The hope is that the scheduler
+-     will do a good job.    This matrix has w*e rows, where e is the
+-     number of erasures (ddf+cdf) */
+-
+-  real_decoding_matrix = talloc(int, k*w*(cdf+ddf)*w);
+-  if (!real_decoding_matrix) {
+-    free(row_ids);
+-    free(ind_to_row);
+-    return NULL;
+-  }
+-
+-  /* First, if any data drives have failed, then initialize the first
+-     ddf*w rows of the decoding matrix from the standard decoding
+-     matrix inversion */
+-
+-  if (ddf > 0) {
+-    
+-    decoding_matrix = talloc(int, k*k*w*w);
+-    if (!decoding_matrix) {
+-      free(row_ids);
+-      free(ind_to_row);
+-      return NULL;
+-    }
+-    ptr = decoding_matrix;
+-    for (i = 0; i < k; i++) {
+-      if (row_ids[i] == i) {
+-        bzero(ptr, k*w*w*sizeof(int));
+-        for (x = 0; x < w; x++) {
+-          ptr[x+i*w+x*k*w] = 1;
+-        } 
+-      } else {
+-        memcpy(ptr, bitmatrix+k*w*w*(row_ids[i]-k), k*w*w*sizeof(int));
+-      }
+-      ptr += (k*w*w);
+-    }
+-    inverse = talloc(int, k*k*w*w);
+-    if (!inverse) {
+-      free(row_ids);
+-      free(ind_to_row);
+-      free(decoding_matrix);
+-      return NULL;
+-    }
+-    jerasure_invert_bitmatrix(decoding_matrix, inverse, k*w);
+-
+-/*    printf("\nMatrix to invert\n");
+-    jerasure_print_bitmatrix(decoding_matrix, k*w, k*w, w);
+-    printf("\n");
+-    printf("\nInverse\n");
+-    jerasure_print_bitmatrix(inverse, k*w, k*w, w);
+-    printf("\n"); */
+-
+-    free(decoding_matrix);
+-    ptr = real_decoding_matrix;
+-    for (i = 0; i < ddf; i++) {
+-      memcpy(ptr, inverse+k*w*w*row_ids[k+i], sizeof(int)*k*w*w);
+-      ptr += (k*w*w);
+-    }
+-    free(inverse);
+-  } 
+-
+-  /* Next, here comes the hard part.  For each coding node that needs
+-     to be decoded, you start by putting its rows of the distribution
+-     matrix into the decoding matrix.  If there were no failed data
+-     nodes, then you're done.  However, if there have been failed
+-     data nodes, then you need to modify the columns that correspond
+-     to the data nodes.  You do that by first zeroing them.  Then
+-     whereever there is a one in the distribution matrix, you XOR
+-     in the corresponding row from the failed data node's entry in
+-     the decoding matrix.  The whole process kind of makes my head
+-     spin, but it works.
+-   */
++  erased = jerasure_erasures_to_erased(k, m, erasures);
++  if (erased == NULL) return NULL;
++  lost = count_lost_data(k, erased);
+ 
+-  for (x = 0; x < cdf; x++) {
+-    drive = row_ids[x+ddf+k]-k;
+-    ptr = real_decoding_matrix + k*w*w*(ddf+x);
+-    memcpy(ptr, bitmatrix+drive*k*w*w, sizeof(int)*k*w*w);
++  /* We're going to create one decoding matrix which is going to decode everything with one call.
++     The hope is that the scheduler will do a good job.  This matrix has w rows for each lost
++     data device, then w for each lost coding device. */
+ 
+-    for (i = 0; i < k; i++) {
+-      if (row_ids[i] != i) {
+-        for (j = 0; j < w; j++) {
+-          bzero(ptr+j*k*w+i*w, sizeof(int)*w);
+-        }
+-      }  
++  rows = talloc(int, m*elements);
++  if (rows != NULL) {
++    for (i = 0; i < m; i++) {
++      if (!erased[k+i]) continue;
++      memcpy(rows + (lost + coding++)*elements, bitmatrix + i*elements, sizeof(int)*elements);
+     }
+-
+-    /* There's the yucky part */
+-
+-    index = drive*k*w*w;
+-    for (i = 0; i < k; i++) {
+-      if (row_ids[i] != i) {
+-        b1 = real_decoding_matrix+(ind_to_row[i]-k)*k*w*w;
+-        for (j = 0; j < w; j++) {
+-          b2 = ptr + j*k*w;
+-          for (y = 0; y < w; y++) {
+-            if (bitmatrix[index+j*k*w+i*w+y]) {
+-              for (z = 0; z < k*w; z++) {
+-                b2[z] = b2[z] ^ b1[z+y*k*w];
+-              }
+-            }
+-          }
+-        }
+-      }  
++    if (replace_lost(&code, erased, rows, coding, 0) == 0) {
++      schedule = make_schedule(k, lost+coding, w, rows, smart);
+     }
++    free(rows);
+   }
+-
+-/*
+-  printf("\n\nReal Decoding Matrix\n\n");
+-  jerasure_print_bitmatrix(real_decoding_matrix, (ddf+cdf)*w, k*w, w);
+-  printf("\n"); */
+-  if (smart) {
+-    schedule = jerasure_smart_bitmatrix_to_schedule(k, ddf+cdf, w, real_decoding_matrix);
+-  } else {
+-    schedule = jerasure_dumb_bitmatrix_to_schedule(k, ddf+cdf, w, real_decoding_matrix);
+-  }
+-  free(row_ids);
+-  free(ind_to_row);
+-  free(real_decoding_matrix);
++  free(erased);
+   return schedule;
+ }
+ 
+@@ -1345,7 +1313,7 @@ int jerasure_schedule_decode_lazy(int k, int m, int w, int *bitmatrix, int *eras
+ 
+   run_schedule(ptrs, schedule, packetsize, packetsize*w, size);
+ 
+-  jerasure_free_schedule(schedule);
++  free(schedule);
+   free(ptrs);
+ 
+   return 0;
+@@ -1368,6 +1336,7 @@ int jerasure_schedule_decode_cache(int k, int m, int w, int ***scache, int *eras
+   }
+ 
+   schedule = scache[index];
++  if (schedule == NULL) return -1;            /* these devices cannot be decoded */
+ 
+   ptrs = set_up_ptrs_for_scheduled_decoding(k, m, erasures, data_ptrs, coding_ptrs);
+   if (ptrs == NULL) return -1;
+@@ -1405,11 +1374,13 @@ int ***jerasure_generate_schedule_cache(int k, int m, int w, int *bitmatrix, int
+     for (e2 = 0; e2 < e1; e2++) {
+       erasures[1] = e2;
+       erasures[2] = -1;
+-      scache[e1*(k+m)+e2] = jerasure_generate_decoding_schedule(k, m, w, bitmatrix, erasures, smart);
++      scache[e1*(k+m)+e2] = separate_operations(
++          jerasure_generate_decoding_schedule(k, m, w, bitmatrix, erasures, smart));
+       scache[e2*(k+m)+e1] = scache[e1*(k+m)+e2];
+     }
+     erasures[1] = -1;
+-    scache[e1*(k+m)+e1] = jerasure_generate_decoding_schedule(k, m, w, bitmatrix, erasures, smart);
++    scache[e1*(k+m)+e1] = separate_operations(
++        jerasure_generate_decoding_schedule(k, m, w, bitmatrix, erasures, smart));
+   }
+   return scache;
+ 

@@ -1,0 +1,476 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 05:54:00 +0000
+Subject: [PATCH] Make schedules from rows of bits
+
+To make a smart schedule, every row of the bitmatrix is compared with the
+one that was made last, element by element.  Pack 64 elements into a word
+instead, and count the ones of whole words.  One function makes the smart
+and the dumb schedules.  They are the same as before, operation for
+operation.
+
+This also corrects three errors:
+
+* To decode when no device is lost, jerasure_schedule_decode_lazy() makes
+  a schedule for a matrix without rows, and the smart scheduler writes in
+  front of its list.  jerasure_schedule_decode_cache() reads in front of
+  the cache.  Let both return 0 and leave the devices as they are.
+* If there is no memory for an operation, the schedulers do not free those
+  that they have made.
+* jerasure.h describes the five numbers of an operation in an order that
+  is not theirs.
+
+test_round_trip also decodes when no device is lost.
+
+For cauchy_good with k = 7, m = 3 and w = 8, a smart schedule takes 174000
+instructions instead of 179000 on x86-64, and 240000 instead of 270000 on
+riscv64.  A dumb one takes more than before: 175000 instead of 162000, and
+245000 instead of 169000.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ Examples/test_round_trip.c |   2 +-
+ include/jerasure.h         |  10 +-
+ src/galois_private.h       |  10 ++
+ src/jerasure.c             | 354 ++++++++++++++++---------------------
+ 4 files changed, 172 insertions(+), 204 deletions(-)
+
+diff --git a/Examples/test_round_trip.c b/Examples/test_round_trip.c
+index 37e2374c4a..42ff80a308 100644
+--- a/Examples/test_round_trip.c
++++ b/Examples/test_round_trip.c
+@@ -67,7 +67,7 @@ static void every_loss(const code_t *c, decoder_t *decode)
+ {
+   int lost;
+ 
+-  for (lost = 1; lost < 1 << (c->k + c->m); lost++) {
++  for (lost = 0; lost < 1 << (c->k + c->m); lost++) {
+     round_trip(c, decode, lost);
+   }
+ }
+diff --git a/include/jerasure.h b/include/jerasure.h
+index de874e1473..1cedff09bd 100644
+--- a/include/jerasure.h
++++ b/include/jerasure.h
+@@ -88,11 +88,11 @@ extern "C" {
+ 
+    operation = an array of 5 integers:
+ 
+-          0 = operation: 0 for copy, 1 for xor (-1 for end)
+-          1 = source device (0 - k+m-1)
+-          2 = source packet (0 - w-1)
+-          3 = destination device (0 - k+m-1)
+-          4 = destination packet (0 - w-1)
++          0 = source device (0 - k+m-1, -1 for end)
++          1 = source packet (0 - w-1)
++          2 = destination device (0 - k+m-1)
++          3 = destination packet (0 - w-1)
++          4 = operation: 0 for copy, 1 for xor
+  */
+ 
+ /* ---------------------------------------------------------------  */
+diff --git a/src/galois_private.h b/src/galois_private.h
+index 8008b1caca..47b29a3f4a 100644
+--- a/src/galois_private.h
++++ b/src/galois_private.h
+@@ -53,6 +53,16 @@ static inline int count_ones(uint64_t x)
+ #endif
+ }
+ 
++/* The place of the lowest one in x, which is not 0 */
++static inline int lowest_one(uint64_t x)
++{
++#if defined(__GNUC__)
++  return __builtin_ctzll(x);
++#else
++  return count_ones(~x & (x - 1));
++#endif
++}
++
+ /* The field GF(2^w) in use, made on the first call */
+ JERASURE_HIDDEN gf_t *galois_field(int w);
+ 
+diff --git a/src/jerasure.c b/src/jerasure.c
+index 9e325b47a7..b76b1ba1c8 100644
+--- a/src/jerasure.c
++++ b/src/jerasure.c
+@@ -988,6 +988,159 @@ static int set_up_ids_for_scheduled_decoding(int k, int m, int *erasures, int *r
+   return 0;
+ }
+ 
++/* The rows of a bitmatrix, with 64 elements in a word, and for a smart schedule how to make each of
++   them: from the row of zeros behind the last one, or from another row that is there already */
++typedef struct {
++  int rows, words;
++  uint64_t *bits;                         /* (rows+1)*words; one block of memory with the rest */
++  int *start;                             /* for each row: the one to make it from */
++  int *cost;                              /* for each row: the operations that this takes */
++  int *left, rows_left;                   /* the rows that are not made yet, in ascending order */
++} packed_rows_t;
++
++/* Returns the number of ones, or -1 if there is no memory */
++static int pack_rows(packed_rows_t *p, int rows, int cols, const int *bitmatrix)
++{
++  const int words = (cols+63)/64;
++  uint64_t *bits;
++  int i, x, cost, ones = 0;
++
++  p->rows = p->rows_left = rows;
++  p->words = words;
++  p->bits = (uint64_t *) calloc(1, sizeof(uint64_t)*(rows+1)*words + sizeof(int)*3*rows);
++  if (p->bits == NULL) return -1;
++  p->start = (int *) (p->bits + (rows+1)*words);
++  p->cost = p->start + rows;
++  p->left = p->cost + rows;
++
++  for (i = 0; i < rows; i++) {
++    bits = p->bits + i*words;
++    cost = 0;
++    for (x = 0; x < cols; x++) {
++      if (*bitmatrix++ == 0) continue;
++      bits[x/64] |= (uint64_t) 1 << x%64;
++      cost++;
++    }
++    p->start[i] = rows;
++    p->cost[i] = cost;
++    p->left[i] = i;
++    ones += cost;
++  }
++  return ones;
++}
++
++/* Takes the row that needs the fewest operations off the list.  The row `made` is the last one that
++   was made, at first the row of zeros: if a row differs from it in few places, it is cheaper to
++   copy it and to add the differences. */
++static int take_cheapest_row(packed_rows_t *p, int made)
++{
++  const uint64_t *start = p->bits + made*p->words, *bits;
++  int i, x, row, cost, best = 0;
++
++  for (i = 0; i < p->rows_left; i++) {
++    row = p->left[i];
++    bits = p->bits + row*p->words;
++    cost = 1;
++    for (x = 0; x < p->words; x++) cost += count_ones(bits[x] ^ start[x]);
++    if (cost < p->cost[row]) {
++      p->start[row] = made;
++      p->cost[row] = cost;
++    }
++    if (p->cost[row] < p->cost[p->left[best]]) best = i;
++  }
++  row = p->left[best];
++  p->rows_left--;
++  memmove(p->left + best, p->left + best + 1, sizeof(int)*(p->rows_left - best));
++  return row;
++}
++
++/* Writes an operation, see jerasure.h, and returns the place for the next one */
++static int *add_operation(int *operation, int from, int from_packet, int to, int to_packet, int add)
++{
++  operation[0] = from;
++  operation[1] = from_packet;
++  operation[2] = to;
++  operation[3] = to_packet;
++  operation[4] = add;
++  return operation+5;
++}
++
++/* Writes the operations that make a row of the bitmatrix, that is a packet of a coding device */
++static int *schedule_row(const packed_rows_t *p, int row, int k, int w, int *operation)
++{
++  const int start = p->start[row], to = k + row/w, packet = row%w;
++  const uint64_t *a = p->bits + row*p->words, *b = p->bits + start*p->words;
++  int i, bit, device = 0, first_bit = 0, add = 0;
++  uint64_t ones;
++
++  if (start != p->rows) {
++    operation = add_operation(operation, k + start/w, start%w, to, packet, 0);
++    add = 1;
++  }
++  for (i = 0; i < p->words; i++) {
++    for (ones = a[i] ^ b[i]; ones != 0; ones &= ones-1) {
++      bit = i*64 + lowest_one(ones);
++      for (; bit >= first_bit+w; first_bit += w) device++;
++      operation = add_operation(operation, device, bit-first_bit, to, packet, add);
++      add = 1;
++    }
++  }
++  return operation;
++}
++
++/* The schedule of a bitmatrix.  A dumb one XORs what the ones of each row stand for, row by row.  A
++   smart one always goes on with the row that takes the fewest operations.  It is one block of
++   memory, for free(). */
++static int **make_schedule(int k, int m, int w, const int *bitmatrix, int smart)
++{
++  packed_rows_t p;
++  int **schedule = NULL, *operations, *end;
++  int i, n, row;
++
++  n = pack_rows(&p, m*w, k*w, bitmatrix);
++  if (n >= 0) schedule = (int **) malloc((size_t) (n+1)*(sizeof(int *) + 5*sizeof(int)));
++  if (schedule != NULL) {
++    operations = end = (int *) (schedule+n+1);
++    if (smart) {
++      for (row = p.rows; p.rows_left > 0; ) {
++        row = take_cheapest_row(&p, row);
++        end = schedule_row(&p, row, k, w, end);
++      }
++    } else {
++      for (row = 0; row < p.rows; row++) end = schedule_row(&p, row, k, w, end);
++    }
++    end = add_operation(end, -1, -1, -1, -1, -1);
++    for (i = 0; operations+5*i < end; i++) schedule[i] = operations+5*i;
++  }
++  free(p.bits);
++  return schedule;
++}
++
++/* The same schedule with memory of its own for every operation, as jerasure_free_schedule() frees
++   it.  Frees the other one. */
++static int **separate_operations(int **schedule)
++{
++  int **copy;
++  int i, n;
++
++  if (schedule == NULL) return NULL;
++  for (n = 1; schedule[n-1][0] >= 0; n++) ;           /* with the one that marks the end */
++
++  copy = talloc(int *, n);
++  for (i = 0; copy != NULL && i < n; i++) {
++    copy[i] = talloc(int, 5);
++    if (copy[i] != NULL) {
++      memcpy(copy[i], schedule[i], sizeof(int)*5);
++    } else {
++      while (i > 0) free(copy[--i]);
++      free(copy);
++      copy = NULL;
++    }
++  }
++  free(schedule);
++  return copy;
++}
++
+ static int **jerasure_generate_decoding_schedule(int k, int m, int w, int *bitmatrix, int *erasures, int smart)
+ {
+   int i, j, x, drive, y, index, z;
+@@ -1205,6 +1358,7 @@ int jerasure_schedule_decode_cache(int k, int m, int w, int ***scache, int *eras
+   int **schedule;
+   int index;
+  
++  if (erasures[0] == -1) return 0;
+   if (erasures[1] == -1) {
+     index = erasures[0]*(k+m) + erasures[0];
+   } else if (erasures[2] == -1) {
+@@ -1405,208 +1559,12 @@ void jerasure_schedule_encode(int k, int m, int w, int **schedule,
+     
+ int **jerasure_dumb_bitmatrix_to_schedule(int k, int m, int w, int *bitmatrix)
+ {
+-  int **operations;
+-  int op;
+-  int index, optodo, i, j;
+-
+-  operations = talloc(int *, k*m*w*w+1);
+-  if (!operations) return NULL;
+-  op = 0;
+-  
+-  index = 0;
+-  for (i = 0; i < m*w; i++) {
+-    optodo = 0;
+-    for (j = 0; j < k*w; j++) {
+-      if (bitmatrix[index]) {
+-        operations[op] = talloc(int, 5);
+-	if (!operations[op]) {
+-	  // -ENOMEM
+-          goto error;
+-        }
+-        operations[op][4] = optodo;
+-        operations[op][0] = j/w;
+-        operations[op][1] = j%w;
+-        operations[op][2] = k+i/w;
+-        operations[op][3] = i%w;
+-        optodo = 1;
+-        op++;
+-        
+-      }
+-      index++;
+-    }
+-  }
+-  operations[op] = talloc(int, 5);
+-  if (!operations[op]) {
+-    // -ENOMEM
+-    goto error;
+-  }
+-  operations[op][0] = -1;
+-  return operations;
+-
+-error:
+-  for (i = 0; i <= op; i++) {
+-    free(operations[op]);
+-  }
+-  free(operations);
+-  return NULL;
++  return separate_operations(make_schedule(k, m, w, bitmatrix, 0));
+ }
+ 
+ int **jerasure_smart_bitmatrix_to_schedule(int k, int m, int w, int *bitmatrix)
+ {
+-  int **operations;
+-  int op;
+-  int i, j;
+-  int *diff, *from, *b1, *flink, *blink;
+-  int *ptr, no, row;
+-  int optodo;
+-  int bestrow = 0, bestdiff, top;
+-
+-/*   printf("Scheduling:\n\n");
+-  jerasure_print_bitmatrix(bitmatrix, m*w, k*w, w); */
+-
+-  operations = talloc(int *, k*m*w*w+1);
+-  if (!operations) return NULL;
+-  op = 0;
+-  
+-  diff = talloc(int, m*w);
+-  if (!diff) {
+-    free(operations);
+-    return NULL;
+-  }
+-  from = talloc(int, m*w);
+-  if (!from) {
+-    free(operations);
+-    free(diff);
+-    return NULL;
+-  }
+-  flink = talloc(int, m*w);
+-  if (!flink) {
+-    free(operations);
+-    free(diff);
+-    free(from);
+-    return NULL;
+-  }
+-  blink = talloc(int, m*w);
+-  if (!blink) {
+-    free(operations);
+-    free(diff);
+-    free(from);
+-    free(flink);
+-    return NULL;
+-  }
+-
+-  ptr = bitmatrix;
+-
+-  bestdiff = k*w+1;
+-  top = 0;
+-  for (i = 0; i < m*w; i++) {
+-    no = 0;
+-    for (j = 0; j < k*w; j++) {
+-      no += *ptr;
+-      ptr++;
+-    }
+-    diff[i] = no;
+-    from[i] = -1;
+-    flink[i] = i+1;
+-    blink[i] = i-1;
+-    if (no < bestdiff) {
+-      bestdiff = no;
+-      bestrow = i;
+-    }
+-  }
+-
+-  flink[m*w-1] = -1;
+-  
+-  while (top != -1) {
+-    row = bestrow;
+-    /* printf("Doing row %d - %d from %d\n", row, diff[row], from[row]);  */
+-
+-    if (blink[row] == -1) {
+-      top = flink[row];
+-      if (top != -1) blink[top] = -1;
+-    } else {
+-      flink[blink[row]] = flink[row];
+-      if (flink[row] != -1) {
+-        blink[flink[row]] = blink[row];
+-      }
+-    }
+-
+-    ptr = bitmatrix + row*k*w;
+-    if (from[row] == -1) {
+-      optodo = 0;
+-      for (j = 0; j < k*w; j++) {
+-        if (ptr[j]) {
+-          operations[op] = talloc(int, 5);
+-          if (!operations[op]) goto error;
+-          operations[op][4] = optodo;
+-          operations[op][0] = j/w;
+-          operations[op][1] = j%w;
+-          operations[op][2] = k+row/w;
+-          operations[op][3] = row%w;
+-          optodo = 1;
+-          op++;
+-        }
+-      }
+-    } else {
+-      operations[op] = talloc(int, 5);
+-      if (!operations[op]) goto error;
+-      operations[op][4] = 0;
+-      operations[op][0] = k+from[row]/w;
+-      operations[op][1] = from[row]%w;
+-      operations[op][2] = k+row/w;
+-      operations[op][3] = row%w;
+-      op++;
+-      b1 = bitmatrix + from[row]*k*w;
+-      for (j = 0; j < k*w; j++) {
+-        if (ptr[j] ^ b1[j]) {
+-          operations[op] = talloc(int, 5);
+-          if (!operations[op]) goto error;
+-          operations[op][4] = 1;
+-          operations[op][0] = j/w;
+-          operations[op][1] = j%w;
+-          operations[op][2] = k+row/w;
+-          operations[op][3] = row%w;
+-          optodo = 1;
+-          op++;
+-        }
+-      }
+-    }
+-    bestdiff = k*w+1;
+-    for (i = top; i != -1; i = flink[i]) {
+-      no = 1;
+-      b1 = bitmatrix + i*k*w;
+-      for (j = 0; j < k*w; j++) no += (ptr[j] ^ b1[j]);
+-      if (no < diff[i]) {
+-        from[i] = row;
+-        diff[i] = no;
+-      }
+-      if (diff[i] < bestdiff) {
+-        bestdiff = diff[i];
+-        bestrow = i;
+-      }
+-    }
+-  }
+-  
+-  operations[op] = talloc(int, 5);
+-  if (!operations[op]) goto error;
+-  operations[op][0] = -1;
+-  free(from);
+-  free(diff);
+-  free(blink);
+-  free(flink);
+-
+-  return operations;
+-
+-error:
+-  for (i = 0; i <= op; i++) {
+-    free(operations[op]);
+-  }
+-  free(operations);
+-  free(from);
+-  free(diff);
+-  free(blink);
+-  free(flink);
+-  return NULL;
++  return separate_operations(make_schedule(k, m, w, bitmatrix, 1));
+ }
+ 
+ void jerasure_bitmatrix_encode(int k, int m, int w, int *bitmatrix,
