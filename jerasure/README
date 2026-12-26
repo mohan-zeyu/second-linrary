@@ -21,8 +21,8 @@ See http://jerasure.org/jerasure/gf-complete for GF-Complete.
 
 NOTE: You must have GF-Complete installed (or compiled) in order to use Jerasure 2.0.
 It must be libgf_complete.so.1.1.0 or later, which has the functions for several
-regions, such as gf_multiply_regions(): "configure" tests for them.  That version
-comes with this Jerasure, in the directory gf-complete beside this one.
+regions, such as gf_multiply_regions(): "configure" tests for them.  Get it where you
+got this Jerasure.
 
 There are two directories of source code:
 

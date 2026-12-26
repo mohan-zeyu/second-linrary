@@ -65,7 +65,10 @@ examples/gf_example_5
 examples/gf_example_6
 examples/gf_example_7
 test/gf_regions_test
+test/gf_regions_test.log
+test/gf_regions_test.trs
 test/gf_unit
+test/test-suite.log
 tools/gf_add
 tools/gf_div
 tools/gf_inline_time

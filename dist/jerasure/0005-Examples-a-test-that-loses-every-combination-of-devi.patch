@@ -14,11 +14,21 @@ a second.  "make check" runs it.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
 ---
+ Examples/.gitignore        |   1 +
  Examples/Makefile.am       |   3 +
  Examples/test_round_trip.c | 208 +++++++++++++++++++++++++++++++++++++
- 2 files changed, 211 insertions(+)
+ 3 files changed, 212 insertions(+)
  create mode 100644 Examples/test_round_trip.c
 
+diff --git a/Examples/.gitignore b/Examples/.gitignore
+index b97ec5a222..65ede7fba7 100644
+--- a/Examples/.gitignore
++++ b/Examples/.gitignore
+@@ -7,3 +7,4 @@
+ /reed_sol_test_gf
+ /reed_sol_time_gf
+ /test_galois
++/test_round_trip
 diff --git a/Examples/Makefile.am b/Examples/Makefile.am
 index 5ade4ee99e..35f29a177d 100644
 --- a/Examples/Makefile.am

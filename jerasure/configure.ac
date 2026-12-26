@@ -33,8 +33,7 @@ AC_CHECK_FUNCS([gf_multby_one gf_multiply_regions gf_raid6_regions gf_regions_in
                [],
                [AC_MSG_FAILURE(
                  [Your gf_complete is too old: it does not have all of these functions.
-                  You need libgf_complete.so.1.1.0 or later.  It comes with this Jerasure,
-                  in the directory gf-complete beside this one.])
+                  You need libgf_complete.so.1.1.0 or later.  Get it where you got this Jerasure.])
                ])
 
 # Checks for header files.
