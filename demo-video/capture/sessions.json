@@ -49,7 +49,7 @@
    "prompt": ">>> ",
    "command": "print(abs(y - z).max() / abs(z).max())",
    "output": [
-    "1.0877160897195289e-07"
+    "1.1065353171027597e-07"
    ]
   },
   {
@@ -85,9 +85,9 @@
    "prompt": "$ ",
    "command": "wc -c report.pdf coding",
    "output": [
-    " 784820 report.pdf",
-    " 344064 coding",
-    "1128884 total"
+    "475156 report.pdf",
+    "208896 coding",
+    "684052 total"
    ]
   },
   {
@@ -95,10 +95,10 @@
    "prompt": "$ ",
    "command": "for bits in 128 256 512 1024; do\n  qemu-riscv64 -cpu rv64,v=true,vlen=$bits ./encode report.pdf | sha256sum\ndone",
    "output": [
-    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -",
-    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -",
-    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -",
-    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -"
+    "9c6e3bd9623ae5e956078bf5c4cbb8030f7432a0124da2bdfdd28dc2b71af9c2  -",
+    "9c6e3bd9623ae5e956078bf5c4cbb8030f7432a0124da2bdfdd28dc2b71af9c2  -",
+    "9c6e3bd9623ae5e956078bf5c4cbb8030f7432a0124da2bdfdd28dc2b71af9c2  -",
+    "9c6e3bd9623ae5e956078bf5c4cbb8030f7432a0124da2bdfdd28dc2b71af9c2  -"
    ]
   },
   {
@@ -106,7 +106,7 @@
    "prompt": "$ ",
    "command": "qemu-riscv64 -cpu rv64,v=false ./encode report.pdf | sha256sum",
    "output": [
-    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -"
+    "9c6e3bd9623ae5e956078bf5c4cbb8030f7432a0124da2bdfdd28dc2b71af9c2  -"
    ]
   },
   {
@@ -114,7 +114,7 @@
    "prompt": "$ ",
    "command": "GF_COMPLETE_DISABLE_RVV=1 qemu-riscv64 -cpu rv64,v=true,vlen=256 ./encode report.pdf | sha256sum",
    "output": [
-    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -"
+    "9c6e3bd9623ae5e956078bf5c4cbb8030f7432a0124da2bdfdd28dc2b71af9c2  -"
    ]
   },
   {
@@ -122,7 +122,7 @@
    "prompt": "$ ",
    "command": "qemu-riscv64 -cpu rv64,v=true,vlen=256 ./encode-original report.pdf | sha256sum",
    "output": [
-    "e543df546904ac55c6a2c8d384bed9137acddc2ca358b51a1572bd087430acea  -"
+    "9c6e3bd9623ae5e956078bf5c4cbb8030f7432a0124da2bdfdd28dc2b71af9c2  -"
    ]
   },
   {
@@ -131,10 +131,10 @@
    "command": "./cycles.py report.pdf",
    "output": [
     "cycles per byte      ./encode-original            ./encode",
-    "SpacemiT X60                     15.18                1.19",
-    "XuanTie C920v2                    9.48                0.77",
-    "SpacemiT X100                     8.50                0.68",
-    "SiFive P870                       5.38                0.70"
+    "SpacemiT X60                     15.79                1.24",
+    "XuanTie C920v2                    9.86                0.80",
+    "SpacemiT X100                     8.84                0.71",
+    "SiFive P870                       5.60                0.73"
    ]
   }
  ]
