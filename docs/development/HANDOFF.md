@@ -3,9 +3,10 @@
 Written 2026-11-28 for whoever continues this work. It records what was done in this session, where everything
 is, how to rebuild each artifact, and what is still open. Read sections 1, 2, 9 and 12 first.
 
-**Section 12 describes the second round**, done later the same day after the project advanced to the next stage
-of the competition, **section 13 the third round** (2026-12-23 and 24). Where a later section contradicts an earlier one, the later one is right; the earlier sections
-are kept as the record of their rounds.
+**Section 14 describes the present state. Sections 1 to 13 are records of their time**: many files that they name
+have moved, have another name or are gone, and section 14.1 says where to look instead. Section 12 is about the
+second round, done later the same day after the project advanced to the next stage of the competition, section 13
+about the third round (2026-12-23 and 24). Where a later section contradicts an earlier one, the later one is right.
 
 ## 1. Status in one page
 
@@ -481,3 +482,58 @@ left. There were real flaws in both repositories. Branch `claude/wizardly-curie-
 3. Cores with long vectors, where `vrgather.vv` is slow (design.md, section 7).
 4. In pocketfft-rvv, wider groups of columns for arrays of 256 rows and less: the best width depends on the core (`docs/design.md` there, section 13; `bench/gem5/wider.patch`). A question for a board.
 5. The submission folder: `scripts/make_submission.sh` works with both branches as they are now; no archive was made of it.
+
+## 14. The clean-up (2026-12-24 to 26)
+
+The user asked whether both technical reports and the video had been rebuilt, and whether the code was "neat now
+like a production level". The answer was no to both. The user chose "Clean up, then rebuild": bring in the forgotten
+commits of `claude/magical-lamport-poy2p4`, clean up the code and both repositories, shorten the documents by the
+rules of section 12.7, rebuild both reports and the film from the final code, and only then think about pull requests.
+
+### 14.1 What is where now
+
+| Then | Now |
+|---|---|
+| `scripts/run_all.sh`, `tests/run_correctness.sh`, `tests/run_oracles.sh`, `scripts/ci_check*.sh` | `make` lists every command; `tests/run.py --list` lists the checks, `bench/*.py` measure |
+| checks C1 to C12, `results/c1_*.csv` and so on | checks and result files with names; `results/README.md` says what made each file |
+| `scripts/env.sh`, `liberasurecode/distro/*.sh` | tools are looked up in PATH, then in variables (CONTRIBUTING.md); `liberasurecode/ubuntu/check_packages.py` |
+| `tests/jerasure_check.c`, `tests/regions_check.c` | `tests/jerasure/`, `tests/gf_region_check.c` |
+| functions for several regions in `gf.c`, their choice in `jerasure.c` | `gf-complete/src/gf_regions.c`, with a contract in `gf_complete.h`; they always do the work |
+| `docs/round3.md`, `docs/sections/` | by topic in `docs/design.md`, `performance-report.md`, `correctness-report.md`, `openstack-swift.md` |
+| `HANDOFF.md`, `PLAN.md`, `prototype/` at the top | `docs/development/` |
+| the film as one HTML template with typed numbers | `demo-video/page/`; `results.py` reads all numbers, `claims.py` tests every claim |
+| pocketfft-rvv: `pocketfft_rvv.h` with 5,000 lines | `pocketfft_rvv/`, one file for each subject; `dist/` has the single header |
+| pocketfft-rvv: `scripts/check_*.py`, `run_*.sh`, `*_distro*`, `harness/` | `tests/run.py`, `bench/*.py`, `scripts/distro/`, `plugins/` |
+| pocketfft-rvv: `docs/rounds-1-2/`, `docs/numpy-distro.md` | the history, and by topic in the other documents |
+
+### 14.2 What to know before continuing
+
+* **How it was done.** An audit of both repositories listed 151 points. They were worked off by subject in separate
+  clones and then joined. The transforms and the coded data had to stay the same bit for bit, and the estimated
+  cycles were compared for every call of the measuring programs.
+* **A new build needs all situations of the old ones.** Joined, the FFT engine crashed on a processor without V if
+  clang had compiled it. No check of the parts had seen that: they had tried "no V" with GCC only, which removes the
+  faulty instruction by chance. `tests/run.py --quick` of pocketfft-rvv has this case now.
+* **Numbers in the text belong to `results/`.** `docs/gen_tables.py --check` and `make -C docs/technical-report check`
+  compare tables, numbers and many statements in words; `make check` runs both. After a new measurement:
+  `make tables`, correct the sentences that the check names, `make report`, then the film.
+* **The film** is made by `demo-video/make_video.sh`. The recordings behind its voice are in the public domain; the
+  former voice allowed no commercial use. `demo-video/listen.py` tells where a speech recognizer mishears it.
+* **Two repositories, one cost model.** `plugins/` is the same in both, see `plugins/README.md`.
+* **The user's decisions stand:** no pull request without asking; these notes and the author line of the patches stay;
+  no sentence about rounds or versions of the work outside of this directory and CHANGELOG.md.
+
+### 14.3 Environment
+
+* What a build, a check or a measurement needs stands in CONTRIBUTING.md of each repository; `ruff` and `shellcheck`
+  came in addition, for `make lint`.
+* The film needs Piper's voice `en_US-ljspeech-high` and the package `piper-tts`; `listen.py` also needs
+  `faster-whisper` with a model. Both have to be downloaded again in a new container.
+* `scripts/distro/*/run.py` of pocketfft-rvv and `liberasurecode/ubuntu/check_packages.py` here download Ubuntu's
+  packages themselves; the sysroot of section 12.5 is not needed.
+
+### 14.4 Open
+
+1. A board. Every speed is an estimate; `docs/hardware-run-guide.md` in both repositories says what to run.
+2. Nothing was sent to gf-complete, jerasure, Ceph, pocketfft, NumPy, SciPy or PyTorch. `dist/` has the patches.
+3. Not tested: big-endian processors, 32-bit RISC-V, clang 17, other systems than Linux.
