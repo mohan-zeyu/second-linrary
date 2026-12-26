@@ -1,5 +1,5 @@
 /build/
-/upstream/
+/upstream
 *.o
 *.a
 __pycache__/

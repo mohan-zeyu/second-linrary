@@ -14,8 +14,8 @@ means that the files do not say under which licence they are.
 | `dist/` | the changes of this project as patches | | that of the files which they change |
 | `ceph/upstream-files/` | two files of Ceph's build, unchanged | <https://github.com/ceph/ceph>, 08f4d0f | to be checked: Ceph's `COPYING` |
 | `plugins/costs/` | cycles for each vector instruction on four cores, taken from tables of measurements | <https://camel-cdr.github.io/rvv-bench-results/> | to be checked |
-| `docs/technical-report/main.pdf`, `demo-video/demo.mp4` | embedded or drawn fonts: Inter, Inconsolata, TeX Gyre Pagella | | to be checked |
-| `demo-video/demo.mp4` | narration by the voice `en_US-ryan-high` of Piper TTS | | to be checked |
+| `docs/technical-report/main.pdf`, `demo-video/demo.mp4` | embedded or drawn fonts: Inter, Inconsolata, and in the report TeX Gyre Pagella | Ubuntu's packages `fonts-inter`, `fonts-inconsolata`, `fonts-texgyre` | SIL Open Font License 1.1; SIL Open Font License 1.0; GUST Font License |
+| `demo-video/demo.mp4` | narration by the voice `en_US-ljspeech-high` of Piper TTS, trained by Bryce Beattie with the LJ Speech dataset | <https://huggingface.co/rhasspy/piper-voices>, `en/en_US/ljspeech/high` | the recordings are in the public domain: `MODEL_CARD` there |
 
 ## Used by the checks, not in this repository
 

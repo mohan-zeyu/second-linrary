@@ -1,0 +1,570 @@
+/* SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (C) 2026 the gf-complete-rvv authors
+ *
+ * The look of the film: 1920 x 1080, a title at the top, captions in a band at the bottom, the
+ * picture in between.  The palette is that of the technical reports.  Colours have one meaning:
+ * blue is data and this work, orange the second kind of data (imaginary parts, coding chunks), and
+ * grey the scalar code.  No text is smaller than 24 pixels.
+ */
+:root {
+  --navy: #104281;
+  --deep: #0b2f5e;
+  --blue: #2a78d6;
+  --light-blue: #cde2fb;
+  --orange: #eb6834;
+  --light-orange: #fbd9ca;
+  --orange-fill: #fdf0ea;
+  --green: #148a5f;
+  --green-fill: #e2f5ec;
+  --red-fill: #fbe4e4;
+  --ink: #1a1a19;
+  --grey: #52514e;
+  --light-grey: #a8a69e;
+  --line: #dddcd5;
+  --grey-fill: #f0efec;
+  --paper: #f8f9fb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    30px/1.3 Inter,
+    sans-serif;
+}
+
+#stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+}
+
+.scene,
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.scene.dark {
+  background: var(--navy);
+  color: #fff;
+}
+
+.title {
+  position: absolute;
+  left: 96px;
+  top: 58px;
+  width: 1728px;
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.subtitle {
+  font-size: 32px;
+  color: var(--grey);
+  white-space: nowrap;
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+code,
+.code {
+  font-family: Inconsolata, monospace;
+}
+
+.strong {
+  font-weight: 650;
+}
+
+.quiet {
+  color: var(--grey);
+}
+
+/* ---- the band with the captions ---- */
+
+#captions {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 948px;
+  width: 1920px;
+  height: 132px;
+  background: var(--deep);
+}
+
+.caption {
+  position: absolute;
+  inset: 0 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff;
+  font-size: 33px;
+  font-weight: 450;
+  line-height: 1.32;
+}
+
+/* ---- boxes and cells ---- */
+
+.box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 32px;
+}
+
+.box span {
+  display: block;
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--grey);
+}
+
+.box.user {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.box.library-box {
+  border: 0;
+  background: var(--blue);
+  color: #fff;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.box.library-box span {
+  font-size: 30px;
+  color: #fff;
+}
+
+.box.reference-box {
+  font-size: 36px;
+  font-weight: 600;
+}
+
+.box.suite {
+  font-size: 40px;
+  font-weight: 650;
+}
+
+.box.suite span {
+  font-size: 30px;
+}
+
+.box.passed {
+  border-color: var(--green);
+  background: var(--green-fill);
+  color: var(--green);
+  font-size: 38px;
+  font-weight: 650;
+}
+
+.box.passed.except {
+  border-color: var(--orange);
+  background: var(--orange-fill);
+  color: #a8431a;
+}
+
+.box.step {
+  font-size: 36px;
+  font-weight: 600;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--grey-fill);
+  font-size: 32px;
+}
+
+.cell.digit {
+  font-size: 58px;
+}
+
+.cell.index {
+  background: none;
+  color: var(--grey);
+  font-size: 26px;
+}
+
+.pale-blue {
+  background: var(--light-blue);
+}
+
+.middle-blue {
+  background: #86b6ef;
+}
+
+.blue {
+  background: var(--blue);
+  color: #fff;
+}
+
+.pale-orange {
+  background: var(--light-orange);
+}
+
+.orange {
+  background: var(--orange);
+  color: #fff;
+}
+
+.frame {
+  border: 5px solid var(--navy);
+  border-radius: 10px;
+}
+
+.dashed {
+  border: 4px dashed var(--light-grey);
+  border-radius: 10px;
+}
+
+.fill {
+  border-radius: 6px;
+}
+
+/* a vector that collects its numbers from several places of a row */
+.comb {
+  border-bottom: 7px solid var(--navy);
+}
+
+.tooth {
+  width: 8px;
+  height: 34px;
+  background: var(--navy);
+}
+
+.grey {
+  background: #8d8b84;
+}
+
+/* ---- words in the picture ---- */
+
+.row-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.row-name span {
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--grey);
+}
+
+.side {
+  font-size: 32px;
+  white-space: nowrap;
+}
+
+/* between two pictures, or between the lines of an arrow */
+.between,
+.trip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--grey);
+  font-size: 32px;
+}
+
+.trip {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.race-count {
+  font-size: 44px;
+  font-weight: 650;
+}
+
+.big-label {
+  font-size: 44px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.about {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--blue);
+  font-size: 380px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.sketch-label {
+  font:
+    600 46px Inter,
+    sans-serif;
+  fill: var(--light-grey);
+  text-anchor: middle;
+}
+
+.load-name {
+  font-size: 32px;
+  font-weight: 650;
+}
+
+.sum {
+  display: flex;
+  align-items: center;
+  font-size: 58px;
+}
+
+.sum i {
+  margin: 0 18px;
+  color: var(--grey);
+  font:
+    32px Inter,
+    sans-serif;
+}
+
+.counter {
+  font-size: 40px;
+}
+
+.counter b {
+  display: inline-block;
+  min-width: 118px;
+  margin-right: 16px;
+  color: var(--navy);
+  font-size: 92px;
+  line-height: 1;
+}
+
+.rule {
+  background: var(--light-grey);
+}
+
+/* ---- charts and tables with a column for each of the four cores ---- */
+
+.core {
+  font-size: 34px;
+  font-weight: 650;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.core span {
+  display: block;
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--grey);
+}
+
+.bar {
+  border-radius: 0 6px 6px 0;
+  background: var(--blue);
+  transform-origin: left center;
+}
+
+.bar.cost {
+  background: var(--grey);
+}
+
+.reference {
+  width: 3px;
+  background: var(--light-grey);
+}
+
+.value {
+  font-size: 38px;
+  font-weight: 650;
+  line-height: 48px;
+}
+
+.headline {
+  display: flex;
+  align-items: center;
+  font-size: 92px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--blue);
+}
+
+.key {
+  font-size: 28px;
+  color: var(--grey);
+}
+
+.key i {
+  display: inline-block;
+  width: 5px;
+  height: 34px;
+  margin: 0 10px 0 2px;
+  vertical-align: -8px;
+  background: var(--light-grey);
+}
+
+.price {
+  display: flex;
+  align-items: center;
+  font-size: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.marker {
+  border-radius: 10px;
+  background: rgb(42 120 214 / 14%);
+}
+
+/* ---- time lines ---- */
+
+.span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 32px;
+  white-space: nowrap;
+}
+
+.span.neutral {
+  background: var(--line);
+}
+
+.span.bad {
+  background: var(--red-fill);
+  color: #9c2626;
+}
+
+.span.good {
+  background: var(--green-fill);
+  color: #0f6b49;
+}
+
+.span.waiting {
+  border: 4px dashed var(--light-grey);
+  color: var(--grey);
+}
+
+/* ---- terminal ---- */
+
+.terminal {
+  border-radius: 16px;
+  background: #101826;
+  box-shadow: 0 12px 32px rgb(16 24 38 / 22%);
+  color: #c9d1de;
+  font:
+    34px/1.36 Inconsolata,
+    monospace;
+}
+
+.terminal .head {
+  padding: 18px 34px 0;
+  color: #8793a8;
+  font:
+    26px/1.3 Inter,
+    sans-serif;
+}
+
+.terminal .page {
+  position: absolute;
+  inset: 76px 20px 10px 34px;
+}
+
+.terminal .line {
+  min-height: 1.36em;
+  white-space: pre;
+}
+
+.terminal .typed {
+  color: #fff;
+}
+
+.terminal .prompt {
+  color: #6cc08b;
+}
+
+.terminal .mark {
+  color: #ffd166;
+}
+
+.terminal.command {
+  display: flex;
+  align-items: center;
+  padding: 0 44px;
+  color: #fff;
+  font-size: 56px;
+  white-space: pre;
+}
+
+/* ---- first and last scene ---- */
+
+.film-title {
+  position: absolute;
+  left: 96px;
+  top: 150px;
+  width: 1500px;
+  font-size: 104px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.program {
+  border-radius: 8px;
+  background: rgb(255 255 255 / 16%);
+}
+
+.library {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 30%);
+  font-size: 35px;
+  font-weight: 650;
+}
+
+.library.named {
+  background: var(--blue);
+}
+
+.repository {
+  padding: 44px 48px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 10%);
+}
+
+.repository .name {
+  margin-bottom: 26px;
+  font-size: 56px;
+  font-weight: 700;
+}
+
+.repository td {
+  padding: 8px 34px 8px 0;
+  color: #dbe8f8;
+  font-size: 32px;
+}

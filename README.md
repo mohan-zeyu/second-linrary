@@ -104,6 +104,7 @@ what is checked and what is not.
 | [`docs/openstack-swift.md`](docs/openstack-swift.md) | the way from Swift to the kernels, and what Swift gains |
 | [`docs/hardware-run-guide.md`](docs/hardware-run-guide.md) | how to measure on a board |
 | [`docs/technical-report/main.pdf`](docs/technical-report/main.pdf) | the whole work in one report, with figures |
+| [`demo-video/demo.mp4`](demo-video/demo.mp4) | a film of six minutes about both libraries; `demo-video/` makes it |
 | [`docs/development/`](docs/development) | notes of the makers |
 
 [CHANGELOG.md](CHANGELOG.md) has the versions, [CONTRIBUTING.md](CONTRIBUTING.md) the rules for
