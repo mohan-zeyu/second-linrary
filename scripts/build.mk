@@ -112,6 +112,11 @@ libraries: $(LIBGF) $(LIBJERASURE) $(SHARED_LIBGF) $(SHARED_LIBJERASURE)
 GF_OBJECTS := $(GF_SOURCES:%=$(OUT)/obj/gf/%.o) $(KERNELS:%=$(OUT)/obj/gf/$(SIMD)/%.o)
 JERASURE_OBJECTS := $(JERASURE_SOURCES:%=$(OUT)/obj/jerasure/%.o)
 
+# These files of the two libraries are new, or for the most part.
+ifeq ($(LIBRARIES),.)
+NEW := gf/gf_regions gf/gf_cpu jerasure/jerasure jerasure/galois jerasure/reed_sol jerasure/cauchy
+$(NEW:%=$(OUT)/obj/%.o): WARNINGS_UPSTREAM := $(WARNINGS_OWN)
+endif
 # Upstream compiles gf_method.c without the flags for SIMD.
 $(OUT)/obj/gf/gf_method.o: SIMD_FLAGS :=
 # gf_w32_euclid() and gf_wgen_euclid() of upstream shift a signed 1 into the sign bit.

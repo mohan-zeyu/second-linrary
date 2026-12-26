@@ -325,16 +325,17 @@ static void run_out_of_memory(const function_t *f)
 }
 
 /* All functions with one random code.  With 65 and more devices the lists do not fit into the
-   arrays on the stack. */
+   arrays on the stack, and in case 0 neither do the rows and the plan of a decoder. */
 static void every_function(int number)
 {
   static const int widths[] = {3, 4, 5, 7, 8, 8, 16, 32};
+  const int many_rows = (number == 0);
   size_t i;
   int j, all[MAX_REGIONS], n;
 
-  w = widths[below(8)];
-  m = (number % 3 == 0) ? 1 + below(4) : 2;
-  k = (number % 5 == 4) ? 65 + below(40) : 1 + below(12);
+  w = many_rows ? 32 : widths[below(8)];
+  m = many_rows ? 4 : (number % 3 == 0) ? 1 + below(4) : 2;
+  k = many_rows ? 4 : (number % 5 == 4) ? 65 + below(40) : 1 + below(12);
   if (w < 8 && k + m > (1 << w)) k = (1 << w) - m;
   packetsize = 8 * (1 + below(4));
   size = packetsize * w * (1 + below(3));
@@ -347,9 +348,9 @@ static void every_function(int number)
   for (j = 0; j < k + m; j++) {
     all[j] = ids[j] = j;
   }
-  n = 1 + below(m);
+  n = many_rows ? m : 1 + below(m);
   for (j = 0; j < n; j++) {
-    const int other = j + below(k + m - j);
+    const int other = many_rows ? j : j + below(k + m - j);
 
     erasures[j] = all[other];
     all[other] = all[j];

@@ -16,6 +16,7 @@
 #   a64-neon      a64-scalar        AArch64, likewise
 # and with one of these additions:
 #   <variant>-ubsan    undefined behaviour ends the program
+#   <variant>-asan     with AddressSanitizer (x86-64 only)
 #   <variant>-tsan     with ThreadSanitizer (x86-64 only)
 #   <variant>-dbg      gf-complete tells which kernels it chooses
 #   <variant>-rv64gc   for the baseline of the distributions, without Zba, Zbb and Zbs
@@ -121,6 +122,10 @@ settings() {
     *-ubsan)
       extra="-fsanitize=undefined -fsanitize-trap=all"
       ;;
+    *-asan)
+      extra="-g -fsanitize=address -fno-omit-frame-pointer"
+      static=""
+      ;;
     *-tsan)
       extra="-g -fsanitize=thread"
       static=""
@@ -136,7 +141,7 @@ settings() {
       [[ $1 != *-debian ]] || extra=$DEBIAN_FLAGS
       ;;
   esac
-  basic=$(sed -E 's/-(ubsan|tsan|dbg|rv64gc|debian)$//' <<< "$basic")
+  basic=$(sed -E 's/-(ubsan|asan|tsan|dbg|rv64gc|debian)$//' <<< "$basic")
   case $basic in
     rv-rvv-gcc | rv-rvv-clang | rv-scalar-gcc | rv-scalar-clang) ;;
     x86-sse | x86-scalar | a64-neon | a64-scalar) ;;

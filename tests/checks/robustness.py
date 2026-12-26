@@ -13,6 +13,7 @@ from toolchain import BUILD, Run, Situation, quote, run
 from .base import CLANG, GCC, NEON, NO_VECTORS, OTHER_ARCHITECTURES, SSE, TRAPS, Check, Job, Row
 
 REGION_CHECK = "gf_region_check"
+MEMORY = Situation("x86-sse-asan", environment="ASAN_OPTIONS=detect_leaks=0")
 
 
 @dataclass
@@ -68,6 +69,22 @@ def without_undefined_behaviour() -> list[Job]:
             for w in (4, 8, 16, 32)
         ),
         Probe(TRAPS, "reed_sol_test_gf", example, "ubsan-trap reed_sol_test_gf 7 3 8"),
+    ]
+
+
+def no_access_outside() -> list[Job]:
+    """AddressSanitizer ends a program at the first access outside of an array."""
+    label = "with AddressSanitizer:"
+    texts = {"processor": "native", "quoted": r"^\w+: (.*)", "required": " 0 failed"}
+    return [
+        Probe(MEMORY, "first_call", (), f"{label} first_call", **texts),
+        Probe(MEMORY, "gf_regions_test", (), f"{label} gf_regions_test", **texts),
+        Probe(MEMORY, "jerasure_check", (1, 300), f"{label} jerasure_check", **texts),
+        Probe(MEMORY, "alloc_check", (1, 15), f"{label} alloc_check", **texts),
+        *(
+            Probe(MEMORY, REGION_CHECK, (w, "quick"), f"{label} gf_region_check w={w}")
+            for w in (4, 8, 16, 32)
+        ),
     ]
 
 
@@ -132,6 +149,7 @@ class Robustness(Check):
         if quick:
             first = [Situation(b, vlen) for b in (GCC, CLANG) for vlen in (128, 512, 0)]
             return [
+                *no_access_outside(),
                 *draft_of_v(),
                 *first_calls([*first, *OTHER_ARCHITECTURES]),
                 *failing_allocations([on_128[0], on_128[2], *OTHER_ARCHITECTURES], cases=15),
@@ -140,6 +158,7 @@ class Robustness(Check):
         first = [Situation(GCC, 256), Situation(CLANG, 256), TRAPS, SSE, NEON]
         return [
             *without_undefined_behaviour(),
+            *no_access_outside(),
             *without_vectors(),
             *draft_of_v(),
             *first_calls(first),
