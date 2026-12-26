@@ -4,7 +4,7 @@
 #
 # Build both libraries with autotools, as distributions do, in copies below build/autotools/.
 #
-#   scripts/check_autotools.sh [-j jobs] [--quick] [--update]
+#   scripts/check_autotools.sh [-j jobs] [--quick] [--update] [configuration]...
 #
 #   native         both libraries on this machine: configure, make, make check and make install,
 #                  jerasure against the installed gf-complete
@@ -18,9 +18,10 @@
 #   fixed-length   everything compiled for V with registers of 256 bits: the kernels must stay
 #                  independent of the length
 #
-# Those for riscv64 run gf_unit in QEMU, on processors with V and without.  So many configurations
-# as -j says run at a time.
+# Those for riscv64 run gf_unit in QEMU, on processors with V and without.  Without a name all
+# configurations are built.
 #
+#   -j jobs    so many configurations at a time; if there are fewer, `make` gets the rest
 #   --quick    without the unit tests of gf-complete for w = 64 and 128, which jerasure does not use
 #              and which take longer than everything else, and in QEMU on one processor only
 #   --update   copy the result, build/results/autotools.csv, to results/ if all is well
@@ -42,10 +43,13 @@ KERNEL_FILES=("$REPO"/gf-complete/src/rvv/gf_w*_rvv.c)
 # report <name> <problem or ""> <objects of src/rvv with vector code> <others with it> <passed>
 #   <tests>
 report() {
-  local result=pass
-  [[ -z $2 ]] || result=FAIL
+  local result=pass status="ok    "
+  if [[ -n $2 ]]; then
+    result=FAIL
+    status=FAILED
+  fi
   echo "$1,$result,$3,$4,$5,$6" > "$WORK/$1/row"
-  echo "$result  $1: $5 of $6 tests pass${2:+; $2 (build/logs/autotools-$1.log)}"
+  echo "$status  $1: $5 of $6 tests pass${2:+; $2 (build/logs/autotools-$1.log)}"
 }
 
 # objects_with_vectors <object>...: how many of them contain vector instructions
@@ -64,7 +68,7 @@ build_for_riscv64() (
   mkdir -p "$2"
   cd "$2"
   "$1/configure" --host=riscv64-linux-gnu CC="$3" CFLAGS="$4" --disable-shared ${5:+"$5"}
-  make
+  make -j "$make_jobs"
 )
 
 # cross <name> <compiler> <CFLAGS> <option or ""> <all or none: kernels with vector code> <vlen>...
@@ -125,7 +129,7 @@ build_natively() (
   cd "$1/gf-complete"
   ./autogen.sh
   ./configure --prefix="$prefix"
-  make
+  make -j "$make_jobs"
   if ((quick)); then
     make -C tools TESTS="gf_unit_w4.sh gf_unit_w8.sh gf_unit_w16.sh gf_unit_w32.sh" check
     make -C test check
@@ -136,7 +140,7 @@ build_natively() (
   cd "$1/jerasure"
   autoreconf --force --install -I m4
   ./configure --prefix="$prefix" CPPFLAGS="-I$prefix/include" LDFLAGS="-L$prefix/lib"
-  make
+  make -j "$make_jobs"
   make check
   make install
 )
@@ -175,18 +179,27 @@ check() {
 jobs=$(nproc)
 quick=0
 update=0
+names=()
 while (($#)); do
   case $1 in
     -h | --help) usage; exit ;;
     -j) jobs=${2:?-j needs a number}; shift ;;
     --quick) quick=1 ;;
     --update) update=1 ;;
-    *) die "unknown argument $1 (see --help)" ;;
+    -*) die "unknown option $1 (see --help)" ;;
+    *)
+      [[ " $CONFIGURATIONS " == *" $1 "* ]] ||
+        die "unknown configuration $1; there are $CONFIGURATIONS"
+      names+=("$1")
+      ;;
   esac
   shift
 done
 
-((!quick || !update)) || die "--update needs the complete tests: not with --quick"
+((!update || (!quick && !${#names[@]}))) ||
+  die "--update needs the complete tests: not with --quick or with names"
+((${#names[@]})) || read -ra names <<< "$CONFIGURATIONS"
+make_jobs=$((jobs > ${#names[@]} ? jobs / ${#names[@]} : 1))
 
 need autoreconf autoconf
 need automake automake
@@ -197,7 +210,7 @@ rm -rf "$WORK"
 mkdir -p "$WORK" "$LOGS" "$(dirname "$RESULT")"
 
 running=0
-for name in $CONFIGURATIONS; do
+for name in "${names[@]}"; do
   if ((running == jobs)); then
     wait -n || true # who failed is seen below
     running=$((running - 1))
@@ -209,7 +222,7 @@ wait
 
 failed=()
 echo "configuration,result,kernels_with_v,other_objects_with_v,tests_passed,tests" > "$RESULT"
-for name in $CONFIGURATIONS; do
+for name in "${names[@]}"; do
   row=$(cat "$WORK/$name/row" 2> /dev/null || echo "$name,FAIL,,,0,0")
   echo "$row" >> "$RESULT"
   [[ $row == "$name,pass,"* ]] || failed+=("$name")
