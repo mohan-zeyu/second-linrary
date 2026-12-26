@@ -5,9 +5,10 @@
 # Build both libraries and the test programs without autotools, each variant in a directory of its
 # own: build/<variant>/lib and build/<variant>/bin.
 #
-#   scripts/build.sh [-j jobs] [--libraries] <variant>...
+#   scripts/build.sh [-j jobs] [--libraries | --programs name,...] <variant>...
 #
 #   --libraries   only the libraries, static and shared
+#   --programs    only these programs, and the libraries that they need
 #
 # Variants:
 #   rv-rvv-gcc    rv-rvv-clang      riscv64 with the RVV kernels, which are chosen at run time
@@ -162,19 +163,22 @@ build() {
   else
     mv "$out/settings.new" "$out/settings.mk" # everything is compiled again
   fi
-  make "${silent[@]}" -j "$jobs" -f scripts/build.mk OUT="$out" "$2" ||
+  make "${silent[@]}" -j "$jobs" -f scripts/build.mk OUT="$out" \
+    ${programs:+PROGRAMS="${programs//,/ }"} "$2" ||
     die "$1 cannot be built"
   echo "built $out"
 }
 
 jobs=$(nproc)
 target=programs
+programs="" # all
 variants=()
 while (($#)); do
   case $1 in
     -h | --help) usage; exit ;;
     -j) jobs=${2:?-j needs a number}; shift ;;
     --libraries) target=libraries ;;
+    --programs) programs=${2:?--programs needs names}; shift ;;
     -*) die "unknown option $1 (see --help)" ;;
     *) variants+=("$1") ;;
   esac

@@ -153,7 +153,8 @@ class GfUnit(Check):
             return [Situation(GCC, 256)]
         return [*(Situation(GCC, v) for v in (128, 256, 512)), Situation(CLANG, 256), SCALAR_GCC]
 
-    def needs(self, quick: bool) -> list[tuple[str, str]]:
+    def needs(self, quick: bool, only: str = "") -> list[tuple[str, str]]:
+        """Those of all runs: jobs() has to ask gf_methods what there is to run."""
         programs = ("gf_unit", "gf_methods")
         return [(s.build, program) for s in self.situations(quick) for program in programs]
 

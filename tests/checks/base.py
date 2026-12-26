@@ -44,10 +44,13 @@ def with_kernels(build: str) -> list[Situation]:
 EVERYWHERE = [*with_kernels(GCC), *with_kernels(CLANG), TRAPS, SCALAR_GCC, *OTHER_ARCHITECTURES]
 
 
+SHORT_PROGRAM = "gf_methods"  # runs in no time
+
+
 @functools.cache
 def knows_option(build: str, option: str) -> bool:
     """Whether this version of QEMU has such a property of its processor."""
-    return run(Situation(build, 128, option).command("gf_methods", 8, "-A", "-L")).status == 0
+    return run(Situation(build, 128, option).command(SHORT_PROGRAM, 8, "-A", "-L")).status == 0
 
 
 def supported(situation: Situation) -> Situation:
@@ -76,7 +79,8 @@ class Job:
 
     def needs(self) -> list[tuple[str, str]]:
         """The programs that must have been built, as (build, program)."""
-        return [(self.situation.build, self.program)]
+        programs = [self.program, *([SHORT_PROGRAM] if self.situation.cpu_options else [])]
+        return [(self.situation.build, program) for program in programs]
 
     def command(self) -> list[str]:
         return self.situation.command(self.program, *self.arguments)
@@ -120,9 +124,10 @@ class Check:
         """The runs; none if the check has no quick form. cases: of the checks with random cases."""
         raise NotImplementedError
 
-    def needs(self, quick: bool) -> list[tuple[str, str]]:
-        """The programs that must have been built, as (build, program)."""
-        return [need for job in self.jobs(quick, None) for need in job.needs()]
+    def needs(self, quick: bool, only: str = "") -> list[tuple[str, str]]:
+        """The programs that must have been built, as (build, program), for the runs whose names
+        contain this text."""
+        return [need for job in self.jobs(quick, None) if only in str(job) for need in job.needs()]
 
     def examine(self, job: Job, r: Run) -> tuple[list[Row], str]:
         """Rows for the result file, and what is wrong with this run, or an empty string."""
