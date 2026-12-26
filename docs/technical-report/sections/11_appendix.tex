@@ -2,7 +2,8 @@
 % Copyright (C) 2026 the gf-complete-rvv authors
 \section{Building and testing}\label{app:building}
 
-With a cross compiler, clang and QEMU from Ubuntu~24.04; \file{README.md} lists the packages:
+With a cross compiler, clang and QEMU from Ubuntu~24.04. \file{README.md} lists the packages, and it
+shows how to install the two libraries alone, on a board or from another computer.
 \begin{lstlisting}
 make upstream     # download the original projects, which serve as references
 make build        # both libraries and the test programs for riscv64, x86-64 and AArch64
@@ -12,16 +13,6 @@ make check-ubuntu # Ubuntu's packages for OpenStack Swift
 make bench        # estimated cycles and numbers of instructions; needs QEMU with plugins
 \end{lstlisting}
 
-The libraries alone, compiled on another computer. On a board, leave out \code{-{}-host}, and let
-\code{CC} name its own compiler, GCC~14 or clang~17:
-\begin{lstlisting}
-export CC=riscv64-linux-gnu-gcc-14 P=$PWD/install
-(cd gf-complete && ./autogen.sh && ./configure --host=riscv64-linux-gnu --prefix=$P &&
- make install)
-(cd jerasure && autoreconf --force --install -I m4 && ./configure --host=riscv64-linux-gnu \
-   --prefix=$P CPPFLAGS=-I$P/include LDFLAGS=-L$P/lib && make install)
-\end{lstlisting}
-
 \section{Where the numbers come from}\label{app:sources}
 
 Every measured number in this report comes from a file in the repository (\tabref{tab:sources}), and
@@ -29,7 +20,7 @@ a script puts it into the text. The same script checks statements such as ``on a
 against the files. The factors and bytes in Figures~\ref{fig:codes}, \ref{fig:split}
 and~\ref{fig:decoding} are those that jerasure calculates for this code.
 
-\begin{table}[!htbp]\centering\small
+\begin{table}[H]\centering\small
 \caption{The files behind the figures, tables and numbers. Those without a directory are in
   \file{results/}.}\label{tab:sources}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.4cm}%
@@ -63,7 +54,7 @@ Figures~\ref{fig:native} and~\ref{fig:lengths}\\
 
 The figures of \secref{sec:performance} show ratios. \tabref{tab:calls} has the cycles behind them.
 
-\begin{table}[!htbp]\centering\small
+\begin{table}[H]\centering\small
 \caption{Cycles for each byte of data, for the calls of Figures~\ref{fig:encoding}
   and~\ref{fig:decodingspeed}: scalar code and vector kernels. At a clock rate of 1\,GHz, one cycle
   for each byte is one gigabyte per second.}\label{tab:calls}
