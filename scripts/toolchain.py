@@ -91,8 +91,11 @@ def emulator(architecture: str) -> str:
 
 
 def riscv_cpu(vlen: int, options: str = "") -> str:
-    """QEMU's name of a processor with vector registers of vlen bits; 0: without vectors."""
-    vectors = f"v=true,vlen={vlen},elen=64" if vlen else "v=false"
+    """QEMU's name of a processor with vector registers of vlen bits; 0: without vectors.
+
+    QEMU 8.2 prints a message among the results if the version of V is not named.
+    """
+    vectors = f"v=true,vext_spec=v1.0,vlen={vlen},elen=64" if vlen else "v=false"
     return ",".join(filter(None, ["rv64", vectors, "zba=true,zbb=true,zbs=true", options]))
 
 

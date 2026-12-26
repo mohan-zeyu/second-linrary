@@ -37,7 +37,7 @@ qemu() {
 # rv_cpu <bits>: QEMU's name of a processor with vector registers of that length; 0: without vectors
 rv_cpu() {
   local vectors=v=false
-  [[ $1 == 0 ]] || vectors="v=true,vlen=$1,elen=64"
+  [[ $1 == 0 ]] || vectors="v=true,vext_spec=v1.0,vlen=$1,elen=64"
   echo "rv64,$vectors,zba=true,zbb=true,zbs=true"
 }
 
