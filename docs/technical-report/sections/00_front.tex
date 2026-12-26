@@ -107,8 +107,9 @@ estimates. One command measures the same calls on a board.
   with Reed--Solomon 7+3 would gain \encodeCephOverlap{} instead of \encodeCeph{}, and restoring a
   single chunk on the P870 would gain nothing. For chunks that do not fit into the caches, both
   versions wait for the memory, and the real gain is smaller (\secref{sec:trust}).
-\item \textbf{Not everything is faster:} not the XOR of one region with another on the P870, not
-  long regions of 32-bit words there, and not regions of a few dozen bytes (\secref{sec:notfaster}).
+\item \textbf{Not everything is faster.} On the P870 there is no gain for the XOR of two regions, for
+  long regions of 32-bit words, and for restoring one of two data chunks. On all cores,
+  multiplying a region of only 16~bytes is slower than with scalar code (\secref{sec:notfaster}).
 \item \textbf{Correctness is not an estimate.} All results were compared byte for byte
   (\secref{sec:verification}).
 \end{itemize}

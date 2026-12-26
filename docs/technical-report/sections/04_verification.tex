@@ -173,7 +173,7 @@ Ceph & the flags for V apply to all of gf-complete & the plugin crashes on proce
 \end{tabularx}
 \end{table}
 
-\paragraph{Who can meet them} The first defect needs two threads whose first calls coincide. Ceph
+\paragraph{Who can run into them} The first defect needs two threads whose first calls coincide. Ceph
 makes the fields for all sizes of words when it loads its plugin, and it makes matrices one at a
 time, so most of its codes are safe. The encoder for RAID-6 is not: it has fields of its own, which
 upstream makes in the first call. The second defect does not need a first call. It concerns every

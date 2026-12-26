@@ -499,6 +499,8 @@ rules of section 12.7, rebuild both reports and the film from the final code, an
 | `scripts/env.sh`, `liberasurecode/distro/*.sh` | tools are looked up in PATH, then in variables (CONTRIBUTING.md); `liberasurecode/ubuntu/check_packages.py` |
 | `tests/jerasure_check.c`, `tests/regions_check.c` | `tests/jerasure/`, `tests/gf_region_check.c` |
 | functions for several regions in `gf.c`, their choice in `jerasure.c` | `gf-complete/src/gf_regions.c`, with a contract in `gf_complete.h`; they always do the work |
+| `dist/*.patch`, one large patch for each library | `dist/gf-complete/`, `dist/jerasure/`: 8 and 11 patches by topic |
+| mistakes tried by hand, `results/mistakes.csv` | `tests/mistakes.toml`, planted and looked for by `make check-mistakes` |
 | `docs/round3.md`, `docs/sections/` | by topic in `docs/design.md`, `performance-report.md`, `correctness-report.md`, `openstack-swift.md` |
 | `HANDOFF.md`, `PLAN.md`, `prototype/` at the top | `docs/development/` |
 | the film as one HTML template with typed numbers | `demo-video/page/`; `results.py` reads all numbers, `claims.py` tests every claim |
@@ -514,6 +516,14 @@ rules of section 12.7, rebuild both reports and the film from the final code, an
 * **A new build needs all situations of the old ones.** Joined, the FFT engine crashed on a processor without V if
   clang had compiled it. No check of the parts had seen that: they had tried "no V" with GCC only, which removes the
   faulty instruction by chance. `tests/run.py --quick` of pocketfft-rvv has this case now.
+* **A change in `gf-complete/` or `jerasure/` also belongs into a patch.** `scripts/make_patches.sh --open <library>`
+  makes a clone with a commit for each patch and stages the change there; commit it with `--fixup=<commit>`, then
+  `--save <library>`. `make dist` fails if the patches do not add up to the library.
+* **GitHub's CI has older tools.** QEMU 8.2.2 has none of the options for short vectors, so the driver leaves these
+  situations out there. clang 17 claims version 0.12 of the intrinsics, but lacks `__riscv_vcreate`: kernels and
+  engine test for what they need and leave clang 17 with scalar code.
+* **Reviewers who had not seen the work** went through code, documents and reports at the end. What they found in the
+  code: too little stack for w = 16 and 32 in a thread with 16 KiB. So let somebody else look before a release.
 * **Numbers in the text belong to `results/`.** `docs/gen_tables.py --check` and `make -C docs/technical-report check`
   compare tables, numbers and many statements in words; `make check` runs both. After a new measurement:
   `make tables`, correct the sentences that the check names, `make report`, then the film.
@@ -534,6 +544,7 @@ rules of section 12.7, rebuild both reports and the film from the final code, an
 
 ### 14.4 Open
 
-1. A board. Every speed is an estimate; `docs/hardware-run-guide.md` in both repositories says what to run.
+1. A board. Every speed is an estimate; `docs/hardware-run-guide.md` in both repositories says what to run:
+   `tests/run.py --native` for the checks and `bench/board.py` for the speeds.
 2. Nothing was sent to gf-complete, jerasure, Ceph, pocketfft, NumPy, SciPy or PyTorch. `dist/` has the patches.
-3. Not tested: big-endian processors, 32-bit RISC-V, clang 17, other systems than Linux.
+3. Not tested: big-endian processors, 32-bit RISC-V, other systems than Linux.
