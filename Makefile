@@ -79,7 +79,7 @@ tables: ## write the tables in the documents from results/
 report: ## the technical report (needs LaTeX, see docs/technical-report/README.md)
 	$(MAKE) --no-print-directory -C docs/technical-report
 
-dist: ## the patches for upstream, in dist/ (needs `make upstream`)
+dist: ## check that the patches in dist/ give both libraries (needs `make upstream`)
 	scripts/make_patches.sh
 
 upstream: ## download the sources that serve as references into upstream/

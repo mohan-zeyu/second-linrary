@@ -66,12 +66,13 @@ jobs:
           path: build/logs
 
   files:
-    name: driver of the checks, tables in the documents, shared files
+    name: driver of the checks, tables in the documents, shared files, patches for upstream
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: make check-files
+      - run: make upstream dist
 
   lint:
     name: style

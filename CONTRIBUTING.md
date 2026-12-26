@@ -49,11 +49,18 @@ and `--update` (or `UPDATE=1` with `make`) puts a new one there. Then:
 
 ```bash
 make tables   # the tables in docs/, from results/; `make check` compares them
-make dist     # the patches for upstream, from the commits; needs `make upstream`
 ```
 
-`make dist` writes one patch for every commit that touches `gf-complete/` or `jerasure/`. So these
-commits should have one topic each, and a message that upstream can read.
+`dist/` has the changes to both libraries as patches by topic, for their maintainers. They have to
+give exactly the files in `gf-complete/` and `jerasure/`; `make upstream dist` checks that. After a
+change in `jerasure/`, for example:
+
+1. `scripts/make_patches.sh --open jerasure` makes a clone, `build/patches/jerasure`, with a commit
+   for each patch and the change staged.
+2. Commit it there: with `git commit --fixup=<commit>` if it belongs to one of the patches,
+   otherwise as a new one, with a message that upstream can read.
+3. `scripts/make_patches.sh --save jerasure` writes `dist/jerasure/`. Commit that together with the
+   change.
 
 The files that `plugins/SHA256SUMS` lists are the same in pocketfft-rvv; `plugins/README.md` says
 how to change them.
