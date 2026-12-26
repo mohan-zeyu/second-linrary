@@ -53,7 +53,9 @@ jerasure_check_SOURCES := $(wildcard tests/jerasure/*.c) tests/common.c
 jerasure_check_OBJECTS = $(OUT)/obj/reference.o
 alloc_check_SOURCES := tests/alloc_check.c tests/common.c
 alloc_check_FLAGS := -Wl,--wrap=malloc,--wrap=calloc,--wrap=free
+jerasure_threads_FLAGS := -Wl,--wrap=getenv
 jerasure_threads_upstream_SOURCES := tests/jerasure_threads.c
+jerasure_threads_upstream_FLAGS := -Wl,--wrap=getenv
 jerasure_threads_upstream_OBJECTS = $(UPSTREAM_JERASURE)
 jerasure_bench_shared_SOURCES := bench/jerasure_bench.c
 
