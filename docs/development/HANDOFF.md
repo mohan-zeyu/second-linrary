@@ -500,7 +500,7 @@ rules of section 12.7, rebuild both reports and the film from the final code, an
 | `tests/jerasure_check.c`, `tests/regions_check.c` | `tests/jerasure/`, `tests/gf_region_check.c` |
 | functions for several regions in `gf.c`, their choice in `jerasure.c` | `gf-complete/src/gf_regions.c`, with a contract in `gf_complete.h`; they always do the work |
 | `dist/*.patch`, one large patch for each library | `dist/gf-complete/`, `dist/jerasure/`: 8 and 11 patches by topic |
-| mistakes tried by hand, `results/mistakes.csv` | `tests/mistakes.toml`, planted and looked for by `make check-mistakes` |
+| mistakes tried by hand, `results/mistakes.csv` | in both repositories `tests/mistakes.toml`, planted and looked for by `make check-mistakes` |
 | `docs/round3.md`, `docs/sections/` | by topic in `docs/design.md`, `performance-report.md`, `correctness-report.md`, `openstack-swift.md` |
 | `HANDOFF.md`, `PLAN.md`, `prototype/` at the top | `docs/development/` |
 | the film as one HTML template with typed numbers | `demo-video/page/`; `results.py` reads all numbers, `claims.py` tests every claim |
