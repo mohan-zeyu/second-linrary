@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: BSD-3-Clause
- * Copyright (C) 2026 the gf-complete-rvv authors
+ * Copyright (C) 2026 the pocketfft-rvv and gf-complete-rvv authors
  *
  * instruction_classes: QEMU plugin that counts the executed instructions of a program.
  *

@@ -12,6 +12,7 @@ caches. The numbers are for comparing two versions of a program; they do not pre
 | `rvvcost.py` | runs a program under it, from the command line or from another Python program |
 | `costs/*.tsv` | cycles of each instruction by element width and LMUL, for each core |
 | `make_costs.py` | makes these tables from saved pages of rvv-bench |
+| `instruction_classes.c` | another plugin: counts executed instructions, for RISC-V by class |
 | `build.sh` | builds all plugins of this directory |
 
 ```bash
@@ -32,6 +33,3 @@ that it lists to the other repository:
 ```bash
 cd plugins && sha256sum $(cut -c67- SHA256SUMS) > new && mv new SHA256SUMS
 ```
-
-gf-complete-rvv also has `instruction_classes.c`, which counts the executed instructions of a
-program, for RISC-V by class.
