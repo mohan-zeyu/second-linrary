@@ -5,12 +5,14 @@
  * isal_bench: Reed-Solomon encode with ISA-L, as Ceph's plugin "isa" does (gf_gen_rs_matrix,
  * ec_init_tables, ec_encode_data), with the data of jerasure_bench.
  *
- *   isal_bench <k> <m> <chunk> <iterations>
+ *   isal_bench <k> <m> <chunk> <iterations> [time]
  *
- * Prints a hash of the coding chunks.  They differ from those of jerasure, because the generator
- * matrix of ISA-L is another one: this program is for comparing the cost.  tests/isal_oracle.c
- * compares the arithmetic.
+ * Prints a hash of the coding chunks, and with "time" the speed.  They differ from those of
+ * jerasure, because the generator matrix of ISA-L is another one: this program is for comparing the
+ * cost.  tests/isal_oracle.c compares the arithmetic.
  */
+#include <string.h>
+
 #include "common.h"
 #include "erasure_code.h"
 
@@ -28,10 +30,11 @@ int main(int argc, char **argv)
 {
   unsigned char **chunks, *matrix, *tables;
   long iterations;
+  double start, elapsed;
   int k, m, bytes;
 
-  if (argc != 5) {
-    fprintf(stderr, "usage: %s k m chunk iterations\n", argv[0]);
+  if (argc < 5 || (argc > 5 && strcmp(argv[5], "time") != 0)) {
+    fprintf(stderr, "usage: %s k m chunk iterations [time]\n", argv[0]);
     return 2;
   }
   k = (int) number(argv[1], 1);
@@ -53,8 +56,12 @@ int main(int argc, char **argv)
   tables = malloc((size_t) 32 * k * m);
   gf_gen_rs_matrix(matrix, k + m, k);
   ec_init_tables(k, m, matrix + k * k, tables);
-  while (iterations-- > 0)
+  start = seconds();
+  for (long i = 0; i < iterations; i++)
     ec_encode_data(bytes, k, m, tables, chunks, chunks + k);
-  printf("coding_hash=%016lx\n", hash(chunks + k, m, bytes));
+  elapsed = seconds() - start;
+  printf("coding_hash=%016lx", hash(chunks + k, m, bytes));
+  if (argc > 5) printf(", %.1f MB/s of data", (double) k * bytes * iterations / elapsed / 1e6);
+  printf("\n");
   return 0;
 }

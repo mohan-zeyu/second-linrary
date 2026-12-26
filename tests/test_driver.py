@@ -105,6 +105,17 @@ class Driver(InACopy):
     def test_no_emulator(self) -> None:
         self.assert_fails(None, "qemu-riscv64 is not in PATH")
 
+    def test_native(self) -> None:
+        """A RISC-V machine needs no emulator, and runs what it can show: with V, and without."""
+        (self.repo / "build" / self.PROGRAM).write_text(
+            "#!/bin/sh\n"
+            "kernels=${GF_COMPLETE_DISABLE_RVV:+scalar}\n"
+            'echo "1000 comparisons, 0 failed, kernels: ${kernels:-RVV}"\n'
+        )
+        status, output = self.run_with(None, *self.COMMAND, "--native", "256")
+        self.assertEqual(status, 0, output)
+        self.assertIn("2 runs", output)
+
     def test_emulator_does_not_start(self) -> None:
         self.assert_fails("exit 1\n", "does not work: exit status 1")
 

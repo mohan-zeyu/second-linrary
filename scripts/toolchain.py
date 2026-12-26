@@ -2,8 +2,11 @@
 # Copyright (C) 2026 the gf-complete-rvv authors
 """Where the tools are, and how a program of build/ runs on which processor.
 
-Tools are looked up in PATH. The environment variable QEMU_PREFIX names an installation of QEMU that
-is not there. scripts/lib.sh is the twin of this module for shell scripts.
+Tools are looked up in PATH. scripts/lib.sh is the twin of this module for shell scripts.
+Environment variables:
+  QEMU_PREFIX     an installation of QEMU, if its programs are not in PATH
+  NATIVE_RUNNER   a command to put before programs that run on this machine, to try
+                  "tests/run.py --native" and bench/board.py without a RISC-V board
 """
 
 import argparse
@@ -29,6 +32,10 @@ RISCV_SYSROOT = Path("/usr/riscv64-linux-gnu")  # shared C library of Ubuntu's c
 
 DISABLE_RVV = "GF_COMPLETE_DISABLE_RVV=1"
 TIMED_OUT = 124  # the status that timeout(1) reports
+
+# The bits of a vector register if programs for riscv64 run on this machine instead of in QEMU
+# (tests/run.py --native), or 0.
+native_bits = 0
 
 
 class Missing(Exception):
@@ -71,6 +78,11 @@ def find_tool(name: str, package: str) -> str:
     if not found:
         raise Missing(f"{name} is missing (Ubuntu: apt-get install {package})")
     return found
+
+
+def native_runner() -> list[str]:
+    """What stands before a program that runs on this machine: usually nothing."""
+    return shlex.split(os.environ.get("NATIVE_RUNNER", ""))
 
 
 @functools.cache
@@ -120,6 +132,13 @@ class Situation:
         has_kernels = "rv-rvv" in self.build
         return has_kernels and self.vlen > 0 and self.environment != DISABLE_RVV
 
+    @property
+    def is_possible(self) -> bool:
+        """Whether its programs can run: in QEMU everything can, a RISC-V machine is as it is."""
+        has_these_vectors = self.vlen == native_bits or "rv-scalar" in self.build
+        is_this_machine = self.architecture == "riscv64" and has_these_vectors
+        return not native_bits or (is_this_machine and not self.cpu_options)
+
     def __str__(self) -> str:
         processor = {"aarch64": "qemu", "x86_64": "native"}.get(self.architecture)
         if processor is None:
@@ -129,6 +148,8 @@ class Situation:
 
     def emulation(self, qemu_options: Iterable[str] = (), always: bool = False) -> list[str]:
         """What stands before a program; for x86-64 the emulator only if always is set."""
+        if native_bits:
+            return [*(["env", self.environment] if self.environment else []), *native_runner()]
         if self.architecture == "x86_64" and not always:
             # ThreadSanitizer cannot live with the address randomisation of newer kernels
             fixed_addresses = ["setarch", "-R"] if self.build.endswith("-tsan") else []
@@ -154,6 +175,8 @@ class Situation:
         path = "LD_LIBRARY_PATH=" + ":".join(map(str, libraries))
         if self.architecture == "x86_64":
             return ["env", path, str(program), *map(str, arguments)]
+        if native_bits:
+            return ["env", path, *self.emulation(), str(program), *map(str, arguments)]
         options = ["-L", str(RISCV_SYSROOT), "-E", path, *qemu_options]
         return [*self.emulation(options), str(program), *map(str, arguments)]
 

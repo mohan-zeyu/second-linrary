@@ -8,9 +8,15 @@ runs on every push; it needs only packages of Ubuntu 24.04. The programs are bui
 
   scripts/build.sh $(tests/run.py --quick --list-builds)
 
-Results go to build/results/ (with --quick to build/results/quick/), the output of failed runs to
-build/logs/. The exit status is 1 if a run failed, if a check has no results, or if a tool or a
-program is missing.
+With --native the programs run on this machine, a RISC-V board, as far as it can show the situation:
+with its vector registers and with vectors switched off. One of the two compilers is enough:
+
+  scripts/build.sh $(tests/run.py --native 256 --builds '*gcc*' --list-builds)
+  tests/run.py --native 256 --builds '*gcc*'
+
+Results go to build/results/ (with --quick to build/results/quick/, with --native to
+build/results/native/), the output of failed runs to build/logs/. The exit status is 1 if a run
+failed, if a check has no results, or if a tool or a program is missing.
 """
 
 import argparse
@@ -45,6 +51,13 @@ def parse_arguments() -> argparse.Namespace:
         metavar="PATTERN,...",
         help="only runs with these builds, such as 'rv-*' or x86-sse,a64-neon",
     )
+    parser.add_argument(
+        "--native",
+        type=int,
+        default=0,
+        metavar="BITS",
+        help="on this RISC-V machine with vector registers of so many bits, without an emulator",
+    )
     parser.add_argument("--cases", type=int, help="number of cases of the checks with random cases")
     parser.add_argument(
         "--update", action="store_true", help="copy the results to results/ if all checks pass"
@@ -55,8 +68,10 @@ def parse_arguments() -> argparse.Namespace:
     args = parser.parse_args()
     if unknown := [name for name in args.checks if name not in CHECKS]:
         parser.error(f"unknown check {', '.join(unknown)}; there are {', '.join(CHECKS)}")
-    if args.update and (args.quick or args.builds or args.cases):
-        parser.error("--update needs complete results: not with --quick, --builds or --cases")
+    if args.update and (args.quick or args.builds or args.cases or args.native):
+        parser.error(
+            "--update needs complete results: not with --quick, --builds, --cases, --native"
+        )
     return args
 
 
@@ -73,7 +88,8 @@ def select(args: argparse.Namespace) -> list[Check]:
 
 
 def is_wanted(build: str, patterns: list[str] | None) -> bool:
-    return not patterns or any(fnmatch(build, pattern) for pattern in patterns)
+    is_possible = not toolchain.native_bits or build.startswith("rv-")
+    return is_possible and (not patterns or any(fnmatch(build, pattern) for pattern in patterns))
 
 
 def list_checks(quick: bool) -> None:
@@ -95,11 +111,11 @@ def plan(args: argparse.Namespace, checks: list[Check]) -> dict[Check, list[Job]
         jobs[check] = [
             job
             for job in check.jobs(args.quick, args.cases)
-            if is_wanted(job.situation.build, args.builds)
+            if is_wanted(job.situation.build, args.builds) and job.situation.is_possible
         ]
         for job in jobs[check]:
             job.command()  # raises Missing if there is no emulator
-    if args.builds:
+    if args.builds or args.native:
         jobs = {check: some for check, some in jobs.items() if some}
     if args.quick:
         adapt([job for some in jobs.values() for job in some])
@@ -122,9 +138,8 @@ def adapt(jobs: list[Job]) -> None:
 # ---- running and reporting -----------------------------------------------------------------------
 
 
-def execute(jobs: dict[Check, list[Job]], processes: int, quick: bool) -> list[Check]:
+def execute(jobs: dict[Check, list[Job]], processes: int, directory: Path) -> list[Check]:
     """Run everything, write the result files, and return the checks that failed."""
-    directory = result_files.NEW / "quick" if quick else result_files.NEW
     failed = []
     pool = ThreadPoolExecutor(processes)
     try:
@@ -178,6 +193,7 @@ def main() -> int:
         list_checks(args.quick)
         return 0
     os.chdir(toolchain.REPO)
+    toolchain.native_bits = args.native
     checks = select(args)
     if args.list_builds:
         builds = {build for check in checks for build, _ in check.needs(args.quick)}
@@ -187,7 +203,8 @@ def main() -> int:
     if not jobs:
         raise Missing("no run of these checks has one of these builds")
     print(f"{sum(map(len, jobs.values()))} runs, {args.jobs} at a time", flush=True)
-    failed = execute(jobs, args.jobs, args.quick)
+    kind = "native" if args.native else "quick" if args.quick else ""
+    failed = execute(jobs, args.jobs, result_files.NEW / kind)
     if failed:
         names = ", ".join(check.name for check in failed)
         print(f"{len(failed)} of {len(jobs)} checks failed: {names}")

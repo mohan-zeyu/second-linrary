@@ -151,7 +151,8 @@ class GfUnit(Check):
     def situations(self, quick: bool) -> list[Situation]:
         if quick:
             return [Situation(GCC, 256)]
-        return [*(Situation(GCC, v) for v in (128, 256, 512)), Situation(CLANG, 256), SCALAR_GCC]
+        lengths = [Situation(GCC, vlen) for vlen in (128, 256, 512)]
+        return [s for s in (*lengths, Situation(CLANG, 256), SCALAR_GCC) if s.is_possible]
 
     def needs(self, quick: bool) -> list[tuple[str, str]]:
         programs = ("gf_unit", "gf_methods")
