@@ -3,7 +3,7 @@
 With the vector kernels, gf-complete and jerasure produce the same bytes as without them. They also
 agree with four references: a multiplication bit by bit, upstream's jerasure, Intel ISA-L, and the
 arithmetic of liberasurecode. This holds for vector registers of 128 to 1,024 bits, with GCC 14 and
-clang 18, on processors without vectors, and with several threads. Nine defects that existed before
+clang 18, on processors without vectors, and with several threads. Ten defects that existed before
 were found on the way and are fixed (section 7).
 
 ## 1. What counts as correct
@@ -105,7 +105,7 @@ in the wrong order. The checks find every mistake that a caller could notice. Th
 
 ## 7. Defects of upstream that are fixed
 
-Nine defects existed before this project, eight in gf-complete and jerasure and one in the way Ceph
+Ten defects existed before this project, nine in gf-complete and jerasure and one in the way Ceph
 builds them.
 
 1. **Access outside of a region**, on all architectures. If a region is shorter than the distance to
@@ -122,18 +122,22 @@ builds them.
    cannot be inverted for the erased devices. This happens with Blaum-Roth codes when w + 1 is not a
    prime. Ceph still accepts w = 7 for old pools, and there some losses of two devices cannot be
    repaired. The decoders return -1 here.
-5. **The first call of a process.** `gf_error_check` and `gf_multby_one` did not ask for the
+5. **RAID-6 after a change of the field.** `reed_sol_r6_encode` kept the polynomial of its first
+   call. If a program then changed the field with `galois_change_technique`, the second parity no
+   longer fitted the coding matrix, and decoding gave wrong data. The encoder follows the field here.
+6. **The first call of a process.** `gf_error_check` and `gf_multby_one` did not ask for the
    processor. If `galois_init_field` made a field for w = 8 before anything else had asked, the
    field was 8 KiB larger than its memory. `gf_multby_one` took the scalar path.
-6. **A crash with `r2 = NULL`** in `galois_w08_region_multiply` and its twins for w = 16 and 32,
+7. **A crash with `r2 = NULL`** in `galois_w08_region_multiply` and its twins for w = 16 and 32,
    although `galois.h` allows it.
-7. **No erased device**: `jerasure_schedule_decode_lazy` with `smart` = 1 and
-   `jerasure_schedule_decode_cache` used memory that is not theirs. They crashed, did not return or
-   reported an error. Here they return 0, like the other decoders.
-8. **A heap overflow by one byte** in jerasure's example `decoder.c`.
-9. **Ceph compiles all of gf-complete with V** on riscv64. The compiler then uses vector
-   instructions everywhere, and the plugin crashes on processors without them. The patch in
-   [ceph/](../ceph) compiles only the kernels with V.
+8. **Unusual lists of erased devices.** With an empty list, `jerasure_schedule_decode_lazy` with
+   `smart` = 1 and `jerasure_schedule_decode_cache` used memory that is not theirs. They crashed,
+   did not return or reported an error. With a device named twice, `jerasure_schedule_decode_lazy`
+   returned 0 and wrong data. Here the lists work as in the other decoders.
+9. **A heap overflow by one byte** in jerasure's example `decoder.c`.
+10. **Ceph compiles all of gf-complete with V** on riscv64. The compiler then uses vector
+    instructions everywhere, and the plugin crashes on processors without them. The patch in
+    [ceph/](../ceph) compiles only the kernels with V.
 
 ## 8. What was not checked
 

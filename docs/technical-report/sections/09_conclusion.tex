@@ -15,8 +15,8 @@ so that every data chunk is read once instead of $m$ times. The second idea is n
 the functions exist on every architecture, and kernels for many regions would help x86-64 and ARM,
 too.
 
-On the way, nine defects of the original code were found and repaired. Three of them can destroy
-data without a message.
+On the way, ten defects of the original code were found and repaired. Five of them can destroy data
+without a message.
 
 What is missing is a measurement on a real processor. The program for it is ready. After that, the
 patches can go to gf-complete and jerasure, to Ceph's build, and to the packages of Debian and

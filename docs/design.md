@@ -12,7 +12,7 @@ how to use the libraries.
 * **One library for every processor.** Vectors of any length from 128 bits on, and processors
   without vectors.
 * **Existing calls work unchanged.** Ceph's plugins and liberasurecode need no change in their code.
-  All results are the same bytes as upstream's.
+  All results are the same bytes as upstream's, except where those are wrong.
 * **Maintainable.** Intrinsics, no assembly, no tricks for a single core.
 
 ## 2. Words

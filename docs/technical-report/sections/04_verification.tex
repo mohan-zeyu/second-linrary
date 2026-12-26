@@ -139,12 +139,12 @@ the check of the chosen kernels notices.
 
 \subsection{Defects that existed before}\label{sec:defects}
 
-The checks also found nine defects in the original code (\tabref{tab:defects}). Eight are in
+The checks also found ten defects in the original code (\tabref{tab:defects}). Nine are in
 gf-complete and jerasure and one in the way Ceph builds them. All are repaired here, those in the
 libraries for every architecture.
 
 \begin{table}[!htbp]\centering\small
-\caption{Nine defects of the original code, three of which destroy data without a
+\caption{Ten defects of the original code, five of which can destroy data without a
   message.}\label{tab:defects}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.95cm}%
 >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{5.3cm}@{}}
@@ -157,13 +157,15 @@ gf-complete & 32-bit words without vector kernels: the tables of a factor are in
 jerasure & the decoders with a schedule report success when the lost chunks cannot be restored &
   \textbf{wrong data}, for example with Blaum--Roth codes and $w=7$, which Ceph accepts for old
   pools\\
+jerasure & the encoder for RAID-6 keeps the polynomial of its first call, also after the program has
+  changed the field & \textbf{wrong coding chunk}\\
 gf-complete & regions that are shorter than their distance to the next aligned address & access
   outside of the region, crash\\
 gf-complete & two functions do not ask for the processor if they are the first to be called & a
   field for 8-bit words is 8\,KiB larger than its memory; scalar code\\
 jerasure & multiplication of a region without a destination, which the header allows & crash\\
-jerasure & decoding with a schedule when nothing is lost & access outside of its memory: crash,
-  endless loop or error\\
+jerasure & decoding with a schedule when nothing is lost, or when a chunk is named twice & access
+  outside of its memory: crash, endless loop or error; or \textbf{wrong data}\\
 jerasure & the example decoder reserves one byte too little for a name & write outside of the
   buffer\\
 Ceph & the flags for V apply to all of gf-complete & the plugin crashes on processors without V\\

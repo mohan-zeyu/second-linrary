@@ -1,7 +1,8 @@
 # Changelog
 
 This is what programs with gf-complete and jerasure notice. They work unchanged with every version;
-the sonames and the format of the coded data stay.
+the sonames and the format of the coded data stay. The versions are those of this repository. The
+libraries still call themselves gf-complete 1.0 and jerasure 2.0, like upstream's.
 
 ## 2.0 (not released yet)
 
@@ -26,7 +27,8 @@ schedules are new code, also on x86 and ARM ([docs/integration.md](docs/integrat
 
 * **New functions of gf-complete:** `gf_multiply_regions`, `gf_xor_regions`, `gf_raid6_regions` and
   `gf_regions_in_one_pass`. `gf_multby_one` is public.
-* **jerasure 2.0 needs gf-complete 2.0.** An older jerasure works with it.
+* **`libJerasure.so.2.1.0` needs `libgf_complete.so.1.1.0` or later.** jerasure's `configure` tests
+  for it. An older jerasure works with the new gf-complete.
 * **Devices that nobody needs:** `jerasure_matrix_decode` and `jerasure_bitmatrix_decode` leave out
   an erased device whose pointer is `NULL`.
 * **Decoding with a schedule** makes the schedule several times faster.
@@ -37,6 +39,10 @@ Fixed ([correctness report](docs/correctness-report.md), section 7):
 
 * wrong parity with several threads, for two reasons;
 * wrong data without an error if a schedule cannot restore the lost devices: the decoders return -1;
+* wrong data without an error if a device is named twice in the list of
+  `jerasure_schedule_decode_lazy`;
+* a wrong second parity of RAID-6 after `galois_change_technique`, because `reed_sol_r6_encode` kept
+  the polynomial of its first call. The parity of such a program changes;
 * too little memory for the first field of a process, or scalar code in its first call;
 * crashes with `r2 = NULL` in `galois_w08_region_multiply` and its twins, and in two decoders if
   nothing is lost;

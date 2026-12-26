@@ -15,7 +15,8 @@ patches in [dist/](../dist) to the versions that Ceph uses: gf-complete `a6862d1
 `de1739c`. One binary serves all processors; it decides at run time ([design.md](design.md), section
 7).
 
-**Existing calls work unchanged and give the same bytes**, on every architecture. The sonames and
+**Existing calls work unchanged and give the same bytes**, on every architecture, except where
+upstream's are wrong ([correctness-report.md](correctness-report.md), section 7). The sonames and
 the format of the coded data stay. So upstream's libraries and these can read each other's data.
 
 **What is different, also on x86 and ARM:**
@@ -29,7 +30,8 @@ the format of the coded data stay. So upstream's libraries and these can read ea
 * `jerasure_matrix_decode` and `jerasure_bitmatrix_decode` accept `NULL` for an erased device that
   nobody needs (section 6).
 * gf-complete has new public functions for several regions ([design.md](design.md), section 3).
-* Defects are fixed ([correctness-report.md](correctness-report.md), section 7).
+* Other defects are fixed, too. One of them changes a parity: that of RAID-6 after
+  `galois_change_technique`.
 
 ## 2. Ceph
 
@@ -85,8 +87,9 @@ For several regions it can call the functions that jerasure uses; `gf_complete.h
 An older `libJerasure.so.2` works with this `libgf_complete.so.1`, but it only uses the kernels for
 one region. [openstack-swift.md](openstack-swift.md), section 2, says how much of the speed remains.
 
-This jerasure needs this gf-complete, and its `configure` tests for that. The soname does not tell
-the versions apart. So a package of jerasure must name the version of gf-complete that it needs, or
+`libJerasure.so.2.1.0` needs `libgf_complete.so.1.1.0` or later, and jerasure's `configure` tests
+for that. The soname does not tell the two apart, nor does the version in `configure.ac`, which is
+upstream's. So a package of jerasure has to depend on a package that has this gf-complete, or
 programs stop because a symbol is missing.
 
 ## 6. What callers can do themselves
@@ -104,8 +107,8 @@ programs stop because a symbol is missing.
 * **Keep schedules.** `jerasure_schedule_decode_lazy` makes a new one in every call. For m = 2,
   `jerasure_generate_schedule_cache` and `jerasure_schedule_decode_cache` avoid that.
 * **Threads.** Any number of threads may use jerasure with its default fields, from the first call
-  on. But `galois_change_technique` and `galois_uninit_field` must not run together with other
-  calls. Some other methods of gf-complete keep the tables of the last multiplier in the field. Then
+  on. But the four functions that change a field, which `galois.h` names, must not run together with
+  other calls. Some other methods of gf-complete keep the tables of the last multiplier in the field. Then
   two threads must not use it at the same time; section 8 of gf-complete's manual lists these
   methods.
 

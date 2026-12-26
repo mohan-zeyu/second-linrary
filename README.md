@@ -5,10 +5,10 @@ OpenStack Swift protect data against lost disks. Upstream has vector code for x8
 repository adds it for RISC-V, with intrinsics of the vector extension RVV 1.0. One library serves
 all RISC-V processors, with vector registers of 128 bits or more and without vectors.
 
-Programs that use the libraries need no change, and they get the same bytes as from upstream's. This
-holds on x86 and ARM, too. There gf-complete keeps upstream's vector code, but jerasure's encoders
-and decoders are new code on every processor. [docs/integration.md](docs/integration.md) says in
-section 1 what is different.
+Programs that use the libraries need no change. They get the same bytes as from upstream's, except
+where upstream's are wrong. This holds on x86 and ARM, too. There gf-complete keeps upstream's
+vector code, but jerasure's encoders and decoders are new code on every processor.
+[docs/integration.md](docs/integration.md) says in section 1 what is different.
 
 ## Speed
 
