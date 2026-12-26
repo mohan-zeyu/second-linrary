@@ -190,7 +190,7 @@ index 28a25d7755..6a285d2851 100644
  
  <li> <b>gf_size()</b> in <b>gf_complete.h: </b> Returns the memory consumption of a <b>gf_t.</b> See section 6.5.</li><br>
 diff --git a/src/gf_regions.c b/src/gf_regions.c
-index c50d00743a..f65af3affd 100644
+index 3fa08d60f7..4a0b27d1f9 100644
 --- a/src/gf_regions.c
 +++ b/src/gf_regions.c
 @@ -3,12 +3,20 @@
@@ -213,9 +213,9 @@ index c50d00743a..f65af3affd 100644
 +#  include "gf_rvv.h"
 +#endif
  
- /* dest += src, or without add a copy.  The two may be the same region.  gf_multby_one() can copy,
-    too, but for a short region the way through it takes as long as the copy. */
-@@ -55,11 +63,210 @@ static void gf_xor_group(int sources, char **group, size_t at, int bytes)
+ /* dest += src, or without add a copy.  The two may be the same region.  Copies and very short sums
+    do not take the way through gf_multby_one(), which would take longer than they do. */
+@@ -59,11 +67,210 @@ static void gf_xor_group(int sources, char **group, size_t at, int bytes)
    }
  }
  
@@ -426,7 +426,7 @@ index c50d00743a..f65af3affd 100644
    for (i = 0; i < m; i++) {
      gf_multiply_row(gf, k, matrix + i * k, src, dest[i], bytes);
    }
-@@ -72,6 +279,13 @@ void gf_xor_regions(int groups, const int *sources, char **regions, int bytes, i
+@@ -76,6 +283,13 @@ void gf_xor_regions(int groups, const int *sources, char **regions, int bytes, i
    size_t at;
    int g;
  
@@ -440,7 +440,7 @@ index c50d00743a..f65af3affd 100644
    for (at = 0; at < (size_t) total; at += stride) {
      group = regions;
      for (g = 0; g < groups; g++) {
-@@ -85,6 +299,9 @@ void gf_raid6_regions(gf_t *times_two, int k, char **src, char *p, char *q, int
+@@ -89,6 +303,9 @@ void gf_raid6_regions(gf_t *times_two, int k, char **src, char *p, char *q, int
  {
    int j;
  
