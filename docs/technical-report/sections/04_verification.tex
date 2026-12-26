@@ -80,10 +80,11 @@ library. Only those from \file{gf-complete/src/rvv/} contain vector instructions
 allocation of jerasure is made to fail once; the call then reports an error or gives the right
 result, and nothing leaks.
 
-\paragraph{Threads} Four threads make their first calls at the same moment, in a new process each
-time. With upstream's jerasure, \threadsRiscv{} such processes calculate wrong coding chunks on
-RISC-V and \threadsSse{} on x86-64 with SSE. With this work none does, and ThreadSanitizer, a tool
-that finds races, reports nothing.
+\paragraph{Threads} Four threads wait for each other and then make their first calls at the same
+moment, in a new process each time. With upstream's jerasure, \threadsRiscv{} such processes
+calculate wrong coding chunks on RISC-V and \threadsSse{} on x86-64 with SSE. This shows that the
+defect exists, not how often a program meets it. With this work none does, and ThreadSanitizer, a
+tool that finds races, reports nothing.
 
 \paragraph{Compilers and builds} GCC~14 and clang~18 give the same results. A build with the
 sanitizer for undefined behaviour finds nothing. The library also builds with the options of

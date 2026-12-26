@@ -1,6 +1,15 @@
 Which commit and which tools made the files of this directory. The programs that make them write
 this file when they are called with --update.
 
+2026-12-26, commit a038334
+riscv64-linux-gnu-gcc-14 (Ubuntu 14.2.0-4ubuntu2~24.04.2) 14.2.0
+Ubuntu clang version 18.1.3 (1ubuntu1)
+aarch64-linux-gnu-gcc-14 (Ubuntu 14.2.0-4ubuntu2~24.04.2) 14.2.0
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+qemu-riscv64 version 11.1.3
+Python 3.13.18, Linux 6.18.44-fc-v5705
+made: threads.csv
+
 2026-12-26, commit 631ea84
 riscv64-linux-gnu-gcc-14 (Ubuntu 14.2.0-4ubuntu2~24.04.2) 14.2.0
 Ubuntu clang version 18.1.3 (1ubuntu1)
@@ -17,7 +26,7 @@ aarch64-linux-gnu-gcc-14 (Ubuntu 14.2.0-4ubuntu2~24.04.2) 14.2.0
 gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
 qemu-riscv64 version 11.1.3
 Python 3.13.18, Linux 6.18.44-fc-v5705
-made: ceph_build.csv mixed_versions.csv threads.csv
+made: ceph_build.csv mixed_versions.csv
 
 2026-11-08 to 2026-12-24, before this file existed; the commits are in the history of each file
 GCC 14.2, clang 18.1, for x86-64 GCC 13.3, QEMU 11.1.3
