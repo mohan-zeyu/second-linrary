@@ -523,7 +523,8 @@ rules of section 12.7, rebuild both reports and the film from the final code, an
   situations out there. clang 17 claims version 0.12 of the intrinsics, but lacks `__riscv_vcreate`: kernels and
   engine test for what they need and leave clang 17 with scalar code.
 * **Reviewers who had not seen the work** went through code, documents and reports at the end. What they found in the
-  code: too little stack for w = 16 and 32 in a thread with 16 KiB. So let somebody else look before a release.
+  code: too little stack for w = 16 and 32 in a thread with 16 KiB, and sums of a few bytes that took a detour. So let
+  somebody else look before a release. The user wants one reviewer at most, and no second opinion on each finding.
 * **Numbers in the text belong to `results/`.** `docs/gen_tables.py --check` and `make -C docs/technical-report check`
   compare tables, numbers and many statements in words; `make check` runs both. After a new measurement:
   `make tables`, correct the sentences that the check names, `make report`, then the film.
@@ -545,6 +546,7 @@ rules of section 12.7, rebuild both reports and the film from the final code, an
 ### 14.4 Open
 
 1. A board. Every speed is an estimate; `docs/hardware-run-guide.md` in both repositories says what to run:
-   `tests/run.py --native` for the checks and `bench/board.py` for the speeds.
+   `tests/run.py --native` for the checks and `bench/board.py` for the speeds. The user has a RISC-V board since
+   2026-12-26; the container of this work could not reach it.
 2. Nothing was sent to gf-complete, jerasure, Ceph, pocketfft, NumPy, SciPy or PyTorch. `dist/` has the patches.
 3. Not tested: big-endian processors, 32-bit RISC-V, other systems than Linux.

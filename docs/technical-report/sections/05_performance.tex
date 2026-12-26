@@ -184,12 +184,12 @@ both extremes. As far as this goes, the truth lies between them.
 \end{figure}
 
 \paragraph{Memory} Waiting for main memory is left out. Chunks of 4 and 16\,KiB do not need it if
-their buffers are used again, because all data stay in the caches then. For chunks that do not fit, the real gain is smaller than the
-estimate. With 7+3 and chunks of 1\,MiB, the scalar code takes \longCycles{} times as many cycles as
-the kernels, but it moves only \longTraffic{} times as many bytes. If both wait for the memory, the
-real factor lies between these two, and the slower the memory is, the closer it comes to the second
-one. With chunks of this size, the Cauchy code moves equally many bytes with and without kernels, so
-waiting can use up most of its gain.
+their buffers are used again, because all data stay in the caches then. For chunks that do not fit,
+the real gain is smaller than the estimate. With 7+3 and chunks of 1\,MiB, the scalar code takes
+\longCycles{} times as many cycles as the kernels, but it moves only \longTraffic{} times as many
+bytes. If both wait for the memory, the real factor lies between these two, and the slower the memory
+is, the closer it comes to the second one. With chunks of this size, the Cauchy code moves equally
+many bytes with and without kernels, so waiting can use up most of its gain.
 
 \paragraph{Scalar instructions} Their costs are assumptions. All cycles of the scalar code rest on
 them, but only \scalarPart{} of the kernels' (the median on each core). If scalar instructions took

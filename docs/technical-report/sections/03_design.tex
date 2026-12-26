@@ -219,8 +219,8 @@ notices, because nearly every processor in use has SSE4.2. On an older one the l
 although it asks for the processor at run time; this work leaves that as it is. On RISC-V, processors
 without vectors are common, and with \code{-march=rv64gcv} the compiler uses vector instructions
 wherever they fit. Ceph's build does this today (\secref{sec:ceph}). Here the flag applies to
-\file{gf-complete/src/rvv/} only, in every build system. Link-time optimization is off for these files, because GCC would compile them again without
-the flag.
+\file{gf-complete/src/rvv/} only, in every build system. Link-time optimization is off for these
+files, because GCC would compile them again without the flag.
 
 \subsection{Threads}\label{sec:threads}
 
