@@ -141,6 +141,6 @@ builds them.
   show mistakes of a processor, nor what its weaker order of memory accesses does to threads.
 * **A running cluster.** Neither a Ceph OSD nor a Swift proxy was started, and Ceph's plugin was not
   compiled, only the libraries in it.
-* **Other compilers.** clang 17 and newer versions than GCC 14 and clang 18 should compile the
-  kernels, but were not tried.
+* **Other compilers.** Newer versions than GCC 14 and clang 18 should compile the kernels, but were
+  not tried.
 * **Other systems** than Linux, and 32-bit RISC-V, which gets scalar code.

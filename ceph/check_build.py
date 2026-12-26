@@ -5,11 +5,12 @@
 
 ceph/cmake-emulation evaluates Ceph's own code, with the patch and the libraries of this repository.
 Only the RVV kernels may contain vector instructions, and the programs have to work on processors
-with V and without, also after link-time optimization. The configuration "unpatched" shows what Ceph
+with V and without, also after link-time optimization. A compiler without the intrinsics that the
+kernels need has to build the libraries without them. The configuration "unpatched" shows what Ceph
 builds today, with upstream's libraries.
 
-Needs cmake, ninja, clang-18, lld-18 and gcc-14 for riscv64, and scripts/fetch_upstream.sh for the
-unpatched build. The result is build/results/ceph_build.csv, the output of the builds
+Needs cmake, ninja, clang-17, clang-18, lld-18 and gcc-14 for riscv64, and scripts/fetch_upstream.sh
+for the unpatched build. The result is build/results/ceph_build.csv, the output of the builds
 build/logs/ceph-<name>.log. Exit status 1 if a build or a program fails.
 """
 
@@ -41,6 +42,7 @@ class Configuration:
     compiler: str  # clang or gcc
     options: tuple[str, ...]
     is_patched: bool = True
+    has_kernels: bool = True
 
     @property
     def directory(self) -> Path:
@@ -68,6 +70,9 @@ CONFIGURATIONS = [
     Configuration("patched", "clang", ()),
     Configuration("unpatched", "clang", (), is_patched=False),
     Configuration("patched-debug", "clang", ("-DGF_DEBUG_CPU=ON",)),
+    Configuration(
+        "patched-old-compiler", "clang", ("-DCMAKE_C_COMPILER=clang-17",), has_kernels=False
+    ),
     Configuration("patched-lto", "gcc", ("-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON",)),
     Configuration("patched-cflags-lto", "gcc", ("-DCMAKE_C_FLAGS=-flto=auto",)),
 ]
@@ -128,7 +133,10 @@ def tests_of(configuration: Configuration) -> list[Test]:
         without_v = Test(name.format(where(NO_V)), NO_V, *example, "successful", unexpected=line)
         return [*with_v, without_v]
     if configuration.is_patched:
-        return [REGION_CHECK, bench(V_256), bench(NO_V)]
+        region_check = REGION_CHECK
+        if not configuration.has_kernels:
+            region_check = replace(region_check, expected="rvv=0 total mismatches=0")
+        return [region_check, bench(V_256), bench(NO_V)]
     return []
 
 
@@ -175,7 +183,8 @@ def inspect(configuration: Configuration) -> list[Row]:
     others = vector_objects([path for path in objects if path not in kernels])
     detail = f"{len(others)}: {' '.join(others)}" if others else "0"
     if configuration.is_patched:
-        verdicts = [verdict(len(kernels) == len(sources)), verdict(not others)]
+        expected = len(sources) if configuration.has_kernels else 0
+        verdicts = [verdict(len(kernels) == expected), verdict(not others)]
     else:
         verdicts = ["info", "info"]
     return [

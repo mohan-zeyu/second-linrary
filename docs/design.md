@@ -157,7 +157,7 @@ field is one of the RVV kernels.
 of the distribution, so the library runs on processors without vectors. It also makes its choice in
 files that are compiled without V: in the others, the compiler may use vector instructions from the
 first line of a function on. The kernels are kept out of link-time optimization, since GCC would
-compile them again without V. They need GCC 14 or clang 17; with an older compiler the library is
+compile them again without V. They need GCC 14 or clang 18; with an older compiler the library is
 built without them.
 
 **Adding a kernel.** gf-complete asks for the processor twice: when it calculates the size of a

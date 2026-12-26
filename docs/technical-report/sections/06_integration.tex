@@ -42,7 +42,7 @@ The submodules move to versions that contain it; \file{dist/} has the patches fo
 of source files in Ceph's build changes with a small patch from \file{ceph/}:
 \begin{itemize}
 \item It adds the file with the new functions on every architecture.
-\item On RISC-V it tests whether the compiler knows the intrinsics (GCC~14, clang~17). If so, the
+\item On RISC-V it tests whether the compiler knows the intrinsics (GCC~14, clang~18). If so, the
   five files with kernels are compiled for V. With an older compiler, the plugin gets scalar code.
 \item It takes the flags for V away from all other files.
 \end{itemize}

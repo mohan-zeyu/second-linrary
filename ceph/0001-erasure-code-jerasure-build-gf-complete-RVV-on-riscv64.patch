@@ -7,14 +7,14 @@ Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/gf
 ---
 --- a/src/erasure-code/jerasure/CMakeLists.txt
 +++ b/src/erasure-code/jerasure/CMakeLists.txt
-@@ -41,6 +41,28 @@
+@@ -41,6 +41,30 @@
  if(HAVE_INTEL_SSE4_2)
    list(APPEND GF_COMPILE_FLAGS INTEL_SSE4)
  endif()
 +if(HAVE_RISCV_RVV)
 +  # RISC-V Vector backend of gf-complete (src/rvv/): selected at run time by
 +  # gf_cpu_identify() (riscv_hwprobe / AT_HWCAP), GF_COMPLETE_DISABLE_RVV=1
-+  # forces the scalar paths.  It needs the intrinsics of GCC 14 or clang 17,
++  # forces the scalar paths.  It needs the intrinsics of GCC 14 or clang 18,
 +  # and works for any vector length, also if CFLAGS fix one for the rest.
 +  # Without link-time optimization: GCC would compile the kernels again at link
 +  # time, without V.
@@ -25,8 +25,10 @@ Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/gf
 +    #include <riscv_vector.h>
 +    int main(int argc, char **argv)
 +    {
-+      vuint8m1x2_t t = __riscv_vlseg2e8_v_u8m1x2((const unsigned char *) argv[0], 1);
-+      return __riscv_vmv_x_s_u8m1_u8(__riscv_vget_v_u8m1x2_u8m1(t, 1));
++      unsigned char *b = (unsigned char *) argv[0];
++      vuint8m1_t v = __riscv_vget_v_u8m1x2_u8m1(__riscv_vlseg2e8_v_u8m1x2(b, 1), 1);
++      __riscv_vsseg2e8_v_u8m1x2(b, __riscv_vcreate_v_u8m1x2(v, v), 1);
++      return b[0];
 +    }" HAVE_RISCV_RVV_INTRINSICS)
 +  unset(CMAKE_REQUIRED_FLAGS)
 +endif()
@@ -36,7 +38,7 @@ Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/gf
  
  # set this to TRUE to enable debugging of SIMD detection
  # inside gf-complete. gf-complete will printf the SIMD
-@@ -60,6 +82,7 @@
+@@ -60,6 +84,7 @@
    gf-complete/src/gf_general.c
    gf-complete/src/gf_w4.c
    gf-complete/src/gf_rand.c
@@ -44,7 +46,7 @@ Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/gf
    gf-complete/src/gf_w8.c)
  
  if(HAVE_ARM_NEON OR HAVE_ARMV8_SIMD)
-@@ -71,8 +94,31 @@
+@@ -71,8 +96,31 @@
      gf-complete/src/neon/gf_w64_neon.c)
  endif()
  

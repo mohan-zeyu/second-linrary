@@ -36,7 +36,7 @@ measure on a board.
 
 ## Build and install
 
-The kernels need GCC 14 or clang 17; an older compiler builds the libraries without them. On a
+The kernels need GCC 14 or clang 18; an older compiler builds the libraries without them. On a
 RISC-V machine with `gcc-14`, `make`, `autoconf`, `automake` and `libtool`:
 
 ```bash

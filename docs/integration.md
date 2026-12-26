@@ -63,8 +63,9 @@ Both submodules have to move to these versions together. The plugin's own code d
 **How it was checked.** `ceph/check_build.py` builds this repository for riscv64 with this part of
 Ceph's own CMake code, and links test programs with the result. With the patch, only the five kernel
 files contain vector instructions. The programs work on processors with and without vectors, also
-with link-time optimization. Without the patch, 9 of 11 files contain vector instructions, and the
-programs stop with an illegal instruction on a processor without V. A complete Ceph was not built.
+with link-time optimization. With clang 17, which lacks some of the intrinsics, the same build gives
+scalar code. Without the patch, 9 of 11 files contain vector instructions, and the programs stop
+with an illegal instruction on a processor without V. A complete Ceph was not built.
 
 ## 3. OpenStack Swift
 
