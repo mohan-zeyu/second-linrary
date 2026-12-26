@@ -55,7 +55,7 @@ EXAMPLES = """
     liberation_01 7 7 1          reed_sol_test_gf 4 2 8 1 -   reed_sol_test_gf 7 3 8 2 -
     reed_sol_test_gf 10 4 16 3 -                 reed_sol_test_gf 6 3 32 4 -
     reed_sol_test_gf 8 3 8 5 -m SPLIT 8 4 -      reed_sol_test_gf 8 3 16 6 -m SPLIT 16 4 -
-    reed_sol_test_gf 8 3 32 7 -m SPLIT 32 4 -
+    reed_sol_test_gf 8 3 32 7 -m SPLIT 32 4 -    test_round_trip
     """
 
 

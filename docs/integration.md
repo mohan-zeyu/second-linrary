@@ -93,8 +93,8 @@ programs stop because a symbol is missing.
 * **Ask only for what is needed.** `jerasure_matrix_decode` calculates every device in the list of
   erasures. Ceph, liberasurecode and chiaki list all absent devices, also those that nobody wants.
   To read one lost block, there are two ways out:
-  * Pass `NULL` for the devices that are not needed. This works from version 2.0 on. Older versions
-    of `libJerasure.so.2` have the same name and crash.
+  * Pass `NULL` for the devices that are not needed. This works from `libJerasure.so.2.1.0` on.
+    Older libraries crash, and they have the same soname, `libJerasure.so.2`.
   * Pass a smaller m. If c is the highest coding device that is read, take m = c + 1 and leave the
     devices behind it out of the list. This works with every version.
 * **Take w = 8** if there is a choice. It is enough for 256 devices. By the estimates, a wider field

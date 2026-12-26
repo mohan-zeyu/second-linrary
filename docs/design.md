@@ -124,7 +124,7 @@ piece begins. So the results are still in the cache.
 **Devices that nobody needs.** `jerasure_matrix_decode` and `jerasure_bitmatrix_decode` do not
 reconstruct an erased device whose pointer is `NULL`. An application that needs one lost block saves
 the work for the others. Upstream crashes in this case. The decoders with a schedule need a buffer
-for every device.
+for every erased device.
 
 **Shared buffers.** Ceph passes one buffer of zeros for all devices that are absent or not wanted. A
 region that is written is then also read as data, and the result of the wanted regions depends on
