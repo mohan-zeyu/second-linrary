@@ -13,9 +13,10 @@ ruff 0.16.9.
 `make` lists the commands. These are the most important ones:
 
 ```bash
-make check       # what the CI runs, in minutes
-make lint        # the style of all files of this project
-make check-all   # the complete matrix, in hours; needs `make upstream` once
+make check            # what the CI runs, in minutes
+make lint             # the style of all files of this project
+make check-mistakes   # do the checks notice mistakes in the code? in minutes
+make check-all        # the complete matrix, in hours; needs `make upstream` once
 ```
 
 One check, one build or one failed run is faster:
@@ -24,6 +25,7 @@ One check, one build or one failed run is faster:
 scripts/build.sh rv-rvv-gcc                             # one variant, in build/rv-rvv-gcc
 tests/run.py --list                                     # the names of the checks
 tests/run.py --quick region-kernels --builds 'rv-rvv-*'
+tests/run.py --quick --build region-kernels --only 'rv-rvv-gcc [vlen=128]'   # builds what it needs
 ```
 
 A check that fails prints the command which repeats the failed run, and keeps its output in
@@ -37,8 +39,9 @@ A check that fails prints the command which repeats the failed run, and keeps it
 * The coded data must stay the same, bit by bit. `tests/run.py region-kernels jerasure-upstream
   isal-oracle` compares with a multiplication bit by bit, with upstream's code and with ISA-L; the
   last one needs `make upstream` once.
-* A new function or a new path through a kernel needs a test that reaches it. Plant a mistake in it
-  and see that `make check` fails.
+* A new function or a new path through a kernel needs a test that reaches it. Show that the test
+  works: add a mistake in the new code to `tests/mistakes.toml` and run `tests/mistakes.py` with its
+  name. If this program says that the list does not fit the code any more, change the list, too.
 * If a change is made for speed, show it with `bench/cycles.py`, for small regions as well.
 * Say in [CHANGELOG.md](CHANGELOG.md) what a user of the libraries will notice.
 
