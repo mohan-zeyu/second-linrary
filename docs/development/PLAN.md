@@ -553,7 +553,7 @@ m4/ax_ext.m4:15-24 NEON flags; configure.ac:40-61 --disable-neon; src/Makefile.a
 ## Appendix: what became of this plan
 
 State after the second round, 2026-11-28 (moved here from `README.md`). The third round removed the GCC pragma again: the new wide kernels do not
-need it ([docs/round3.md](../round3.md)).
+need it (`docs/round3.md`).
 
 | Plan item | Status |
 |---|---|

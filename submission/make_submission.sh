@@ -32,6 +32,7 @@ git -C "$fft" archive HEAD | tar -x -C "$out/pocketfft-rvv"
 # the video and the README stand at the top, the makers' notes to each other stay at home
 mv "$ec_copy/demo-video/demo.mp4" "$ec_copy/submission/README.md" "$out"
 sed -i '0,/demo\.mp4/s||../../demo.mp4|' "$ec_copy/demo-video/README.md"
+sed -i -e '/^| \[/s|demo-video/demo\.mp4|../demo.mp4|g' -e '/(submission)/d' "$ec_copy/README.md"
 rm -r "$ec_copy/submission" "$ec_copy/docs/development/HANDOFF.md"
 sed -i '/(HANDOFF\.md)/d' "$ec_copy/docs/development/README.md"
 sed -i -e "s/@EC_COMMIT@/$(git -C "$REPO" rev-parse --short HEAD)/" \
