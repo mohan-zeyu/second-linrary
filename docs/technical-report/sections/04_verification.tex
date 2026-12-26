@@ -128,14 +128,14 @@ and Swift's functions for writing and reading an object \swiftTotal{} times fewe
 
 \subsection{Would the checks notice a mistake?}\label{sec:mistakes}
 
-This was tried. \mistakesAll{} versions of the libraries were made with one wrong line each. In one,
-a decoder uses a factor in the place of its inverse. In another, a comparison takes factors from
-$2^{31}$ on for ones. In a third, a kernel stores a whole register at the end of a region, behind
-the last byte. For \mistakesNothing{} versions the change has no effect that a caller could see. The
-checks find all \mistakesReal{} others. The comparison with upstream's jerasure and the test of the
-functions for many regions find \mistakesMain{} of them. One, a read behind the end of a table,
-shows only in the build with the sanitizer. The last one keeps the kernels from being used, which
-the check of the chosen kernels notices.
+A program tries this. It plants \mistakesAll{} mistakes in copies of the sources, one at a time, and
+after each one it runs the check that has to notice it. In one, a decoder uses a coding device that
+is lost, too. In another, a comparison takes factors from $2^{31}$ on for ones. In a third, a kernel
+stores a whole register at the end of a region, behind the last byte. The checks notice all of them.
+The comparison with upstream's jerasure and the test of the functions for many regions notice
+\mistakesMain{}. Others show only where the first calls of several threads coincide, or on a system
+that has switched off the vector instructions. The build files have \mistakesBuild{} of them, for
+example an option of the compiler for the whole library that only the kernels may get.
 
 \subsection{Defects that existed before}\label{sec:defects}
 

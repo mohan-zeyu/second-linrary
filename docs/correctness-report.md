@@ -99,9 +99,11 @@ The CI runs a shorter form of all this, `make check`, on every push.
 
 ## 6. Do the checks see mistakes?
 
-100 versions of the libraries were made, each with one mistake: a wrong row, a missing test, a step
-in the wrong order. The checks find every mistake that a caller could notice. The list is in
-`results/mistakes.csv`. Mistakes that passed at first led to new cases in the checks.
+`make check-mistakes` plants 79 mistakes in copies of the sources, one at a time: a wrong row, a step
+in the wrong order, an array that is too short, a processor that nobody asks, a flag that the
+compiler does not get. After each one it runs the check that has to notice it. The checks notice all
+of them. `tests/mistakes.toml` is the list, `results/mistakes.csv` the result. It has only mistakes
+that a caller of the libraries can see. Those that passed at first led to new cases in the checks.
 
 ## 7. Defects of upstream that are fixed
 

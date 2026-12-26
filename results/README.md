@@ -27,7 +27,7 @@ a vector register in bits, `cpu` the same or `nov`, a processor without the V ex
 | `liberasurecode_oracle.csv` | GF(2^16) against the arithmetic that is built into liberasurecode | `tests/run.py liberasurecode-oracle` |
 | `robustness.csv` | undefined behaviour, no memory, no V, a draft of V, any function as the first call | `tests/run.py robustness` |
 | `threads.csv` | four threads whose first calls coincide, with this jerasure and with upstream's | `tests/run.py threads` |
-| `mistakes.csv` | one wrong line at a time, planted in the libraries, and the check that found it | planted by hand |
+| `mistakes.csv` | mistakes planted in copies of the sources, one at a time, and the check that noticed each | `tests/mistakes.py` |
 
 ## Builds
 

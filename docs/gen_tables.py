@@ -670,9 +670,9 @@ def correctness() -> Iterator[Claim]:
         processes, failing = (sum(int(r[c]) for r in some) for c in ("processes", "failing"))
         yield f"{100 * failing / processes:.0f} % of {which}"
     mistakes = rows("mistakes.csv")
-    yield f"{len(mistakes)} versions of the libraries were made"
-    noticed = all(r["found by"] for r in mistakes)  # by a check, or that a caller cannot notice it
-    yield "The checks find every mistake that a caller could notice", noticed
+    yield f"plants {len(mistakes)} mistakes in copies of the sources"
+    noticed = not any(r["found by"] in ("MISSED", "ERROR") for r in mistakes)
+    yield "The checks notice all of them.", noticed
 
 
 def integration() -> Iterator[Claim]:
