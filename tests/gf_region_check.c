@@ -7,7 +7,8 @@
  * multiply_region() of gf-complete against a multiplication bit by bit, for w = 4, 8, 16 or 32: the
  * default method, which jerasure uses, and those that have vector kernels.  For each one many
  * multipliers, lengths and addresses, with and without addition to the destination.  Bytes in front
- * of and behind the destination must not change.
+ * of and behind the destination must not change, nor those behind the memory of the field, whose
+ * size gf_scratch_size() says.
  *
  *   quick, full   all multipliers for w = 4 and 8, otherwise the special ones and random ones
  *   exhaustive    the default method for w = 16 and 32 with 65,536 multipliers
@@ -227,6 +228,44 @@ static void compare(gf_t *gf, uint32_t factor, int bytes, int src_at, int dest_a
   }
 }
 
+/* ---- the check of a method ---- */
+
+/* A field in memory of the caller, and behind it bytes that must not change: more than any table of
+   a field has, so that nothing else is overwritten */
+#define BEHIND (1 << 20)
+#define UNCHANGED 0x5a
+
+typedef struct {
+  gf_t gf;
+  uint8_t *memory;
+  int bytes;
+} field_t;
+
+/* Returns 0 if gf-complete does not have this method */
+static int make_field(field_t *field, const method_t *m)
+{
+  field->bytes = gf_scratch_size(m->w, m->mult, m->region, GF_DIVIDE_DEFAULT, m->arg1, m->arg2);
+  if (field->bytes <= 0) return 0;
+  field->memory = malloc((size_t) field->bytes + BEHIND);
+  memset(field->memory + field->bytes, UNCHANGED, BEHIND);
+  if (gf_init_hard(&field->gf, m->w, m->mult, m->region, GF_DIVIDE_DEFAULT, 0, m->arg1, m->arg2,
+                   NULL, field->memory)) {
+    return 1;
+  }
+  free(field->memory);
+  return 0;
+}
+
+static int is_intact(const field_t *field)
+{
+  int i;
+
+  for (i = 0; i < BEHIND; i++) {
+    if (field->memory[field->bytes + i] != UNCHANGED) return 0;
+  }
+  return 1;
+}
+
 /* The SSE and NEON kernels want source and destination to be the same modulo 16.  Then this program
    leaves out the other cases; with the variable a build without them does the same, so that their
    hashes can be compared. */
@@ -245,15 +284,14 @@ static long check_method(const method_t *method, const char *suffix, factors_t f
   result_t r = {0, 0, 0, 1469598103934665603ULL};
   const char *function = "?";
   int f, l, at, add, bytes, other;
-  gf_t gf;
+  field_t field;
 
-  if (!gf_init_hard(&gf, w, method->mult, method->region, GF_DIVIDE_DEFAULT, 0, method->arg1,
-                    method->arg2, NULL, NULL)) {
+  if (!make_field(&field, method)) {
     printf("%d,%s%s,unavailable,0,0,0,0,0\n", w, method->name, suffix);
     return 0;
   }
 #ifdef DEBUG_FUNCTIONS
-  function = ((gf_internal_t *) gf.scratch)->multiply_region;
+  function = ((gf_internal_t *) field.gf.scratch)->multiply_region;
 #endif
   other = wants_equal_addresses(method) ? 0 : 5;
   for (f = 0; f < factors.n; f++) {
@@ -263,17 +301,22 @@ static long check_method(const method_t *method, const char *suffix, factors_t f
       if (bytes == 0 || (bytes > 4097 && f % 16 != 1)) continue; /* the longest takes its time */
       for (at = 0; at < addresses; at += word_bytes) {
         for (add = 0; add < 2; add++) {
-          compare(&gf, factors.factor[f], bytes, at, at, add, &r);
+          compare(&field.gf, factors.factor[f], bytes, at, at, add, &r);
         }
         for (add = 0; add < 2 && other > 0; add++) {
-          compare(&gf, factors.factor[f], bytes, at, (at + other) % 16, add, &r);
+          compare(&field.gf, factors.factor[f], bytes, at, (at + other) % 16, add, &r);
         }
       }
     }
   }
+  if (!is_intact(&field)) {
+    r.mismatches++;
+    fprintf(stderr, "MISMATCH w=%d %s: the field is larger than gf_scratch_size() says\n", w,
+            method->name);
+  }
   printf("%d,%s%s,%s,%d,%ld,%.0f,%ld,%016llx\n", w, method->name, suffix, function, factors.n,
          r.cases, r.bytes, r.mismatches, (unsigned long long) r.hash);
-  gf_free(&gf, 1);
+  free(field.memory);
   return r.mismatches;
 }
 
