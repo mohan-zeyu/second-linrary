@@ -561,8 +561,13 @@ def model_claims() -> Iterator[Claim]:
     less, more = 100 * (1 - min(clang)), 100 * (max(clang) - 1)
     yield f"costs between {less:.0f} % less and {more:.0f} % more"
     yield "in the mean the same", 0.99 < mean(clang) < 1.01
-    clear = [c for c in whole if min(faster(c, core) for core in CORES) > 1.2]
-    yield f"{len(clear)} of the {len(whole)} calls gain more than 20 % on all of them"
+    both = ("cycles", "cycles_overlapped")
+    clear = [
+        c
+        for c in whole
+        if min(faster(c, core, SCALAR, column) for core in CORES for column in both) > 1.2
+    ]
+    yield f"{len(clear)} of the {len(whole)} calls gain more than 20 % on all of them, with perfect"
 
 
 def scalar_claims() -> Iterator[Claim]:
@@ -603,7 +608,7 @@ def call_claims() -> Iterator[Claim]:
     every = Call("decode", 7, 3, 8, 4 * KIB, "0,8,9")
     wanted = every._replace(operation="repair")
     less = [cost(every, core) / cost(wanted, core) for core in CORES]
-    yield f"{span(less)} times less than calculating all three"
+    yield f"The call is {span(less)} times as fast as one that calculates all three"
     short = CAUCHY_DECODE._replace(bytes=16 * KIB)
     set_up = [1 - cost(CAUCHY_DECODE, core) / cost(short, core) for core in CORES]
     yield f"With regions of 16 KiB this takes {percent(set_up)} of the call"
@@ -619,11 +624,9 @@ def call_claims() -> Iterator[Claim]:
 def isa_l_claims() -> Iterator[Claim]:
     longer = gains(calls("encode", wanted=lambda c: c.w == 8 and c.bytes >= 512), ISAL)
     yield "jerasure is ahead from 512 bytes on", min(longer) > 1
-    short = calls("encode", wanted=lambda c: c.w == 8 and c.bytes == 128)
-    ahead = max(faster(c, core, ISAL) for c in short for core in ("x60", "x100"))
-    yield "With 128 bytes ISA-L is ahead on the X60 and the X100", ahead < 0.9
-    level = [faster(c, core, ISAL) for c in short for core in ("c920v2", "p870")]
-    yield "about level on the other two", 0.9 < min(level) <= max(level) < 1.1
+    *others, p870 = (faster(ENCODER._replace(bytes=128), core, ISAL) for core in CORES)
+    yield "With 128 bytes ISA-L is ahead for 7+3 on all cores but the P870", max(others) < 0.95
+    yield "where both are about level", 0.95 < p870 < 1.05
 
 
 def architecture_claims() -> Iterator[Claim]:
@@ -649,11 +652,11 @@ def time_claims() -> Iterator[Claim]:
     builds = ("x86-scalar", "x86-sse")
     scalar, sse = (of_code("reed_sol_van", "enc", build=build) for build in builds)
     time = times["jerasure reed_sol_van 7+3 1 MiB chunks encode"]
-    yield f"with SSSE3 is {time} times as fast as without"
-    yield f"it executes {scalar / sse:.1f} times fewer instructions"
+    yield f"Without SSSE3, an encoder 7+3 takes {time} times as long"
+    yield f"executes {scalar / sse:.1f} times as many instructions"
     scalar, sse = (of_region(8, "DEFAULT", build=build) for build in builds)
     time = times["region multiply-xor w=8 1 MiB"]
-    yield f"shrinks {time} times, the number of instructions {scalar / sse:.1f} times"
+    yield f"it is {time} times the time and {scalar / sse:.1f} times the instructions"
 
 
 def correctness() -> Iterator[Claim]:
@@ -693,7 +696,7 @@ def integration() -> Iterator[Claim]:
 
 
 def swift() -> Iterator[Claim]:
-    yield f"an estimated {span(gains(SWIFT_CALLS.values()))} times fewer cycles"
+    yield f"an estimated {span(gains(SWIFT_CALLS.values()))} times as fast"
     narrow = Call("encode", 10, 4, 8, MIB)
     half = max(cost(narrow, core) / cost(SWIFT_ENCODE, core) for core in CORES) < 0.5
     yield "less than half of the cycles for 10+4", half

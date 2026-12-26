@@ -23,7 +23,7 @@ code.
 
 \begin{together}
 A whole operation is one call. The first function multiplies a matrix of $m$ rows and $k$ columns
-with $k$ regions. The second one works off a list of XORs, each with a destination and its sources.
+with $k$ regions. The second one works through a list of XORs, each with a destination and its sources.
 The third one makes the two coding chunks of RAID-6.
 \lstinputlisting[style=cpp]{tables/functions.txt}
 \end{together}
@@ -151,7 +151,7 @@ jerasure copies the first source and adds the others one by one, and each time i
 the destination. The new function reads all sources of a group and writes the destination once
 (\figref{fig:xor}a). In a schedule, successive operations on the same packet form such a group.
 
-Later groups use what earlier ones have written. So the whole list is worked off for the first
+Later groups use what earlier ones have written. So the whole list is processed for the first
 4\,KiB of all packets, then for the next (\figref{fig:xor}b). A packet is then still in the cache
 when a later group reads it, however long the packets are.
 
@@ -191,9 +191,9 @@ Two details matter to applications:
   does not need. If the pointer to a lost chunk is \code{NULL}, the decoders for matrices and bit
   matrices do not calculate it. With upstream's library, such a call crashes.
 \item \textbf{Schedules for one call.} For Cauchy codes, Ceph calls a decoder that makes a new
-  schedule every time. The schedule is the same as upstream's, but making it takes
-  \scheduleCheaper{} times fewer cycles: rows of bits are compared 64 at a time, and all operations
-  lie in one block of memory instead of one block each.
+  schedule every time. The schedule is the same as upstream's, but it is made \scheduleCheaper{}
+  times as fast: rows of bits are compared 64 at a time, and all operations lie in one block of
+  memory instead of one block each.
 \end{itemize}
 
 \subsection{One library for processors with and without vectors}\label{sec:dispatch}
@@ -204,8 +204,8 @@ own nor one that the compiler has put into an ordinary loop (\figref{fig:detecti
 
 \begin{figure}[!htbp]\centering
 \diagram{detection}
-\caption{Vector instructions run only if all five questions say yes, and they exist only in the five
-  files with kernels.}\label{fig:detection}
+\caption{The kernels run only if all five questions say yes, and no other file contains vector
+  instructions.}\label{fig:detection}
 \end{figure}
 
 The operating system is asked before the processor, because it knows more: Linux can switch vectors
@@ -213,11 +213,12 @@ off for a process, and then the bit in \code{AT\_HWCAP} is clear. The question t
 itself is one \code{vsetvli}. It finds the draft version 0.7.1 of the extension, which the kernels
 of some boards report as V although its instructions mean something else.
 
-Upstream compiles all of gf-complete with the flags for its kernels. On x86-64 this is harmless,
-because every such processor has SSE2. On RISC-V it is wrong: with \code{-march=rv64gcv} the
-compiler uses vector instructions wherever they fit. Ceph's build does this today
-(\secref{sec:ceph}). Here the flag applies to \file{gf-complete/src/rvv/} only, in every build
-system. Link-time optimization is off for these files, because GCC would compile them again without
+Upstream compiles all of gf-complete with the flags for its kernels. On x86-64 hardly anybody
+notices, because nearly every processor in use has SSE4.2. On an older one the library crashes,
+although it asks for the processor at run time; this work leaves that as it is. On RISC-V, processors
+without vectors are common, and with \code{-march=rv64gcv} the compiler uses vector instructions
+wherever they fit. Ceph's build does this today (\secref{sec:ceph}). Here the flag applies to
+\file{gf-complete/src/rvv/} only, in every build system. Link-time optimization is off for these files, because GCC would compile them again without
 the flag.
 
 \subsection{Threads}\label{sec:threads}

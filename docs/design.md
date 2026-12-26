@@ -102,7 +102,7 @@ sources stay in the L2 cache.
 
 **XOR.** The input is a list of groups, each with a destination and its sources. Each group is one
 loop with one store at the end. A schedule is a list of many groups that use each other's results.
-They are worked off in slices of 4 KiB, so a packet is still in the cache when the next group reads
+They are processed in slices of 4 KiB, so a packet is still in the cache when the next group reads
 it.
 
 **RAID-6.** P is the sum of the data regions, Q the sum of 2^j times region j. Horner's rule needs

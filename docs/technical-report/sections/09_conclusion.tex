@@ -4,14 +4,14 @@
 
 gf-complete and jerasure can use the vector registers of RISC-V processors for everything that Ceph
 and OpenStack Swift ask of them, and the programs above them do not change. By published instruction
-costs, encoding with Reed--Solomon 7+3 takes \encodeCeph{} times fewer cycles than with scalar code,
-a Cauchy code \encodeCauchy{} times fewer, and Swift's code with 16-bit words \encodeSwift{} times
-fewer. The 7+3 encoder takes \isalSeven{} times fewer cycles than the assembly of Intel's ISA-L. The
-results are the same bytes as those of the original libraries.
+costs, encoding with Reed--Solomon 7+3 is \encodeCeph{} times as fast as with scalar code, with a
+Cauchy code \encodeCauchy{} times, and with Swift's code for 16-bit words \encodeSwift{} times. The
+7+3 encoder is \isalSeven{} times as fast as the assembly of Intel's ISA-L. The results are the same
+bytes as those of the original libraries.
 
 Two decisions carry the gain. Look-ups in vector registers replace look-ups of single bytes, as
 gf-complete does it on x86-64 and ARM. And jerasure hands over all regions of an operation at once,
-so that one pass over the memory replaces $k\cdot m$ passes. The second idea is not bound to RISC-V:
+so that every data chunk is read once instead of $m$ times. The second idea is not bound to RISC-V:
 the functions exist on every architecture, and kernels for many regions would help x86-64 and ARM,
 too.
 

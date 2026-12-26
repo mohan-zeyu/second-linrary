@@ -302,7 +302,7 @@ def scalar_against_upstream() -> list[float]:
 
 
 class Native(NamedTuple):
-    """How many times fewer the build with SSSE3 needs than the scalar one."""
+    """How many times as much the scalar build needs as the one with SSSE3."""
 
     time: float
     lowest: float  # of nine runs

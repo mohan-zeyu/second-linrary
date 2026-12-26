@@ -108,7 +108,7 @@ follow for the design.
 \begin{itemize}
 \item \textbf{Moving data is not free.} Loading or storing a register costs \moveToLookUp{} times as
   much as a look-up in it.
-\item \textbf{Look-ups belong into single registers.} In a group, every element may come from any
+\item \textbf{Look-ups belong in single registers.} In a group, every element may come from any
   place of the group, and most cores pay for that. A look-up in two registers at once costs
   \lookUpTwo{} times as much per register, in four \lookUpFour{} times.
 \item \textbf{Separating bytes has a price}, up to \segmentTwo{} times that of a plain load.

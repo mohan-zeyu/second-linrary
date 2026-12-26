@@ -45,14 +45,15 @@ arithmetic happens in two C libraries, gf-complete and jerasure. The first one h
 x86 and ARM; on RISC-V it looks up one byte at a time. This report describes vector code for the
 RISC-V Vector extension, for registers of any length from 128~bits on, and a jerasure that hands
 over all chunks of an operation in one call. The vector code then reads every data chunk once and
-writes every coding chunk once. The original jerasure passes over the memory $k\cdot m$ times.
+writes every coding chunk once. The original jerasure reads every data chunk $m$ times and writes
+every coding chunk about $k$ times.
 
 Estimated from the published costs of instructions on four cores, encoding with the default code of
-Ceph's plugin \code{jerasure} (Reed--Solomon 7+3, chunks of 4\,KiB) takes \encodeCeph{} times fewer
-cycles than with the scalar code, and restoring three lost data chunks \decodeCeph{} times fewer.
-RAID-6 gains a factor of \encodeRaid{}, a Cauchy code \encodeCauchy{}, and Swift's 10+4 code with
-16-bit words \encodeSwift{}. The 7+3 encoder takes \isalSeven{} times fewer cycles than the
-hand-written vector assembly of Intel's ISA-L.
+Ceph's plugin \code{jerasure} (Reed--Solomon 7+3, chunks of 4\,KiB) is \encodeCeph{} times as fast
+as with the scalar code, and restoring three lost data chunks \decodeCeph{} times. RAID-6 gains a
+factor of \encodeRaid{}, a Cauchy code \encodeCauchy{}, and Swift's 10+4 code with 16-bit words
+\encodeSwift{}. The 7+3 encoder is \isalSeven{} times as fast as the hand-written vector assembly of
+Intel's ISA-L.
 
 The results are, byte for byte, those of the scalar code, of the original jerasure, of ISA-L and of
 a multiplication bit by bit. The programs that call the libraries stay as they are, and one library

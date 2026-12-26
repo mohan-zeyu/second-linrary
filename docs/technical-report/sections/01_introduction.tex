@@ -17,10 +17,11 @@ so $m$ devices may fail (\figref{fig:stripe}).
 \end{figure}
 
 Space is paid for with arithmetic. Every write calculates the coding chunks. Every read calculates
-while a device is missing, and so does every repair. In Ceph and in OpenStack Swift, much of this
-work ends in two C libraries by James Plank and his colleagues~\cite{jerasure}. \textbf{jerasure}
-knows the codes: it makes coding matrices, encodes and decodes. \textbf{gf-complete} knows the
-arithmetic: it multiplies and adds whole regions of memory (\figref{fig:stack}).
+while a device is missing, and so does every repair. In Ceph~\cite{ceph} and in OpenStack Swift,
+much of this work ends in two C libraries by James Plank and his colleagues~\cite{jerasure}.
+\textbf{jerasure} knows the codes: it makes coding matrices, encodes and decodes.
+\textbf{gf-complete} knows the arithmetic: it multiplies and adds whole regions of memory
+(\figref{fig:stack}).
 
 \begin{figure}[!htbp]\centering
 \diagram{stack}
@@ -29,7 +30,7 @@ arithmetic: it multiplies and adds whole regions of memory (\figref{fig:stack}).
 \end{figure}
 
 Ceph compiles both libraries into its plugins. Swift finds them as shared libraries behind PyECLib
-and liberasurecode. New pools of Ceph use the plugin \code{isa} by default, which calls Intel's
+and liberasurecode~\cite{lec}. New pools of Ceph use the plugin \code{isa} by default, which calls Intel's
 ISA-L. jerasure still matters: the plugin of an existing pool cannot be changed, \code{shec} is
 built on jerasure, and \code{clay} uses it by default. Other programs link jerasure, too, for
 instance the game-streaming client \code{chiaki} in Debian, which repairs lost network packets with

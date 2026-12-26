@@ -1,8 +1,8 @@
 # OpenStack Swift
 
 Swift's policies of the types `jerasure_rs_vand` and `jerasure_rs_cauchy` calculate their fragments
-with jerasure. With this gf-complete and jerasure, that takes an estimated 1.5 to 5.7 times fewer
-cycles on RISC-V cores with vectors. Swift, PyECLib and liberasurecode stay as they are, and the
+with jerasure. With this gf-complete and jerasure, that is an estimated 1.5 to 5.7 times as fast on
+RISC-V cores with vectors. Swift, PyECLib and liberasurecode stay as they are, and the
 fragments on the disks stay the same, byte for byte. Policies of other types do not gain.
 
 ## 1. The way of a call

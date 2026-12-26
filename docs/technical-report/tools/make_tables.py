@@ -328,10 +328,10 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         "This work is ahead of ISA-L from 512 bytes on, on all four cores.",
         min(r for c in longer for r in cycles.ratios(c, "isa-l")) > 1.05,
     )
-    x60, c920v2, x100, p870 = cycles.ratios(Call("encode", 7, 3, 8, 128), "isa-l")
+    *others, p870 = cycles.ratios(Call("encode", 7, 3, 8, 128), "isa-l")
     say.check(
-        "ISA-L is ahead for 128 bytes on the X60 and the X100, and nearly even on the others.",
-        max(x60, x100) < 0.95 and 0.9 < min(c920v2, p870) <= max(c920v2, p870) < 1.1,
+        "ISA-L is ahead for 128 bytes on all cores but the P870, where both are about even.",
+        max(others) < 0.95 < p870 < 1.05,
     )
 
     # how far to trust the estimates
@@ -413,6 +413,15 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         "Regions of 16 bytes are slower; decoding 64 bytes is as fast as the scalar code.",
         max(cycles.ratios(TINY)) < 1 and all(0.95 < r < 1.1 for r in cycles.ratios(TINY_DECODE)),
     )
+    longer = TINY_DECODE._replace(bytes=KIB)
+    n["shortDecodePeight"] = two_digits(cycles.ratio(longer, "p870"))
+    slower = [c for c in cycles.whole() if min(cycles.ratios(c)) < 0.995]
+    say.check(
+        "Of the calls that encode or decode, only 32-bit words and one lost chunk of 2+1 lose.",
+        all(c == WIDE or (c.k, c.m) == (2, 1) for c in slower)
+        and min(cycles.ratio(c, core) for c in slower for core in CORES)
+        == cycles.ratio(longer, "p870"),
+    )
 
 
 def trust_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
@@ -481,7 +490,16 @@ def trust_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
             name,
             [geometric_mean(cycles.ratio(c, core, column=column) for c in whole) for core in CORES],
         )
-    n["callsClear"] = count(sum(min(cycles.ratios(c)) > 1.2 for c in whole))
+    both = {c: cycles.ratios(c) + cycles.ratios(c, column="cycles_overlapped") for c in whole}
+    n["callsClear"] = count(sum(min(ratios) > 1.2 for ratios in both.values()))
+    n.span(
+        "overlapChange",
+        [
+            cycles.ratio(c, core, column="cycles_overlapped") / cycles.ratio(c, core)
+            for c in whole
+            for core in CORES
+        ],
+    )
 
 
 def integration_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:

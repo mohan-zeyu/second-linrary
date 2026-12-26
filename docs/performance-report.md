@@ -59,9 +59,9 @@ upstream's library.
 The compiler matters little: a call costs between 12 % less and 14 % more with clang 18 than with
 GCC 14, in the mean the same.
 
-**So how far?** The four cores differ a lot, and still 53 of the 63 calls gain more than 20 % on all
-of them. That should hold on a board. A single factor can be wrong by half of its size, and a factor
-near 1 says nothing.
+**So how far?** The four cores differ a lot, and still 45 of the 63 calls gain more than 20 % on all
+of them, with perfect overlap as well as without any. That should hold on a board. A factor near 1
+says nothing.
 
 ## 2. Encoding
 
@@ -120,14 +120,14 @@ D0, D1, ... are data devices, C0, C1, ... coding devices.
 * **One lost data device** is the XOR of k regions, because the first row of the matrix consists of
   ones. Scalar code is good at this, too, so the factor is smaller than for other losses.
 * **Several lost devices** are calculated in one pass, like coding devices.
-* **One wanted device among several lost ones** costs as little as a single loss: 4.6 to 7.1 times
-  less than calculating all three. The caller has to ask for it ([integration.md](integration.md),
+* **One wanted device among several lost ones** costs as little as a single loss. The call is 4.6 to
+  7.1 times as fast as one that calculates all three. The caller has to ask for it ([integration.md](integration.md),
   section 6).
 * **Schedules.** `jerasure_schedule_decode_lazy`, which Ceph uses, makes a new schedule in every
   call. With regions of 16 KiB this takes 17 to 37 % of the call; with 1 MiB it does not matter.
 * **Clay codes.** Ceph's `clay` plugin cuts every chunk into 8 or 64 parts and calls jerasure for
   pairs of them. With parts of 64 bytes such a call is 1.1 to 1.4 times as fast as with scalar code,
-  with parts of 8 KiB 2.9 to 8.0 times. So large chunks pay.
+  with parts of 8 KiB 2.9 to 8.0 times. So large chunks pay off.
 
 ## 4. What is not faster
 
@@ -177,7 +177,7 @@ times as fast as ISA-L jerasure is, and in brackets jerasure's cycles per byte o
 
 Both read every data region once. jerasure is ahead from 512 bytes on. Its matrix has a row and a
 column of ones, which need no multiplication, and its kernel loads four registers at a time. With
-128 bytes ISA-L is ahead on the X60 and the X100, and about level on the other two. Its callers
+128 bytes ISA-L is ahead for 7+3 on all cores but the P870, where both are about level. Its callers
 prepare the tables beforehand; jerasure's interface has no place for them.
 
 **x86-64 and AArch64** use the kernels that upstream has, region by region. The table has
@@ -204,9 +204,9 @@ decoding regions from 4 KiB on 0.45 to 1.00 times. `jerasure_schedule_decode_laz
 because it finds its schedule faster. Calls that work on less than 4 KiB, or only prepare a code,
 take up to 14 % more.
 
-**Time on x86-64.** An encoder 7+3 with SSSE3 is 7.0 times as fast as without, and it executes 6.3
-times fewer instructions. For a single product with w = 8 the time shrinks 14.8 times, the number of
-instructions 7.5 times. This was measured on a shared machine, so the last digits mean nothing. But
+**Time on x86-64.** Without SSSE3, an encoder 7+3 takes 7.0 times as long and executes 6.3 times as
+many instructions. For a single product with w = 8, it is 14.8 times the time and 7.5 times the
+instructions. This was measured on a shared machine, so the last digits mean nothing. But
 it is the same method of look-ups, and here the gain in time is larger than the count suggests.
 
 ## 6. How to measure again
