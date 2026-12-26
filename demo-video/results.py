@@ -79,13 +79,8 @@ FUNCTIONS = {"numpy": "numpy", "torch": "torch", "scipy": ("dct", "dst", "fftpac
 
 @cache
 def calls_of(library: str) -> list[dict[str, str]]:
-    """The rows with a library's calls: the groups of the performance report of pocketfft-rvv.
-
-    That report has two groups for NumPy. The film shows the one for arrays; a single line, of the
-    shape 1,n, gains about as much.
-    """
-    found = [r for r in rows(FFT, "cycles.csv") if r["call"].startswith(FUNCTIONS[library])]
-    return [r for r in found if not (library == "numpy" and r["shape"].startswith("1,"))]
+    """The rows with a library's calls."""
+    return [r for r in rows(FFT, "cycles.csv") if r["call"].startswith(FUNCTIONS[library])]
 
 
 @cache
