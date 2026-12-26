@@ -32,7 +32,7 @@ Section 1 of both performance reports says how far to trust them.
 
 ## How to check it
 
-In each of the two directories, on a computer with Ubuntu 24.04:
+In each of the two directories, on an x86-64 computer with Ubuntu 24.04 and a network:
 
 ```bash
 make check

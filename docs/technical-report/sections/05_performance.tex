@@ -27,10 +27,12 @@ program is not in it. Every result is checked before its cost counts.
 \tabin{cores}
 \end{table}
 
-``Scalar code'' is always the same library without the kernels. It runs upstream's loops and
-executes no more instructions than upstream's library. It is compiled with \code{-O3} and uses the
-bit-manipulation instructions of these cores, so it is a strict baseline: the library that Ubuntu
-ships executes \ubuntuFlags{} times as many instructions. All programs are compiled with GCC~14.2.
+``Scalar code'' is always the same library without the kernels. It runs upstream's loops. For chunks
+of 4\,KiB and more it executes at most \scalarLarge\,\% more instructions than upstream's library, for
+smaller ones up to \scalarSmall\,\% more, because decoding begins with a plan. It is compiled with
+\code{-O3} and uses the bit-manipulation instructions of these cores, so it is a strict baseline: the
+library that Ubuntu ships executes \ubuntuFlags{} times as many instructions. All programs are
+compiled with GCC~14.2.
 
 The estimate can be repeated by hand. \tabref{tab:byhand} does it for one piece of the 7+3 encoder,
 four registers of each chunk. Of the 21~factors in the matrix, nine are ones and twelve are
@@ -41,7 +43,7 @@ most.
 \begin{table}[!htbp]\centering\small
 \caption{One estimate by hand: encoding with 7+3 and 8-bit words on the X60. The costs of the
   instructions are those of rvv-bench. The vector instructions make \handVectors{} cycles per byte,
-  as many as the plugin counts.}\label{tab:byhand}
+  as many as the plugin counts for chunks of 1\,MiB.}\label{tab:byhand}
 \tabin{by_hand}
 \end{table}
 
@@ -80,7 +82,7 @@ it without a product, because that row consists of ones.
 
 \begin{figure}[!htbp]\centering
 \plot{decoding}
-\caption{Restoring several chunks gains as much as encoding them. A single chunk is the XOR of $k$
+\caption{Restoring several chunks gains nearly as much as encoding them. A single chunk is the XOR of $k$
   others, and gains less.}\label{fig:decodingspeed}
 \src{\file{results/cycles.csv}}
 \end{figure}
@@ -196,10 +198,10 @@ them, but only \scalarPart{} of the kernels' (the median on each core). If scala
 \paragraph{Latencies} An instruction may have to wait for the result of another one, which the
 estimate does not know. The scalar code waits for the bytes that it looks up, and the kernels for
 their registers, most of all on the X60, which works in order. For x86-64, gf-complete has had
-kernels of the same kind for years, and there time can be measured (\figref{fig:native}).
-Without them, multiplying 8-bit words takes \nativeTime{} times as long and \nativeInstructions{}
-times as many instructions: the waiting of the scalar loop counts for more. RISC-V processors run the
-same loop.
+kernels of the same kind for years, and there time can be measured (\figref{fig:native}). Without
+them, the 7+3 encoder takes \nativeTime{} times as long and \nativeInstructions{} times as many
+instructions, so the scalar loop waits at least as much as the kernels. RISC-V processors run the
+same scalar loop.
 
 \begin{figure}[!htbp]
 \begin{minipage}[c]{0.49\textwidth}
@@ -243,19 +245,21 @@ several times as long as in one of 128~bits (\secref{sec:choices}).
 \paragraph{Compilers} The kernels are C code, so the compiler matters. Compiled with clang~18, the
 calls take \clangRange{} times the cycles of GCC~14, and \clangMean{} times in the mean.
 
-\paragraph{x86-64 and AArch64} There, jerasure is new code on the old kernels. Encoding takes
-\otherEncode{} times the instructions of upstream's library. Decoding takes \otherDecode{} times for
-chunks of 4\,KiB and more, because schedules are made faster there, too. In the worst case, a call
-for a few dozen bytes or a tiny schedule, it is \otherWorst{} times.
+\paragraph{x86-64 and AArch64} There, jerasure is new code on the old kernels. With chunks of 4\,KiB
+and more, encoding takes \otherEncode{} times the instructions of upstream's library, and decoding
+\otherDecode{} times. The low end are Cauchy codes, which find their schedule faster. With 64~bytes
+a call can take \otherSmall{} times as many, because more is prepared before the work begins. Making
+the schedule of a small code takes up to \otherSchedule{} times as many; a program does that once.
 
 \subsection{Small regions, and what is not faster}\label{sec:notfaster}
 
-Setting up a call costs the same for every size, so small regions gain less (\figref{fig:small}).
+Setting up a call costs the same for every size, so products of small regions gain less
+(\figref{fig:small}).
 
 \begin{figure}[!htbp]\centering
 \plot{small_regions}
-\caption{Products gain more in long regions. For a few bytes a multiplication gains nothing, and the
-  XOR of one region gains nothing on the P870. Vertical axis: times as fast as the scalar code,
+\caption{Products with 8-bit words gain more in long regions. For a few bytes a multiplication gains
+  nothing, and the XOR of one region gains nothing on the P870. Vertical axis: times as fast as the scalar code,
   estimated cycles.}\label{fig:small}
 \src{\file{results/cycles.csv}}
 \end{figure}
@@ -264,9 +268,9 @@ These calls are not faster:
 
 \begin{itemize}
 \item \textbf{The XOR of one region with another} reaches only \xorPeight{} times the speed of
-  scalar code on the P870. The measured vector loads and stores of this core are slow for groups of
-  registers, and the estimate grants it three scalar accesses to memory in every cycle. With three
-  sources or more, vectors are ahead on all four cores.
+  scalar code on the P870. The kernel moves groups of eight registers, which are slow on this core
+  (\secref{sec:choices}), and the estimate grants it three scalar accesses to memory in every cycle.
+  With three sources or more, vectors are ahead on all four cores.
 \item \textbf{32-bit words} in regions of 64\,KiB gain \thirtyTwoOthers{} times on three cores and
   nothing on the P870 (\thirtyTwoPeight).
 \item \textbf{A few bytes.} Multiplying a region of 16~bytes reaches \tinyRegion{} times the speed

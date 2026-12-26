@@ -23,7 +23,7 @@ the format of the coded data stay. So upstream's libraries and these can read ea
 
 * jerasure's encoders, decoders and schedules are largely new code. They use upstream's SSE and NEON
   kernels in gf-complete. Most calls need about as many instructions as in upstream's library, and
-  `jerasure_schedule_decode_lazy` 0.45 to 0.97 times as many
+  `jerasure_schedule_decode_lazy` 0.45 to 0.96 times as many
   ([performance-report.md](performance-report.md), section 5).
 * The decoders with an XOR schedule return -1 if the lost devices cannot be restored. Upstream's
   return 0 and wrong data.

@@ -16,7 +16,7 @@ import math
 import re
 import statistics
 import sys
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Container, Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
@@ -29,6 +29,8 @@ KIB, MIB = 1 << 10, 1 << 20
 # ---- results/ --------------------------------------------------------------------------------
 
 CORES = {"x60": "X60", "c920v2": "C920v2", "x100": "X100", "p870": "P870"}
+SMALL, LARGE = range(4 * KIB), range(4 * KIB, 1 << 31)  # bytes of a region
+ENCODING, DECODING = ("encode", "raid6", "schedule", "bits"), ("decode", "unschedule", "unbits")
 
 # The versions of the code in cycles.csv
 SCALAR, PRESENT, CLANG, ISAL, RELEASE_1_1 = "scalar", "present", "present-clang", "isa-l", "1.1"
@@ -120,15 +122,15 @@ def of_code(technique: str, phase: str, **build: object) -> float:
     return instructions(file, k=7, m=3, technique=technique, phase=phase, **build)
 
 
-def over_upstream(wanted: Callable[[str, int], bool]) -> list[float]:
-    """Instructions of this library over upstream's on x86-64 and AArch64, for some calls.
+def over_upstream(operations: Container[str], sizes: range, *architectures: str) -> list[float]:
+    """Instructions of this library over upstream's, for calls that do not use the RVV kernels.
 
-    wanted gets the operation and the number of bytes of a region.
+    The architectures are "x86", "a64" and "rv", which is RISC-V without vectors.
     """
     found = []
     for r in rows("instructions_upstream.csv"):
-        operation, _, _, _, n, *_ = r["arguments"].split()
-        if wanted(operation, int(n)):
+        operation, _, _, _, size, *_ = r["arguments"].split()
+        if r["isa"] in architectures and operation in operations and int(size) in sizes:
             found.append(int(r["present"]) / int(r["upstream"]))
     return found
 
@@ -495,7 +497,14 @@ def readme() -> Iterator[Claim]:
     yield wide, bits["x60"] == bits["x100"] == 256
     yield "XuanTie C920v2 and SiFive P870 of 128 bits", bits["c920v2"] == bits["p870"] == 128
     slower = [core for core in CORES if faster(Call("xor", 2, 1, 8, 4 * KIB), core) < 1]
-    yield "slower on one of the four cores", len(slower) == 1
+    yield "the XOR of one region is slower on one of them", len(slower) == 1
+    yield from tiny_product()
+
+
+def tiny_product() -> Iterator[Claim]:
+    tiny = gains([Call("multiply", 2, 1, 8, 16)])
+    yield "a product of 16 bytes is slower", max(tiny) < 1
+    yield f"on all four cores, by up to {1 / min(tiny):.1f} times"
 
 
 def design() -> Iterator[Claim]:
@@ -504,10 +513,17 @@ def design() -> Iterator[Claim]:
     yield f"{percent(moving)} of the estimated cost"
     look_up = [published_cost(core, "vrgather.vv", "e8m1") for core in CORES]
     yield f"costs {min(look_up):g} cycles on one core and {max(look_up):g} on another"
-    one, four = (published_cost("p870", "vle8.v", column) for column in ("e8m1", "e8m4"))
-    yield "nearly twice as long as four loads of one register", 1.6 < four / (4 * one) < 2
+    yield f"take {span([load_in_a_group('p870', n) for n in (4, 8)])} times as long as"
+    in_pairs = [1 / load_in_a_group(core, n) for core in ("x60", "c920v2") for n in (4, 8)]
+    yield f"their loads take {span(in_pairs)} times as long in pairs"
     half, full = (published_cost("x60", "vrgather.vv", column) for column in ("e8mf2", "e8m1"))
     yield "a quarter of the time", half / full == 0.25
+
+
+def load_in_a_group(core: str, registers: int) -> float:
+    """The time to load a group of registers over that to load the same registers in pairs."""
+    group, pair = (published_cost(core, "vle8.v", f"e8m{n}") for n in (registers, 2))
+    return group / (pair * registers / 2)
 
 
 def performance() -> Iterator[Claim]:
@@ -584,17 +600,11 @@ def scalar_claims() -> Iterator[Claim]:
     # scalar code has no other instructions, so its cycles shrink to 0.8 times
     lower = [mean(0.8 / (1 - 0.2 * part(c, core)) for c in whole) for core in CORES]
     yield f"the mean gain would shrink by {percent(1 - m for m in lower)}"
-    yield "executes no more instructions than upstream's library", max(scalar_path()) < 1.01
-
-
-def scalar_path() -> Iterator[float]:
-    """Instructions of this library without vectors over upstream's, for the calls of Swift."""
-    versions: dict[tuple[str, ...], dict[str, float]] = {}
-    for r in rows("swift_instructions.csv"):
-        call = versions.setdefault(tuple(r[c] for c in ("op", "backend", "k", "m", "w")), {})
-        call[f"{r['build']} {r['rvv']}"] = float(r["insns_per_data_byte"])
-    for call in versions.values():
-        yield call["rv-rvv-gcc off"] / call["up-rv-scalar-gcc -"]
+    large, small = (
+        100 * (max(over_upstream(ENCODING + DECODING, sizes, "rv")) - 1) for sizes in (LARGE, SMALL)
+    )
+    yield f"it executes at most {large:.0f} % more instructions than upstream's library"
+    yield f"for smaller ones up to {small:.0f} % more"
 
 
 def call_claims() -> Iterator[Claim]:
@@ -637,13 +647,13 @@ def architecture_claims() -> Iterator[Claim]:
         for call in [("reed_sol_van", "enc"), ("reed_sol_van", "dec"), ("cauchy_good", "enc")]
     )
     yield "the RVV kernels need the fewest instructions for whole calls", fewest
-    encoders, decoders = ("encode", "raid6", "schedule", "bits"), ("decode", "unschedule", "unbits")
-    encoding_calls = over_upstream(lambda operation, n: operation in encoders)
-    decoding_calls = over_upstream(lambda operation, n: operation in decoders and n >= 4 * KIB)
-    yield f"encoding takes {span(encoding_calls, 2)} times as many instructions"
-    yield f"decoding regions from 4 KiB on {span(decoding_calls, 2)} times"
-    most = max(over_upstream(lambda operation, n: True))
-    yield f"take up to {100 * (most - 1):.0f} % more"
+    encoding, decoding = (over_upstream(o, LARGE, "x86", "a64") for o in (ENCODING, DECODING))
+    yield f"encoding regions from 4 KiB on takes {span(encoding, 2)} times as many instructions"
+    yield f"decoding them {span(decoding, 2)} times"
+    small = over_upstream((*ENCODING, *DECODING, "parity"), SMALL, "x86", "a64")
+    yield f"Smaller calls take up to {max(small):.1f} times as many"
+    schedules = over_upstream(("dumb", "smart"), SMALL, "x86", "a64")
+    yield f"Making a schedule for a small code takes up to {max(schedules):.1f} times as many"
 
 
 def time_claims() -> Iterator[Claim]:
@@ -679,7 +689,7 @@ def correctness() -> Iterator[Claim]:
 
 
 def integration() -> Iterator[Claim]:
-    lazy = over_upstream(lambda operation, n: operation == "unschedule")
+    lazy = over_upstream(("unschedule",), LARGE, "x86", "a64")
     yield f"`jerasure_schedule_decode_lazy` {span(lazy, 2)} times as many"
     ceph = {(r["config"], r["check"]): r["detail"] for r in rows("ceph_build.csv")}
     kernels = "RVV objects in jerasure_vendored"
@@ -797,12 +807,22 @@ def wrong_claims(document: str, text: str) -> Iterator[str]:
             yield f"{document} says what results/ does not support: {sentence}"
 
 
+def wrong_list_of_results() -> Iterator[str]:
+    """Files that results/README.md names and that do not exist, and files that it does not name."""
+    directory = REPO / "results"
+    named = set(re.findall(r"\w+\.(?:csv|txt)\b", (directory / "README.md").read_text()))
+    present = {path.name for path in directory.iterdir()} - {"README.md"}
+    yield from (f"results/README.md names {name}, which does not exist" for name in named - present)
+    yield from (f"results/README.md does not name {name}" for name in present - named)
+
+
 def bring_up_to_date(check: bool) -> list[str]:
     """Write new tables, or with check only compare them; returns what is wrong."""
     paths = [REPO / "README.md", REPO / "CHANGELOG.md", *sorted((REPO / "docs").glob("*.md"))]
     old = {str(path.relative_to(REPO)): path.read_text() for path in paths}
     new = {name: with_tables(text) for name, text in old.items()}
     problems = [problem for name in CLAIMS for problem in wrong_claims(name, new[name])]
+    problems += sorted(wrong_list_of_results())
     used = {block[2] for text in old.values() for block in BLOCK.finditer(text)}
     problems += [f"no document has the table {name}" for name in sorted(TABLES.keys() - used)]
     problems += [f"there is no table with the name {name}" for name in sorted(used - TABLES.keys())]

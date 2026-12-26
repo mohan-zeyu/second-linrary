@@ -108,7 +108,8 @@ estimates. One command measures the same calls on a board.
   single chunk on the P870 would gain nothing. For chunks that do not fit into the caches, both
   versions wait for the memory, and the real gain is smaller (\secref{sec:trust}).
 \item \textbf{Not everything is faster.} On the P870 there is no gain for the XOR of two regions, for
-  long regions of 32-bit words, and for restoring one of two data chunks. On all cores,
+  long regions of 32-bit words, and for restoring one of two data chunks. The kernels move data in
+  large groups of registers, which are slow on that core (\secref{sec:choices}). On all cores,
   multiplying a region of only 16~bytes is slower than with scalar code (\secref{sec:notfaster}).
 \item \textbf{Correctness is not an estimate.} All results were compared byte for byte
   (\secref{sec:verification}).

@@ -61,7 +61,7 @@ a vector register in bits, `cpu` the same or `nov`, a processor without the V ex
 | `instructions_regions.csv` | instructions per byte of every region kernel | `bench/counts.py regions` |
 | `instructions_jerasure.csv` | instructions per byte of encoding and decoding | `bench/counts.py jerasure` |
 | `instructions_regions_other_isa.csv`, `instructions_jerasure_other_isa.csv` | the same on x86-64 and AArch64 | `bench/counts.py architectures` |
-| `instructions_upstream.csv` | calls on x86-64 and AArch64: these libraries and upstream's | `bench/counts.py upstream` |
+| `instructions_upstream.csv` | calls without the RVV kernels, on three architectures: these libraries and upstream's | `bench/counts.py upstream` |
 | `instruction_classes.csv` | loads, stores, look-ups and other instructions of the kernels | `bench/counts.py classes` |
 | `isal_compare.csv` | Reed-Solomon encoding: ISA-L's RVV assembly and this gf-complete | `bench/counts.py isal` |
 | `native_x86.csv` | time on an x86-64 machine: SSE kernels and scalar code | `bench/native_x86.py` |

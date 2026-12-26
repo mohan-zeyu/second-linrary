@@ -24,7 +24,7 @@ One check, one build or one failed run is faster:
 ```bash
 scripts/build.sh rv-rvv-gcc                             # one variant, in build/rv-rvv-gcc
 tests/run.py --list                                     # the names of the checks
-tests/run.py --quick region-kernels --builds 'rv-rvv-*'
+tests/run.py --quick region-kernels --builds rv-rvv-gcc
 tests/run.py --quick --build region-kernels --only 'rv-rvv-gcc [vlen=128]'   # builds what it needs
 ```
 

@@ -92,12 +92,13 @@ Some decisions in the kernels wait for a board ([design.md](design.md), section 
 
 * Are look-ups in half registers faster on the X60? The published costs suggest it.
 * Is `vrgather.vv` on registers of 512 bits and more too slow for these kernels?
-* Are loads of single registers better than groups of four on cores like the P870?
+* Are pairs of registers better than groups of four and eight on cores like the P870? XOR would
+  gain most.
 
 ## 6. How to read and report the results
 
 * Report medians and ratios, not the best run. Say which board, core, version of Linux and compiler
-  it was; `board.txt` has most of that.
+  it was; all but the name of the board is in `board.txt`.
 * A ratio below the estimate can come from latencies, which the model does not know, or from memory
   that limits both versions. A ratio above it can come from scalar look-ups, which wait for each
   other.

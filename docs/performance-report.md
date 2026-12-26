@@ -7,7 +7,8 @@ estimated factors:
   for decoding with several lost devices.
 * **RAID-6**: 2.5 to 7.8 times. **Cauchy codes**: 1.7 to 5.7 times for encoding.
 * **Wider fields**: 1.3 to 3.6 times for w = 16, 1.0 to 2.1 times for w = 32.
-* **Small calls and the XOR of one region** gain little or nothing on some cores (section 4).
+* **Not faster:** a product of 16 bytes is slower on all four cores, by up to 1.6 times, and the
+  XOR of one region is slower on the P870 (section 4).
 
 These numbers are estimates. No RISC-V board was available, and
 [hardware-run-guide.md](hardware-run-guide.md) says how to replace them by measurements.
@@ -34,8 +35,9 @@ results with the right ones before their numbers count.
 
 rvv-bench measures vector instructions only, so the costs of scalar ones are assumptions. The caches
 of the P870 are assumed, too, because this core has no board. "Scalar code" is the same library
-built without the kernels. It runs upstream's loops and executes no more instructions than
-upstream's library.
+built without the kernels. It runs upstream's loops. For regions from 4 KiB on it executes at most
+4 % more instructions than upstream's library, for smaller ones up to 34 % more, because decoding
+begins with a plan.
 
 **What makes the estimate uncertain:**
 
@@ -146,9 +148,10 @@ Times as fast as scalar code:
 | the same | 1 KiB | 1.7 | 1.4 | 1.6 | 0.9 |
 <!-- /gen -->
 
-* **The XOR of one region** is slower on the P870 by this estimate. That rests on the assumption
-  that the core makes three scalar accesses of 8 bytes per cycle; its measured vector accesses are
-  slower than that. With three regions or more, the vector code is ahead on all four cores.
+* **The XOR of one region** is slower on the P870 by this estimate. The kernel moves groups of eight
+  registers, which are slow on this core ([design.md](design.md), section 9), and scalar code is
+  assumed to make three accesses of 8 bytes in a cycle. With three regions or more, the vector code
+  is ahead on all four cores.
 * **Very small regions.** The set-up of a call costs more than the work.
 * **w = 32.** A word needs 32 look-ups, and the P870 is good at scalar loads.
 * **Everything that is no work on regions** is scalar code: single multiplications, matrices,
@@ -199,10 +202,11 @@ registers need fewer still.
 <!-- /gen -->
 
 jerasure is the same code on all architectures, so its calls change on x86-64 and AArch64, too.
-Compared with upstream's library, encoding takes 0.96 to 1.01 times as many instructions there, and
-decoding regions from 4 KiB on 0.45 to 1.00 times. `jerasure_schedule_decode_lazy` gains most,
-because it finds its schedule faster. Calls that work on less than 4 KiB, or only prepare a code,
-take up to 14 % more.
+Compared with upstream's library, encoding regions from 4 KiB on takes 0.91 to 1.01 times as many
+instructions there, and decoding them 0.45 to 1.08 times. `jerasure_schedule_decode_lazy` gains
+most, because it finds its schedule faster. Smaller calls take up to 1.6 times as many, because more
+is prepared before the work begins. Making a schedule for a small code takes up to 2.1 times as
+many; a program does that once.
 
 **Time on x86-64.** Without SSSE3, an encoder 7+3 takes 7.0 times as long and executes 6.3 times as
 many instructions. For a single product with w = 8, it is 14.8 times the time and 7.5 times the

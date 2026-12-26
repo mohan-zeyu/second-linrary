@@ -150,8 +150,9 @@ counts, so the lists and matrices of small codes are on the stack and need no `m
 5. A register must have at least 128 bits, because a table of 16 bytes has to fit into one.
 
 A field that was made with `GF_REGION_NOSIMD`, with ALTMAP or with functions of the application
-keeps its behaviour. The kernels for several regions are used only if the `multiply_region` of the
-field is one of the RVV kernels.
+keeps its behaviour. `gf_multiply_regions()` uses the kernels for several regions only if the
+`multiply_region` of the field is one of the RVV kernels, and `gf_raid6_regions()` only for a field
+that multiplies by two in the default way.
 
 **At build time.** Only the files in `src/rvv/` are compiled with V. Everything else keeps the flags
 of the distribution, so the library runs on processors without vectors. It also makes its choice in
@@ -193,8 +194,11 @@ that `vrgather.vv` costs 0.5 cycles on one core and 4 on another.
 
 Two choices cost something on one of the cores, because one library has to serve all of them:
 
-* Loads of four registers are the best choice, or nearly, on three cores. On the fourth one, the
-  P870, such a load takes nearly twice as long as four loads of one register.
+* Groups of four registers for data, and of eight for XOR and RAID-6, are the best choice, or
+  nearly, on three cores. On the fourth one, the P870, such loads take 3.3 to 3.7 times as long as
+  loads of the same registers in pairs. This is the main reason why XOR gains so little there. With
+  pairs, the X60 and the C920v2 would lose: their loads take 1.1 to 1.2 times as long in pairs, and
+  the loops have more instructions.
 * On the SpacemiT X60, a look-up in half a register takes a quarter of the time of one in a full
   register, so loops over half registers would be faster there. On the X100, which has the same
   vector length, they would be slower, because they consist of twice as many instructions.

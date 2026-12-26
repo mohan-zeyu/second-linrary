@@ -162,6 +162,9 @@ def background_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
     n.span("moveToLookUp", moving)
     n.span("lookUpTwo", [cost(c, look_up, 2) / cost(c, look_up) for c in CORES])
     n.span("lookUpFour", [cost(c, look_up, 4) / cost(c, look_up) for c in CORES])
+    groups = {c: [cost(c, "vle8.v", k) / cost(c, "vle8.v", 2) for k in (4, 8)] for c in CORES}
+    n.span("groupLoads", groups.pop("p870"))
+    n.span("groupLoadsOthers", [ratio for ratios in groups.values() for ratio in ratios])
     n["segmentTwo"] = (
         f"{max(results.costs(c)['vlseg2e8.v']['e8m1'] / 2 / cost(c, 'vle8.v') for c in CORES):.1f}"
     )
@@ -347,9 +350,9 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         and min(r[3] for c, r in overlapped.items() if c not in single) > 1.05,
     )
     n["nativeClock"] = f"{float(results.native_processor()):.1f}"
-    region = results.native("multiply, 8 bits")
-    n["nativeTime"] = f"{region.time:.1f}"
-    n["nativeInstructions"] = f"{region.instructions:.1f}"
+    encoder = results.native("encode 7+3, 8 bits")
+    n["nativeTime"] = f"{encoder.time:.1f}"
+    n["nativeInstructions"] = f"{encoder.instructions:.1f}"
     say.check(
         "On x86-64 the kernels save at least as much time as instructions.",
         all(g.time > 0.97 * g.instructions for g in map(results.native, results.NATIVE)),
@@ -365,15 +368,13 @@ def performance_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
     clang = [r for c in cycles.calls for r in cycles.ratios(c, "present-clang")]
     n.span("clangRange", clang, two_digits)
     n["clangMean"] = two_digits(geometric_mean(clang))
-    n.span(
-        "otherEncode", results.against_upstream("encode", "raid6", "schedule", "bits"), two_digits
-    )
-    n.span(
-        "otherDecode",
-        results.against_upstream("decode", "unschedule", "unbits", least=4 * KIB),
-        two_digits,
-    )
-    n["otherWorst"] = two_digits(max(results.against_upstream()))
+    others = ("x86", "a64")
+    for name, operations in (("otherEncode", results.ENCODING), ("otherDecode", results.DECODING)):
+        n.span(name, results.over_upstream(operations, results.LARGE, *others), two_digits)
+    small = (*results.ENCODING, *results.DECODING, "parity")
+    n["otherSmall"] = f"{max(results.over_upstream(small, results.SMALL, *others)):.1f}"
+    schedules = results.over_upstream(("dumb", "smart"), results.SMALL, *others)
+    n["otherSchedule"] = f"{max(schedules):.1f}"
 
     # what is not faster
     n["xorPeight"] = f"{cycles.ratio(XOR, 'p870'):.1f}"
@@ -472,10 +473,9 @@ def trust_numbers(n: Numbers, say: Statements, cycles: Cycles) -> None:
         geometric_mean(0.8 / (1 - 0.2 * scalar_part(c, core)) for c in whole) for core in CORES
     ]
     n.percent("scalarDiscountLoss", [1 - s for s in smaller])
-    say.check(
-        "The scalar code executes no more instructions than upstream's library.",
-        max(results.scalar_against_upstream()) < 1.01,
-    )
+    for name, sizes in (("scalarLarge", results.LARGE), ("scalarSmall", results.SMALL)):
+        most = max(results.over_upstream(results.ENCODING + results.DECODING, sizes, "rv"))
+        n[name] = f"{100 * (most - 1):.0f}"
 
     # all calls that encode or decode
     n["callsWhole"] = count(len(whole))

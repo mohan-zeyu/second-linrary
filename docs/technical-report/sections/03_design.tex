@@ -70,9 +70,10 @@ calculated with vector instructions at the start of the call.
   look-up.}\label{fig:lookups}
 \end{figure}
 
-XOR needs no tables, so its loop uses groups of eight registers, the largest that exist. All kernels
-accept every address and size that the scalar code accepts. The kernels for SSE and NEON are
-stricter: source and destination must have the same distance from a multiple of 16~bytes.
+XOR needs no tables, so its loop uses groups of eight registers, the largest that exist. That keeps
+the loop short, but it does not suit every core (\secref{sec:choices}). All kernels accept every
+address and size that the scalar code accepts. The kernels for SSE and NEON are stricter: source and
+destination must have the same distance from a multiple of 16~bytes.
 
 \subsection{One pass over the memory}\label{sec:onepass}
 
@@ -243,6 +244,11 @@ tables of another in the middle of a region. Here these tables are on the stack.
 \subsection{Decisions that a reader may question}\label{sec:choices}
 
 \begin{itemize}
+\item \textbf{Why groups of four and eight registers?} They keep the loops short. On three cores,
+  loading such a group takes \groupLoadsOthers{} times as long as loading the same registers in
+  pairs. On the P870 it takes \groupLoads{} times as long, which is the main reason why XOR gains so
+  little there. In a trial, pairs made the calls faster on the P870 and slower on the X60 and the
+  C920v2.
 \item \textbf{Why not half registers?} On the X60, a look-up in half a register costs a quarter of
   one in a whole register. Kernels with half registers would be faster there, and slower on the
   X100, which has registers of the same length. Only a list of processor models could tell the two

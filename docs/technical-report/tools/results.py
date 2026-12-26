@@ -10,7 +10,7 @@ import math
 import re
 import sys
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Container, Iterable
 from functools import cache
 from pathlib import Path
 from typing import NamedTuple
@@ -18,6 +18,8 @@ from typing import NamedTuple
 REPORT = Path(__file__).resolve().parents[1]
 ROOT = REPORT.parents[1]
 KIB, MIB = 1 << 10, 1 << 20
+SMALL, LARGE = range(4 * KIB), range(4 * KIB, 1 << 31)  # bytes of a region
+ENCODING, DECODING = ("encode", "raid6", "schedule", "bits"), ("decode", "unschedule", "unbits")
 
 # the cores of the estimates, in the order in which every figure and table shows them
 CORES = {"x60": "X60", "c920v2": "C920v2", "x100": "X100", "p870": "P870"}
@@ -274,28 +276,19 @@ def isal_instructions(vlen: int) -> float:
     return float(row["insns_per_data_byte"])
 
 
-def against_upstream(*operations: str, least: int = 0) -> list[float]:
-    """Instructions of this work over those of upstream's libraries, on x86-64 and AArch64.
+def over_upstream(operations: Container[str], sizes: range, *architectures: str) -> list[float]:
+    """Instructions of this work over upstream's, for calls that do not use the RVV kernels.
 
-    For calls of these operations, or of all, with regions of this size at least.
+    The architectures are "x86", "a64" and "rv", which is RISC-V without vectors.
     """
     result = []
     for r in rows("instructions_upstream.csv"):
-        operation, _, _, _, size = r["arguments"].split()[:5]
-        if int(size) >= least and (not operations or operation in operations):
+        operation, _, _, _, size, *_ = r["arguments"].split()
+        if r["isa"] in architectures and operation in operations and int(size) in sizes:
             result.append(float(r["present"]) / float(r["upstream"]))
     if not result:
         raise MissingResult(f"instructions_upstream.csv: no calls of {operations}")
     return result
-
-
-def scalar_against_upstream() -> list[float]:
-    """The same for this library without vectors on RISC-V, for the calls of Swift."""
-    counts: dict[tuple[str, ...], dict[str, float]] = {}
-    for r in rows("swift_instructions.csv"):
-        call = counts.setdefault(tuple(r[c] for c in ("op", "backend", "k", "m", "w")), {})
-        call[r["build"], r["rvv"]] = float(r["insns_per_data_byte"])
-    return [c["rv-rvv-gcc", "off"] / c["up-rv-scalar-gcc", "-"] for c in counts.values()]
 
 
 # ---- time on x86-64 (bench/native_x86.py) ----

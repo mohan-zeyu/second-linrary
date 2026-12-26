@@ -97,6 +97,7 @@ what is checked and what is not.
 | [`tests/`](tests), [`bench/`](bench), [`plugins/`](plugins) | checks; estimates and measurements; the cost model |
 | [`scripts/`](scripts) | builds and tools |
 | [`results/`](results) | every measured number; the tables in the documents are made from them |
+| [`submission/`](submission) | puts both libraries into one directory, with a README made from the one here |
 | [`docs/design.md`](docs/design.md) | how the kernels work and why |
 | [`docs/performance-report.md`](docs/performance-report.md) | how fast they are, and how far to trust the estimates |
 | [`docs/correctness-report.md`](docs/correctness-report.md) | what was checked and how; defects of upstream that are fixed |
@@ -114,8 +115,8 @@ changes.
 
 * The code is complete and checked in emulators. It has not run on a RISC-V processor, and it has
   not been offered to the upstream projects.
-* Very small regions gain little, and so does w = 32. The plain XOR of one region is slower on one
-  of the four cores by the estimate.
+* By the estimate, a product of 16 bytes is slower than with scalar code on all four cores, by up to
+  1.6 times, and the XOR of one region is slower on one of them. w = 32 gains little.
 * There are no RISC-V kernels for w = 64 and 128, for the ALTMAP layouts and for single
   multiplications.
 * The kernels work with registers of 512 bits and more, but nobody knows whether they are fast

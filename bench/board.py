@@ -138,9 +138,10 @@ def line(call: Call, rows: list[list[object]], cycles: dict[tuple[Call, str], fl
     return text
 
 
-def describe_machine(cpu: int) -> str:
-    """The system, the processor and its clock."""
-    lines = [platform.platform()]
+def describe_machine(cpu: int, program: Path) -> str:
+    """The system, the compiler that made the program, the processor and its clock."""
+    compilers = re.findall(rb"GCC: \([^)]*\) [\d.]+|clang version [\d.]+", program.read_bytes())
+    lines = [platform.platform(), *sorted({c.decode() for c in compilers})]
     cpuinfo = Path("/proc/cpuinfo")
     if cpuinfo.exists():
         wanted = re.compile(r"(isa|uarch|model name|mmu)\b")
@@ -193,7 +194,7 @@ def main() -> int:
     with (RESULTS / "board.csv").open("w", newline="") as f:
         header = [*CALL, "code", "repetitions", "mb_per_s_median", "mb_per_s_fastest"]
         csv.writer(f, lineterminator="\n").writerows([header, *rows])
-    (RESULTS / "board.txt").write_text(describe_machine(args.cpu))
+    (RESULTS / "board.txt").write_text(describe_machine(args.cpu, programs[-1].path))
     print(f"wrote board.csv and board.txt in {RESULTS.relative_to(REPO)}")
     return 0
 
