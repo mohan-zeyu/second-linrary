@@ -52,18 +52,18 @@ Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
  11 files changed, 771 insertions(+), 29 deletions(-)
 
 diff --git a/README b/README
-index 50b695e489..6800dd52b6 100644
+index 7a288fd2d1..440f55367d 100644
 --- a/README
 +++ b/README
 @@ -31,9 +31,10 @@ RISC-V
  ------
  
  On riscv64 there are kernels for the vector extension V 1.0 (RVV): for w = 4,
--8, 16 and 32, and for XOR.  They need GCC 14 or clang 17, or a later version.
+-8, 16 and 32, and for XOR.  They need GCC 14 or clang 18, or a later version.
 -With an older compiler the library is built without them; the line "checking
 -for RVV 1.0 intrinsics" in the output of configure tells.
 +8, 16 and 32, for XOR, and for the operations on several regions in
-+gf_complete.h, such as gf_multiply_regions().  They need GCC 14 or clang 17, or
++gf_complete.h, such as gf_multiply_regions().  They need GCC 14 or clang 18, or
 +a later version.  With an older compiler the library is built without them;
 +the line "checking for RVV 1.0 intrinsics" in the output of configure tells.
  

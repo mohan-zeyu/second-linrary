@@ -17,9 +17,9 @@ functions.
 The results are the same, also if a destination is one of the sources.
 That happens: Ceph passes one buffer of zeros for all absent devices.
 
-Before and after: instructions on x86-64 (GCC 13), and estimated cycles
-on two RISC-V cores.  The estimates weigh each vector instruction with
-its throughput on the core, from
+Before and after: instructions on x86-64 (GCC 13), counted with QEMU, and
+estimated cycles on two RISC-V cores.  The estimates weigh each vector
+instruction with its throughput on the core, from
 https://camel-cdr.github.io/rvv-bench-results/, and add the misses of
 simulated caches.  They are not measured times.
 
@@ -37,15 +37,15 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
 ---
  README               |   3 +
- configure.ac         |  10 +
+ configure.ac         |   9 +
  src/galois.c         |   2 +-
  src/galois_private.h |   2 +-
  src/jerasure.c       | 421 +++++++++++++++++++++++++++++--------------
  src/reed_sol.c       |  23 +--
- 6 files changed, 301 insertions(+), 160 deletions(-)
+ 6 files changed, 300 insertions(+), 160 deletions(-)
 
 diff --git a/README b/README
-index 1b8013f471..4e9e120c95 100644
+index 1b8013f471..af2ed1c11c 100644
 --- a/README
 +++ b/README
 @@ -20,6 +20,9 @@ See the file Manual.pdf for the programmer's manual and tutorial.
@@ -53,16 +53,16 @@ index 1b8013f471..4e9e120c95 100644
  
  NOTE: You must have GF-Complete installed (or compiled) in order to use Jerasure 2.0.
 +It must be libgf_complete.so.1.1.0 or later, which has the functions for several
-+regions, such as gf_multiply_regions(): "configure" tests for them.  That version
-+comes with this Jerasure, in the directory gf-complete beside this one.
++regions, such as gf_multiply_regions(): "configure" tests for them.  Get it where you
++got this Jerasure.
  
  There are two directories of source code:
  
 diff --git a/configure.ac b/configure.ac
-index 63e6b0e1a1..60251c1f3a 100644
+index 63e6b0e1a1..1db3e930f7 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -27,6 +27,16 @@ AC_CHECK_LIB([gf_complete], [gf_init_easy], [],
+@@ -27,6 +27,15 @@ AC_CHECK_LIB([gf_complete], [gf_init_easy], [],
                    gf_complete is available from http://jerasure.org/jerasure/gf-complete])
               ])
  
@@ -72,8 +72,7 @@ index 63e6b0e1a1..60251c1f3a 100644
 +               [],
 +               [AC_MSG_FAILURE(
 +                 [Your gf_complete is too old: it does not have all of these functions.
-+                  You need libgf_complete.so.1.1.0 or later.  It comes with this Jerasure,
-+                  in the directory gf-complete beside this one.])
++                  You need libgf_complete.so.1.1.0 or later.  Get it where you got this Jerasure.])
 +               ])
 +
  # Checks for header files.

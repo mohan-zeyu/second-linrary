@@ -20,7 +20,7 @@ jerasure_free_schedule() accepts NULL.
 
 The library becomes libJerasure.so.2.1.0, with the same soname.
 
-Instructions on x86-64 (GCC 13), before and after:
+Instructions on x86-64 (GCC 13), counted with QEMU, before and after:
 
     decoding matrix, k = 7, m = 3, 2 lost                4935     1575
     decoding matrix, k = 10, m = 4, 4 lost              14925     4604
