@@ -94,7 +94,9 @@ PROGRAMS := $(or $(PROGRAMS),$(OWN) $(UPSTREAM))
 # ---- flags -----------------------------------------------------------------------------------
 
 COMMON := -O3 -fPIC $(ARCH) $(EXTRA)
-WARNINGS_OWN := -Wall -Wextra -Werror
+# WERROR= in the environment lets warnings pass, for the changed sources of tests/mistakes.py
+WERROR ?= -Werror
+WARNINGS_OWN := -Wall -Wextra $(WERROR)
 WARNINGS_UPSTREAM := -w
 INCLUDES := -I$(JERASURE)/include -I$(GF)/include -I$(OUT)/include
 

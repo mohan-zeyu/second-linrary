@@ -12,7 +12,7 @@ An instruction count compares work, not time: see bench/cycles.py.
   jerasure       encoding and decoding, by code, chunk size, vector length and compiler
   architectures  the same benchmarks on x86-64, AArch64 and riscv64
   classes        what kinds of instructions the RVV kernels consist of
-  upstream       calls on x86-64 and AArch64: these libraries and upstream's
+  upstream       calls of these libraries and of upstream's, on RISC-V without V, x86-64 and AArch64
   isal           Reed-Solomon encode: ISA-L's RVV assembly and this gf-complete
   isal-classes   the comparison with ISA-L in tests/isal_oracle.c: proof that ISA-L used vectors
 
@@ -230,6 +230,9 @@ UPSTREAM_CALLS = {
         unschedule 7 3 8 16384 R 0 2048              unschedule 7 3 8 16384 R 0,1 2048
         unschedule 7 3 8 1048576 R 0,1 2048          bits 10 4 4 106496 R 0 1024
         unbits 10 4 4 106496 R 0,1 1024              multiply 1 1 8 64 R
+        decode 2 1 8 64 R 2             decode 2 1 8 256 R 0         decode 2 1 8 4096 R 2
+        decode 2 2 8 64 R 1,3           decode 4 2 8 512 R 0,1       schedule 7 3 8 64 R 0 8
+        bits 7 3 8 64 R 0 8
         multiply 1 1 8 4096 R           multiply 1 1 16 4096 R       multiply 1 1 32 4096 R
         xor 1 1 8 64 R                  xor 1 1 8 4096 R
         """,
@@ -267,7 +270,7 @@ def upstream_table() -> Table:
 
     tasks = [
         task(build, program, arguments)
-        for build in ("x86-sse", "a64-neon")
+        for build in ("rv-scalar-gcc", "x86-sse", "a64-neon")
         for program, calls in UPSTREAM_CALLS.items()
         for arguments in re.split(r"\s{2,}", calls.strip())
     ]

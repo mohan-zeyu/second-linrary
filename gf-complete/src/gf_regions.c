@@ -18,14 +18,20 @@
 #  include "gf_rvv.h"
 #endif
 
-/* dest += src, or without add a copy.  The two may be the same region.  gf_multby_one() can copy,
-   too, but for a short region the way through it takes as long as the copy. */
+/* dest += src, or without add a copy.  The two may be the same region.  Copies and very short sums
+   do not take the way through gf_multby_one(), which would take longer than they do. */
 static void gf_add_or_copy(char *src, char *dest, int bytes, int add)
 {
-  if (add) {
+  int i;
+
+  if (!add) {
+    if (src != dest) memcpy(dest, src, bytes);
+  } else if (bytes < 16) {
+    for (i = 0; i < bytes; i++) {
+      dest[i] ^= src[i];
+    }
+  } else {
     gf_multby_one(src, dest, bytes, 1);
-  } else if (src != dest) {
-    memcpy(dest, src, bytes);
   }
 }
 
@@ -54,12 +60,10 @@ static void gf_multiply_row(gf_t *gf, int k, const int *row, char **src, char *d
 /* group[0] = XOR of the regions group[1] to group[sources], from the offset at on */
 static void gf_xor_group(int sources, char **group, size_t at, int bytes)
 {
-  char *dest = group[0] + at;
   int i;
 
-  gf_add_or_copy(group[1] + at, dest, bytes, 0);
-  for (i = 2; i <= sources; i++) {
-    gf_multby_one(group[i] + at, dest, bytes, 1);
+  for (i = 1; i <= sources; i++) {
+    gf_add_or_copy(group[i] + at, group[0] + at, bytes, i > 1);
   }
 }
 
@@ -310,6 +314,6 @@ void gf_raid6_regions(gf_t *times_two, int k, char **src, char *p, char *q, int 
   gf_add_or_copy(src[k - 1], q, bytes, 0);
   for (j = k - 2; j >= 0; j--) {
     times_two->multiply_region.w32(times_two, q, q, 2, bytes, 0);
-    gf_multby_one(src[j], q, bytes, 1);
+    gf_add_or_copy(src[j], q, bytes, 1);
   }
 }

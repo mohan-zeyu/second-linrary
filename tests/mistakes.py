@@ -137,6 +137,8 @@ class Commands:
         p = subprocess.Popen(
             shlex.split(command),
             cwd=directory,
+            # the checks have to notice a mistake, not the compiler that warns of an unused variable
+            env={**os.environ, "WERROR": ""},
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             start_new_session=True,
