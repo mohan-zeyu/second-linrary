@@ -160,8 +160,10 @@ class GfUnit(Check):
         return [(s.build, program) for s in self.situations(quick) for program in programs]
 
     def jobs(self, quick: bool, cases: int | None) -> list[Job]:
+        # A build without gf_methods is not part of this run: run.py has looked for those that are.
+        built = [s for s in self.situations(quick) if s.program("gf_methods").exists()]
         jobs = []
-        for s in self.situations(quick):
+        for s in built:
             for w in (4, 8, 16, 32) if quick else (4, 8, 16, 32, 64, 128):
                 tests = self.list_of_tests(s, w)
                 if quick:
