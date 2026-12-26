@@ -60,7 +60,8 @@ jerasure_threads_upstream_OBJECTS = $(UPSTREAM_JERASURE)
 jerasure_bench_shared_SOURCES := bench/jerasure_bench.c
 
 ifeq ($(SIMD),rvv)
-OWN += v071_check
+OWN += cpu_check v071_check
+cpu_check_FLAGS := -Wl,--wrap=getauxval,--wrap=syscall,--wrap=gf_rvv_vlenb
 v071_check_FLAGS := -Wl,--wrap=getauxval,--wrap=syscall
 endif
 
