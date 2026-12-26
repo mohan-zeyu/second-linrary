@@ -20,6 +20,9 @@ See the file Manual.pdf for the programmer's manual and tutorial.
 See http://jerasure.org/jerasure/gf-complete for GF-Complete.
 
 NOTE: You must have GF-Complete installed (or compiled) in order to use Jerasure 2.0.
+It must be libgf_complete.so.1.1.0 or later, which has the functions for several
+regions, such as gf_multiply_regions(): "configure" tests for them.  That version
+comes with this Jerasure, in the directory gf-complete beside this one.
 
 There are two directories of source code:
 
@@ -40,7 +43,8 @@ Installing if you are allowed to install GF-Complete on your machine:
 2.) autoreconf --force --install (*skip* if you are building from tarball)
 3.) ./configure
 4.) make
-5.) sudo make install
+5.) make check (optional, see below)
+6.) sudo make install
 
 This will install the library into your machine's lib directory,
 the headers into include, and the example programs into bin.
@@ -54,14 +58,15 @@ search path at configuration time. For example:
 
 Installing if you can compile GF-Complete, but you cannot install it:
 
-1.) Install GF-Complete.  Let's suppose the full path to GF-Complete is
+1.) Compile GF-Complete.  Let's suppose the full path to GF-Complete is
     in the environment variable  GFP
 2A.) On Linux, set the environment variable LD_LIBRARY_PATH so that it
      includes $GFP/src/.libs
 2B.) On a mac, set the environment variable DYLD_LIBRARY_PATH so that it
      includes $GFP/src/.libs
-2.) ./configure LDFLAGS=-L$GFP/src/.libs/ CPPFLAGS=-I$GFP/include
-3.) make
+3.) autoreconf --force --install (*skip* if you are building from tarball)
+4.) ./configure LDFLAGS=-L$GFP/src/.libs/ CPPFLAGS=-I$GFP/include
+5.) make
 
 The examples will be in the directory Examples.  The include files will
 be in the directory include, and the library will be called libJerasure.a
@@ -75,6 +80,15 @@ determine the default field to use, if one is not specified.
 
 If you would like to explore a using a different Galois Field implementation,
 please see the manual.
+
+------------------------------------------------------------
+
+Threads:
+
+Any number of threads may use Jerasure at the same time, from their first calls on.
+The header galois.h names the few functions that are not for that.  This holds if
+the library was compiled with GCC or clang.  Other C99 compilers will do, too, but
+then the first calls must not come from several threads at the same time.
 
 ------------------------------------------------------------
 

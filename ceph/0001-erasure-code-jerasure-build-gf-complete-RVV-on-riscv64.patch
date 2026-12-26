@@ -2,7 +2,7 @@ From: gf-complete-rvv <noreply@example.invalid>
 Subject: [PATCH] erasure-code/jerasure: build the gf-complete RVV backend on riscv64
 
 Against ceph/ceph main @ 08f4d0f633c92f444d042682dd7e3e9241dea473.
-Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/rvv/.
+Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/gf_regions.c and src/rvv/.
 
 ---
 --- a/src/erasure-code/jerasure/CMakeLists.txt
@@ -36,7 +36,15 @@ Needs src/erasure-code/jerasure/gf-complete bumped to a commit containing src/rv
  
  # set this to TRUE to enable debugging of SIMD detection
  # inside gf-complete. gf-complete will printf the SIMD
-@@ -71,8 +93,31 @@
+@@ -60,6 +82,7 @@
+   gf-complete/src/gf_general.c
+   gf-complete/src/gf_w4.c
+   gf-complete/src/gf_rand.c
++  gf-complete/src/gf_regions.c
+   gf-complete/src/gf_w8.c)
+ 
+ if(HAVE_ARM_NEON OR HAVE_ARMV8_SIMD)
+@@ -71,8 +94,31 @@
      gf-complete/src/neon/gf_w64_neon.c)
  endif()
  

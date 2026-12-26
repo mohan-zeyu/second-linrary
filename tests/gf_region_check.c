@@ -1,243 +1,343 @@
 /*
- * C1: region-multiply correctness through gf-complete's public API.
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (C) 2026 the gf-complete-rvv authors
  *
- *   gf_region_check <w> [quick|full|exhaustive] [seed]
+ * gf_region_check <w> [quick|full|exhaustive] [seed]
  *
- *   exhaustive (w=16/32, DEFAULT method only, PLAN.md section 7 C1 multiplier coverage):
- *     w=16: all 65,536 multipliers at one length (1000 bytes, offset 0), then 4,096 random multipliers
- *           at every length of the full list and every word offset
- *     w=32: 65,536 random multipliers (+ the 8 edge values) at one length (1000 bytes, offset 0)
+ * multiply_region() of gf-complete against a multiplication bit by bit, for w = 4, 8, 16 or 32: the
+ * default method, which jerasure uses, and those that have vector kernels.  For each one many
+ * multipliers, lengths and addresses, with and without addition to the destination.  Bytes in front
+ * of and behind the destination must not change.
  *
- * For every method below (the DEFAULT path that jerasure/Ceph/Swift use plus the
- * explicit SIMD-capable methods), for a set of multipliers x lengths x src/dest
- * offsets x {xor=0, xor=1}:
- *   dest_test = multiply_region(src, val)            (whatever kernel the library picked)
- *   dest_ref  = element-wise product from an oracle built with GF_MULT_SHIFT
- *               (bit-serial shift-and-add multiply: independent of every table/SIMD path)
- * and compares the full buffer including 64 guard bytes on each side (catches
- * out-of-bounds stores).  Prints one CSV line per method:
- *   w,method,region_fn,multipliers,cases,bytes_compared,mismatches,hash
- * "hash" is an FNV-1a hash of all produced outputs: it must be identical between
- * the scalar build, the RVV build, GF_COMPLETE_DISABLE_RVV=1, and every VLEN.
- * Exit status 1 on any mismatch.
+ *   quick, full   all multipliers for w = 4 and 8, otherwise the special ones and random ones
+ *   exhaustive    the default method for w = 16 and 32 with 65,536 multipliers
+ *
+ * Writes a table to standard output: w,method,region_fn,multipliers,cases,bytes_compared,
+ * mismatches,hash.  region_fn is the function that gf-complete has chosen, if it was compiled with
+ * DEBUG_FUNCTIONS.  hash belongs to all products: it is the same with every kernel and without.
+ * Exit status 1 if there are mismatches.
  */
+
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
 #include "gf_complete.h"
-#include "gf_int.h"
 #include "gf_cpu.h"
+#include "gf_int.h"
 
-#define GUARD 64
-
-/* weak: lets the same test link against the pristine upstream library (no RVV symbol) */
-extern int gf_cpu_supports_riscv_rvv;
+/* Weak, because this program is also linked with upstream's gf-complete, which does not have it */
 #pragma weak gf_cpu_supports_riscv_rvv
-static int rvv_flag(void) { return &gf_cpu_supports_riscv_rvv ? gf_cpu_supports_riscv_rvv : -1; }
 
-typedef struct { const char *name; int mult, region, arg1, arg2; } method_t;
-
-static uint64_t fnv = 1469598103934665603ULL;
-static void hash_bytes(const uint8_t *p, size_t n) { for (size_t i = 0; i < n; i++) { fnv ^= p[i]; fnv *= 1099511628211ULL; } }
-
-static uint32_t rng_state = 1;
-static uint32_t rnd32(void) { rng_state ^= rng_state << 13; rng_state ^= rng_state >> 17; rng_state ^= rng_state << 5; return rng_state; }
-
-/* ---- oracle ---------------------------------------------------------- */
-static gf_t ref;
-static uint8_t  mul4[16][16];
-static uint8_t  mul8[256][256];
-static uint16_t log16[65536], alog16[3 * 65536];
-static int w_g;
-
-static void oracle_init(int w)
+static uint32_t mask_of(int w)
 {
-  w_g = w;
-  if (!gf_init_hard(&ref, w, GF_MULT_SHIFT, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT, 0, 0, 0, NULL, NULL)) {
-    fprintf(stderr, "cannot create SHIFT oracle for w=%d\n", w); exit(2);
-  }
-  if (w == 4) for (int a = 0; a < 16; a++) for (int b = 0; b < 16; b++) mul4[a][b] = ref.multiply.w32(&ref, a, b);
-  if (w == 8) for (int a = 0; a < 256; a++) for (int b = 0; b < 256; b++) mul8[a][b] = ref.multiply.w32(&ref, a, b);
-  if (w == 16) {               /* 2 generates GF(2^16)* for the default poly 0x1100b */
-    uint32_t x = 1;
-    for (int i = 0; i < 65535; i++) { alog16[i] = alog16[i + 65535] = (uint16_t) x; log16[x] = i; x = ref.multiply.w32(&ref, x, 2); }
-    if (x != 1) { fprintf(stderr, "w=16 oracle: 2 is not a generator\n"); exit(2); }
+  return (w == 32) ? 0xffffffff : (1u << w) - 1;
+}
+
+/* The hashes in results/ belong to the numbers of this generator */
+static uint32_t random_state = 12345;
+
+static uint32_t random_word(void)
+{
+  random_state ^= random_state << 13;
+  random_state ^= random_state >> 17;
+  random_state ^= random_state << 5;
+  return random_state;
+}
+
+/* ---- the reference: GF_MULT_SHIFT, which shifts and adds ---- */
+
+static gf_t shift;
+static int width;      /* w */
+static int word_bytes; /* 1 for w = 4: then a byte holds two words */
+
+/* The present multiplier times the word whose byte i is v and whose other bytes are 0 */
+static uint32_t product[4][256];
+
+static void make_reference(int w)
+{
+  width = w;
+  word_bytes = (w == 4) ? 1 : w / 8;
+  if (!gf_init_hard(&shift, w, GF_MULT_SHIFT, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT, 0, 0, 0, NULL,
+                    NULL)) {
+    gf_error();
+    exit(2);
   }
 }
 
-static inline uint32_t omul(uint32_t a, uint32_t b)
+/* The products of the bytes are sums of the products of their bits */
+static void set_factor(uint32_t factor)
 {
-  switch (w_g) {
-    case 4:  return mul4[a][b];
-    case 8:  return mul8[a][b];
-    case 16: return (a && b) ? alog16[log16[a] + log16[b]] : 0;
-    default: return ref.multiply.w32(&ref, a, b);
+  int i, bit, place, v;
+
+  for (i = 0; i < word_bytes; i++) {
+    for (bit = 0; bit < 8; bit++) {
+      place = (8 * i + bit) % width;
+      product[i][1 << bit] = shift.multiply.w32(&shift, factor, 1u << place) << (bit - place % 8);
+    }
+    for (v = 1; v < 256; v++) {
+      product[i][v] = product[i][v & (v - 1)] ^ product[i][v & -v];
+    }
   }
 }
 
-static void oracle_region(const uint8_t *s, uint8_t *d, uint32_t val, int bytes, int xr)
+/* dest = the multiplier times src (+ dest if add) */
+static void multiply_region(const uint8_t *src, uint8_t *dest, int bytes, int add)
 {
+  uint32_t sum;
+  int at, i;
+
+  if (word_bytes == 1) { /* most of the time goes into these words */
+    for (at = 0; at < bytes; at++) {
+      dest[at] = (add ? dest[at] : 0) ^ product[0][src[at]];
+    }
+    return;
+  }
+  for (at = 0; at < bytes; at += word_bytes) {
+    sum = 0;
+    for (i = 0; i < word_bytes; i++) {
+      sum ^= product[i][src[at + i]];
+    }
+    for (i = 0; i < word_bytes; i++) {
+      dest[at + i] = (add ? dest[at + i] : 0) ^ (sum >> (8 * i));
+    }
+  }
+}
+
+/* ---- methods, multipliers and lengths ---- */
+
+typedef struct {
+  const char *name;
+  int w, mult, region, arg1, arg2;
+} method_t;
+
+static const method_t methods[] = {
+    {"DEFAULT", 4, GF_MULT_DEFAULT, 0, 0, 0},
+    {"TABLE", 4, GF_MULT_TABLE, 0, 0, 0},
+    {"TABLE-NOSIMD", 4, GF_MULT_TABLE, GF_REGION_NOSIMD, 0, 0},
+    {"DEFAULT", 8, GF_MULT_DEFAULT, 0, 0, 0},
+    {"SPLIT-8-4", 8, GF_MULT_SPLIT_TABLE, 0, 8, 4},
+    {"SPLIT-8-4-NOSIMD", 8, GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, 8, 4},
+    {"TABLE", 8, GF_MULT_TABLE, 0, 0, 0},
+    {"LOG", 8, GF_MULT_LOG_TABLE, 0, 0, 0},
+    {"BYTWO_b", 8, GF_MULT_BYTWO_b, 0, 0, 0},
+    {"BYTWO_b-NOSIMD", 8, GF_MULT_BYTWO_b, GF_REGION_NOSIMD, 0, 0},
+    {"DEFAULT", 16, GF_MULT_DEFAULT, 0, 0, 0},
+    {"SPLIT-16-4", 16, GF_MULT_SPLIT_TABLE, 0, 16, 4},
+    {"SPLIT-16-4-NOSIMD", 16, GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, 16, 4},
+    {"SPLIT-16-8", 16, GF_MULT_SPLIT_TABLE, 0, 16, 8},
+    {"DEFAULT", 32, GF_MULT_DEFAULT, 0, 0, 0},
+    {"SPLIT-32-4", 32, GF_MULT_SPLIT_TABLE, 0, 32, 4},
+    {"SPLIT-32-4-NOSIMD", 32, GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, 32, 4},
+    {"SPLIT-32-8", 32, GF_MULT_SPLIT_TABLE, 0, 32, 8},
+};
+#define METHODS ((int) (sizeof(methods) / sizeof(methods[0])))
+
+typedef struct {
+  const int *length;
+  int n;
+} lengths_t;
+
+#define LONGEST (65536 + 13)
+/* clang-format off */
+static const int full_lengths[] = {
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+  21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+  63, 64, 65, 127, 128, 129, 255, 256, 257, 1000, 4095, 4096, 4097, LONGEST,
+};
+static const int quick_lengths[] = {
+  1, 2, 3, 4, 7, 8, 15, 16, 17, 31, 32, 33,
+  63, 64, 65, 127, 128, 129, 255, 256, 257, 1000, 4096, 4097,
+};
+/* clang-format on */
+static const int one_length[] = {1000};
+
+static const lengths_t full = {full_lengths, sizeof(full_lengths) / sizeof(full_lengths[0])};
+static const lengths_t quick = {quick_lengths, sizeof(quick_lengths) / sizeof(quick_lengths[0])};
+static const lengths_t one = {one_length, 1};
+
+typedef struct {
+  uint32_t *factor;
+  int n;
+} factors_t;
+
+/* The special ones and n random ones */
+static factors_t random_factors(int w, int n)
+{
+  const uint32_t mask = mask_of(w);
+  const uint32_t special[] = {0, 1, 2, 3, mask, mask - 1, mask / 2 + 1, 0x5a5a5a5a & mask};
+  factors_t f = {malloc(sizeof(uint32_t) * (8 + n)), 8 + n};
   int i;
-  if (w_g == 4) {
-    for (i = 0; i < bytes; i++) {
-      uint8_t r = omul(val, s[i] & 15) | (omul(val, s[i] >> 4) << 4);
-      d[i] = xr ? d[i] ^ r : r;
+
+  for (i = 0; i < f.n; i++) {
+    f.factor[i] = (i < 8) ? special[i] : random_word() & mask;
+  }
+  return f;
+}
+
+static factors_t all_factors(int w)
+{
+  factors_t f = {malloc(sizeof(uint32_t) << w), 1 << w};
+  int i;
+
+  for (i = 0; i < f.n; i++) {
+    f.factor[i] = i;
+  }
+  return f;
+}
+
+/* ---- the comparison ---- */
+
+#define GUARD 64 /* bytes in front of and behind the destination */
+#define SPACE (LONGEST + 16 + 2 * GUARD + 64)
+
+static uint8_t source[SPACE] __attribute__((aligned(64)));
+static uint8_t dest[SPACE] __attribute__((aligned(64)));
+static uint8_t expected[SPACE] __attribute__((aligned(64)));
+
+typedef struct {
+  long cases, mismatches;
+  double bytes;
+  uint64_t hash; /* FNV-1a */
+} result_t;
+
+static void compare(gf_t *gf, uint32_t factor, int bytes, int src_at, int dest_at, int add,
+                    result_t *r)
+{
+  const size_t span = (size_t) bytes + 2 * GUARD + 16;
+  size_t i;
+
+  for (i = 0; i < span; i++) {
+    dest[i] = expected[i] = i * 131 + factor + add;
+  }
+  gf->multiply_region.w32(gf, source + GUARD + src_at, dest + GUARD + dest_at, factor, bytes, add);
+  multiply_region(source + GUARD + src_at, expected + GUARD + dest_at, bytes, add);
+  r->cases++;
+  r->bytes += span;
+  if (memcmp(dest, expected, span) != 0) {
+    r->mismatches++;
+    if (r->mismatches <= 5) {
+      fprintf(stderr, "MISMATCH w=%d factor=%#x bytes=%d addresses %d and %d, add=%d\n", width,
+              factor, bytes, src_at, dest_at, add);
     }
-  } else if (w_g == 8) {
-    for (i = 0; i < bytes; i++) { uint8_t r = omul(val, s[i]); d[i] = xr ? d[i] ^ r : r; }
-  } else if (w_g == 16) {
-    for (i = 0; i < bytes; i += 2) {
-      uint16_t x, r; memcpy(&x, s + i, 2); r = omul(val, x);
-      if (xr) { uint16_t o; memcpy(&o, d + i, 2); r ^= o; }
-      memcpy(d + i, &r, 2);
-    }
-  } else {
-    for (i = 0; i < bytes; i += 4) {
-      uint32_t x, r; memcpy(&x, s + i, 4); r = omul(val, x);
-      if (xr) { uint32_t o; memcpy(&o, d + i, 4); r ^= o; }
-      memcpy(d + i, &r, 4);
-    }
+  }
+  for (i = 0; i < (size_t) bytes; i++) {
+    r->hash = (r->hash ^ dest[GUARD + dest_at + i]) * 1099511628211ULL;
   }
 }
 
-/* ---- driver ---------------------------------------------------------- */
-static const int lens_full[] = { 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,
-  31,32,33,34,35,36,37,38,39,40, 63,64,65, 127,128,129, 255,256,257, 1000, 4095,4096,4097, 65536+13 };
-static const int lens_quick[] = { 1,2,3,4,7,8,15,16,17,31,32,33,63,64,65,127,128,129,255,256,257,1000,4096,4097 };
-
-int main(int argc, char **argv)
+/* The SSE and NEON kernels want source and destination to be the same modulo 16.  Then this program
+   leaves out the other cases; with the variable a build without them does the same, so that their
+   hashes can be compared. */
+static int wants_equal_addresses(const method_t *method)
 {
-  if (argc < 2) { fprintf(stderr, "usage: %s w [quick|full|exhaustive] [seed]\n", argv[0]); return 2; }
-  int w = atoi(argv[1]);
-  int exh = argc > 2 && !strcmp(argv[2], "exhaustive");
-  int full = exh || (argc > 2 && !strcmp(argv[2], "full"));
-  rng_state = argc > 3 ? (uint32_t) strtoul(argv[3], 0, 0) : 12345u;
-  int wb = w / 8 ? w / 8 : 1;
+  return method->w != 8 || method->mult == GF_MULT_LOG_TABLE || method->mult == GF_MULT_BYTWO_b ||
+         getenv("GF_REGION_CHECK_CONGRUENT_ONLY") != NULL || gf_cpu_supports_intel_sse2 ||
+         gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon;
+}
 
-  method_t m4[]  = { {"DEFAULT", GF_MULT_DEFAULT, 0, 0, 0}, {"TABLE", GF_MULT_TABLE, 0, 0, 0},
-                     {"TABLE-NOSIMD", GF_MULT_TABLE, GF_REGION_NOSIMD, 0, 0} };
-  method_t m8[]  = { {"DEFAULT", GF_MULT_DEFAULT, 0, 0, 0}, {"SPLIT-8-4", GF_MULT_SPLIT_TABLE, 0, 8, 4},
-                     {"SPLIT-8-4-NOSIMD", GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, 8, 4},
-                     {"TABLE", GF_MULT_TABLE, 0, 0, 0}, {"LOG", GF_MULT_LOG_TABLE, 0, 0, 0},
-                     {"BYTWO_b", GF_MULT_BYTWO_b, 0, 0, 0}, {"BYTWO_b-NOSIMD", GF_MULT_BYTWO_b, GF_REGION_NOSIMD, 0, 0} };
-  method_t m16[] = { {"DEFAULT", GF_MULT_DEFAULT, 0, 0, 0}, {"SPLIT-16-4", GF_MULT_SPLIT_TABLE, 0, 16, 4},
-                     {"SPLIT-16-4-NOSIMD", GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, 16, 4},
-                     {"SPLIT-16-8", GF_MULT_SPLIT_TABLE, 0, 16, 8} };
-  method_t m32[] = { {"DEFAULT", GF_MULT_DEFAULT, 0, 0, 0}, {"SPLIT-32-4", GF_MULT_SPLIT_TABLE, 0, 32, 4},
-                     {"SPLIT-32-4-NOSIMD", GF_MULT_SPLIT_TABLE, GF_REGION_NOSIMD, 32, 4},
-                     {"SPLIT-32-8", GF_MULT_SPLIT_TABLE, 0, 32, 8} };
-  method_t *ms; int nm;
-  switch (w) {
-    case 4:  ms = m4;  nm = sizeof m4 / sizeof *m4;   break;
-    case 8:  ms = m8;  nm = sizeof m8 / sizeof *m8;   break;
-    case 16: ms = m16; nm = sizeof m16 / sizeof *m16; break;
-    case 32: ms = m32; nm = sizeof m32 / sizeof *m32; break;
-    default: fprintf(stderr, "w must be 4, 8, 16 or 32\n"); return 2;
+/* addresses: how many bytes from a multiple of 16 on the regions begin.  Returns the mismatches. */
+static long check_method(const method_t *method, const char *suffix, factors_t factors,
+                         lengths_t lengths, int addresses)
+{
+  const int w = method->w;
+  result_t r = {0, 0, 0, 1469598103934665603ULL};
+  const char *function = "?";
+  int f, l, at, add, bytes, other;
+  gf_t gf;
+
+  if (!gf_init_hard(&gf, w, method->mult, method->region, GF_DIVIDE_DEFAULT, 0, method->arg1,
+                    method->arg2, NULL, NULL)) {
+    printf("%d,%s%s,unavailable,0,0,0,0,0\n", w, method->name, suffix);
+    return 0;
   }
-  if (exh && w != 16 && w != 32) { fprintf(stderr, "exhaustive mode is for w=16 and w=32 (w<=8 is always exhaustive)\n"); return 2; }
-  if (exh) nm = 1;   /* DEFAULT: the path jerasure, Ceph and Swift use */
-  const int *lens = full ? lens_full : lens_quick;
-  int nlens = full ? (int) (sizeof lens_full / sizeof *lens_full) : (int) (sizeof lens_quick / sizeof *lens_quick);
-
-  /* multipliers: all of them for w <= 8; edge values + random otherwise */
-  int nvals_rand = (w == 16) ? (full ? 2048 : 256) : (full ? 512 : 64);
-  int nv = (w <= 8) ? (1 << w) : 8 + nvals_rand;
-  uint32_t *vals = malloc(sizeof(uint32_t) * nv);
-  uint32_t fmask = (w == 32) ? 0xffffffffu : ((1u << w) - 1);
-  if (w <= 8) for (int i = 0; i < nv; i++) vals[i] = i;
-  else {
-    uint32_t edge[8] = { 0, 1, 2, 3, fmask, fmask - 1, 1u << (w - 1), 0x5a5a5a5au & fmask };
-    for (int i = 0; i < 8; i++) vals[i] = edge[i];
-    for (int i = 8; i < nv; i++) vals[i] = rnd32() & fmask;
-  }
-
-  /* phases: the normal modes have exactly one; exhaustive adds the PLAN section 7 multiplier sets */
-  struct phase { const char *tag; uint32_t *vals; int nv; const int *lens; int nlens; int offmax; } ph[2];
-  static const int len1000[] = { 1000 };
-  int nph = 1;
-  ph[0] = (struct phase) { "", vals, nv, lens, nlens, 16 };
-  if (exh) {
-    int na = (w == 16) ? 65536 : 8 + 65536;
-    uint32_t *va = malloc(sizeof(uint32_t) * na);
-    if (w == 16) for (int i = 0; i < na; i++) va[i] = (uint32_t) i;
-    else { for (int i = 0; i < 8; i++) va[i] = vals[i]; for (int i = 8; i < na; i++) va[i] = rnd32(); }
-    ph[0] = (struct phase) { w == 16 ? "/all-65536-multipliers" : "/65536-random-multipliers", va, na, len1000, 1, 1 };
-    if (w == 16) {
-      int nb = 8 + 4096;
-      uint32_t *vb = malloc(sizeof(uint32_t) * nb);
-      for (int i = 0; i < 8; i++) vb[i] = vals[i];
-      for (int i = 8; i < nb; i++) vb[i] = rnd32() & fmask;
-      ph[1] = (struct phase) { "/4096-random-all-lengths", vb, nb, lens_full, (int) (sizeof lens_full / sizeof *lens_full), 16 };
-      nph = 2;
-    }
-  }
-
-  oracle_init(w);
-  size_t cap = 65536 + 13 + 64 + 2 * GUARD;
-  uint8_t *S = aligned_alloc(64, cap + 64), *D1 = aligned_alloc(64, cap + 64), *D2 = aligned_alloc(64, cap + 64);
-  for (size_t i = 0; i < cap; i++) S[i] = (uint8_t) rnd32();
-
-  int total_bad = 0;
-  printf("w,method,region_fn,multipliers,cases,bytes_compared,mismatches,hash\n");
-  for (int pi = 0; pi < nph; pi++)
-  for (int mi = 0; mi < nm; mi++) {
-    uint32_t *vals = ph[pi].vals; int nv = ph[pi].nv; const int *lens = ph[pi].lens; int nlens = ph[pi].nlens;
-    char mname[96]; snprintf(mname, sizeof mname, "%s%s", ms[mi].name, ph[pi].tag);
-    gf_t gf;
-    if (!gf_init_hard(&gf, w, ms[mi].mult, ms[mi].region, GF_DIVIDE_DEFAULT, 0, ms[mi].arg1, ms[mi].arg2, NULL, NULL)) {
-      printf("%d,%s,unavailable,0,0,0,0,0\n", w, mname);
-      continue;
-    }
-    const char *fn = "?";
 #ifdef DEBUG_FUNCTIONS
-    fn = ((gf_internal_t *) gf.scratch)->multiply_region;
+  function = ((gf_internal_t *) gf.scratch)->multiply_region;
 #endif
-    /* set by gf_init_hard's CPU detection; see the comment at doff_list below */
-    int congruent_only = getenv("GF_REGION_CHECK_CONGRUENT_ONLY") != NULL || gf_cpu_supports_intel_sse2 ||
-                         gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon;
-    fnv = 1469598103934665603ULL;
-    long cases = 0, bad = 0; double compared = 0;
-    for (int vi = 0; vi < nv; vi++) {
-      uint32_t val = vals[vi];
-      for (int li = 0; li < nlens; li++) {
-        int n = lens[li] - lens[li] % wb;
-        if (n <= 0) continue;
-        /* all large lengths only for a subset of multipliers, to bound run time */
-        if (n > 4097 && (vi % 16) != 1) continue;
-        for (int off = 0; off < ph[pi].offmax; off += wb) {
-          /* congruent src/dest; for w=8 also one non-congruent pair: the scalar
-             w=8 paths do no alignment checks and the RVV kernel keeps that contract
-             (SSE/NEON assert on it, so this is skipped when the library selected them, and
-             when GF_REGION_CHECK_CONGRUENT_ONLY is set, which makes the hashes of an SSE/NEON
-             build comparable with those of a scalar build) */
-          int doff_list[2] = { off, (off + 5 * wb) & 15 };
-          int ndoff = 1;
-          if (!congruent_only && w == 8 && ms[mi].mult != GF_MULT_LOG_TABLE && ms[mi].mult != GF_MULT_BYTWO_b) ndoff = 2;
-          for (int di = 0; di < ndoff; di++) {
-            int doff = doff_list[di];
-            for (int xr = 0; xr < 2; xr++) {
-              size_t span = (size_t) n + 2 * GUARD + 16;
-              for (size_t i = 0; i < span; i++) D1[i] = D2[i] = (uint8_t) (i * 131 + val + xr);
-              const uint8_t *src = S + GUARD + off;
-              gf.multiply_region.w32(&gf, (void *) src, D1 + GUARD + doff, val, n, xr);
-              oracle_region(src, D2 + GUARD + doff, val, n, xr);
-              cases++; compared += span;
-              if (memcmp(D1, D2, span)) {
-                if (bad < 5) fprintf(stderr, "MISMATCH w=%d %s val=%u n=%d soff=%d doff=%d xor=%d\n",
-                                     w, mname, val, n, off, doff, xr);
-                bad++;
-              }
-              hash_bytes(D1 + GUARD + doff, n);
-            }
-          }
+  other = wants_equal_addresses(method) ? 0 : 5;
+  for (f = 0; f < factors.n; f++) {
+    set_factor(factors.factor[f]);
+    for (l = 0; l < lengths.n; l++) {
+      bytes = lengths.length[l] / word_bytes * word_bytes;
+      if (bytes == 0 || (bytes > 4097 && f % 16 != 1)) continue; /* the longest takes its time */
+      for (at = 0; at < addresses; at += word_bytes) {
+        for (add = 0; add < 2; add++) {
+          compare(&gf, factors.factor[f], bytes, at, at, add, &r);
+        }
+        for (add = 0; add < 2 && other > 0; add++) {
+          compare(&gf, factors.factor[f], bytes, at, (at + other) % 16, add, &r);
         }
       }
     }
-    printf("%d,%s,%s,%d,%ld,%.0f,%ld,%016llx\n", w, mname, fn, nv, cases, compared, bad, (unsigned long long) fnv);
-    total_bad += bad;
-    gf_free(&gf, 1);
   }
-  fprintf(stderr, "rvv=%d total mismatches=%d\n", rvv_flag(), total_bad);
-  return total_bad ? 1 : 0;
+  printf("%d,%s%s,%s,%d,%ld,%.0f,%ld,%016llx\n", w, method->name, suffix, function, factors.n,
+         r.cases, r.bytes, r.mismatches, (unsigned long long) r.hash);
+  gf_free(&gf, 1);
+  return r.mismatches;
+}
+
+static long check_all_methods(int w, factors_t factors, lengths_t lengths)
+{
+  long mismatches = 0;
+  int i;
+
+  for (i = 0; i < METHODS; i++) {
+    if (methods[i].w == w) mismatches += check_method(&methods[i], "", factors, lengths, 16);
+  }
+  return mismatches;
+}
+
+/* most: at one length and address; more: for w = 16, at all of them */
+static long check_exhaustively(int w, factors_t most, factors_t more)
+{
+  const method_t method = {"DEFAULT", w, GF_MULT_DEFAULT, 0, 0, 0};
+
+  if (w == 32) return check_method(&method, "/65536-random-multipliers", most, one, 1);
+  return check_method(&method, "/all-65536-multipliers", most, one, 1) +
+         check_method(&method, "/4096-random-all-lengths", more, full, 16);
+}
+
+static int usage(void)
+{
+  fprintf(stderr, "usage: gf_region_check 4|8|16|32 [quick|full|exhaustive] [seed]\n"
+                  "exhaustive: only for w = 16 and 32\n");
+  return 2;
+}
+
+int main(int argc, char **argv)
+{
+  const int w = (argc > 1) ? atoi(argv[1]) : 0;
+  const char *mode = (argc > 2) ? argv[2] : "quick";
+  const int is_exhaustive = (strcmp(mode, "exhaustive") == 0);
+  const int is_full = is_exhaustive || strcmp(mode, "full") == 0;
+  factors_t factors, more = {NULL, 0}, most = {NULL, 0};
+  long mismatches;
+  int i;
+
+  if (w != 4 && w != 8 && w != 16 && w != 32) return usage();
+  if ((is_exhaustive && w < 16) || (!is_full && strcmp(mode, "quick") != 0)) return usage();
+  if (argc > 3) random_state = strtoul(argv[3], NULL, 0);
+
+  if (w <= 8) {
+    factors = all_factors(w);
+  } else {
+    factors = random_factors(w, (is_full ? 512 : 64) * (w == 16 ? 4 : 1));
+  }
+  if (is_exhaustive) most = (w == 16) ? all_factors(w) : random_factors(w, 65536);
+  if (is_exhaustive && w == 16) more = random_factors(w, 4096);
+  make_reference(w);
+  for (i = 0; i < SPACE - 64; i++) {
+    source[i] = random_word();
+  }
+
+  printf("w,method,region_fn,multipliers,cases,bytes_compared,mismatches,hash\n");
+  if (is_exhaustive) {
+    mismatches = check_exhaustively(w, most, more);
+  } else {
+    mismatches = check_all_methods(w, factors, is_full ? full : quick);
+  }
+  fprintf(stderr, "rvv=%d total mismatches=%ld\n",
+          &gf_cpu_supports_riscv_rvv ? gf_cpu_supports_riscv_rvv : -1, mismatches);
+  return mismatches != 0;
 }

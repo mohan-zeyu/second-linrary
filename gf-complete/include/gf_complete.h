@@ -177,28 +177,63 @@ extern int gf_size(GFP gf);
 
 extern int gf_free(GFP gf, int recursive);
 
-/* Many regions in one pass over the memory.
+/* What multiply_region() does with a factor of 1, but without a field and for
+   regions of any size and alignment: dest = src, or dest ^= src if add. */
 
-   multiply_region() combines one source with one destination, so a code with k sources and m destinations reads every source m
-   times, and reads and writes every destination k times.  These functions keep the sums in vector registers while the sources go
-   by.  They return 1 when the work is done.  They return 0, with nothing written, if there is no such kernel for this field, these
-   arguments, this CPU or this build; the caller then does the same with multiply_region().  With k = m = 0 the first one only
-   tells whether the field has a kernel.
+extern void gf_multby_one(void *src, void *dest, int bytes, int add);
 
-   gf_multiply_regions: dest[i] = sum over j of matrix[i*k+j] * src[j], 0 <= i < m, 0 <= j < k, each region of the given bytes.
-                        src[j] is not used if its column is zeros.  Returns 0 if a row is zeros or a destination is also a source;
-                        otherwise no destination may overlap a source or another destination.
-   gf_xor_regions:      for each of the groups: the first region = XOR of the sources[group] >= 1 regions after it; regions lists all
-                        of them, group after group.  The groups take effect in the given order, so a group may use what an earlier
-                        one produced, and its first region may be one of its own sources; otherwise regions must not overlap.
-                        This happens to the first bytes of every stride bytes, up to total (a multiple of stride): a packet of
-                        a bit-matrix code.  For plain regions stride = total = bytes.
-   gf_raid6_regions:    p = sum of src[j], q = sum of 2^j * src[j] in GF(2^w) with the given polynomial (without its leading 1),
-                        w = 8, 16 or 32. */
+/* Operations on many regions at once.
 
-extern int gf_multiply_regions(GFP gf, int k, int m, const int *matrix, char **src, char **dest, int bytes);
-extern int gf_xor_regions(int groups, const int *sources, char **regions, int bytes, int stride, int total);
-extern int gf_raid6_regions(int w, uint32_t poly, int k, char **src, char *p, char *q, int bytes);
+   multiply_region() combines one source with one destination, so a code with
+   k sources and m destinations reads every source m times, and reads and writes
+   every destination k times.  The following functions do all of that in one
+   call.  Where they have vector kernels (RISC-V Vector), they keep the sums in
+   registers while the sources go by and visit every region once.  Otherwise
+   they go region by region.
+
+   Sizes and alignments are those that multiply_region() of the field accepts.
+   Two regions are either the same or do not overlap. */
+
+/* dest[i] = sum over j of matrix[i*k+j] * src[j], for 0 <= i < m and 0 <= j < k.
+   The field has w <= 32.
+
+   If a row of the matrix is zeros, its destination stays as it is.  If a column
+   is zeros, its source is not read and may be NULL.  A destination may also be a
+   source.  Then the order matters: the rows take effect one after the other, and
+   in each row first the sources with a factor of 1, then the others. */
+
+extern void gf_multiply_regions(GFP gf, int k, int m, const int *matrix,
+                                char **src, char **dest, int bytes);
+
+/* Returns 1 if gf_multiply_regions() has kernels for this field that read every
+   source once, and 0 if it goes region by region.  To know that helps programs
+   that could work in smaller pieces: without kernels, every call may have to
+   build look-up tables for each factor again. */
+
+extern int gf_regions_in_one_pass(GFP gf);
+
+/* XORs of regions of any size and alignment.  The array regions lists groups one
+   after the other: a destination and then its sources[g] >= 1 sources.  Every
+   destination becomes the XOR of its sources, group after group, so a group can
+   use what an earlier one has made.  A destination may be its own first source:
+   then the others are added to it.  If it is the second one as well, this begins
+   with zeros.  It must not be a later one.
+
+   This happens to the first bytes of every stride bytes that begin before total,
+   which are the packets of a bit-matrix code.  For whole regions, stride and
+   total are the same as bytes. */
+
+extern void gf_xor_regions(int groups, const int *sources, char **regions,
+                           int bytes, int stride, int total);
+
+/* The coding regions of RAID-6: p = sum of src[j], q = sum of 2^j * src[j], for
+   0 <= j < k and k >= 1.  The field times_two has w = 8, 16 or 32 and is made
+   with GF_MULT_BYTWO_b.
+
+   If p or q is also a source, the order is: p from the first source to the last,
+   then q = 2q + src[j] from the last one to the first. */
+
+extern void gf_raid6_regions(GFP times_two, int k, char **src, char *p, char *q, int bytes);
 
 /* This is support for inline single multiplications and divisions.
    I know it's yucky, but if you've got to be fast, you've got to be fast.

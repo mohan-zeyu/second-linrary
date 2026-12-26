@@ -8,7 +8,7 @@ Authors: James S. Plank (University of Tennessee)
          Adam W. Disney (University of Tennessee,
          Allen C. McBride (University of Tennessee)
 
-The user's manual is in the file Manual.pdf.  
+The user's manual is in the file manual/gf-complete.html.
 
 The online home for GF-Complete is:
 
@@ -16,6 +16,34 @@ The online home for GF-Complete is:
 
 To compile, do:
 
+   ./autogen.sh
    ./configure
    make
+   make check
    sudo make install
+
+autogen.sh needs autoconf, automake and libtool.  Leave it out if there is a
+file "configure" already, as in the archives that "make dist" makes.
+"make check" is optional.
+
+
+RISC-V
+------
+
+On riscv64 there are kernels for the vector extension V 1.0 (RVV): for w = 4,
+8, 16 and 32, for XOR, and for the operations on several regions in
+gf_complete.h, such as gf_multiply_regions().  They need GCC 14 or clang 17, or
+a later version.  With an older compiler the library is built without them;
+the line "checking for RVV 1.0 intrinsics" in the output of configure tells.
+
+One library serves all CPUs.  Only these kernels are compiled for V, whatever
+CFLAGS say.  At runtime the library uses them if the CPU has V, with registers
+of any length from 128 bits on, and the scalar code if not.
+
+   ./configure --disable-rvv     builds the library without the kernels
+   GF_COMPLETE_DISABLE_RVV=1     in the environment of a program switches them
+                                 off; any value does, even 0
+
+To cross-compile, do:
+
+   ./configure --host=riscv64-linux-gnu CC=riscv64-linux-gnu-gcc-14

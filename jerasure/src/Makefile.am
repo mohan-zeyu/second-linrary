@@ -17,6 +17,6 @@ jerasureinclude_HEADERS = \
   ../include/liberation.h \
   ../include/reed_sol.h
 
-noinst_HEADERS = ../include/timing.h
+noinst_HEADERS = ../include/timing.h galois_private.h
 noinst_LIBRARIES = libtiming.a
 libtiming_a_SOURCES = timing.c

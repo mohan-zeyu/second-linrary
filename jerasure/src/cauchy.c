@@ -49,6 +49,7 @@
 #include <string.h>
 
 #include "galois.h"
+#include "galois_private.h"
 #include "jerasure.h"
 #include "cauchy.h"
 
@@ -72,8 +73,8 @@ static int cbest_max_k[33] = { -1, -1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 10
      -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
      -1, -1, -1, -1 };
 
-static int *const cbest_all[33] = { NULL, NULL, cbest_2, cbest_3, cbest_4, cbest_5, cbest_6, cbest_7, cbest_8, cbest_9,
-     cbest_10, cbest_11 };
+static int *const cbest_all[33] = { NULL, NULL, cbest_2, cbest_3, cbest_4, cbest_5, cbest_6,
+     cbest_7, cbest_8, cbest_9, cbest_10, cbest_11 };
 
 #define talloc(type, num) (type *) malloc(sizeof(type)*(num))
 
@@ -88,19 +89,18 @@ int cauchy_n_ones(int n, int w)
   x = n;
   highbit = (1u << (w-1));
 
-  /* The polynomial of the field, looked up once.  Several threads may do that at the same time: it is one
-     number, and they all find the same.  As ever, a later change of the field does not change it: the
-     choice of the matrix depends on it, and data may have been encoded with that matrix. */
+  /* The polynomial of the field, looked up once.  A later change of the field does not change it:
+     the choice of a matrix depends on it, and there may be data encoded with that matrix. */
 
-  i = __atomic_load_n(&PPs[w], __ATOMIC_RELAXED);
+  i = JERASURE_LOAD(PPs[w]);
   if (i == -1) {
     i = galois_single_multiply(highbit, 2, w);
-    __atomic_store_n(&PPs[w], i, __ATOMIC_RELAXED);
+    JERASURE_STORE(PPs[w], i);
   }
   pp = i;
-  ones = __builtin_popcount(pp);
+  ones = count_ones(pp);
 
-  no = __builtin_popcount(x & (highbit | (highbit-1)));
+  no = count_ones(x & (highbit | (highbit-1)));
   cno = no;
   for (i = 1; i < w; i++) {
     if (x & highbit) {
@@ -108,7 +108,7 @@ int cauchy_n_ones(int n, int w)
       x <<= 1;
       x ^= pp;
       cno--;
-      cno += 2*__builtin_popcount(x & pp) - ones;     /* +1 or -1 for every 1 of pp */
+      cno += 2*count_ones(x & pp) - ones;     /* +1 or -1 for every 1 of pp */
     } else {
       x <<= 1;
     } 

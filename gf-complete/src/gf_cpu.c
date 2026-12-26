@@ -10,16 +10,13 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#if defined(__GNUC__)
+#include <sched.h>
+#endif
 
 #include "gf_cpu.h"
 
-/* Several threads may identify the CPU at the same time; they all find the same.  This flag is stored last and read first. */
 int gf_cpu_identified = 0;
-#if defined(__GNUC__)
-#define SET_IDENTIFIED() __atomic_store_n(&gf_cpu_identified, 1, __ATOMIC_RELEASE)
-#else
-#define SET_IDENTIFIED() (gf_cpu_identified = 1)
-#endif
 
 int gf_cpu_supports_intel_pclmul = 0;
 int gf_cpu_supports_intel_sse4 = 0;
@@ -28,6 +25,18 @@ int gf_cpu_supports_intel_sse3 = 0;
 int gf_cpu_supports_intel_sse2 = 0;
 int gf_cpu_supports_arm_neon = 0;
 int gf_cpu_supports_riscv_rvv = 0;
+
+/* What gf_cpu_find() finds.  There is one for each architecture; it need not find anything in a
+   build without vector code. */
+typedef struct {
+  int intel_pclmul;
+  int intel_sse4;
+  int intel_ssse3;
+  int intel_sse3;
+  int intel_sse2;
+  int arm_neon;
+  int riscv_rvv;
+} gf_cpu_answers_t;
 
 #if defined(__x86_64__)
 
@@ -60,19 +69,16 @@ void cpuid(int info[4], int InfoType){
 
 #endif
 
-void gf_cpu_identify(void)
+static void gf_cpu_find(gf_cpu_answers_t *cpu)
 {
-  if (GF_CPU_IDENTIFIED) {
-      return;
-  }
-
   int reg[4];
 
+  (void) cpu;
   cpuid(reg, 1);
 
 #if defined(INTEL_SSE4_PCLMUL)
   if ((reg[2] & GF_CPU_PCLMUL) != 0 && !getenv("GF_COMPLETE_DISABLE_SSE4_PCLMUL")) {
-      gf_cpu_supports_intel_pclmul = 1;
+      cpu->intel_pclmul = 1;
 #ifdef DEBUG_CPU_DETECTION
       printf("#gf_cpu_supports_intel_pclmul\n");
 #endif
@@ -81,7 +87,7 @@ void gf_cpu_identify(void)
 
 #if defined(INTEL_SSE4)
   if (((reg[2] & GF_CPU_SSE42) != 0 || (reg[2] & GF_CPU_SSE41) != 0) && !getenv("GF_COMPLETE_DISABLE_SSE4")) {
-      gf_cpu_supports_intel_sse4 = 1;
+      cpu->intel_sse4 = 1;
 #ifdef DEBUG_CPU_DETECTION
       printf("#gf_cpu_supports_intel_sse4\n");
 #endif
@@ -90,7 +96,7 @@ void gf_cpu_identify(void)
 
 #if defined(INTEL_SSSE3)
   if ((reg[2] & GF_CPU_SSSE3) != 0 && !getenv("GF_COMPLETE_DISABLE_SSSE3")) {
-      gf_cpu_supports_intel_ssse3 = 1;
+      cpu->intel_ssse3 = 1;
 #ifdef DEBUG_CPU_DETECTION
       printf("#gf_cpu_supports_intel_ssse3\n");
 #endif
@@ -99,7 +105,7 @@ void gf_cpu_identify(void)
 
 #if defined(INTEL_SSE3)
   if ((reg[2] & GF_CPU_SSE3) != 0 && !getenv("GF_COMPLETE_DISABLE_SSE3")) {
-      gf_cpu_supports_intel_sse3 = 1;
+      cpu->intel_sse3 = 1;
 #ifdef DEBUG_CPU_DETECTION
       printf("#gf_cpu_supports_intel_sse3\n");
 #endif
@@ -108,14 +114,12 @@ void gf_cpu_identify(void)
 
 #if defined(INTEL_SSE2)
   if ((reg[3] & GF_CPU_SSE2) != 0 && !getenv("GF_COMPLETE_DISABLE_SSE2")) {
-      gf_cpu_supports_intel_sse2 = 1;
+      cpu->intel_sse2 = 1;
 #ifdef DEBUG_CPU_DETECTION
       printf("#gf_cpu_supports_intel_sse2\n");
 #endif
   }
 #endif
-
-  SET_IDENTIFIED();
 }
 
 #elif defined(__arm__) || defined(__aarch64__)
@@ -148,34 +152,29 @@ unsigned long get_hwcap(unsigned long type) {
 
 #endif // linux
 
-void gf_cpu_identify(void)
+static void gf_cpu_find(gf_cpu_answers_t *cpu)
 {
-  if (GF_CPU_IDENTIFIED) {
-      return;
-  }
-
+  (void) cpu;
 #if defined(ARM_NEON)
   if (!getenv("GF_COMPLETE_DISABLE_NEON")) {
 #if __linux__ && __arm__
-	  gf_cpu_supports_arm_neon = (get_hwcap(AT_HWCAP) & HWCAP_NEON) > 0;
+	  cpu->arm_neon = (get_hwcap(AT_HWCAP) & HWCAP_NEON) > 0;
 #elif __aarch64__
     // ASIMD is supported on all aarch64 architectures
-	  gf_cpu_supports_arm_neon = 1;
+	  cpu->arm_neon = 1;
 #else
     // we assume that NEON is supported if the compiler supports
     // NEON and we dont have a reliable way to detect runtime support.
-	  gf_cpu_supports_arm_neon = 1;
+	  cpu->arm_neon = 1;
 #endif
 
 #ifdef DEBUG_CPU_DETECTION
-    if (gf_cpu_supports_arm_neon) {
+    if (cpu->arm_neon) {
       printf("#gf_cpu_supports_arm_neon\n");
     }
 #endif
   }
 #endif // defined(ARM_NEON)
-
-  SET_IDENTIFIED();
 }
 
 #elif defined(__riscv) && (__riscv_xlen == 64)
@@ -207,7 +206,8 @@ static int gf_cpu_riscv_kernel_has_v(void)
 {
 #if defined(__linux__) && defined(AT_HWCAP)
   if ((getauxval(AT_HWCAP) & (1UL << ('V' - 'A'))) == 0) return 0;
-#if defined(__NR_riscv_hwprobe) && defined(RISCV_HWPROBE_KEY_IMA_EXT_0) && defined(RISCV_HWPROBE_IMA_V)
+#if defined(__NR_riscv_hwprobe) && defined(RISCV_HWPROBE_KEY_IMA_EXT_0) && \
+    defined(RISCV_HWPROBE_IMA_V)
   struct riscv_hwprobe pair;
   memset(&pair, 0, sizeof(pair));
   pair.key = RISCV_HWPROBE_KEY_IMA_EXT_0;
@@ -224,35 +224,71 @@ static int gf_cpu_riscv_kernel_has_v(void)
 
 #endif // defined(RISCV_RVV)
 
-void gf_cpu_identify(void)
+static void gf_cpu_find(gf_cpu_answers_t *cpu)
 {
-  if (GF_CPU_IDENTIFIED) {
-      return;
-  }
-
+  (void) cpu;
 #if defined(RISCV_RVV)
   if (!getenv("GF_COMPLETE_DISABLE_RVV") && gf_cpu_riscv_kernel_has_v()) {
     /* The kernels index 16-entry tables held in one vector register: they
        need VLEN >= 128, which the V extension mandates (Zvl128b); checked
        anyway so that Zve*-only parts reported as V never get mis-used.  For
        V 0.7.1 the answer is 0. */
-    gf_cpu_supports_riscv_rvv = gf_rvv_vlenb() >= 16;
+    cpu->riscv_rvv = gf_rvv_vlenb() >= 16;
   }
 #ifdef DEBUG_CPU_DETECTION
-  if (gf_cpu_supports_riscv_rvv) {
+  if (cpu->riscv_rvv) {
     printf("#gf_cpu_supports_riscv_rvv (VLEN=%lu)\n", gf_rvv_vlenb() * 8);
   }
 #endif
 #endif // defined(RISCV_RVV)
-
-  SET_IDENTIFIED();
 }
 
 #else // defined(__arm__) || defined(__aarch64__) || defined(__riscv)
 
-void gf_cpu_identify(void)
+static void gf_cpu_find(gf_cpu_answers_t *cpu)
 {
-  SET_IDENTIFIED();
+  (void) cpu;
 }
 
 #endif
+
+/* Threads whose first calls coincide all come here, with the same answers.  The
+   first one stores them, the others wait for these few stores.  So every flag is
+   stored once, before anybody reads it.  (pthread_once() would need one more
+   library with glibc before 2.34.) */
+static void gf_cpu_publish(const gf_cpu_answers_t *cpu)
+{
+#if defined(__GNUC__)
+  static int claimed = 0;
+
+  if (__atomic_exchange_n(&claimed, 1, __ATOMIC_RELAXED) != 0) {
+    while (!GF_CPU_IDENTIFIED) sched_yield();
+    return;
+  }
+#endif
+
+  gf_cpu_supports_intel_pclmul = cpu->intel_pclmul;
+  gf_cpu_supports_intel_sse4 = cpu->intel_sse4;
+  gf_cpu_supports_intel_ssse3 = cpu->intel_ssse3;
+  gf_cpu_supports_intel_sse3 = cpu->intel_sse3;
+  gf_cpu_supports_intel_sse2 = cpu->intel_sse2;
+  gf_cpu_supports_arm_neon = cpu->arm_neon;
+  gf_cpu_supports_riscv_rvv = cpu->riscv_rvv;
+
+#if defined(__GNUC__)
+  __atomic_store_n(&gf_cpu_identified, 1, __ATOMIC_RELEASE);
+#else
+  gf_cpu_identified = 1;
+#endif
+}
+
+void gf_cpu_identify(void)
+{
+  gf_cpu_answers_t answers = { 0 };
+
+  if (GF_CPU_IDENTIFIED) {
+      return;
+  }
+  gf_cpu_find(&answers);
+  gf_cpu_publish(&answers);
+}
