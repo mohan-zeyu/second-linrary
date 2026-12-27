@@ -9,3 +9,10 @@ gf_unit_SOURCES = gf_unit.c
 #gf_unit_LDFLAGS = -lgf_complete
 gf_unit_LDADD = ../src/libgf_complete.la
 
+check_PROGRAMS = gf_regions_test
+
+gf_regions_test_SOURCES = gf_regions_test.c
+gf_regions_test_LDADD = ../src/libgf_complete.la
+
+TESTS = $(check_PROGRAMS)
+

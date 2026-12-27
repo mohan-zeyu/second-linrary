@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the gf-complete-rvv authors
+#
+# The settings of the repository, for programs that import each other from this directory.
+extend = "../ruff.toml"
+src = ["."]
+
+[lint.per-file-ignores]
+"speech.py" = ["RUF001"] # phonemes are written with letters that look like others

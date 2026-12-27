@@ -28,8 +28,6 @@ struct gf_split_2_32_lazy_data {
 
 struct gf_w32_split_8_8_data {
     uint32_t      tables[7][256][256];
-    uint32_t      region_tables[4][256];
-    uint32_t      last_value;
 };
 
 struct gf_w32_group_data {
@@ -42,11 +40,6 @@ struct gf_w32_group_data {
 
 struct gf_split_16_32_lazy_data {
     uint32_t      tables[2][(1<<16)];
-    uint32_t      last_value;
-};
-
-struct gf_split_8_32_lazy_data {
-    uint32_t      tables[4][256];
     uint32_t      last_value;
 };
 

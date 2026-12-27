@@ -1,0 +1,6 @@
+liberasurecode calls getenv() once per fragment, so the instruction count of a call depends on the environment.
+Encoding with jerasure_rs_vand 10+4, w = 16, one object of 1 MiB, build rv-rvv-gcc, VLEN 256 (2026-11-08):
+
+environment of swift_instructions.csv: 2.4738
+minimal environment: I(1)=15192544 I(4)=22930471 insns_per_data_byte=2.4598
+padded environment: I(1)=15193352 I(4)=22931767 insns_per_data_byte=2.4600

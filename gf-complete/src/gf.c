@@ -9,15 +9,13 @@
  */
 
 #include "gf_int.h"
-#if defined(RISCV_RVV)
-#include <stddef.h>
-/* src/rvv/gf_rvv.c */
-void gf_rvv_region_xor(const uint8_t *src, uint8_t *dest, size_t bytes);
-#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
 #include "gf_cpu.h"
+#if defined(RISCV_RVV)
+#include "gf_rvv.h"
+#endif
 
 int _gf_errno = GF_E_DEFAULT;
 
@@ -192,6 +190,8 @@ int gf_error_check(int w, int mult_type, int region_type, int divide_type,
   int rdouble, rquad, rlazy, rsimd, rnosimd, raltmap, rcauchy, tmp;
   gf_internal_t *sub;
 
+  gf_cpu_identify();       /* gf_scratch_size() may be the first call of a process */
+
   rdouble = (region_type & GF_REGION_DOUBLE_TABLE);
   rquad   = (region_type & GF_REGION_QUAD_TABLE);
   rlazy   = (region_type & GF_REGION_LAZY);
@@ -240,9 +240,10 @@ int gf_error_check(int w, int mult_type, int region_type, int divide_type,
 #ifdef RISCV_RVV
   if (gf_cpu_supports_riscv_rvv) {
     /* RVV provides the split-table (vrgather) kernels that "sse3" stands for
-       here.  The ALTMAP layouts are not implemented for RVV, so for ALTMAP the
-       scalar-platform rules apply.  No carry-less multiply (pclmul) path. */
-    sse3 = !raltmap;
+       here, up to w = 32.  The ALTMAP layouts are not implemented for RVV, so
+       for ALTMAP the scalar-platform rules apply.  No carry-less multiply
+       (pclmul) path. */
+    sse3 = !raltmap && w <= 32;
   }
 #endif
 
@@ -942,6 +943,7 @@ void gf_multby_one(void *src, void *dest, int bytes, int xor)
       memcpy(dest, src, bytes);
     return;
   }
+  if (!GF_CPU_IDENTIFIED) gf_cpu_identify();       /* there may be no field yet */
   uls = (unsigned long) src;
   uld = (unsigned long) dest;
 

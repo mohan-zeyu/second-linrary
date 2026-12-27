@@ -1,0 +1,812 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the gf-complete-rvv authors
+#
+# Mistakes that the checks have to notice; tests/mistakes.py plants them, one at a time.
+#
+# An entry names the cheapest check that has to notice the mistake.  The text `old` occurs exactly
+# once in the file.  Leave out what a caller of the libraries cannot see.  If a mistake is not
+# noticed, improve the check, not the list.
+
+sources = ["gf-complete", "jerasure", "tests", "scripts", "bench", "ceph"]
+
+[checks]
+"region-functions, VLEN 128" = "tests/run.py --quick --build region-functions --only 'rv-rvv-gcc [vlen=128]'"
+"region-functions, VLEN 256" = "tests/run.py --quick --build region-functions --only 'rv-rvv-gcc [vlen=256]'"
+"region-functions, VLEN 128, ones" = "tests/run.py --quick --build region-functions --only 'rv-rvv-gcc [vlen=128 rvv_ta'"
+"region-functions, VLEN 256, half" = "tests/run.py --quick --build region-functions --only 'rv-rvv-gcc [vlen=256 rvv_vl'"
+"region-functions, no V" = "tests/run.py --quick --build region-functions --only 'rv-rvv-gcc [no V]'"
+"region-functions, switched off" = "tests/run.py --quick --build region-functions --only 'rv-rvv-gcc [vlen=256 GF_'"
+"region-functions, x86-64" = "tests/run.py --quick --build region-functions --only x86-scalar"
+"region-kernels, w = 4" = "tests/run.py --quick --build region-kernels --only 'rv-rvv-gcc [vlen=128] gf_region_check 4 '"
+"region-kernels, w = 8" = "tests/run.py --quick --build region-kernels --only 'rv-rvv-gcc [vlen=128] gf_region_check 8 '"
+"region-kernels, w = 16" = "tests/run.py --quick --build region-kernels --only 'rv-rvv-gcc [vlen=128] gf_region_check 16 '"
+"region-kernels, w = 32" = "tests/run.py --quick --build region-kernels --only 'rv-rvv-gcc [vlen=128] gf_region_check 32 '"
+"gf-unit, alternate mapping" = "tests/run.py --quick --build gf-unit --only ALTMAP"
+"failing allocations" = "tests/run.py --quick --build robustness --only 'x86-sse [native] every allocation'"
+"first calls" = "tests/run.py --quick --build robustness --only 'rv-rvv-gcc [vlen=128] every function'"
+"which systems get the kernels" = "tests/run.py --quick --build robustness --only 'rv-rvv-gcc [vlen=128] which systems'"
+"draft of V" = "tests/run.py --quick --build robustness --only 'rv-rvv-gcc [no V] V 0.7.1'"
+"jerasure-upstream, x86-64" = "tests/run.py --quick --build jerasure-upstream --only x86-scalar"
+"jerasure-upstream, VLEN 128" = "tests/run.py --quick --build jerasure-upstream --only 'rv-rvv-gcc [vlen=128]'"
+"threads, ThreadSanitizer" = "tests/run.py --quick --build threads --only x86-sse-tsan"
+"threads, ThreadSanitizer, scalar code" = "tests/run.py --quick --build threads --only x86-scalar-tsan"
+"autotools, -march in CFLAGS" = "scripts/check_autotools.sh --quick default"
+"autotools, --disable-rvv" = "scripts/check_autotools.sh --quick disable-rvv"
+"autotools, old compiler" = "scripts/check_autotools.sh --quick old-compiler"
+"autotools, fixed length" = "scripts/check_autotools.sh --quick fixed-length"
+"Ceph's CMake files" = "ceph/check_build.py --quick patched-debug"
+"Ceph's CMake files, LTO" = "ceph/check_build.py --quick patched-lto"
+
+# ---- the vector kernels --------------------------------------------------------------------------
+
+[[mistake]]
+name = "doubling-of-zero"
+file = "gf-complete/src/rvv/gf_rvv_common.h"
+what = "2 a: the polynomial is added for a = 0, too"
+old = '__riscv_vmslt_vx_i##W##m8_b##RATIO('
+new = '__riscv_vmsle_vx_i##W##m8_b##RATIO('
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "doubling-mask-agnostic"
+file = "gf-complete/src/rvv/gf_rvv_common.h"
+what = "2 a: numbers without the top bit are left to the processor"
+old = '_mu(top, a, a, poly, vl)'
+new = '_m(top, a, poly, vl)'
+checks = ["region-functions, VLEN 128", "region-functions, VLEN 128, ones"]
+
+[[mistake]]
+name = "tail-third-register"
+file = "gf-complete/src/rvv/gf_rvv_common.h"
+what = "the end of a region: the third register is stored whole"
+old = 's2, gf_rvv_part(n, 2, vlmax)'
+new = 's2, vlmax'
+checks = ["region-functions, VLEN 128"]
+sample = true
+
+[[mistake]]
+name = "tail-by-vsetvl"
+file = "gf-complete/src/rvv/gf_rvv_common.h"
+what = "the end of a region: vsetvl decides how many bytes of a register are stored"
+old = 'return (n - before < vlmax) ? n - before : vlmax;'
+new = 'return __riscv_vsetvl_e8m1(n - before);'
+checks = ["region-functions, VLEN 256", "region-functions, VLEN 256, half"]
+
+[[mistake]]
+name = "factor-zero-clears"
+file = "gf-complete/src/rvv/gf_rvv_common.h"
+what = "multiply_region: the factor 0 clears a destination to which it should add"
+old = 'gf_multby_zero(dest, bytes, add);'
+new = 'gf_multby_zero(dest, bytes, 0);'
+checks = ["region-kernels, w = 4"]
+
+[[mistake]]
+name = "draft-v-accepted"
+file = "gf-complete/src/rvv/gf_rvv.c"
+what = "gf_rvv_vlenb: an illegal vtype is taken for one that is 0"
+old = 'return (vtype < 0) ? 0 :'
+new = 'return (vtype == 0) ? 0 :'
+checks = ["draft of V"]
+
+[[mistake]]
+name = "xor-into-next-packet"
+file = "gf-complete/src/rvv/gf_rvv.c"
+what = "gf_xor_regions: the last piece of a packet goes on to the next packet"
+old = ': packet + bytes;'
+new = ': packet + stride;'
+checks = ["region-functions, VLEN 128"]
+sample = true
+
+[[mistake]]
+name = "xor-last-packet"
+file = "gf-complete/src/rvv/gf_rvv.c"
+what = "gf_xor_regions: the last packet is left out"
+old = 'for (packet = 0; packet < total; packet += stride)'
+new = 'for (packet = 0; packet + stride <= total; packet += stride)'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "raid6-first-source"
+file = "gf-complete/src/rvv/gf_rvv.c"
+what = "gf_raid6_regions: the first source is left out"
+old = 'for (j = k - 2; j >= 0; j--) {'
+new = 'for (j = k - 2; j > 0; j--) {'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "digit-tables-top-bit"
+file = "gf-complete/src/rvv/gf_rvv.c"
+what = "tables of w = 32: the top bit of a word of 16 bits decides about the polynomial"
+old = 'val >> (w - 1) & 1'
+new = 'val >> 15 & 1'
+checks = ["region-kernels, w = 32"]
+
+[[mistake]]
+name = "one-destination-second-piece"
+file = "gf-complete/src/rvv/gf_rvv.c"
+what = "one destination: from the second piece of 4 KiB on, its old contents are added"
+old = 'begun = (sources > 0);'
+new = 'begun = (sources > 0 || at > 0);'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "one-destination-ones-offset"
+file = "gf-complete/src/rvv/gf_rvv.c"
+what = "one destination: every piece reads the sources with a factor of 1 from their beginning"
+old = 'group[++sources] = src[s].region + at;'
+new = 'group[++sources] = src[s].region;'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "w4-high-digit"
+file = "gf-complete/src/rvv/gf_w4_rvv.c"
+what = "w = 4: the products of the high digits stay in the low ones"
+old = 'high[i] = tables->mult[val][i] << 4;'
+new = 'high[i] = tables->mult[val][i];'
+checks = ["region-kernels, w = 4"]
+
+[[mistake]]
+name = "w8-fourth-destination"
+file = "gf-complete/src/rvv/gf_w8_rvv.c"
+what = "w = 8: the first source counts for the fourth destination as for the third"
+old = 'if (m > 3) GF_W8_BEGIN(sumD, src, 3,'
+new = 'if (m > 3) GF_W8_BEGIN(sumD, src, 2,'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "w8-end-of-region"
+file = "gf-complete/src/rvv/gf_w8_rvv.c"
+what = "w = 8: whole registers are also read at the end of a region"
+old = 'n = __riscv_vsetvl_e8m4(bytes - at);'
+new = 'n = __riscv_vsetvlmax_e8m4();'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "w8-order-of-tables"
+file = "gf-complete/src/rvv/gf_w8_rvv.c"
+what = "w = 8: the tables of the low and the high digits are exchanged"
+old = '''
+memcpy(tables, all->low[val], 16);
+  memcpy(tables + 16, all->high[val], 16);'''
+new = '''
+memcpy(tables, all->high[val], 16);
+  memcpy(tables + 16, all->low[val], 16);'''
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "w8-tail-does-not-add"
+file = "gf-complete/src/rvv/gf_w8_rvv.c"
+what = "w = 8: the last bytes of a region replace the destination to which they should be added"
+old = '''
+    if (add) sum = gf_rvv_add(sum, __riscv_vle8_v_u8m1(dest, vl), vl);
+'''
+new = ''
+checks = ["region-kernels, w = 8", "region-functions, VLEN 128"]
+
+[[mistake]]
+name = "w8-powers-of-two"
+file = "gf-complete/src/rvv/gf_w8_rvv.c"
+what = "w = 8, BYTWO_b: only the highest bit of the factor counts"
+old = 'if (bits & 1) sum ='
+new = 'if (bits == 1) sum ='
+checks = ["region-kernels, w = 8"]
+
+[[mistake]]
+name = "w16-second-half-whole"
+file = "gf-complete/src/rvv/gf_w16_rvv.c"
+what = "w = 16: the second half of the last words is stored whole"
+old = '__riscv_vcreate_v_u8m1x2(low1, high1), n - first);'
+new = '__riscv_vcreate_v_u8m1x2(low1, high1), vlmax);'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "w16-digit-register"
+file = "gf-complete/src/rvv/gf_w16_rvv.c"
+what = "w = 16: the last digits of the two halves of the words are exchanged"
+old = 'tables + 96, high_digit##2, high_digit##3, vl)'
+new = 'tables + 96, high_digit##3, high_digit##2, vl)'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "w16-last-words"
+file = "gf-complete/src/rvv/gf_w16_rvv.c"
+what = "w = 16: the last words, fewer than a register holds, are left out"
+old = 'for (words = bytes / 2; words > 0;'
+new = 'for (words = bytes / 2; words >= vlmax;'
+checks = ["region-kernels, w = 16"]
+
+[[mistake]]
+name = "w16-added-byte"
+file = "gf-complete/src/rvv/gf_w16_rvv.c"
+what = "w = 16: the low bytes of the destination are added to the high ones"
+old = 'high = gf_rvv_add(high, __riscv_vget_v_u8m1x2_u8m1(planes, 1), vl);'
+new = 'high = gf_rvv_add(high, __riscv_vget_v_u8m1x2_u8m1(planes, 0), vl);'
+checks = ["region-kernels, w = 16"]
+
+[[mistake]]
+name = "w16-stack"
+file = "gf-complete/src/rvv/gf_w16_rvv.c"
+what = "w = 16: tables for 16 sources instead of 12 take 8 KiB of the stack"
+old = '.sources = 12,'
+new = '.sources = 16,'
+checks = ["jerasure-upstream, VLEN 128"]
+
+[[mistake]]
+name = "w32-end-of-region"
+file = "gf-complete/src/rvv/gf_w32_rvv.c"
+what = "w = 32: whole registers are also read at the end of a region"
+old = 'planes = __riscv_vlseg4e8_v_u8m1x4(src, vl);'
+new = 'planes = __riscv_vlseg4e8_v_u8m1x4(src, vlmax);'
+checks = ["region-kernels, w = 32", "region-functions, VLEN 128"]
+
+[[mistake]]
+name = "w32-distance-of-tables"
+file = "gf-complete/src/rvv/gf_w32_rvv.c"
+what = "w = 32: the tables of a digit are taken for 32 bytes long instead of 64"
+old = 'tables + 64 * d + 16 * b'
+new = 'tables + 32 * d + 16 * b'
+checks = ["region-kernels, w = 32"]
+sample = true
+
+[[mistake]]
+name = "w32-stack"
+file = "gf-complete/src/rvv/gf_w32_rvv.c"
+what = "w = 32: tables for 16 sources instead of 8 take 8 KiB of the stack"
+old = '.sources = 8,'
+new = '.sources = 16,'
+checks = ["jerasure-upstream, VLEN 128"]
+
+[[mistake]]
+name = "list-too-short"
+file = "gf-complete/include/gf_rvv.h"
+what = "gf_multiply_regions: the list of sources has no room for the sums"
+old = '#define GF_RVV_LIST (GF_RVV_DESTINATIONS + GF_RVV_SOURCES)'
+new = '#define GF_RVV_LIST GF_RVV_SOURCES'
+checks = ["region-functions, VLEN 128"]
+
+# ---- functions for many regions ------------------------------------------------------------------
+
+[[mistake]]
+name = "shared-buffers"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_multiply_regions: only the first source is compared with the destinations"
+old = 'if (dest[i] == src[j]) return 0;'
+new = 'if (dest[i] == src[0]) return 0;'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "row-of-zeros"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_multiply_regions: a row of zeros clears its destination"
+old = '''
+    if (any == 0) return 0;
+'''
+new = ''
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "signed-factors-count"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_multiply_regions: for w = 32, factors with the top bit are not counted as products"
+old = '''
+  uint32_t factor, any;
+
+  *elements'''
+new = '''
+  int factor, any;
+
+  *elements'''
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "signed-factors-row"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_multiply_regions: for w = 32, a row whose factors have the top bit is taken for ones"
+old = 'if ((uint32_t) row[j] > 1) return 1;'
+new = 'if (row[j] > 1) return 1;'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "xor-row-of-many"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_multiply_regions: in a row with more than 32 ones the first 32 are lost"
+old = '''
+    if (begun) group[++n] = group[0];
+'''
+new = ''
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "xor-row-list"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_multiply_regions: the list for a row of ones is one element too short"
+old = 'uint8_t *group[1 + GF_RVV_SOURCES];'
+new = 'uint8_t *group[GF_RVV_SOURCES];'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "unwanted-source"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_multiply_regions: a source that no row wants is read"
+old = 'if (any != 0) list[count++].region ='
+new = 'list[count++].region ='
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "sums-of-many"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_multiply_regions: with more than 32 sources, the sums of the first ones are lost"
+old = '''
+    if (begun) sums = rvv_list_sums(rows, to, list);
+'''
+new = ''
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "tables-of-one-row"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_multiply_regions: the array has room for the tables of one row only"
+old = 'uint8_t tables[(size_t) rows * most * kernels->table_bytes'
+new = 'uint8_t tables[(size_t) most * kernels->table_bytes'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "raid6-shared-buffer"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_raid6_regions: a source that is also Q is not noticed"
+old = 'if (src[j] == p || src[j] == q) return 0;'
+new = 'if (src[j] == p) return 0;'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "raid6-processor"
+file = "gf-complete/src/gf_regions.c"
+what = "gf_raid6_regions uses vectors on a processor without V"
+old = 'if (!gf_cpu_supports_riscv_rvv || (h->region_type'
+new = 'if ((h->region_type'
+checks = ["region-functions, no V"]
+
+# ---- fields, and which kernels they get ----------------------------------------------------------
+
+[[mistake]]
+name = "alignment-gap"
+file = "gf-complete/src/gf.c"
+what = "a region that ends before the next aligned address is overrun"
+old = '''
+  if (uls > (unsigned long) bytes) uls = bytes;
+'''
+new = ''
+checks = ["region-functions, x86-64"]
+
+[[mistake]]
+name = "scratch-size-first-call"
+file = "gf-complete/src/gf.c"
+what = "gf_scratch_size as the first call of a process does not ask for the processor"
+old = '''
+  gf_cpu_identify();       /* gf_scratch_size() may be the first call of a process */
+'''
+new = ''
+checks = ["first calls"]
+
+[[mistake]]
+name = "multby-one-first-call"
+file = "gf-complete/src/gf.c"
+what = "gf_multby_one as the first call of a process does not ask for the processor"
+old = '''
+  if (!GF_CPU_IDENTIFIED) gf_cpu_identify();       /* there may be no field yet */
+'''
+new = ''
+checks = ["first calls"]
+
+[[mistake]]
+name = "altmap-offered"
+file = "gf-complete/src/gf.c"
+what = "fields with the alternate mapping are offered although no kernel knows it"
+old = 'sse3 = !raltmap && w <= 32;'
+new = 'sse3 = w <= 32;'
+checks = ["gf-unit, alternate mapping"]
+
+[[mistake]]
+name = "w16-altmap"
+file = "gf-complete/src/gf_w16.c"
+what = "w = 16: a field with the alternate mapping multiplies in the standard one"
+old = '''
+      /* No RVV ALTMAP kernel: the alternate layout keeps its scalar implementation. */
+      else if(h->region_type & GF_REGION_ALTMAP)
+        SET_FUNCTION(gf,multiply_region,w32,gf_w16_split_4_16_lazy_nosse_altmap_multiply_region)
+'''
+new = ''
+checks = ["gf-unit, alternate mapping"]
+
+[[mistake]]
+name = "w32-scalar-digit"
+file = "gf-complete/src/gf_w32.c"
+what = "w = 32, scalar code: a digit is used twice and another one never"
+old = 't[48 + (a >> 12 & 15)]'
+new = 't[48 + (a >> 8 & 15)]'
+checks = ["region-functions, x86-64"]
+
+[[mistake]]
+name = "w32-shared-tables"
+file = "gf-complete/src/gf_w32.c"
+what = "w = 32, scalar code: all threads share the array for the tables"
+old = '''
+  uint32_t pp, t[4*256], a, p;
+'''
+new = '''
+  static uint32_t t[4*256];
+  uint32_t pp, a, p;
+'''
+checks = ["threads, ThreadSanitizer, scalar code"]
+
+[[mistake]]
+name = "w32-scratch-size"
+file = "gf-complete/src/gf_w32.c"
+what = "w = 32: gf_scratch_size() forgets the tables of the vector kernel"
+old = '''
+(mult_type == GF_MULT_DEFAULT && !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon || gf_cpu_supports_riscv_rvv))) {
+          return sizeof(gf_internal_t) + 64;'''
+new = '''
+(mult_type == GF_MULT_DEFAULT && !(gf_cpu_supports_intel_ssse3 || gf_cpu_supports_arm_neon))) {
+          return sizeof(gf_internal_t) + 64;'''
+checks = ["region-kernels, w = 32"]
+
+[[mistake]]
+name = "w8-processor"
+file = "gf-complete/src/gf_w8.c"
+what = "w = 8: a field with SPLIT 8 4 uses vectors on a processor without V"
+old = '''
+    if (gf_cpu_supports_riscv_rvv && !(h->region_type & GF_REGION_NOSIMD)) {
+      gf_w8_rvv_split_init(gf);'''
+new = '''
+    if (!(h->region_type & GF_REGION_NOSIMD)) {
+      gf_w8_rvv_split_init(gf);'''
+checks = ["region-functions, no V"]
+
+# ---- what the processor can do -------------------------------------------------------------------
+
+[[mistake]]
+name = "short-registers"
+file = "gf-complete/src/gf_cpu.c"
+what = "registers shorter than a table of 16 bytes are accepted, among them the draft of V"
+old = 'cpu->riscv_rvv = gf_rvv_vlenb() >= 16;'
+new = 'cpu->riscv_rvv = 1;'
+checks = ["draft of V"]
+
+[[mistake]]
+name = "bits-for-bytes"
+file = "gf-complete/src/gf_cpu.c"
+what = "the length of a register is compared with 128 bytes instead of bits"
+old = 'gf_rvv_vlenb() >= 16;'
+new = 'gf_rvv_vlenb() >= 128;'
+checks = ["region-functions, VLEN 128"]
+
+[[mistake]]
+name = "hwcap-ignored"
+file = "gf-complete/src/gf_cpu.c"
+what = "vector instructions are used although the system has switched them off for the process"
+old = '''
+  if ((getauxval(AT_HWCAP) & (1UL << ('V' - 'A'))) == 0) return 0;
+'''
+new = ''
+checks = ["which systems get the kernels"]
+sample = true
+
+[[mistake]]
+name = "hwprobe-ignored"
+file = "gf-complete/src/gf_cpu.c"
+what = "the system says that V is not the ratified one, and nobody listens"
+old = 'return (pair.value & RISCV_HWPROBE_IMA_V) != 0;'
+new = 'return 1;'
+checks = ["which systems get the kernels"]
+
+[[mistake]]
+name = "variable-ignored"
+file = "gf-complete/src/gf_cpu.c"
+what = "GF_COMPLETE_DISABLE_RVV has no effect"
+old = '!getenv("GF_COMPLETE_DISABLE_RVV") && '
+new = ''
+checks = ["region-functions, switched off"]
+
+[[mistake]]
+name = "threads-do-not-wait"
+file = "gf-complete/src/gf_cpu.c"
+what = "a thread goes on before another one has stored what is known about the processor"
+old = '''
+    while (!GF_CPU_IDENTIFIED) sched_yield();
+'''
+new = ''
+checks = ["threads, ThreadSanitizer"]
+
+[[mistake]]
+name = "flag-before-answers"
+file = "gf-complete/src/gf_cpu.c"
+what = "the processor counts as known before the answers are stored"
+old = '''
+  gf_cpu_supports_intel_pclmul = cpu->intel_pclmul;
+  gf_cpu_supports_intel_sse4 = cpu->intel_sse4;
+  gf_cpu_supports_intel_ssse3 = cpu->intel_ssse3;
+  gf_cpu_supports_intel_sse3 = cpu->intel_sse3;
+  gf_cpu_supports_intel_sse2 = cpu->intel_sse2;
+  gf_cpu_supports_arm_neon = cpu->arm_neon;
+  gf_cpu_supports_riscv_rvv = cpu->riscv_rvv;
+
+#if defined(__GNUC__)
+  __atomic_store_n(&gf_cpu_identified, 1, __ATOMIC_RELEASE);
+#else
+  gf_cpu_identified = 1;
+#endif
+'''
+new = '''
+#if defined(__GNUC__)
+  __atomic_store_n(&gf_cpu_identified, 1, __ATOMIC_RELEASE);
+#else
+  gf_cpu_identified = 1;
+#endif
+
+  gf_cpu_supports_intel_pclmul = cpu->intel_pclmul;
+  gf_cpu_supports_intel_sse4 = cpu->intel_sse4;
+  gf_cpu_supports_intel_ssse3 = cpu->intel_ssse3;
+  gf_cpu_supports_intel_sse3 = cpu->intel_sse3;
+  gf_cpu_supports_intel_sse2 = cpu->intel_sse2;
+  gf_cpu_supports_arm_neon = cpu->arm_neon;
+  gf_cpu_supports_riscv_rvv = cpu->riscv_rvv;
+'''
+checks = ["threads, ThreadSanitizer"]
+
+[[mistake]]
+name = "old-system"
+file = "gf-complete/src/gf_cpu.c"
+what = "a system without riscv_hwprobe, before Linux 6.4, gets no vector kernels"
+old = '''
+#endif
+  return 1;
+#else'''
+new = '''
+#endif
+  return 0;
+#else'''
+checks = ["which systems get the kernels"]
+
+# ---- jerasure ------------------------------------------------------------------------------------
+
+[[mistake]]
+name = "xor-with-itself"
+file = "jerasure/src/jerasure.c"
+what = "a list of XORs: a source that is the destination itself is not the sum up to there"
+old = 'if (source == dest || next == end)'
+new = 'if (next == end)'
+checks = ["jerasure-upstream, VLEN 128"]
+sample = true
+
+[[mistake]]
+name = "xor-replaces"
+file = "jerasure/src/jerasure.c"
+what = "a list of XORs: a group that goes on with its destination replaces it"
+old = '''
+  list->group[1] = dest;
+  return list->group+2;'''
+new = '  return list->group+1;'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "pivot-of-another-row"
+file = "jerasure/src/jerasure.c"
+what = "decoding: the search for a pivot leaves out the row itself"
+old = 'for (j = i; j < eq->lost_rows && eq->element'
+new = 'for (j = i+1; j < eq->lost_rows && eq->element'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "order-of-columns"
+file = "jerasure/src/jerasure.c"
+what = "decoding: after an exchange of rows the coding devices are taken for each other"
+old = 'tmp[eq->row_before[i]] = row[lost[i]];'
+new = 'tmp[i] = row[lost[i]];'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "last-columns"
+file = "jerasure/src/jerasure.c"
+what = "decoding: the column of the last data device stays where it was"
+old = 'end = (i+1 < n) ? lost[i+1] : cols;'
+new = 'end = (i+1 < n) ? lost[i+1] : cols-1;'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "lost-coding-device"
+file = "jerasure/src/jerasure.c"
+what = "decoding: a coding device that is lost, too, takes part"
+old = '''
+    while (erased[k+coding]) coding++;
+'''
+new = ''
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "too-many-losses"
+file = "jerasure/src/jerasure.c"
+what = "decoding: one lost device too many is not reported"
+old = 'if (left < k) return -1;'
+new = 'if (left < k-1) return -1;'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "plan-not-freed"
+file = "jerasure/src/jerasure.c"
+what = "decoding: a plan that fails keeps its memory"
+old = 'if (rc < 0) free_plan(plan);'
+new = ''
+checks = ["failing allocations"]
+
+[[mistake]]
+name = "parity-although-lost"
+file = "jerasure/src/jerasure.c"
+what = "decoding: the last data device is made of coding device 0 although that is lost"
+old = '(row_k_ones && !lost->erased[k] &&'
+new = '(row_k_ones &&'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "singular-schedule"
+file = "jerasure/src/jerasure.c"
+what = "jerasure_schedule_decode_lazy: success although the devices cannot be decoded"
+old = '''
+  if (schedule == NULL) {
+    free(ptrs);
+    return -1;
+  }'''
+new = '''
+  if (schedule == NULL) {
+    free(ptrs);
+    return 0;
+  }'''
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "copy-in-a-schedule"
+file = "jerasure/src/jerasure.c"
+what = "a schedule: a copy into a packet is added to what the operation before it has written"
+old = 'o[0] >= 0 && o[4] && o[2] == device'
+new = 'o[0] >= 0 && o[2] == device'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "stack-of-a-schedule"
+file = "jerasure/src/jerasure.c"
+what = "jerasure_schedule_encode: pointers for 2560 devices take 20 KiB of the stack"
+old = '#define FEW_DEVICES 256 '
+new = '#define FEW_DEVICES 2560 '
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "product-in-place"
+file = "jerasure/src/galois.c"
+what = "galois_w08_region_multiply and the like: a product in place is added to the region"
+old = '''
+    r2 = region;
+    add = 0;'''
+new = '    r2 = region;'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "old-polynomial"
+file = "jerasure/src/galois.c"
+what = "RAID-6 goes on with the polynomial of the field that was there before"
+old = '''
+  gfp_array[w] = gf;
+  forget_times_two_field(w);'''
+new = '  gfp_array[w] = gf;'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "field-before-tables"
+file = "jerasure/src/galois.c"
+what = "another thread may see a new field before its tables"
+old = 'gf, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)'
+new = 'gf, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED)'
+checks = ["threads, ThreadSanitizer"]
+
+[[mistake]]
+name = "cauchy-top-bit"
+file = "jerasure/src/cauchy.c"
+what = "cauchy_n_ones: the top bit of the number is not counted"
+old = 'no = count_ones(x & (highbit | (highbit-1)));'
+new = 'no = count_ones(x & (highbit-1));'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "cauchy-table"
+file = "jerasure/src/cauchy.c"
+what = "cauchy_good: w = 11 gets the numbers for w = 10"
+old = 'cbest_7, cbest_8, cbest_9, cbest_10, cbest_11'
+new = 'cbest_7, cbest_8, cbest_9, cbest_10, cbest_10'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "raid6-word-size"
+file = "jerasure/src/reed_sol.c"
+what = "reed_sol_r6_encode: success for a word size without a kernel"
+old = 'if (w != 8 && w != 16 && w != 32) return 0;'
+new = 'if (w != 8 && w != 16 && w != 32) return 1;'
+checks = ["jerasure-upstream, x86-64"]
+
+[[mistake]]
+name = "liber8tion-entry"
+file = "jerasure/src/liberation.c"
+what = "liber8tion: a 1 in the wrong column of the bitmatrix"
+old = 'matrix[index+2*k*w+4*w+0] = 1;'
+new = 'matrix[index+2*k*w+4*w+2] = 1;'
+checks = ["jerasure-upstream, x86-64"]
+
+# ---- build files ---------------------------------------------------------------------------------
+
+[[mistake]]
+name = "disable-rvv-ignored"
+file = "gf-complete/configure.ac"
+what = "configure --disable-rvv has no effect"
+old = 'test "x$enable_rvv" != "xno" && test "x$ax_cv_have_rvv_ext" = "xyes"'
+new = 'test "x$ax_cv_have_rvv_ext" = "xyes"'
+checks = ["autotools, --disable-rvv"]
+
+[[mistake]]
+name = "segments-not-asked"
+file = "gf-complete/configure.ac"
+what = "configure does not ask for the intrinsics for segments, which GCC 13 does not have"
+old = '''
+vuint8m1x4_t p = __riscv_vlseg4e8_v_u8m1x4(b, 16);
+                             vuint8m1_t t = __riscv_vget_v_u8m1x4_u8m1(p, 1);
+'''
+new = '''
+vuint8m1_t t = __riscv_vle8_v_u8m1(b, 16);
+'''
+checks = ["autotools, old compiler"]
+message = "the build fails"
+
+[[mistake]]
+name = "fixed-length"
+file = "gf-complete/m4/ax_ext.m4"
+what = "a register length in CFLAGS holds for the kernels, too"
+old = '[RVV_FLAGS="$RVV_FLAGS -mrvv-vector-bits=scalable"]'
+new = '[RVV_FLAGS="$RVV_FLAGS"]'
+checks = ["autotools, fixed length"]
+
+[[mistake]]
+name = "library-for-v"
+file = "gf-complete/m4/ax_ext.m4"
+what = "autotools: the whole library is compiled for V, like that for SSE"
+old = '[RVV_FLAGS="-march=rv64gcv"]'
+new = '[RVV_FLAGS="-march=rv64gcv"; SIMD_FLAGS="$SIMD_FLAGS -march=rv64gcv"]'
+checks = ["autotools, --disable-rvv"]
+
+[[mistake]]
+name = "march-of-the-user"
+file = "gf-complete/src/Makefile.am"
+what = "an -march in CFLAGS holds for the kernels, too"
+old = '$(CFLAGS) $(RVV_FLAGS) -fno-lto'
+new = '$(RVV_FLAGS) $(CFLAGS) -fno-lto'
+checks = ["autotools, -march in CFLAGS"]
+message = "the build fails"
+
+[[mistake]]
+name = "ceph-library-for-v"
+file = "ceph/0001-erasure-code-jerasure-build-gf-complete-RVV-on-riscv64.patch"
+what = "Ceph: the whole library is compiled for V"
+old = '''
++else()
++  target_compile_options(gf-complete_objs PRIVATE ${SIMD_COMPILE_FLAGS})
+'''
+new = '''
++  target_compile_options(gf-complete_objs PRIVATE ${SIMD_COMPILE_FLAGS})
++else()
+'''
+checks = ["Ceph's CMake files"]
+
+[[mistake]]
+name = "ceph-lto"
+file = "ceph/0001-erasure-code-jerasure-build-gf-complete-RVV-on-riscv64.patch"
+what = "Ceph: with link-time optimization the linker has to compile the kernels, without V"
+old = '-mrvv-vector-bits=scalable -fno-lto)'
+new = '-mrvv-vector-bits=scalable)'
+checks = ["Ceph's CMake files, LTO"]
+message = "the build fails"

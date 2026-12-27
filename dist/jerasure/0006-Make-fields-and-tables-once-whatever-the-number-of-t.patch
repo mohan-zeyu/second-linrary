@@ -1,0 +1,758 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 05:53:59 +0000
+Subject: [PATCH] Make fields and tables once, whatever the number of threads
+
+Jerasure makes its fields, the fields for multiplications by 2, and some
+tables of cauchy.c when it needs them first.  If several threads get
+there at the same time, one of them may use what another is still making:
+galois_init_default_field(), for example, stores the pointer to a field
+before gf_init_easy() fills the field.  In 73 of 100 runs of a program
+whose four threads begin at the same time, a result was wrong or the
+program crashed.  With this change there is none.
+
+* A field is made completely and then published with compare-and-swap.  A
+  thread that comes too late takes the field that is there and frees its
+  own.
+* The table of the best elements in cauchy.c is constant.
+  cauchy_n_ones() counts bits instead of keeping lists of them for each w.
+* The counters of jerasure_get_stats() are integers that are read and
+  written as a whole.
+* A field for multiplications by 2 is made anew if the field changes, so
+  that both have the same polynomial.
+
+This needs the __atomic builtins, as GCC and clang have them.  With other
+compilers everything works as before.  galois.h and the README say what
+threads may do.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01G1SSc5vBMUVGG6HQL1YTQv
+---
+ README               |   9 +++
+ include/galois.h     |  12 +++
+ src/Makefile.am      |   2 +-
+ src/cauchy.c         |  70 ++++++-----------
+ src/galois.c         | 173 +++++++++++++++++++++++++++++++------------
+ src/galois_private.h |  63 ++++++++++++++++
+ src/jerasure.c       |  45 ++++++-----
+ src/reed_sol.c       |  45 +++--------
+ 8 files changed, 272 insertions(+), 147 deletions(-)
+ create mode 100644 src/galois_private.h
+
+diff --git a/README b/README
+index a09bca9fed..1b8013f471 100644
+--- a/README
++++ b/README
+@@ -80,6 +80,15 @@ please see the manual.
+ 
+ ------------------------------------------------------------
+ 
++Threads:
++
++Any number of threads may use Jerasure at the same time, from their first calls on.
++The header galois.h names the few functions that are not for that.  This holds if
++the library was compiled with GCC or clang.  Other C99 compilers will do, too, but
++then the first calls must not come from several threads at the same time.
++
++------------------------------------------------------------
++
+ Testing GF-Complete
+ 
+ If the GF-Complete tools are installed in /usr/local/bin
+diff --git a/include/galois.h b/include/galois.h
+index 78e6567d20..df08fb6330 100644
+--- a/include/galois.h
++++ b/include/galois.h
+@@ -46,6 +46,18 @@
+ extern "C" {
+ #endif
+ 
++/* Threads.  All threads of a process share the fields.  A field is made when it is
++   used first, and that may happen in several threads at the same time, whatever
++   function of jerasure they call.  (This holds for a library that was built with GCC
++   or clang.  With another compiler, call galois_init_default_field() in one thread
++   before.)
++
++   Four functions change what the others use: galois_change_technique(),
++   galois_uninit_field(), galois_init_field() and galois_init_composite_field().
++   Call them only while no other thread uses jerasure.  Whether several threads may
++   use a field that you have made yourself depends on its technique: see section 8
++   of the manual of GF-Complete. */
++
+ extern int galois_init_default_field(int w);
+ extern int galois_uninit_field(int w);
+ extern void galois_change_technique(gf_t *gf, int w);
+diff --git a/src/Makefile.am b/src/Makefile.am
+index 070f545c56..561af1c690 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -17,6 +17,6 @@ jerasureinclude_HEADERS = \
+   ../include/liberation.h \
+   ../include/reed_sol.h
+ 
+-noinst_HEADERS = ../include/timing.h
++noinst_HEADERS = ../include/timing.h galois_private.h
+ noinst_LIBRARIES = libtiming.a
+ libtiming_a_SOURCES = timing.c
+diff --git a/src/cauchy.c b/src/cauchy.c
+index f63dfb7eab..bc3a8a6811 100644
+--- a/src/cauchy.c
++++ b/src/cauchy.c
+@@ -49,6 +49,7 @@
+ #include <string.h>
+ 
+ #include "galois.h"
++#include "galois_private.h"
+ #include "jerasure.h"
+ #include "cauchy.h"
+ 
+@@ -56,11 +57,7 @@ static int PPs[33] = { -1, -1, -1, -1, -1, -1, -1, -1,
+                        -1, -1, -1, -1, -1, -1, -1, -1,
+                        -1, -1, -1, -1, -1, -1, -1, -1,
+                        -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+-static int NOs[33];
+-static int ONEs[33][33];
+ 
+-static int *cbest_0;
+-static int *cbest_1;
+ static int cbest_2[3];
+ static int cbest_3[7];
+ static int cbest_4[15];
+@@ -71,57 +68,49 @@ static int cbest_8[255];
+ static int cbest_9[511];
+ static int cbest_10[1023];
+ static int cbest_11[1023];
+-static int *cbest_12, *cbest_13, *cbest_14, *cbest_15, *cbest_16, *cbest_17, *cbest_18, *cbest_19, *cbest_20,
+-           *cbest_21, *cbest_22, *cbest_23, *cbest_24, *cbest_25, *cbest_26, *cbest_27, *cbest_28, *cbest_29, *cbest_30,
+-           *cbest_31, *cbest_32;
+ 
+ static int cbest_max_k[33] = { -1, -1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 1023, -1,
+      -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+      -1, -1, -1, -1 };
+ 
+-static int cbest_init = 0;
+-
+-static int *cbest_all[33];
+-
++static int *const cbest_all[33] = { NULL, NULL, cbest_2, cbest_3, cbest_4, cbest_5, cbest_6,
++     cbest_7, cbest_8, cbest_9, cbest_10, cbest_11 };
+ 
+ #define talloc(type, num) (type *) malloc(sizeof(type)*(num))
+ 
+ int cauchy_n_ones(int n, int w)
+ {
++  unsigned int x, pp, highbit;
+   int no;
+   int cno;
+-  int nones;
+-  int i, j;
+-  int highbit;
++  int ones;
++  int i;
+ 
+-  highbit = (1 << (w-1));
++  x = n;
++  highbit = (1u << (w-1));
+ 
+-  if (PPs[w] == -1) {
+-    nones = 0;
+-    PPs[w] = galois_single_multiply(highbit, 2, w);
+-    for (i = 0; i < w; i++) {
+-      if (PPs[w] & (1 << i)) {
+-        ONEs[w][nones] = (1 << i);
+-        nones++;
+-      }
+-    }
+-    NOs[w] = nones;
++  /* The polynomial of the field, looked up once.  A later change of the field does not change it:
++     the choice of a matrix depends on it, and there may be data encoded with that matrix. */
++
++  i = JERASURE_LOAD(PPs[w]);
++  if (i == -1) {
++    i = galois_single_multiply(highbit, 2, w);
++    JERASURE_STORE(PPs[w], i);
+   }
++  pp = i;
++  ones = count_ones(pp);
+ 
+-  no = 0;
+-  for (i = 0; i < w; i++) if (n & (1 << i)) no++;
++  no = count_ones(x & (highbit | (highbit-1)));
+   cno = no;
+   for (i = 1; i < w; i++) {
+-    if (n & highbit) {
+-      n ^= highbit;
+-      n <<= 1;
+-      n ^= PPs[w];
++    if (x & highbit) {
++      x ^= highbit;
++      x <<= 1;
++      x ^= pp;
+       cno--;
+-      for (j = 0; j < NOs[w]; j++) {
+-        cno += (n & ONEs[w][j]) ? 1 : -1;
+-      }
++      cno += 2*count_ones(x & pp) - ones;     /* +1 or -1 for every 1 of pp */
+     } else {
+-      n <<= 1;
++      x <<= 1;
+     } 
+     no += cno;
+   }
+@@ -213,17 +202,6 @@ int *cauchy_good_general_coding_matrix(int k, int m, int w)
+   if (m == 2 && k <= cbest_max_k[w]) {
+     matrix = talloc(int, k*m);
+     if (matrix == NULL) return NULL;
+-    if (!cbest_init) {
+-      cbest_init = 1;
+-      cbest_all[0] = cbest_0; cbest_all[1] = cbest_1; cbest_all[2] = cbest_2; cbest_all[3] = cbest_3; cbest_all[4] =
+-      cbest_4; cbest_all[5] = cbest_5; cbest_all[6] = cbest_6; cbest_all[7] = cbest_7; cbest_all[8] = cbest_8;
+-      cbest_all[9] = cbest_9; cbest_all[10] = cbest_10; cbest_all[11] = cbest_11; cbest_all[12] = cbest_12;
+-      cbest_all[13] = cbest_13; cbest_all[14] = cbest_14; cbest_all[15] = cbest_15; cbest_all[16] = cbest_16;
+-      cbest_all[17] = cbest_17; cbest_all[18] = cbest_18; cbest_all[19] = cbest_19; cbest_all[20] = cbest_20;
+-      cbest_all[21] = cbest_21; cbest_all[22] = cbest_22; cbest_all[23] = cbest_23; cbest_all[24] = cbest_24;
+-      cbest_all[25] = cbest_25; cbest_all[26] = cbest_26; cbest_all[27] = cbest_27; cbest_all[28] = cbest_28;
+-      cbest_all[29] = cbest_29; cbest_all[30] = cbest_30; cbest_all[31] = cbest_31; cbest_all[32] = (int *) cbest_32;
+-    }
+     for (i = 0; i < k; i++) {
+       matrix[i] = 1;
+       matrix[i+k] = cbest_all[w][i];
+diff --git a/src/galois.c b/src/galois.c
+index cd9faa8ee8..d2e3cc9806 100644
+--- a/src/galois.c
++++ b/src/galois.c
+@@ -51,18 +51,51 @@
+ #include <assert.h>
+ 
+ #include "galois.h"
++#include "galois_private.h"
+ 
+ #define MAX_GF_INSTANCES 64
+ gf_t *gfp_array[MAX_GF_INSTANCES] = { 0 };
+ int  gfp_is_composite[MAX_GF_INSTANCES] = { 0 };
+ 
+-gf_t *galois_get_field_ptr(int w)
++/* See galois_times_two_field().  They have the polynomials of the fields above. */
++static gf_t *times_two_array[MAX_GF_INSTANCES] = { 0 };
++
++/* Fields are made on first use, possibly by several threads at the same time.  These two functions
++   show a field to the others when it is complete.  Only the first one stays, and publish_field()
++   returns that one. */
++
++static gf_t *published_field(gf_t **place)
+ {
+-  if (gfp_array[w] != NULL) {
+-    return gfp_array[w];
+-  }
++#if defined(__GNUC__)
++  return __atomic_load_n(place, __ATOMIC_ACQUIRE);
++#else
++  return *place;
++#endif
++}
++
++static gf_t *publish_field(gf_t **place, gf_t *gf)
++{
++  gf_t *first = NULL;
++
++#if defined(__GNUC__)
++  if (__atomic_compare_exchange_n(place, &first, gf, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
++    return gf;
++  }
++#else
++  first = *place;
++  if (first == NULL) {
++    *place = gf;
++    return gf;
++  }
++#endif
++  gf_free(gf, 1);
++  free(gf);
++  return first;
++}
+ 
+-  return NULL;
++gf_t *galois_get_field_ptr(int w)
++{
++  return published_field(&gfp_array[w]);
+ }
+ 
+ gf_t* galois_init_field(int w,
+@@ -172,16 +205,33 @@ gf_t* galois_init_composite_field(int w,
+ 
+ int galois_init_default_field(int w)
+ {
+-  if (gfp_array[w] == NULL) {
+-    gfp_array[w] = (gf_t*)malloc(sizeof(gf_t));
+-    if(gfp_array[w] == NULL)
+-      return ENOMEM;
+-    if (!gf_init_easy(gfp_array[w], w))
+-      return EINVAL;
+-  }
++  gf_t *gf;
++
++  if (published_field(&gfp_array[w]) != NULL)
++    return 0;
++  gf = (gf_t*)malloc(sizeof(gf_t));
++  if (gf == NULL)
++    return ENOMEM;
++  if (!gf_init_easy(gf, w)) {
++    free(gf);
++    return EINVAL;
++  }
++  publish_field(&gfp_array[w], gf);
+   return 0;
+ }
+ 
++/* To be called when the field changes: the next one gets the new polynomial */
++static void forget_times_two_field(int w)
++{
++  gf_t *gf = times_two_array[w];
++
++  if (gf != NULL) {
++    times_two_array[w] = NULL;
++    gf_free(gf, 1);
++    free(gf);
++  }
++}
++
+ int galois_uninit_field(int w)
+ {
+   int ret = 0;
+@@ -190,11 +240,12 @@ int galois_uninit_field(int w)
+     ret = gf_free(gfp_array[w], recursive);
+     free(gfp_array[w]);
+     gfp_array[w] = NULL;
++    forget_times_two_field(w);
+   }
+   return ret;
+ }
+ 
+-static void galois_init(int w)
++static JERASURE_COLD void galois_init(int w)
+ {
+   if (w <= 0 || w > 32) {
+     fprintf(stderr, "ERROR -- cannot init default Galois field for w=%d\n", w);
+@@ -213,6 +264,37 @@ static void galois_init(int w)
+   }
+ }
+ 
++gf_t *galois_field(int w)
++{
++  gf_t *gf = published_field(&gfp_array[w]);
++
++  if (gf == NULL) {
++    galois_init(w);
++    gf = published_field(&gfp_array[w]);
++  }
++  return gf;
++}
++
++gf_t *galois_times_two_field(int w)
++{
++  gf_t *gf = published_field(&times_two_array[w]);
++  uint32_t poly;
++
++  if (gf != NULL) return gf;
++
++  /* 2 * 2^(w-1) is the polynomial of the field without its leading 1 */
++
++  poly = (uint32_t) galois_single_multiply((int) (1u << (w-1)), 2, w);
++  gf = (gf_t *) malloc(sizeof(gf_t));
++  if (gf == NULL ||
++      !gf_init_hard(gf, w, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT,
++                    poly, 0, 0, NULL, NULL)) {
++    fprintf(stderr, "Error: Can't initialize the GF for reed_sol_galois_w%02d_region_multby_2\n",
++            w);
++    assert(0);
++  }
++  return publish_field(&times_two_array[w], gf);
++}
+ 
+ static int is_valid_gf(gf_t *gf, int w)
+ {
+@@ -260,18 +342,18 @@ void galois_change_technique(gf_t *gf, int w)
+   }
+ 
+   gfp_array[w] = gf;
++  forget_times_two_field(w);
+ }
+ 
+ int galois_single_multiply(int x, int y, int w)
+ {
++  gf_t *gf;
++
+   if (x == 0 || y == 0) return 0;
+   
+-  if (gfp_array[w] == NULL) {
+-    galois_init(w);
+-  }
+-
++  gf = galois_field(w);
+   if (w <= 32) {
+-    return gfp_array[w]->multiply.w32(gfp_array[w], x, y);
++    return gf->multiply.w32(gf, x, y);
+   } else {
+     fprintf(stderr, "ERROR -- Galois field not implemented for w=%d\n", w);
+     return 0;
+@@ -280,31 +362,34 @@ int galois_single_multiply(int x, int y, int w)
+ 
+ int galois_single_divide(int x, int y, int w)
+ {
++  gf_t *gf;
++
+   if (x == 0) return 0;
+   if (y == 0) return -1;
+ 
+-  if (gfp_array[w] == NULL) {
+-    galois_init(w);
+-  }
+-
++  gf = galois_field(w);
+   if (w <= 32) {
+-    return gfp_array[w]->divide.w32(gfp_array[w], x, y);
++    return gf->divide.w32(gf, x, y);
+   } else {
+     fprintf(stderr, "ERROR -- Galois field not implemented for w=%d\n", w);
+     return 0;
+   }
+ }
+ 
++static void region_multiply(int w, char *region, int multby, int nbytes, char *r2, int add)
++{
++  gf_t *gf = galois_field(w);
++
++  gf->multiply_region.w32(gf, region, r2, multby, nbytes, add);
++}
++
+ void galois_w08_region_multiply(char *region,      /* Region to multiply */
+                                   int multby,       /* Number to multiply by */
+                                   int nbytes,        /* Number of bytes in region */
+                                   char *r2,          /* If r2 != NULL, products go here */
+                                   int add)
+ {
+-  if (gfp_array[8] == NULL) {
+-    galois_init(8);
+-  }
+-  gfp_array[8]->multiply_region.w32(gfp_array[8], region, r2, multby, nbytes, add);
++  region_multiply(8, region, multby, nbytes, r2, add);
+ }
+ 
+ void galois_w16_region_multiply(char *region,      /* Region to multiply */
+@@ -313,10 +398,7 @@ void galois_w16_region_multiply(char *region,      /* Region to multiply */
+                                   char *r2,          /* If r2 != NULL, products go here */
+                                   int add)
+ {
+-  if (gfp_array[16] == NULL) {
+-    galois_init(16);
+-  }
+-  gfp_array[16]->multiply_region.w32(gfp_array[16], region, r2, multby, nbytes, add);
++  region_multiply(16, region, multby, nbytes, r2, add);
+ }
+ 
+ 
+@@ -326,34 +408,31 @@ void galois_w32_region_multiply(char *region,      /* Region to multiply */
+                                   char *r2,          /* If r2 != NULL, products go here */
+                                   int add)
+ {
+-  if (gfp_array[32] == NULL) {
+-    galois_init(32);
+-  }
+-  gfp_array[32]->multiply_region.w32(gfp_array[32], region, r2, multby, nbytes, add);
++  region_multiply(32, region, multby, nbytes, r2, add);
+ }
+ 
++/* No header declares the next three, but upstream's libJerasure exports them, so old programs may
++   use them */
++
+ void galois_w8_region_xor(void *src, void *dest, int nbytes)
+ {
+-  if (gfp_array[8] == NULL) {
+-    galois_init(8);
+-  }
+-  gfp_array[8]->multiply_region.w32(gfp_array[32], src, dest, 1, nbytes, 1);
++  gf_t *gf = galois_field(8);
++
++  gf->multiply_region.w32(gf, src, dest, 1, nbytes, 1);
+ }
+ 
+ void galois_w16_region_xor(void *src, void *dest, int nbytes)
+ {
+-  if (gfp_array[16] == NULL) {
+-    galois_init(16);
+-  }
+-  gfp_array[16]->multiply_region.w32(gfp_array[16], src, dest, 1, nbytes, 1);
++  gf_t *gf = galois_field(16);
++
++  gf->multiply_region.w32(gf, src, dest, 1, nbytes, 1);
+ }
+ 
+ void galois_w32_region_xor(void *src, void *dest, int nbytes)
+ {
+-  if (gfp_array[32] == NULL) {
+-    galois_init(32);
+-  }
+-  gfp_array[32]->multiply_region.w32(gfp_array[32], src, dest, 1, nbytes, 1);
++  gf_t *gf = galois_field(32);
++
++  gf->multiply_region.w32(gf, src, dest, 1, nbytes, 1);
+ }
+ 
+ void galois_region_xor(char *src, char *dest, int nbytes)
+diff --git a/src/galois_private.h b/src/galois_private.h
+new file mode 100644
+index 0000000000..c26f55aaf8
+--- /dev/null
++++ b/src/galois_private.h
+@@ -0,0 +1,63 @@
++/*
++ * SPDX-License-Identifier: BSD-3-Clause
++ * Copyright (C) 2026 the gf-complete-rvv authors
++ *
++ * What the source files of jerasure share.  This header is not installed.
++ */
++
++#ifndef JERASURE_GALOIS_PRIVATE_H
++#define JERASURE_GALOIS_PRIVATE_H
++
++#include <gf_complete.h>
++#include <stdint.h>
++
++/* The macros and small functions below use what GCC and clang offer beyond C99, with a way out for
++   other compilers.  Without these compilers the library gives the same results, but the first calls
++   must not come from several threads at the same time, see galois.h. */
++
++/* A function that is rarely called does not become part of its callers */
++#if defined(__GNUC__)
++#  define JERASURE_COLD __attribute__((cold))
++#else
++#  define JERASURE_COLD
++#endif
++
++/* A function that the shared library does not export */
++#if defined(__GNUC__) && defined(__ELF__)
++#  define JERASURE_HIDDEN __attribute__((visibility("hidden")))
++#else
++#  define JERASURE_HIDDEN
++#endif
++
++/* For variables that several threads read and store at the same time, when it does not matter whose
++   value stays.  They are ordinary variables where atomic access to 64 bits would need a library. */
++#if defined(__GCC_ATOMIC_LLONG_LOCK_FREE) && __GCC_ATOMIC_LLONG_LOCK_FREE == 2
++#  define JERASURE_LOAD(variable) __atomic_load_n(&(variable), __ATOMIC_RELAXED)
++#  define JERASURE_STORE(variable, value) __atomic_store_n(&(variable), value, __ATOMIC_RELAXED)
++#else
++#  define JERASURE_LOAD(variable) (variable)
++#  define JERASURE_STORE(variable, value) ((variable) = (value))
++#endif
++
++/* The number of ones in x */
++static inline int count_ones(uint64_t x)
++{
++#if defined(__GNUC__)
++  return __builtin_popcountll(x);
++#else
++  int n;
++
++  for (n = 0; x != 0; n++)
++    x &= x - 1;
++  return n;
++#endif
++}
++
++/* The field GF(2^w) in use, made on the first call */
++JERASURE_HIDDEN gf_t *galois_field(int w);
++
++/* A field with the same polynomial that is good at multiplying regions by two, for w = 8, 16 and
++   32.  Made on the first call, too. */
++JERASURE_HIDDEN gf_t *galois_times_two_field(int w);
++
++#endif /* JERASURE_GALOIS_PRIVATE_H */
+diff --git a/src/jerasure.c b/src/jerasure.c
+index ca3638966b..6abff10f8f 100644
+--- a/src/jerasure.c
++++ b/src/jerasure.c
+@@ -50,13 +50,22 @@
+ #include <assert.h>
+ 
+ #include "galois.h"
++#include "galois_private.h"
+ #include "jerasure.h"
+ 
+ #define talloc(type, num) (type *) malloc(sizeof(type)*(num))
+ 
+-static double jerasure_total_xor_bytes = 0;
+-static double jerasure_total_gf_bytes = 0;
+-static double jerasure_total_memcpy_bytes = 0;
++/* All threads share these counters.  If two of them count at the same time, a part may get lost. */
++static uint64_t jerasure_total_xor_bytes = 0;
++static uint64_t jerasure_total_gf_bytes = 0;
++static uint64_t jerasure_total_memcpy_bytes = 0;
++
++static void count_bytes(uint64_t xored, uint64_t multiplied, uint64_t copied)
++{
++  JERASURE_STORE(jerasure_total_xor_bytes, JERASURE_LOAD(jerasure_total_xor_bytes) + xored);
++  JERASURE_STORE(jerasure_total_gf_bytes, JERASURE_LOAD(jerasure_total_gf_bytes) + multiplied);
++  JERASURE_STORE(jerasure_total_memcpy_bytes, JERASURE_LOAD(jerasure_total_memcpy_bytes) + copied);
++}
+ 
+ void jerasure_print_matrix(int *m, int rows, int cols, int w)
+ {
+@@ -352,11 +361,11 @@ void jerasure_bitmatrix_dotprod(int k, int w, int *bitmatrix_row,
+             dptr = bdptr + sindex + y*packetsize;
+             if (!pstarted) {
+               memcpy(pptr, dptr, packetsize);
+-              jerasure_total_memcpy_bytes += packetsize;
++              count_bytes(0, 0, packetsize);
+               pstarted = 1;
+             } else {
+               galois_region_xor(dptr, pptr, packetsize);
+-              jerasure_total_xor_bytes += packetsize;
++              count_bytes(packetsize, 0, 0);
+             }
+           }
+           index++;
+@@ -371,11 +380,11 @@ void jerasure_do_parity(int k, char **data_ptrs, char *parity_ptr, int size)
+   int i;
+ 
+   memcpy(parity_ptr, data_ptrs[0], size);
+-  jerasure_total_memcpy_bytes += size;
++  count_bytes(0, 0, size);
+   
+   for (i = 1; i < k; i++) {
+     galois_region_xor(data_ptrs[i], parity_ptr, size);
+-    jerasure_total_xor_bytes += size;
++    count_bytes(size, 0, 0);
+   }
+ }
+ 
+@@ -610,11 +619,11 @@ void jerasure_matrix_dotprod(int k, int w, int *matrix_row,
+       }
+       if (init == 0) {
+         memcpy(dptr, sptr, size);
+-        jerasure_total_memcpy_bytes += size;
++        count_bytes(0, 0, size);
+         init = 1;
+       } else {
+         galois_region_xor(sptr, dptr, size);
+-        jerasure_total_xor_bytes += size;
++        count_bytes(size, 0, 0);
+       }
+     }
+   }
+@@ -635,7 +644,7 @@ void jerasure_matrix_dotprod(int k, int w, int *matrix_row,
+         case 16: galois_w16_region_multiply(sptr, matrix_row[i], size, dptr, init); break;
+         case 32: galois_w32_region_multiply(sptr, matrix_row[i], size, dptr, init); break;
+       }
+-      jerasure_total_gf_bytes += size;
++      count_bytes(0, size, 0);
+       init = 1;
+     }
+   }
+@@ -1196,12 +1205,12 @@ int *jerasure_matrix_multiply(int *m1, int *m2, int r1, int c1, int r2, int c2,
+ 
+ void jerasure_get_stats(double *fill_in)
+ {
+-  fill_in[0] = jerasure_total_xor_bytes;
+-  fill_in[1] = jerasure_total_gf_bytes;
+-  fill_in[2] = jerasure_total_memcpy_bytes;
+-  jerasure_total_xor_bytes = 0;
+-  jerasure_total_gf_bytes = 0;
+-  jerasure_total_memcpy_bytes = 0;
++  fill_in[0] = JERASURE_LOAD(jerasure_total_xor_bytes);
++  fill_in[1] = JERASURE_LOAD(jerasure_total_gf_bytes);
++  fill_in[2] = JERASURE_LOAD(jerasure_total_memcpy_bytes);
++  JERASURE_STORE(jerasure_total_xor_bytes, 0);
++  JERASURE_STORE(jerasure_total_gf_bytes, 0);
++  JERASURE_STORE(jerasure_total_memcpy_bytes, 0);
+ }
+ 
+ void jerasure_do_scheduled_operations(char **ptrs, int **operations, int packetsize)
+@@ -1220,11 +1229,11 @@ void jerasure_do_scheduled_operations(char **ptrs, int **operations, int packets
+       operations[op][3]); 
+       printf("xor(0x%x, 0x%x -> 0x%x, %d)\n", sptr, dptr, dptr, packetsize); */
+       galois_region_xor(sptr, dptr, packetsize);
+-      jerasure_total_xor_bytes += packetsize;
++      count_bytes(packetsize, 0, 0);
+     } else {
+ /*      printf("memcpy(0x%x <- 0x%x)\n", dptr, sptr); */
+       memcpy(dptr, sptr, packetsize);
+-      jerasure_total_memcpy_bytes += packetsize;
++      count_bytes(0, 0, packetsize);
+     }
+   }  
+ }
+diff --git a/src/reed_sol.c b/src/reed_sol.c
+index 72cbff8934..ca8e630dbc 100644
+--- a/src/reed_sol.c
++++ b/src/reed_sol.c
+@@ -51,6 +51,7 @@
+ 
+ #include <gf_complete.h>
+ #include "galois.h"
++#include "galois_private.h"
+ #include "jerasure.h"
+ #include "reed_sol.h"
+ 
+@@ -98,52 +99,26 @@ int *reed_sol_vandermonde_coding_matrix(int k, int m, int w)
+   return dist;
+ }
+ 
+-static int prim08 = -1;
+-static gf_t GF08;
++static void multby_2(char *region, int nbytes, int w)
++{
++  gf_t *gf = galois_times_two_field(w);
++
++  gf->multiply_region.w32(gf, region, region, 2, nbytes, 0);
++}
+ 
+ void reed_sol_galois_w08_region_multby_2(char *region, int nbytes)
+ {
+-  if (prim08 == -1) {
+-    prim08 = galois_single_multiply((1 << 7), 2, 8);
+-    if (!gf_init_hard(&GF08, 8, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT,
+-                      prim08, 0, 0, NULL, NULL)) {
+-      fprintf(stderr, "Error: Can't initialize the GF for reed_sol_galois_w08_region_multby_2\n");
+-      assert(0);
+-    }
+-  }
+-  GF08.multiply_region.w32(&GF08, region, region, 2, nbytes, 0);
++  multby_2(region, nbytes, 8);
+ }
+ 
+-static int prim16 = -1;
+-static gf_t GF16;
+-
+ void reed_sol_galois_w16_region_multby_2(char *region, int nbytes)
+ {
+-  if (prim16 == -1) {
+-    prim16 = galois_single_multiply((1 << 15), 2, 16);
+-    if (!gf_init_hard(&GF16, 16, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT,
+-                      prim16, 0, 0, NULL, NULL)) {
+-      fprintf(stderr, "Error: Can't initialize the GF for reed_sol_galois_w16_region_multby_2\n");
+-      assert(0);
+-    }
+-  }
+-  GF16.multiply_region.w32(&GF16, region, region, 2, nbytes, 0);
++  multby_2(region, nbytes, 16);
+ }
+ 
+-static int prim32 = -1;
+-static gf_t GF32;
+-
+ void reed_sol_galois_w32_region_multby_2(char *region, int nbytes)
+ {
+-  if (prim32 == -1) {
+-    prim32 = galois_single_multiply(((gf_val_32_t)1 << 31), 2, 32);
+-    if (!gf_init_hard(&GF32, 32, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT,
+-                      prim32, 0, 0, NULL, NULL)) {
+-      fprintf(stderr, "Error: Can't initialize the GF for reed_sol_galois_w32_region_multby_2\n");
+-      assert(0);
+-    }
+-  }
+-  GF32.multiply_region.w32(&GF32, region, region, 2, nbytes, 0);
++  multby_2(region, nbytes, 32);
+ }
+ 
+ int reed_sol_r6_encode(int k, int w, char **data_ptrs, char **coding_ptrs, int size)

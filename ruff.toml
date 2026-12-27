@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the gf-complete-rvv authors
+#
+# Linter and formatter of the Python files (`make lint`, `make format`).
+line-length = 100
+target-version = "py312"
+# besides build/: other projects, and the programs that belong to records of the work
+extend-exclude = ["build", "upstream", "docs/development"]
+
+[lint]
+select = ["B", "C4", "E", "F", "I", "PIE", "RUF", "SIM", "UP", "W"]
+allowed-confusables = ["×", "–"]

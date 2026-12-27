@@ -51,18 +51,51 @@
 #include <assert.h>
 
 #include "galois.h"
+#include "galois_private.h"
 
 #define MAX_GF_INSTANCES 64
 gf_t *gfp_array[MAX_GF_INSTANCES] = { 0 };
 int  gfp_is_composite[MAX_GF_INSTANCES] = { 0 };
 
+/* See galois_times_two_field().  They have the polynomials of the fields above. */
+static gf_t *times_two_array[MAX_GF_INSTANCES] = { 0 };
+
+/* Fields are made on first use, possibly by several threads at the same time.  These two functions
+   show a field to the others when it is complete.  Only the first one stays, and publish_field()
+   returns that one. */
+
+static gf_t *published_field(gf_t **place)
+{
+#if defined(__GNUC__)
+  return __atomic_load_n(place, __ATOMIC_ACQUIRE);
+#else
+  return *place;
+#endif
+}
+
+static gf_t *publish_field(gf_t **place, gf_t *gf)
+{
+  gf_t *first = NULL;
+
+#if defined(__GNUC__)
+  if (__atomic_compare_exchange_n(place, &first, gf, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+    return gf;
+  }
+#else
+  first = *place;
+  if (first == NULL) {
+    *place = gf;
+    return gf;
+  }
+#endif
+  gf_free(gf, 1);
+  free(gf);
+  return first;
+}
+
 gf_t *galois_get_field_ptr(int w)
 {
-  if (gfp_array[w] != NULL) {
-    return gfp_array[w];
-  }
-
-  return NULL;
+  return published_field(&gfp_array[w]);
 }
 
 gf_t* galois_init_field(int w,
@@ -172,14 +205,31 @@ gf_t* galois_init_composite_field(int w,
 
 int galois_init_default_field(int w)
 {
-  if (gfp_array[w] == NULL) {
-    gfp_array[w] = (gf_t*)malloc(sizeof(gf_t));
-    if(gfp_array[w] == NULL)
-      return ENOMEM;
-    if (!gf_init_easy(gfp_array[w], w))
-      return EINVAL;
+  gf_t *gf;
+
+  if (published_field(&gfp_array[w]) != NULL)
+    return 0;
+  gf = (gf_t*)malloc(sizeof(gf_t));
+  if (gf == NULL)
+    return ENOMEM;
+  if (!gf_init_easy(gf, w)) {
+    free(gf);
+    return EINVAL;
   }
+  publish_field(&gfp_array[w], gf);
   return 0;
+}
+
+/* To be called when the field changes: the next one gets the new polynomial */
+static void forget_times_two_field(int w)
+{
+  gf_t *gf = times_two_array[w];
+
+  if (gf != NULL) {
+    times_two_array[w] = NULL;
+    gf_free(gf, 1);
+    free(gf);
+  }
 }
 
 int galois_uninit_field(int w)
@@ -190,11 +240,12 @@ int galois_uninit_field(int w)
     ret = gf_free(gfp_array[w], recursive);
     free(gfp_array[w]);
     gfp_array[w] = NULL;
+    forget_times_two_field(w);
   }
   return ret;
 }
 
-static void galois_init(int w)
+static JERASURE_COLD void galois_init(int w)
 {
   if (w <= 0 || w > 32) {
     fprintf(stderr, "ERROR -- cannot init default Galois field for w=%d\n", w);
@@ -213,6 +264,37 @@ static void galois_init(int w)
   }
 }
 
+gf_t *galois_field(int w)
+{
+  gf_t *gf = published_field(&gfp_array[w]);
+
+  if (gf == NULL) {
+    galois_init(w);
+    gf = published_field(&gfp_array[w]);
+  }
+  return gf;
+}
+
+gf_t *galois_times_two_field(int w)
+{
+  gf_t *gf = published_field(&times_two_array[w]);
+  uint32_t poly;
+
+  if (gf != NULL) return gf;
+
+  /* 2 * 2^(w-1) is the polynomial of the field without its leading 1 */
+
+  poly = (uint32_t) galois_single_multiply((int) (1u << (w-1)), 2, w);
+  gf = (gf_t *) malloc(sizeof(gf_t));
+  if (gf == NULL ||
+      !gf_init_hard(gf, w, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT,
+                    poly, 0, 0, NULL, NULL)) {
+    fprintf(stderr, "Error: Can't initialize the GF for reed_sol_galois_w%02d_region_multby_2\n",
+            w);
+    assert(0);
+  }
+  return publish_field(&times_two_array[w], gf);
+}
 
 static int is_valid_gf(gf_t *gf, int w)
 {
@@ -260,18 +342,18 @@ void galois_change_technique(gf_t *gf, int w)
   }
 
   gfp_array[w] = gf;
+  forget_times_two_field(w);
 }
 
 int galois_single_multiply(int x, int y, int w)
 {
+  gf_t *gf;
+
   if (x == 0 || y == 0) return 0;
   
-  if (gfp_array[w] == NULL) {
-    galois_init(w);
-  }
-
+  gf = galois_field(w);
   if (w <= 32) {
-    return gfp_array[w]->multiply.w32(gfp_array[w], x, y);
+    return gf->multiply.w32(gf, x, y);
   } else {
     fprintf(stderr, "ERROR -- Galois field not implemented for w=%d\n", w);
     return 0;
@@ -280,19 +362,29 @@ int galois_single_multiply(int x, int y, int w)
 
 int galois_single_divide(int x, int y, int w)
 {
+  gf_t *gf;
+
   if (x == 0) return 0;
   if (y == 0) return -1;
 
-  if (gfp_array[w] == NULL) {
-    galois_init(w);
-  }
-
+  gf = galois_field(w);
   if (w <= 32) {
-    return gfp_array[w]->divide.w32(gfp_array[w], x, y);
+    return gf->divide.w32(gf, x, y);
   } else {
     fprintf(stderr, "ERROR -- Galois field not implemented for w=%d\n", w);
     return 0;
   }
+}
+
+static void region_multiply(int w, char *region, int multby, int nbytes, char *r2, int add)
+{
+  gf_t *gf = galois_field(w);
+
+  if (r2 == NULL) {                       /* overwrite the region */
+    r2 = region;
+    add = 0;
+  }
+  gf->multiply_region.w32(gf, region, r2, multby, nbytes, add);
 }
 
 void galois_w08_region_multiply(char *region,      /* Region to multiply */
@@ -301,10 +393,7 @@ void galois_w08_region_multiply(char *region,      /* Region to multiply */
                                   char *r2,          /* If r2 != NULL, products go here */
                                   int add)
 {
-  if (gfp_array[8] == NULL) {
-    galois_init(8);
-  }
-  gfp_array[8]->multiply_region.w32(gfp_array[8], region, r2, multby, nbytes, add);
+  region_multiply(8, region, multby, nbytes, r2, add);
 }
 
 void galois_w16_region_multiply(char *region,      /* Region to multiply */
@@ -313,10 +402,7 @@ void galois_w16_region_multiply(char *region,      /* Region to multiply */
                                   char *r2,          /* If r2 != NULL, products go here */
                                   int add)
 {
-  if (gfp_array[16] == NULL) {
-    galois_init(16);
-  }
-  gfp_array[16]->multiply_region.w32(gfp_array[16], region, r2, multby, nbytes, add);
+  region_multiply(16, region, multby, nbytes, r2, add);
 }
 
 
@@ -326,40 +412,37 @@ void galois_w32_region_multiply(char *region,      /* Region to multiply */
                                   char *r2,          /* If r2 != NULL, products go here */
                                   int add)
 {
-  if (gfp_array[32] == NULL) {
-    galois_init(32);
-  }
-  gfp_array[32]->multiply_region.w32(gfp_array[32], region, r2, multby, nbytes, add);
+  region_multiply(32, region, multby, nbytes, r2, add);
 }
+
+/* No header declares the next three, but upstream's libJerasure exports them, so old programs may
+   use them */
 
 void galois_w8_region_xor(void *src, void *dest, int nbytes)
 {
-  if (gfp_array[8] == NULL) {
-    galois_init(8);
-  }
-  gfp_array[8]->multiply_region.w32(gfp_array[32], src, dest, 1, nbytes, 1);
+  gf_t *gf = galois_field(8);
+
+  gf->multiply_region.w32(gf, src, dest, 1, nbytes, 1);
 }
 
 void galois_w16_region_xor(void *src, void *dest, int nbytes)
 {
-  if (gfp_array[16] == NULL) {
-    galois_init(16);
-  }
-  gfp_array[16]->multiply_region.w32(gfp_array[16], src, dest, 1, nbytes, 1);
+  gf_t *gf = galois_field(16);
+
+  gf->multiply_region.w32(gf, src, dest, 1, nbytes, 1);
 }
 
 void galois_w32_region_xor(void *src, void *dest, int nbytes)
 {
-  if (gfp_array[32] == NULL) {
-    galois_init(32);
-  }
-  gfp_array[32]->multiply_region.w32(gfp_array[32], src, dest, 1, nbytes, 1);
+  gf_t *gf = galois_field(32);
+
+  gf->multiply_region.w32(gf, src, dest, 1, nbytes, 1);
 }
 
 void galois_region_xor(char *src, char *dest, int nbytes)
 {
   if (nbytes >= 16) {
-    galois_w32_region_xor(src, dest, nbytes);
+    gf_multby_one(src, dest, nbytes, 1);
   } else {
     int i = 0;
     for (i = 0; i < nbytes; i++) {

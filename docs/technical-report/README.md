@@ -1,22 +1,34 @@
-# Technical report (LaTeX)
+# Technical report
 
-`main.pdf` is the consolidated technical report of the gf-complete / jerasure RISC-V Vector backend: design,
-kernels, verification (C1-C8, C1x, Ceph emulation, autotools), performance (QEMU instruction counts, cross-ISA,
-native x86 timing, the Swift path), Ceph and Swift integration, and the hardware procedure. It draws on every
-document in `docs/`, on `PLAN.md` and on every result file in `results/`.
+[main.pdf](main.pdf) explains the RISC-V Vector kernels for gf-complete and the jerasure that uses
+them: what erasure coding in Ceph and OpenStack Swift needs, how the libraries work, how they were
+checked, how fast they are by estimate, how to use them, and what is not known. It is for readers
+who know programming, but neither erasure codes nor RISC-V vectors in depth.
 
-Build from this directory:
+## Build
+
+`make` in this directory writes `tables/`, `figures/` and `main.pdf`. It needs XeLaTeX, latexmk,
+four fonts, and Python 3.12 with matplotlib and fontTools (tried with versions 3.11 and 4.69). The
+packages of Ubuntu 24.04:
 
 ```bash
-python3 tools/make_figures.py      # results/*.csv -> figures/*.pdf (matplotlib; PREVIEW=<dir> also writes PNGs)
-python3 tools/make_tables.py       # results/*.csv -> tables/*.tex
-latexmk -xelatex main.tex          # needs TeX Live with XeLaTeX, TeX Gyre Pagella, Inter, Inconsolata
+sudo apt-get install latexmk texlive-xetex texlive-latex-extra texlive-pictures fonts-inter \
+  fonts-inconsolata fonts-texgyre fonts-texgyre-math python3-matplotlib python3-fonttools
 ```
 
-Layout: `main.tex` + `style.tex`; `sections/` (text); `diagrams/` (TikZ, drawn from the code and documents);
-`figures/` (generated plots); `tables/` (generated tables); `tools/` (generators; `data.py` is the CSV access layer).
-The "before" bars of the GCC scheduling-pragma figures come from `results/region_counts.csv` at commit a845e81,
-read with `git show`, so the figure generator needs the git history.
+## Where the numbers come from
 
-It replaces the earlier, shorter report and unfinished draft that lived in `docs/report/` (removed; still in the git
-history, e.g. at commit 413f69b).
+No measured number is typed into the text. After new measurements, build the report, look at its
+pages, and commit all that has changed.
+
+* `tools/make_tables.py` reads `results/`, `plugins/` and the source of the libraries. It writes the
+  tables and `tables/numbers.tex`, which has a macro for every number in the text. It also checks
+  what the text says in words, such as "on all four cores", and stops if the results do not support
+  it.
+* `make check` fails if `tables/` is out of date, if no text uses a macro, or if the text names a
+  file that does not exist. It needs nothing but Python.
+* `tools/make_figures.py` draws the plots. The diagrams are TikZ code in `diagrams/`.
+* `tools/results.py` alone knows the names and columns of the result files.
+
+`style.tex` and `tools/style.py` have the fonts and colours. The report of pocketfft-rvv looks the
+same.

@@ -1,10 +1,5 @@
-*.aux
-*.log
-*.out
-*.toc
-*.fls
-*.fdb_latexmk
-*.xdv
-*.lof
-*.lot
+# what a build leaves, see Makefile
+build/
+tools/.fontcache/
 __pycache__/
+.ruff_cache/

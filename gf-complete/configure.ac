@@ -60,17 +60,30 @@ AS_IF([test "x$have_neon" = "xno"],
       ])
 AM_CONDITIONAL([HAVE_NEON], [test "x$have_neon" = "xyes"])
 
+AC_ARG_ENABLE([sse],
+              AS_HELP_STRING([--disable-sse], [Build without SSE optimizations]),
+              [if   test "x$enableval" = "xno" ; then
+                SIMD_FLAGS=""
+                echo "DISABLED SSE!!!"
+              fi]
+)
+
+dnl After "sse", which clears SIMD_FLAGS on every CPU
 AC_ARG_ENABLE([rvv],
-              AS_HELP_STRING([--disable-rvv], [Build without RISC-V Vector (RVV 1.0) optimizations]))
+              AS_HELP_STRING([--disable-rvv], [Build without RISC-V Vector optimizations]))
 
 AS_IF([test "x$enable_rvv" != "xno" && test "x$ax_cv_have_rvv_ext" = "xyes"],
       [norvv_CFLAGS=$CFLAGS
        CFLAGS="$CFLAGS $RVV_FLAGS"
        AC_MSG_CHECKING([for RVV 1.0 intrinsics (riscv_vector.h, __riscv_ prefix)])
+       dnl Some compilers have the intrinsics without the tuple types
        AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <riscv_vector.h>]],
-                           [[vuint8m1_t t = __riscv_vmv_v_x_u8m1(0, 16);
+                           [[unsigned char b[64] = { 0 };
+                             vuint8m1x4_t p = __riscv_vlseg4e8_v_u8m1x4(b, 16);
+                             vuint8m1_t t = __riscv_vget_v_u8m1x4_u8m1(p, 1);
                              t = __riscv_vrgather_vv_u8m1(t, t, __riscv_vsetvl_e8m1(16));
-                             return (int) __riscv_vmv_x_s_u8m1_u8(t);]])],
+                             __riscv_vsseg2e8_v_u8m1x2(b, __riscv_vcreate_v_u8m1x2(t, t), 16);
+                             return b[0];]])],
                          [have_rvv=yes], [have_rvv=no])
        AC_MSG_RESULT([$have_rvv])
        CFLAGS=$norvv_CFLAGS],
@@ -82,14 +95,6 @@ AS_IF([test "x$have_rvv" = "xyes"],
        AS_IF([test "x$enable_rvv" = "xyes"],
              [AC_MSG_ERROR([rvv requested but the compiler has no RVV 1.0 intrinsics])])])
 AM_CONDITIONAL([HAVE_RVV], [test "x$have_rvv" = "xyes"])
-
-AC_ARG_ENABLE([sse],
-              AS_HELP_STRING([--disable-sse], [Build without SSE optimizations]),
-              [if   test "x$enableval" = "xno" ; then
-                SIMD_FLAGS=""
-                echo "DISABLED SSE!!!"
-              fi]
-)
 
 AC_ARG_ENABLE([valgrind],
             [AS_HELP_STRING([--enable-valgrind], [run tests with valgrind])],

@@ -1,0 +1,31 @@
+build,situation,libJerasure,technique,k,m,w,verified,coding_hash
+x86-sse,native,present,reed_sol_van,7,3,8,OK,85f94d1964e8bf4c
+x86-sse,native,upstream,reed_sol_van,7,3,8,OK,85f94d1964e8bf4c
+x86-sse,native,present,reed_sol_van,10,4,16,OK,414a45b9d4178deb
+x86-sse,native,upstream,reed_sol_van,10,4,16,OK,414a45b9d4178deb
+x86-sse,native,present,reed_sol_van,4,2,32,OK,83a89aa0aa0a58d1
+x86-sse,native,upstream,reed_sol_van,4,2,32,OK,83a89aa0aa0a58d1
+x86-sse,native,present,reed_sol_r6_op,4,2,8,OK,c08a8c1eeef3e754
+x86-sse,native,upstream,reed_sol_r6_op,4,2,8,OK,c08a8c1eeef3e754
+x86-sse,native,present,cauchy_good,7,3,8,OK,de7701a79cbdfff9
+x86-sse,native,upstream,cauchy_good,7,3,8,OK,de7701a79cbdfff9
+rv-rvv-gcc,vlen=256,present,reed_sol_van,7,3,8,OK,85f94d1964e8bf4c
+rv-rvv-gcc,vlen=256,upstream,reed_sol_van,7,3,8,OK,85f94d1964e8bf4c
+rv-rvv-gcc,vlen=256,present,reed_sol_van,10,4,16,OK,414a45b9d4178deb
+rv-rvv-gcc,vlen=256,upstream,reed_sol_van,10,4,16,OK,414a45b9d4178deb
+rv-rvv-gcc,vlen=256,present,reed_sol_van,4,2,32,OK,83a89aa0aa0a58d1
+rv-rvv-gcc,vlen=256,upstream,reed_sol_van,4,2,32,OK,83a89aa0aa0a58d1
+rv-rvv-gcc,vlen=256,present,reed_sol_r6_op,4,2,8,OK,c08a8c1eeef3e754
+rv-rvv-gcc,vlen=256,upstream,reed_sol_r6_op,4,2,8,OK,c08a8c1eeef3e754
+rv-rvv-gcc,vlen=256,present,cauchy_good,7,3,8,OK,de7701a79cbdfff9
+rv-rvv-gcc,vlen=256,upstream,cauchy_good,7,3,8,OK,de7701a79cbdfff9
+rv-rvv-gcc,no V,present,reed_sol_van,7,3,8,OK,85f94d1964e8bf4c
+rv-rvv-gcc,no V,upstream,reed_sol_van,7,3,8,OK,85f94d1964e8bf4c
+rv-rvv-gcc,no V,present,reed_sol_van,10,4,16,OK,414a45b9d4178deb
+rv-rvv-gcc,no V,upstream,reed_sol_van,10,4,16,OK,414a45b9d4178deb
+rv-rvv-gcc,no V,present,reed_sol_van,4,2,32,OK,83a89aa0aa0a58d1
+rv-rvv-gcc,no V,upstream,reed_sol_van,4,2,32,OK,83a89aa0aa0a58d1
+rv-rvv-gcc,no V,present,reed_sol_r6_op,4,2,8,OK,c08a8c1eeef3e754
+rv-rvv-gcc,no V,upstream,reed_sol_r6_op,4,2,8,OK,c08a8c1eeef3e754
+rv-rvv-gcc,no V,present,cauchy_good,7,3,8,OK,de7701a79cbdfff9
+rv-rvv-gcc,no V,upstream,cauchy_good,7,3,8,OK,de7701a79cbdfff9

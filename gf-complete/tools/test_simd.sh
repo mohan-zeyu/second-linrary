@@ -8,6 +8,18 @@ host_cpu=`uname -p`
 results=${script_dir}/test_simd.results
 nprocs=$(grep -c ^processor /proc/cpuinfo)
 
+# ARM and RISC-V have a single SIMD extension: its name in the options of
+# configure, and the variable that disables it at runtime
+case $host_cpu in
+    aarch64*|arm*) simd=neon; disable_simd=GF_COMPLETE_DISABLE_NEON ;;
+    riscv64*) simd=rvv; disable_simd=GF_COMPLETE_DISABLE_RVV ;;
+esac
+
+unknown_cpu() {
+    echo "No tests for the CPU \"${host_cpu}\"" | tee -a ${results}
+    return 1
+}
+
 # runs unit tests and save the results
 test_unit(){
     { ./configure && make clean && make; } || { echo "Compile FAILED" >> ${results}; return 1; }
@@ -38,11 +50,11 @@ test_detection() {
     return ${failed}
 }
 
-compile_arm() {
+compile_single() {
     failed=0
 
     echo -n "Compiling with NO SIMD support..." >> ${results}
-    { ./configure --disable-neon && make clean && make && echo "SUCCESS" >> ${results}; } || { echo "FAIL" >> ${results}; ((++failed)); }
+    { ./configure --disable-${simd} && make clean && make && echo "SUCCESS" >> ${results}; } || { echo "FAIL" >> ${results}; ((++failed)); }
 
     echo -n "Compiling with FULL SIMD support..." >> ${results}
     { ./configure && make clean && make && echo "SUCCESS" >> ${results}; } || { echo "FAIL" >> ${results}; ((++failed)); }
@@ -124,17 +136,18 @@ compile_intel() {
 # full SIMD support
 test_compile() {
     case $host_cpu in
-        aarch64*|arm*) compile_arm ;;
+        aarch64*|arm*|riscv64*) compile_single ;;
         i[[3456]]86*|x86_64*|amd64*) compile_intel ;;
+        *) unknown_cpu ;;
     esac
 }
 
 # disable through build flags
-runtime_arm_flags() {
+runtime_single_flags() {
     failed=0
 
     echo "====NO SIMD support..." >> ${1}
-    { ./configure --disable-neon --enable-debug-func && make clean && make; } || { echo "Compile FAILED" >> ${1}; return 1; }
+    { ./configure --disable-${simd} --enable-debug-func && make clean && make; } || { echo "Compile FAILED" >> ${1}; return 1; }
     for i in 128 64 32 16 8 4; do
         { ${script_dir}/gf_methods $i -ACD -X >> ${1}; } || { echo "gf_methods $i FAILED" >> ${1}; ((++failed)); }
     done
@@ -149,19 +162,19 @@ runtime_arm_flags() {
 }
 
 # build once with FULL SIMD and disable at runtime through environment
-runtime_arm_env() {
+runtime_single_env() {
     failed=0
 
     { ./configure --enable-debug-func && make clean && make; } || { echo "Compile FAILED" >> ${1}; return 1; }
 
     echo "====NO SIMD support..." >> ${1}
-    export GF_COMPLETE_DISABLE_NEON=1
+    export ${disable_simd}=1
     for i in 128 64 32 16 8 4; do
         { ${script_dir}/gf_methods $i -ACD -X >> ${1}; } || { echo "gf_methods $i FAILED" >> ${1}; ((++failed)); }
     done
 
     echo "====FULL SIMD support..." >> ${1}
-    unset GF_COMPLETE_DISABLE_NEON
+    unset ${disable_simd}
     for i in 128 64 32 16 8 4; do
         { ${script_dir}/gf_methods $i -ACD -X >> ${1}; } || { echo "gf_methods $i FAILED" >> ${1}; ((++failed)); }
     done
@@ -336,14 +349,15 @@ test_runtime() {
     rm -f ${results}.right
     
     case $host_cpu in
-        aarch64*|arm*) 
-            runtime_arm_flags ${results}.left
-            runtime_arm_env ${results}.right
+        aarch64*|arm*|riscv64*)
+            runtime_single_flags ${results}.left
+            runtime_single_env ${results}.right
             ;;
         i[[3456]]86*|x86_64*|amd64*)
             runtime_intel_flags ${results}.left
             runtime_intel_env ${results}.right
             ;;
+        *) unknown_cpu ;;
     esac
 
     echo "======LEFT======" > ${results}
@@ -355,7 +369,7 @@ test_runtime() {
         echo SUCCESS >> ${results}
         return 0
     else
-        echo SUCCESS >> ${results}
+        echo FAIL >> ${results}
         return 1
     fi
 }

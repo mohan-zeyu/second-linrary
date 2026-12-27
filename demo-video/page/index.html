@@ -1,0 +1,59 @@
+<!doctype html>
+<!--
+  SPDX-License-Identifier: BSD-3-Clause
+  Copyright (C) 2026 the gf-complete-rvv authors
+
+  The film as a page: film.seek(t) shows the picture after t seconds. Opened in a browser, the
+  address index.html#42 shows second 42, and the arrow keys move by a second.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FFTs and erasure codes on RISC-V vectors</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="stage"><div id="captions"></div></div>
+    <svg width="0" height="0">
+      <defs>
+        <marker
+          id="head"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="5"
+          markerHeight="5"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0L10 5L0 10z" fill="#52514e" />
+        </marker>
+      </defs>
+    </svg>
+    <script src="../build/data.js"></script>
+    <script src="film.js"></script>
+    <script src="shapes.js"></script>
+    <script src="scenes/title.js"></script>
+    <script src="scenes/who.js"></script>
+    <script src="scenes/measure.js"></script>
+    <script src="scenes/fft_idea.js"></script>
+    <script src="scenes/fft_matrix.js"></script>
+    <script src="scenes/fft_results.js"></script>
+    <script src="scenes/ec_idea.js"></script>
+    <script src="scenes/ec_passes.js"></script>
+    <script src="scenes/ec_results.js"></script>
+    <script src="scenes/demos.js"></script>
+    <script src="scenes/trust.js"></script>
+    <script src="scenes/limits.js"></script>
+    <script src="scenes/close.js"></script>
+    <script>
+      film.addCaptions();
+      const shown = () => Number(location.hash.slice(1));
+      addEventListener("hashchange", () => film.seek(shown()));
+      addEventListener("keydown", ({ key }) => {
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[key];
+        if (step) location.hash = shown() + step;
+      });
+      film.seek(shown());
+    </script>
+  </body>
+</html>

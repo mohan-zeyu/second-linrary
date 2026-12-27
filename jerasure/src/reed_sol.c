@@ -51,6 +51,7 @@
 
 #include <gf_complete.h>
 #include "galois.h"
+#include "galois_private.h"
 #include "jerasure.h"
 #include "reed_sol.h"
 
@@ -98,78 +99,35 @@ int *reed_sol_vandermonde_coding_matrix(int k, int m, int w)
   return dist;
 }
 
-static int prim08 = -1;
-static gf_t GF08;
+static void multby_2(char *region, int nbytes, int w)
+{
+  gf_t *gf = galois_times_two_field(w);
+
+  gf->multiply_region.w32(gf, region, region, 2, nbytes, 0);
+}
 
 void reed_sol_galois_w08_region_multby_2(char *region, int nbytes)
 {
-  if (prim08 == -1) {
-    prim08 = galois_single_multiply((1 << 7), 2, 8);
-    if (!gf_init_hard(&GF08, 8, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT,
-                      prim08, 0, 0, NULL, NULL)) {
-      fprintf(stderr, "Error: Can't initialize the GF for reed_sol_galois_w08_region_multby_2\n");
-      assert(0);
-    }
-  }
-  GF08.multiply_region.w32(&GF08, region, region, 2, nbytes, 0);
+  multby_2(region, nbytes, 8);
 }
-
-static int prim16 = -1;
-static gf_t GF16;
 
 void reed_sol_galois_w16_region_multby_2(char *region, int nbytes)
 {
-  if (prim16 == -1) {
-    prim16 = galois_single_multiply((1 << 15), 2, 16);
-    if (!gf_init_hard(&GF16, 16, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT,
-                      prim16, 0, 0, NULL, NULL)) {
-      fprintf(stderr, "Error: Can't initialize the GF for reed_sol_galois_w16_region_multby_2\n");
-      assert(0);
-    }
-  }
-  GF16.multiply_region.w32(&GF16, region, region, 2, nbytes, 0);
+  multby_2(region, nbytes, 16);
 }
-
-static int prim32 = -1;
-static gf_t GF32;
 
 void reed_sol_galois_w32_region_multby_2(char *region, int nbytes)
 {
-  if (prim32 == -1) {
-    prim32 = galois_single_multiply(((gf_val_32_t)1 << 31), 2, 32);
-    if (!gf_init_hard(&GF32, 32, GF_MULT_BYTWO_b, GF_REGION_DEFAULT, GF_DIVIDE_DEFAULT,
-                      prim32, 0, 0, NULL, NULL)) {
-      fprintf(stderr, "Error: Can't initialize the GF for reed_sol_galois_w32_region_multby_2\n");
-      assert(0);
-    }
-  }
-  GF32.multiply_region.w32(&GF32, region, region, 2, nbytes, 0);
+  multby_2(region, nbytes, 32);
 }
 
 int reed_sol_r6_encode(int k, int w, char **data_ptrs, char **coding_ptrs, int size)
 {
-  int i;
+  if (w != 8 && w != 16 && w != 32) return 0;
 
-  /* First, put the XOR into coding region 0 */
+  /* The XOR goes into coding region 0, the sum of (2^j)*Dj into coding region 1 */
 
-  memcpy(coding_ptrs[0], data_ptrs[0], size);
-
-  for (i = 1; i < k; i++) galois_region_xor(data_ptrs[i], coding_ptrs[0], size);
-
-  /* Next, put the sum of (2^j)*Dj into coding region 1 */
-
-  memcpy(coding_ptrs[1], data_ptrs[k-1], size);
-
-  for (i = k-2; i >= 0; i--) {
-    switch (w) {
-      case 8:  reed_sol_galois_w08_region_multby_2(coding_ptrs[1], size); break;
-      case 16: reed_sol_galois_w16_region_multby_2(coding_ptrs[1], size); break;
-      case 32: reed_sol_galois_w32_region_multby_2(coding_ptrs[1], size); break;
-      default: return 0;
-    }
-
-    galois_region_xor(data_ptrs[i], coding_ptrs[1], size);
-  }
+  gf_raid6_regions(galois_times_two_field(w), k, data_ptrs, coding_ptrs[0], coding_ptrs[1], size);
   return 1;
 }
 

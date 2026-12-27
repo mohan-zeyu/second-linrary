@@ -1,112 +1,199 @@
 #!/usr/bin/env bash
-# Direct-compile build of gf-complete + jerasure (no autotools), one output tree per variant.
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (C) 2026 the gf-complete-rvv authors
 #
-#   scripts/build.sh <variant> [<variant> ...]      e.g. rv-rvv-clang rv-scalar-gcc x86-sse a64-neon
-#   scripts/build.sh all                            every variant listed below
+# Build both libraries and the test programs without autotools, each variant in a directory of its
+# own: build/<variant>/lib and build/<variant>/bin.
 #
-# Variants
-#   rv-scalar-{clang,gcc}         riscv64, -march=rv64gc_zba_zbb_zbs, no RISCV_RVV  (= what RISC-V runs today)
-#   rv-rvv-{clang,gcc}            riscv64, RISCV_RVV, src/rvv/*.c with -march=rv64gcv_zba_zbb_zbs (LMUL 1, unroll 2)
-#   rv-rvv-{clang,gcc}-m{1u1,2,4} LMUL / unroll variants of the RVV kernels (benchmarks only)
-#   rv-rvv-gcc-ubsan              RVV build with -fsanitize=undefined -fsanitize-trap=all (C8)
-#   up-<variant>                  same flags on the pristine upstream/ sources (reference for pre-existing behaviour)
-#   <any>-dbg                     adds -DDEBUG_FUNCTIONS -DDEBUG_CPU_DETECTION (tests print the selected kernel)
-#   x86-sse, x86-scalar           x86-64, SIMD flags as gf-complete's m4/ax_ext.m4 sets them / none
-#   a64-neon, a64-scalar          aarch64, -DARM_NEON -DARCH_AARCH64 + src/neon/*.c / none
+#   scripts/build.sh [-j jobs] [--libraries | --programs name,...] <variant>...
 #
-# Output: build/<variant>/{lib/libgf_complete.a,lib/libJerasure.a,bin/*}
-# Only src/rvv/*.c ever gets a V-enabled -march: the rest of the library stays loadable on cores without V.
+#   --libraries   only the libraries, static and shared
+#   --programs    only these programs, and the libraries that they need
+#
+# Variants:
+#   rv-rvv-gcc    rv-rvv-clang      riscv64 with the RVV kernels, which are chosen at run time
+#   rv-scalar-gcc rv-scalar-clang   riscv64 without them
+#   x86-sse       x86-scalar        x86-64 with the kernels of upstream, and without
+#   a64-neon      a64-scalar        AArch64, likewise
+# and with one of these additions:
+#   <variant>-ubsan    undefined behaviour ends the program
+#   <variant>-asan     with AddressSanitizer (x86-64 only)
+#   <variant>-tsan     with ThreadSanitizer (x86-64 only)
+#   <variant>-dbg      gf-complete tells which kernels it chooses
+#   <variant>-rv64gc   for the baseline of the distributions, without Zba, Zbb and Zbs
+#   <variant>-debian   the same with the flags of Debian's package of gf-complete, among them -O1
+#   up-<variant>       upstream's libraries, from upstream/ (scripts/fetch_upstream.sh)
+#   v1.1-<variant>     version 1.1 of the libraries, from the history of this repository
+#
+# environment variables:
+#   RV_MARCH_BASE   -march for riscv64, rv64gc_zba_zbb_zbs
+#   RV_MARCH_V      -march of the RVV kernels, rv64gcv_zba_zbb_zbs.  Nothing else is compiled for V,
+#                   so the libraries also run on a processor without it.
+#   CLANG           clang-18
+#   V=1             show the commands
 set -euo pipefail
-. "$(dirname "${BASH_SOURCE[0]}")/env.sh"
-G=$REPO/gf-complete
-J=$REPO/jerasure
-GF_SRCS="gf gf_wgen gf_w4 gf_w8 gf_w16 gf_w32 gf_w64 gf_w128 gf_rand gf_general gf_cpu gf_method"
-NEON_SRCS="gf_w4_neon gf_w8_neon gf_w16_neon gf_w32_neon gf_w64_neon"
-JER_SRCS="cauchy galois jerasure liberation reed_sol timing"
-GF_TOOLS="test/gf_unit tools/gf_time tools/gf_methods tools/gf_mult tools/gf_div tools/gf_inline_time"
-JER_EXAMPLES="jerasure_01 jerasure_02 jerasure_03 jerasure_04 jerasure_05 jerasure_06 jerasure_07 jerasure_08
-  reed_sol_01 reed_sol_02 reed_sol_03 reed_sol_04 cauchy_01 cauchy_02 cauchy_03 cauchy_04 liberation_01
-  reed_sol_test_gf reed_sol_time_gf encoder decoder"
-ALL_VARIANTS="rv-scalar-clang rv-scalar-gcc rv-rvv-clang rv-rvv-gcc rv-rvv-clang-m1u1 rv-rvv-clang-m2 rv-rvv-clang-m4
-  rv-rvv-gcc-m1u1 rv-rvv-gcc-m2 rv-rvv-gcc-m4 x86-sse x86-scalar a64-neon a64-scalar"
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+unset MAKEFLAGS MFLAGS MAKELEVEL # of the make that may have started this script
 
-PIDS=()
-waitall() { local p rc=0; for p in "${PIDS[@]}"; do wait "$p" || rc=1; done; PIDS=(); [ $rc = 0 ] || { echo "build failed ($CURRENT)" >&2; exit 1; }; }
-run() { "$@" & PIDS+=($!); }
+CLANG=${CLANG:-clang-18}
 
-build_one() {
-  CURRENT=$1
-  local v=$1
-  # up-<variant>: same flags, pristine upstream sources (A/B reference for pre-existing behaviour)
-  G=$REPO/gf-complete; J=$REPO/jerasure
-  case $v in up-*) G=$REPO/upstream/gf-complete; J=$REPO/upstream/jerasure ;; esac
-  local CC AR BASE EXTRA_DEFS="" SIMD_CF="" SIMD_KIND="" KNOBS="" SAN=""
-  case $v in
-    rv-*-clang*|up-rv-*-clang*) CC=$RV_CLANG; AR=$RV_AR ;;
-    rv-*-gcc*|up-rv-*-gcc*)     CC=$RV_GCC;   AR=$RV_AR ;;
-    x86-*|up-x86-*)             CC=$X86_GCC;  AR=ar ;;
-    a64-*|up-a64-*)             CC=$A64_GCC;  AR=$A64_AR ;;
-    *) echo "unknown variant $v" >&2; return 1 ;;
-  esac
-  case ${v#up-} in
-    rv-*)  BASE="-march=$RV_MARCH_BASE" ;;
-    x86-*) BASE="" ;;
-    a64-*) BASE="-march=armv8-a" ;;
-  esac
-  case ${v#up-} in
-    rv-rvv-*) SIMD_KIND=rvv; EXTRA_DEFS="-DRISCV_RVV"; SIMD_CF="-march=$RV_MARCH_V" ;;
-    x86-sse)  SIMD_KIND=x86; EXTRA_DEFS="-msse -DINTEL_SSE -msse2 -DINTEL_SSE2 -msse3 -DINTEL_SSE3 -mssse3 -DINTEL_SSSE3 -mpclmul -DINTEL_SSE4_PCLMUL -msse4.1 -msse4.2 -DINTEL_SSE4" ;;
-    a64-neon) SIMD_KIND=neon; EXTRA_DEFS="-DARCH_AARCH64 -march=armv8-a+simd -DARM_NEON" ;;
-  esac
-  case $v in
-    *-m1u1*) KNOBS="-DGF_RVV_LMUL=1 -DGF_RVV_UNROLL=1" ;;
-    *-m2*)   KNOBS="-DGF_RVV_LMUL=2 -DGF_RVV_UNROLL=1" ;;
-    *-m4*)   KNOBS="-DGF_RVV_LMUL=4 -DGF_RVV_UNROLL=1" ;;
-  esac
-  case $v in *-ubsan) SAN="-fsanitize=undefined -fsanitize-trap=all" ;; esac
-  case $v in *-dbg) SAN="$SAN -DDEBUG_FUNCTIONS -DDEBUG_CPU_DETECTION" ;; esac
+RELEASE_1_1=dcfccda                # the last commit of version 1.1
+REFERENCE=tests/reference/jerasure # upstream's jerasure, unchanged
 
-  local O=$REPO/build/$v
-  rm -rf "$O"; mkdir -p "$O/obj/gf" "$O/obj/jer" "$O/lib" "$O/bin" "$O/include"
-  touch "$O/include/config.h"
-  local CF="-O3 -fPIC -w $BASE $SAN -I$G/include -I$O/include"
-  # gf_method.c is built without SIMD flags upstream (strcmp auto-vectorisation); mirror that.
-  for f in $GF_SRCS; do
-    local fcf="$CF $EXTRA_DEFS"
-    [ "$f" = gf_method ] && fcf="$CF"
-    [ "$SIMD_KIND" = rvv ] && fcf="$CF -DRISCV_RVV"      # hooks only; no V instructions in these objects
-    run $CC $fcf -c "$G/src/$f.c" -o "$O/obj/gf/$f.o" 2>>"$O/build.log"
-  done
-  if [ "$SIMD_KIND" = rvv ]; then
-    RVV_SRCS=$(cd "$G/src/rvv" && ls *.c | sed "s/\.c$//")
-    for f in $RVV_SRCS; do
-      run $CC $CF -DRISCV_RVV $SIMD_CF $KNOBS -I$G/src/rvv -c "$G/src/rvv/$f.c" -o "$O/obj/gf/$f.o"
-    done
+# The flags of upstream's m4/ax_ext.m4 for a processor with all of these extensions.
+SSE_FLAGS="-msse -DINTEL_SSE -msse2 -DINTEL_SSE2 -msse3 -DINTEL_SSE3 -mssse3 -DINTEL_SSSE3 \
+-mpclmul -DINTEL_SSE4_PCLMUL -msse4.1 -msse4.2 -DINTEL_SSE4"
+NEON_FLAGS="-DARCH_AARCH64 -march=armv8-a+simd -DARM_NEON"
+# debian/rules of gf-complete adds -O1 to the flags of dpkg-buildflags; the last -O counts.  With it
+# GCC no longer sees that the kernels use only what they have loaded, and gives a false alarm.
+DEBIAN_FLAGS="-g -O2 -fstack-protector-strong -fstack-clash-protection -O1 -Wno-maybe-uninitialized"
+
+# sources_of <commit>: a directory with the two libraries as they were then
+sources_of() {
+  local directory=build/sources/$1
+  if [[ ! -d $directory ]]; then
+    git cat-file -e "$1^{commit}" 2> /dev/null ||
+      die "commit $1 is not in this clone: git fetch --unshallow"
+    mkdir -p "$directory.part"
+    git archive "$1" gf-complete jerasure | tar -x -C "$directory.part"
+    mv "$directory.part" "$directory"
   fi
-  if [ "$SIMD_KIND" = neon ]; then
-    for f in $NEON_SRCS; do run $CC $CF $EXTRA_DEFS -c "$G/src/neon/$f.c" -o "$O/obj/gf/$f.o"; done
-  fi
-  waitall
-  $AR rcs "$O/lib/libgf_complete.a" "$O"/obj/gf/*.o
-  local JCF="-O3 -fPIC -w $BASE $SAN -I$J/include -I$G/include -I$O/include"
-  for f in $JER_SRCS; do run $CC $JCF -c "$J/src/$f.c" -o "$O/obj/jer/$f.o"; done
-  waitall
-  $AR rcs "$O/lib/libJerasure.a" "$O"/obj/jer/*.o
-  local LIBS="$O/lib/libJerasure.a $O/lib/libgf_complete.a"
-  for t in $GF_TOOLS; do run $CC $CF "$G/$t.c" "$O/lib/libgf_complete.a" -o "$O/bin/$(basename $t)"; done
-  for e in $JER_EXAMPLES; do run $CC $JCF "$J/Examples/$e.c" $LIBS -lm -o "$O/bin/$e"; done
-  waitall
-  # our own tests and benchmarks, when present
-  local T
-  for T in $REPO/tests/*.c $REPO/bench/*.c; do
-    [ -e "$T" ] || continue
-    case $(basename $T) in isal_oracle.c|rsvand16_oracle.c|isal_bench.c) continue ;; esac   # built by their scripts
-    run $CC $JCF -I$REPO/tests "$T" $LIBS -lm -o "$O/bin/$(basename ${T%.c})"
-  done
-  waitall
-  echo "built $v -> $O ($(ls "$O/bin" | wc -l) programs)"
+  echo "$directory"
 }
 
-[ $# -ge 1 ] || { sed -n 2,16p "$0"; exit 2; }
-if [ "$1" = all ]; then set -- $ALL_VARIANTS; fi
-for v in "$@"; do build_one "$v"; done
+# compiler <basic variant>: the settings CC, LINKER and TOOLS
+compiler() {
+  case $1 in
+    rv-*-gcc)
+      need riscv64-linux-gnu-gcc-14 "gcc-14-riscv64-linux-gnu libc6-dev-riscv64-cross"
+      echo "CC := riscv64-linux-gnu-gcc-14"
+      echo "TOOLS := riscv64-linux-gnu-"
+      ;;
+    rv-*-clang)
+      need "$CLANG" clang-18
+      need "ld.lld-${CLANG##*-}" lld-18
+      echo "CC := $CLANG --target=riscv64-linux-gnu --gcc-toolchain=/usr"
+      echo "LINKER := -fuse-ld=lld-${CLANG##*-}"
+      echo "TOOLS := riscv64-linux-gnu-"
+      ;;
+    a64-*)
+      need aarch64-linux-gnu-gcc-14 "gcc-14-aarch64-linux-gnu libc6-dev-arm64-cross"
+      echo "CC := aarch64-linux-gnu-gcc-14"
+      echo "TOOLS := aarch64-linux-gnu-"
+      ;;
+    x86-*)
+      need gcc gcc
+      echo "CC := gcc"
+      ;;
+  esac
+}
+
+# architecture <basic variant> <-march for riscv64> <-march of the RVV kernels>: the settings ARCH,
+# KERNEL_ARCH, SIMD and SIMD_FLAGS
+architecture() {
+  case $1 in
+    rv-*) printf '%s\n' "ARCH := -march=$2" "KERNEL_ARCH := -march=$3" ;;
+    a64-*) echo "ARCH := -march=armv8-a" ;;
+  esac
+  case $1 in
+    rv-rvv-*) printf '%s\n' "SIMD := rvv" "SIMD_FLAGS := -DRISCV_RVV" ;;
+    x86-sse) printf '%s\n' "SIMD := sse" "SIMD_FLAGS := $SSE_FLAGS" ;;
+    a64-neon) printf '%s\n' "SIMD := neon" "SIMD_FLAGS := $NEON_FLAGS" ;;
+  esac
+}
+
+# settings <variant>: what scripts/build.mk has to know about it
+settings() {
+  local basic=$1 libraries=. extra="" programs="" static=-static
+  local march=${RV_MARCH_BASE:-rv64gc_zba_zbb_zbs}
+  local kernel_march=${RV_MARCH_V:-rv64gcv_zba_zbb_zbs}
+  case $1 in
+    up-* | v1.1-*) # the tests need the present interface
+      programs="ec_shapes ec_setup"
+      extra=-DSKIPS_NULL=0
+      ;;&
+    up-*)
+      basic=${basic#up-}
+      libraries=upstream
+      [[ -d upstream/jerasure ]] || die "$1 needs upstream/: run scripts/fetch_upstream.sh"
+      ;;
+    v1.1-*)
+      basic=${basic#v1.1-}
+      libraries=$(sources_of $RELEASE_1_1)
+      ;;
+    *-ubsan)
+      extra="-fsanitize=undefined -fsanitize-trap=all"
+      ;;
+    *-asan)
+      extra="-g -fsanitize=address -fno-omit-frame-pointer"
+      static=""
+      ;;
+    *-tsan)
+      extra="-g -fsanitize=thread"
+      static=""
+      programs="jerasure_threads jerasure_threads_upstream"
+      ;;
+    *-dbg)
+      extra="-DDEBUG_FUNCTIONS -DDEBUG_CPU_DETECTION"
+      programs=gf_region_check
+      ;;
+    *-rv64gc | *-debian)
+      march=rv64gc
+      kernel_march=rv64gcv
+      [[ $1 != *-debian ]] || extra=$DEBIAN_FLAGS
+      ;;
+  esac
+  basic=$(sed -E 's/-(ubsan|asan|tsan|dbg|rv64gc|debian)$//' <<< "$basic")
+  case $basic in
+    rv-rvv-gcc | rv-rvv-clang | rv-scalar-gcc | rv-scalar-clang) ;;
+    x86-sse | x86-scalar | a64-neon | a64-scalar) ;;
+    *) die "unknown variant $1 (see --help)" ;;
+  esac
+  [[ -d $REFERENCE/src ]] || die "upstream's jerasure is missing in $REFERENCE"
+  compiler "$basic"
+  architecture "$basic" "$march" "$kernel_march"
+  printf '%s\n' "VARIANT := $1" "LIBRARIES := $libraries" "REFERENCE := $REFERENCE" \
+    "EXTRA := $extra" "STATIC := $static" "PROGRAMS := $programs"
+}
+
+# build <variant> <target of build.mk>
+build() {
+  local out=build/$1
+  local silent=(--silent)
+  [[ -z ${V:-} ]] || silent=()
+  mkdir -p "$out/include"
+  [[ -e $out/include/config.h ]] || touch "$out/include/config.h" # upstream includes it
+  settings "$1" > "$out/settings.new"
+  if cmp -s "$out/settings.new" "$out/settings.mk"; then
+    rm "$out/settings.new"
+  else
+    mv "$out/settings.new" "$out/settings.mk" # everything is compiled again
+  fi
+  make "${silent[@]}" -j "$jobs" -f scripts/build.mk OUT="$out" \
+    ${programs:+PROGRAMS="${programs//,/ }"} "$2" ||
+    die "$1 cannot be built"
+  echo "built $out"
+}
+
+jobs=$(nproc)
+target=programs
+programs="" # all
+variants=()
+while (($#)); do
+  case $1 in
+    -h | --help) usage; exit ;;
+    -j) jobs=${2:?-j needs a number}; shift ;;
+    --libraries) target=libraries ;;
+    --programs) programs=${2:?--programs needs names}; shift ;;
+    -*) die "unknown option $1 (see --help)" ;;
+    *) variants+=("$1") ;;
+  esac
+  shift
+done
+((${#variants[@]})) || die "no variant given (see --help)"
+
+need make make
+cd "$REPO"
+for variant in "${variants[@]}"; do
+  build "$variant" "$target"
+done

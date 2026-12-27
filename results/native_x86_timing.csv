@@ -1,9 +1,0 @@
-bench,x86_scalar_MBps,x86_sse_MBps,speedup,scalar_range,sse_range,runs,host
-region multiply-xor w=8 1 MiB,1109.6,13430.3,12.1x,790.0-1232.9,5830.0-15733.7,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-region multiply-xor w=16 1 MiB,2384.1,6023.1,2.5x,2036.5-2522.6,4914.4-7681.6,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-region multiply-xor w=32 1 MiB,2295.8,3978.8,1.7x,1527.8-2543.1,2930.1-4518.7,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-region XOR 1 MiB,20698.2,18213.9,0.9x,12732.8-25008.1,12239.2-25174.4,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure reed_sol_van 7+3 1 MiB chunks encode,523.7,3322.7,6.3x,389.1-679.0,3042.9-3887.2,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure reed_sol_van 7+3 1 MiB chunks decode,531.1,3699.8,7.0x,323.6-590.7,1958.7-4255.6,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure cauchy_good 7+3 1 MiB chunks encode,3641.0,3801.7,1.0x,2673.4-4038.9,2616.9-4630.3,9,Intel(R) Xeon(R) Processor @ 2.10GHz
-jerasure cauchy_good 7+3 1 MiB chunks decode,2586.8,2638.7,1.0x,1567.8-2784.7,1604.1-2729.9,9,Intel(R) Xeon(R) Processor @ 2.10GHz

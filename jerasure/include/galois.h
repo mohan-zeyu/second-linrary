@@ -46,6 +46,18 @@
 extern "C" {
 #endif
 
+/* Threads.  All threads of a process share the fields.  A field is made when it is
+   used first, and that may happen in several threads at the same time, whatever
+   function of jerasure they call.  (This holds for a library that was built with GCC
+   or clang.  With another compiler, call galois_init_default_field() in one thread
+   before.)
+
+   Four functions change what the others use: galois_change_technique(),
+   galois_uninit_field(), galois_init_field() and galois_init_composite_field().
+   Call them only while no other thread uses jerasure.  Whether several threads may
+   use a field that you have made yourself depends on its technique: see section 8
+   of the manual of GF-Complete. */
+
 extern int galois_init_default_field(int w);
 extern int galois_uninit_field(int w);
 extern void galois_change_technique(gf_t *gf, int w);

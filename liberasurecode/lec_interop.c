@@ -1,192 +1,328 @@
 /*
- * C7 interop / Swift-path check, written against liberasurecode's PUBLIC API only (the API pyeclib, and thus
- * OpenStack Swift's ECStoragePolicy, calls). liberasurecode dlopen()s libJerasure.so.2, which pulls in our
- * libgf_complete.so.1, so the RVV kernels run here without any change to liberasurecode or its callers.
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (C) 2026 the gf-complete-rvv authors
+ *
+ * lec_interop: objects through the public interface of liberasurecode, as PyECLib and with it
+ * OpenStack Swift use it.  liberasurecode loads libJerasure.so.2, and that libgf_complete.so.1.
  *
  *   lec_interop check <backend> <k> <m> <w> <bytes> <seed>
- *        encode a deterministic object; print a hash of all k+m fragments (must be identical across scalar/RVV
- *        builds, GF_COMPLETE_DISABLE_RVV=0/1, every VLEN and every compiler); then, for erasure patterns of
- *        1..m fragments, liberasurecode_decode() must return the object and liberasurecode_reconstruct_fragment()
- *        must return every missing fragment byte-for-byte.
- *   lec_interop write <backend> <k> <m> <w> <bytes> <seed> <dir>     encode, write dir/frag_<i>
- *   lec_interop read  <backend> <k> <m> <w> <bytes> <seed> <dir>     read fragments written by ANOTHER build and
- *        run the same decode/reconstruct checks against them (mixed-cluster interop: fragments written by an
- *        RVV node are decoded by a scalar node and vice versa).
+ *        Encode an object, then lose fragments: every pattern of one and of two, and up to about 48
+ *        patterns of each larger number up to m.  liberasurecode_decode() has to return the object,
+ *        liberasurecode_reconstruct_fragment() each missing fragment.
+ *   lec_interop write <backend> <k> <m> <w> <bytes> <seed> <directory>
+ *        Encode, and write the fragments to <directory>/frag_<i>.
+ *   lec_interop read <backend> <k> <m> <w> <bytes> <seed> <directory>
+ *        The checks of "check" with the fragments that another build has written.
+ *   lec_interop enc|dec <backend> <k> <m> <w> <bytes> <seed> <repetitions>
+ *        Encode so many times, or decode without the first m data fragments, the most expensive
+ *        case; to count instructions, or for the time on hardware.
  *
- *   lec_interop enc|dec <backend> <k> <m> <w> <bytes> <seed> <reps>
- *        instruction-count mode (run twice with different reps under the libinsn plugin and difference):
- *        enc = reps × liberasurecode_encode(+cleanup); dec = encode once, then reps × liberasurecode_decode with
- *        the first min(m,k) DATA fragments missing (the expensive case: every missing byte is recomputed).
- *        Also prints wall-clock MB/s of object data (meaningful on hardware only, never under QEMU TCG).
- *
- * Output (one line, CSV-friendly):  RESULT backend,k,m,w,bytes,frag_len,frag_hash,patterns,decode_bad,recon_bad
- * Exit status 0 iff decode_bad == recon_bad == 0.
+ * check, write and read print
+ *   RESULT backend,k,m,w,bytes,fragment_bytes,hash,patterns,bad_decodes,bad_rebuilds
+ * The hash is that of all fragments.  It has to be the same for every build, vector length and
+ * architecture.  Exit status 1 if something was wrong.
  */
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdint.h>
-#include <errno.h>
 #include <time.h>
+
 #include "erasurecode.h"
 
-static const struct { const char *name; ec_backend_id_t id; } BE[] = {
-  {"jerasure_rs_vand", EC_BACKEND_JERASURE_RS_VAND},
-  {"jerasure_rs_cauchy", EC_BACKEND_JERASURE_RS_CAUCHY},
-  {"liberasurecode_rs_vand", EC_BACKEND_LIBERASURECODE_RS_VAND},
-  {"flat_xor_hd", EC_BACKEND_FLAT_XOR_HD},
-  {"isa_l_rs_vand", EC_BACKEND_ISA_L_RS_VAND},
-};
+#define MAX_FRAGMENTS 64
+#define PATTERNS_OF_EACH_SIZE 48
 
-static uint64_t fnv(uint64_t h, const unsigned char *p, uint64_t n) {
-  for (uint64_t i = 0; i < n; i++) { h ^= p[i]; h *= 0x100000001b3ULL; }
+static const struct {
+  const char *name;
+  ec_backend_id_t id;
+} backends[] = {{"jerasure_rs_vand", EC_BACKEND_JERASURE_RS_VAND},
+                {"jerasure_rs_cauchy", EC_BACKEND_JERASURE_RS_CAUCHY},
+                {"liberasurecode_rs_vand", EC_BACKEND_LIBERASURECODE_RS_VAND},
+                {"flat_xor_hd", EC_BACKEND_FLAT_XOR_HD},
+                {"isa_l_rs_vand", EC_BACKEND_ISA_L_RS_VAND}};
+
+typedef struct {
+  const char *backend;
+  int k, m, w;
+  int handle; /* of liberasurecode */
+  char *object;
+  uint64_t bytes;
+  char *fragment[MAX_FRAGMENTS]; /* data, then coding */
+  uint64_t fragment_bytes;
+} Stripe;
+
+static void fail(const char *what, int error)
+{
+  fprintf(stderr, "%s: error %d\n", what, error);
+  exit(4);
+}
+
+static ec_backend_id_t find_backend(const char *name)
+{
+  for (size_t i = 0; i < sizeof backends / sizeof *backends; i++)
+    if (strcmp(backends[i].name, name) == 0) return backends[i].id;
+  fprintf(stderr, "unknown backend %s\n", name);
+  exit(2);
+}
+
+static void open_backend(Stripe *s)
+{
+  ec_backend_id_t id = find_backend(s->backend);
+  struct ec_args args;
+
+  memset(&args, 0, sizeof args);
+  args.k = s->k;
+  args.m = s->m;
+  args.w = s->w;
+  args.hd = id == EC_BACKEND_FLAT_XOR_HD ? 3 : s->m + 1;
+  args.ct = CHKSUM_NONE;
+  s->handle = liberasurecode_instance_create(id, &args);
+  if (s->handle <= 0) fail("liberasurecode_instance_create", s->handle);
+}
+
+static void make_object(Stripe *s, uint64_t seed)
+{
+  uint64_t x = seed * 0x9E3779B97F4A7C15ULL + 1;
+
+  s->object = malloc(s->bytes);
+  for (uint64_t i = 0; i < s->bytes; i++) {
+    x ^= x << 13;
+    x ^= x >> 7;
+    x ^= x << 17;
+    s->object[i] = (char) (x >> 24);
+  }
+}
+
+static void encode(Stripe *s)
+{
+  char **data, **coding;
+  int error =
+      liberasurecode_encode(s->handle, s->object, s->bytes, &data, &coding, &s->fragment_bytes);
+
+  if (error != 0) fail("liberasurecode_encode", error);
+  for (int i = 0; i < s->k; i++)
+    s->fragment[i] = data[i];
+  for (int i = 0; i < s->m; i++)
+    s->fragment[s->k + i] = coding[i];
+}
+
+static FILE *open_fragment(const char *directory, int i, const char *mode)
+{
+  char path[4096];
+  FILE *f;
+
+  snprintf(path, sizeof path, "%s/frag_%d", directory, i);
+  f = fopen(path, mode);
+  if (f == NULL) {
+    perror(path);
+    exit(4);
+  }
+  return f;
+}
+
+static void read_fragments(Stripe *s, const char *directory)
+{
+  for (int i = 0; i < s->k + s->m; i++) {
+    FILE *f = open_fragment(directory, i, "rb");
+    long bytes;
+
+    fseek(f, 0, SEEK_END);
+    bytes = ftell(f);
+    rewind(f);
+    if (i > 0 && (uint64_t) bytes != s->fragment_bytes) fail("fragments of different sizes", i);
+    s->fragment_bytes = bytes;
+    s->fragment[i] = malloc(bytes);
+    if (fread(s->fragment[i], 1, bytes, f) != (size_t) bytes) fail("fread", i);
+    fclose(f);
+  }
+}
+
+static void write_fragments(const Stripe *s, const char *directory)
+{
+  for (int i = 0; i < s->k + s->m; i++) {
+    FILE *f = open_fragment(directory, i, "wb");
+
+    if (fwrite(s->fragment[i], 1, s->fragment_bytes, f) != s->fragment_bytes || fclose(f) != 0)
+      fail("fwrite", i);
+  }
+}
+
+/* FNV-1a over all fragments */
+static uint64_t hash(const Stripe *s)
+{
+  uint64_t h = 0xcbf29ce484222325ULL;
+
+  for (int i = 0; i < s->k + s->m; i++)
+    for (uint64_t j = 0; j < s->fragment_bytes; j++)
+      h = (h ^ (unsigned char) s->fragment[i][j]) * 0x100000001b3ULL;
   return h;
 }
 
-static void gen(char *buf, uint64_t n, uint64_t seed) {
-  uint64_t x = seed * 0x9E3779B97F4A7C15ULL + 1;
-  for (uint64_t i = 0; i < n; i++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; buf[i] = (char)(x >> 24); }
-}
-
-/* next k-subset of {0..n-1} in lexicographic order; returns 0 when exhausted */
-static int next_comb(int *c, int r, int n) {
+/* The next choice of r out of n numbers in lexicographic order; 0 after the last one. */
+static int next_choice(int *chosen, int r, int n)
+{
   int i = r - 1;
-  while (i >= 0 && c[i] == n - r + i) i--;
+
+  while (i >= 0 && chosen[i] == n - r + i)
+    i--;
   if (i < 0) return 0;
-  c[i]++;
-  for (int j = i + 1; j < r; j++) c[j] = c[j - 1] + 1;
+  chosen[i]++;
+  for (i++; i < r; i++)
+    chosen[i] = chosen[i - 1] + 1;
   return 1;
 }
 
-int main(int argc, char **argv) {
-  if (argc < 8) { fprintf(stderr, "usage: %s check|write|read backend k m w bytes seed [dir]\n", argv[0]); return 2; }
-  const char *mode = argv[1], *bename = argv[2];
-  int k = atoi(argv[3]), m = atoi(argv[4]), w = atoi(argv[5]);
-  uint64_t bytes = strtoull(argv[6], NULL, 0), seed = strtoull(argv[7], NULL, 0);
-  const char *dir = argc > 8 ? argv[8] : NULL;
-  int bench = !strcmp(mode, "enc") || !strcmp(mode, "dec");
-  if (strcmp(mode, "check") && !dir) { fprintf(stderr, "%s needs a last argument\n", mode); return 2; }
+/* Decode and rebuild without the fragments lost[0..r-1]; counts what is wrong. */
+static void try_loss(const Stripe *s, const int *lost, int r, long *bad_decodes, long *bad_rebuilds)
+{
+  char *left[MAX_FRAGMENTS], *object = NULL, *rebuilt = malloc(s->fragment_bytes);
+  uint64_t bytes = 0;
+  int n = 0, error;
 
-  int beid = -1;
-  for (size_t i = 0; i < sizeof BE / sizeof BE[0]; i++) if (!strcmp(BE[i].name, bename)) beid = BE[i].id;
-  if (beid < 0) { fprintf(stderr, "unknown backend %s\n", bename); return 2; }
-
-  struct ec_args args;
-  memset(&args, 0, sizeof args);
-  args.k = k; args.m = m; args.w = w; args.hd = (beid == EC_BACKEND_FLAT_XOR_HD) ? 3 : m + 1;
-  args.ct = CHKSUM_NONE;
-  int desc = liberasurecode_instance_create((ec_backend_id_t)beid, &args);
-  if (desc <= 0) { fprintf(stderr, "instance_create(%s) failed: %d\n", bename, desc); return 3; }
-
-  char *obj = malloc(bytes);
-  gen(obj, bytes, seed);
-  int n = k + m;
-
-  if (bench) {
-    long reps = atol(dir);
-    char **ed = NULL, **ep = NULL; uint64_t fl = 0;
-    struct timespec t0, t1;
-    if (!strcmp(mode, "enc")) {
-      clock_gettime(CLOCK_MONOTONIC, &t0);
-      for (long r = 0; r < reps; r++) {
-        if (liberasurecode_encode(desc, obj, bytes, &ed, &ep, &fl)) { fprintf(stderr, "encode failed\n"); return 5; }
-        liberasurecode_encode_cleanup(desc, ed, ep);
-      }
-      clock_gettime(CLOCK_MONOTONIC, &t1);
-    } else {
-      if (liberasurecode_encode(desc, obj, bytes, &ed, &ep, &fl)) { fprintf(stderr, "encode failed\n"); return 5; }
-      int miss = m < k ? m : k, na = 0;
-      char **av = calloc(n, sizeof *av);
-      for (int i = miss; i < k; i++) av[na++] = ed[i];
-      for (int i = 0; i < m; i++) av[na++] = ep[i];
-      clock_gettime(CLOCK_MONOTONIC, &t0);
-      for (long r = 0; r < reps; r++) {
-        char *out = NULL; uint64_t ol = 0;
-        if (liberasurecode_decode(desc, av, na, fl, 0, &out, &ol) || ol != bytes || memcmp(out, obj, bytes)) {
-          fprintf(stderr, "decode failed\n"); return 5;
-        }
-        liberasurecode_decode_cleanup(desc, out);
-      }
-      clock_gettime(CLOCK_MONOTONIC, &t1);
-      liberasurecode_encode_cleanup(desc, ed, ep);
-    }
-    double sec = (t1.tv_sec - t0.tv_sec) + 1e-9 * (t1.tv_nsec - t0.tv_nsec);
-    printf("BENCH %s,%s,%d,%d,%d,%llu,%ld,%.3f MB/s\n", mode, bename, k, m, w, (unsigned long long)bytes, reps,
-           sec > 0 ? (double)bytes * reps / sec / 1e6 : 0.0);
-    liberasurecode_instance_destroy(desc);
-    return 0;
+  for (int i = 0, next = 0; i < s->k + s->m; i++) {
+    if (next < r && lost[next] == i)
+      next++;
+    else
+      left[n++] = s->fragment[i];
   }
-  char **frag = calloc(n, sizeof *frag);
-  char **edata = NULL, **eparity = NULL;
-  uint64_t flen = 0;
-
-  if (!strcmp(mode, "read")) {
-    for (int i = 0; i < n; i++) {
-      char p[4096]; snprintf(p, sizeof p, "%s/frag_%d", dir, i);
-      FILE *f = fopen(p, "rb");
-      if (!f) { perror(p); return 4; }
-      fseek(f, 0, SEEK_END); long len = ftell(f); fseek(f, 0, SEEK_SET);
-      if (flen && (uint64_t)len != flen) { fprintf(stderr, "fragment length mismatch\n"); return 4; }
-      flen = (uint64_t)len; frag[i] = malloc(flen);
-      if (fread(frag[i], 1, flen, f) != flen) { perror("fread"); return 4; }
-      fclose(f);
-    }
-  } else {
-    int rc = liberasurecode_encode(desc, obj, bytes, &edata, &eparity, &flen);
-    if (rc) { fprintf(stderr, "encode failed: %d\n", rc); return 5; }
-    for (int i = 0; i < k; i++) frag[i] = edata[i];
-    for (int i = 0; i < m; i++) frag[k + i] = eparity[i];
+  error = liberasurecode_decode(s->handle, left, n, s->fragment_bytes, 0, &object, &bytes);
+  if (error != 0 || bytes != s->bytes || memcmp(object, s->object, bytes) != 0) {
+    if (++*bad_decodes <= 3)
+      fprintf(stderr, "wrong object: %d fragments lost, the first is %d, error %d\n", r, lost[0],
+              error);
   }
-
-  uint64_t h = 0xcbf29ce484222325ULL;
-  for (int i = 0; i < n; i++) h = fnv(h, (unsigned char *)frag[i], flen);
-
-  if (!strcmp(mode, "write")) {
-    for (int i = 0; i < n; i++) {
-      char p[4096]; snprintf(p, sizeof p, "%s/frag_%d", dir, i);
-      FILE *f = fopen(p, "wb");
-      if (!f || fwrite(frag[i], 1, flen, f) != flen) { perror(p); return 4; }
-      fclose(f);
+  if (object != NULL) liberasurecode_decode_cleanup(s->handle, object);
+  for (int i = 0; i < r; i++) {
+    memset(rebuilt, 0, s->fragment_bytes);
+    error = liberasurecode_reconstruct_fragment(s->handle, left, n, s->fragment_bytes, lost[i],
+                                                rebuilt);
+    if (error != 0 || memcmp(rebuilt, s->fragment[lost[i]], s->fragment_bytes) != 0) {
+      if (++*bad_rebuilds <= 3)
+        fprintf(stderr, "wrong fragment %d: %d fragments lost, error %d\n", lost[i], r, error);
     }
   }
+  free(rebuilt);
+}
 
-  /* erasure patterns: every pattern of size 1 and 2, then up to 48 lexicographically-spread patterns of each
-   * larger size up to m (all of them when there are fewer) */
-  long patterns = 0, decode_bad = 0, recon_bad = 0;
-  char **avail = calloc(n, sizeof *avail);
-  char *rec = malloc(flen);
-  for (int r = 1; r <= m && r <= n - k; r++) {
-    int c[64]; for (int i = 0; i < r; i++) c[i] = i;
-    long total = 1; for (int i = 0; i < r; i++) total = total * (n - i) / (i + 1);
-    long stride = (r <= 2 || total <= 48) ? 1 : total / 48, idx = 0;
+static int check(const Stripe *s)
+{
+  long patterns = 0, bad_decodes = 0, bad_rebuilds = 0;
+  int n = s->k + s->m;
+
+  for (int r = 1; r <= s->m; r++) {
+    int lost[MAX_FRAGMENTS];
+    long choices = 1, stride, i = 0;
+
+    for (int j = 0; j < r; j++) {
+      lost[j] = j;
+      choices = choices * (n - j) / (j + 1);
+    }
+    stride = r <= 2 || choices <= PATTERNS_OF_EACH_SIZE ? 1 : choices / PATTERNS_OF_EACH_SIZE;
     do {
-      if (idx++ % stride) continue;
-      char miss[64] = {0};
-      for (int i = 0; i < r; i++) miss[c[i]] = 1;
-      int na = 0;
-      for (int i = 0; i < n; i++) if (!miss[i]) avail[na++] = frag[i];
-      char *out = NULL; uint64_t outlen = 0;
-      int rc = liberasurecode_decode(desc, avail, na, flen, 0, &out, &outlen);
-      if (rc || outlen != bytes || memcmp(out, obj, bytes)) {
-        decode_bad++;
-        if (decode_bad <= 3) fprintf(stderr, "decode mismatch r=%d first=%d rc=%d\n", r, c[0], rc);
+      if (i++ % stride == 0) {
+        try_loss(s, lost, r, &bad_decodes, &bad_rebuilds);
+        patterns++;
       }
-      if (out) liberasurecode_decode_cleanup(desc, out);
-      for (int i = 0; i < r; i++) {
-        memset(rec, 0, flen);
-        rc = liberasurecode_reconstruct_fragment(desc, avail, na, flen, c[i], rec);
-        if (rc || memcmp(rec, frag[c[i]], flen)) {
-          recon_bad++;
-          if (recon_bad <= 3) fprintf(stderr, "reconstruct mismatch r=%d idx=%d rc=%d\n", r, c[i], rc);
-        }
-      }
-      patterns++;
-    } while (next_comb(c, r, n));
+    } while (next_choice(lost, r, n));
+  }
+  printf("RESULT %s,%d,%d,%d,%llu,%llu,%016llx,%ld,%ld,%ld\n", s->backend, s->k, s->m, s->w,
+         (unsigned long long) s->bytes, (unsigned long long) s->fragment_bytes,
+         (unsigned long long) hash(s), patterns, bad_decodes, bad_rebuilds);
+  return bad_decodes != 0 || bad_rebuilds != 0;
+}
+
+static double seconds(void)
+{
+  struct timespec t;
+
+  clock_gettime(CLOCK_MONOTONIC, &t);
+  return t.tv_sec + 1e-9 * t.tv_nsec;
+}
+
+static double repeat_encode(const Stripe *s, long repetitions)
+{
+  double start = seconds();
+
+  while (repetitions-- > 0) {
+    char **data, **coding;
+    uint64_t bytes;
+    int error = liberasurecode_encode(s->handle, s->object, s->bytes, &data, &coding, &bytes);
+
+    if (error != 0) fail("liberasurecode_encode", error);
+    liberasurecode_encode_cleanup(s->handle, data, coding);
+  }
+  return seconds() - start;
+}
+
+static double repeat_decode(Stripe *s, long repetitions)
+{
+  int lost = s->m < s->k ? s->m : s->k;
+  double start;
+
+  encode(s);
+  start = seconds();
+  while (repetitions-- > 0) {
+    char *object = NULL;
+    uint64_t bytes = 0;
+    int error = liberasurecode_decode(s->handle, s->fragment + lost, s->k + s->m - lost,
+                                      s->fragment_bytes, 0, &object, &bytes);
+
+    if (error != 0 || bytes != s->bytes || memcmp(object, s->object, bytes) != 0)
+      fail("liberasurecode_decode", error);
+    liberasurecode_decode_cleanup(s->handle, object);
+  }
+  return seconds() - start;
+}
+
+static void measure(Stripe *s, const char *mode, long repetitions)
+{
+  int encodes = strcmp(mode, "enc") == 0;
+  double elapsed = encodes ? repeat_encode(s, repetitions) : repeat_decode(s, repetitions);
+
+  printf("BENCH %s,%s,%d,%d,%d,%llu,%ld,%.3f MB/s\n", mode, s->backend, s->k, s->m, s->w,
+         (unsigned long long) s->bytes, repetitions,
+         elapsed > 0 ? (double) s->bytes * repetitions / elapsed / 1e6 : 0.0);
+}
+
+int main(int argc, char **argv)
+{
+  const char *mode = argc > 1 ? argv[1] : "", *last = argc > 8 ? argv[8] : NULL;
+  int measures = strcmp(mode, "enc") == 0 || strcmp(mode, "dec") == 0;
+  int uses_files = strcmp(mode, "write") == 0 || strcmp(mode, "read") == 0;
+  Stripe s = {0};
+  int wrong = 0;
+
+  if (argc != (measures || uses_files ? 9 : 8) ||
+      (!measures && !uses_files && strcmp(mode, "check") != 0)) {
+    fprintf(stderr,
+            "usage: %s check|write|read|enc|dec backend k m w bytes seed "
+            "[directory|repetitions]\n",
+            argv[0]);
+    return 2;
+  }
+  s.backend = argv[2];
+  s.k = atoi(argv[3]);
+  s.m = atoi(argv[4]);
+  s.w = atoi(argv[5]);
+  s.bytes = strtoull(argv[6], NULL, 0);
+  if (s.k < 1 || s.m < 1 || s.k + s.m > MAX_FRAGMENTS || s.bytes == 0) {
+    fprintf(stderr, "not possible with these numbers\n");
+    return 2;
   }
 
-  printf("RESULT %s,%d,%d,%d,%llu,%llu,%016llx,%ld,%ld,%ld\n", bename, k, m, w, (unsigned long long)bytes,
-         (unsigned long long)flen, (unsigned long long)h, patterns, decode_bad, recon_bad);
-  if (edata) liberasurecode_encode_cleanup(desc, edata, eparity);
-  liberasurecode_instance_destroy(desc);
-  return (decode_bad || recon_bad) ? 1 : 0;
+  open_backend(&s);
+  make_object(&s, strtoull(argv[7], NULL, 0));
+  if (measures) {
+    measure(&s, mode, atol(last));
+  } else {
+    if (strcmp(mode, "read") == 0)
+      read_fragments(&s, last);
+    else
+      encode(&s);
+    if (strcmp(mode, "write") == 0) write_fragments(&s, last);
+    wrong = check(&s);
+  }
+  liberasurecode_instance_destroy(s.handle);
+  return wrong;
 }
